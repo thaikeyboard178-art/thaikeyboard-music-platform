@@ -52,7 +52,7 @@ describe("QA session UI regressions", () => {
     await user.click(screen.getByRole("button", { name: /Câu tiếp/ }));
     expect(screen.getByText("Câu 2")).not.toBeNull();
     expect(document.activeElement?.classList.contains("note-answer")).toBe(true);
-    await user.click(screen.getByRole("button", { name: "Quay lại thiết lập" }));
+    await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
     expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Đọc nốt nhạc", level: 1 }));
     expect(document.querySelector('[aria-current="page"]')?.textContent).toBe("Đọc nốt");
   });

@@ -268,10 +268,15 @@ export default function NoteReadingPage() {
       description={session && !complete ? `${description}${session.mode === "daily" ? ` · ${challengeDateRef.current}` : ""}` : "Nhận diện nốt trên khuông nhạc với khóa Sol và khóa Fa."}
       stage={!session ? "setup" : complete ? "result" : "practice"}
       mainRef={mainRef}
-      actions={session && !complete && (session.mode === "free" || session.mode === "speed") && (
-        <button type="button" className="training-secondary" onClick={stopSession} disabled={session.questionsAnswered === 0}>
-          <X size={15} /> Kết thúc lượt
-        </button>
+      actions={session && !complete && (
+        <div className="training-heading-actions">
+          <button type="button" className="training-secondary" onClick={returnToSetup}>Về thiết lập</button>
+          {(session.mode === "free" || session.mode === "speed") && (
+            <button type="button" className="training-secondary" onClick={stopSession} disabled={session.questionsAnswered === 0}>
+              <X size={15} /> Kết thúc lượt
+            </button>
+          )}
+        </div>
       )}
     >
         {!session ? (
@@ -286,7 +291,7 @@ export default function NoteReadingPage() {
           <>
             <section className="exercise-workspace" aria-label="Bài luyện đọc nốt">
               <div className="exercise-main">
-                <div className="exercise-toolbar"><div className="exercise-context"><span className="context-mark">01</span><span><strong>{session.mode === "daily" ? "Thử thách hôm nay" : session.mode === "speed" ? "Luyện tốc độ" : session.mode === "challenge" ? "Thử thách" : "Luyện tự do"}</strong><small>{description}</small></span></div><div className="exercise-toolbar-right"><span className="answer-help">{setup.answerMethod === "multiple-choice" ? "PHÍM 1—7 ĐỂ TRẢ LỜI" : "CHỌN ĐÚNG NỐT & QUÃNG TÁM"}</span><button type="button" className="exit-practice" onClick={returnToSetup} aria-label="Quay lại thiết lập"><X size={16} /></button></div></div>
+                <div className="exercise-toolbar"><div className="exercise-context"><span className="context-mark">01</span><span><strong>{session.mode === "daily" ? "Thử thách hôm nay" : session.mode === "speed" ? "Luyện tốc độ" : session.mode === "challenge" ? "Thử thách" : "Luyện tự do"}</strong><small>{description}</small></span></div><div className="exercise-toolbar-right"><span className="answer-help">{setup.answerMethod === "multiple-choice" ? "PHÍM 1—7 ĐỂ TRẢ LỜI" : "CHỌN ĐÚNG NỐT & QUÃNG TÁM"}</span></div></div>
                 <div className="practice-options"><AutoAdvanceSwitch compact enabled={setup.autoAdvance} onChange={changeAutoAdvance} /></div>
                 <div className="exercise-progress"><div className="progress-copy"><span>{session.mode === "free" ? `Câu ${currentExercise.index}` : `Câu ${currentExercise.index} / ${session.plannedQuestions}`}</span><span>{session.totalScore} điểm</span></div><div className="progress-track"><span style={{ width: session.mode === "free" ? `${Math.min((session.questionsAnswered % 10) * 10 + 4, 100)}%` : `${progress}%` }} /></div></div>
                 <div className={`notation-stage ${resultLabel ? `is-${resultLabel}` : ""}`}>

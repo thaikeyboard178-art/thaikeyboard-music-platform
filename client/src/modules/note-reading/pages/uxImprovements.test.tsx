@@ -143,7 +143,7 @@ describe("auto-advance flow", () => {
     const learner = await start();
     await answer(learner, "multiple-choice");
     await wait(500);
-    await learner.click(screen.getByRole("button", { name: "Quay lại thiết lập" }));
+    await learner.click(screen.getByRole("button", { name: "Về thiết lập" }));
     await learner.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
     await wait(1000);
     expect(screen.getByText("Câu 1")).not.toBeNull();

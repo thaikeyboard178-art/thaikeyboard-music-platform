@@ -1144,11 +1144,11 @@ export default function RhythmTrainingPage() {
             {hasExercise && (
               <button
                 type="button"
-                className="rhythm-tertiary"
+                className="training-secondary"
                 onClick={() => transitionTo("setup")}
                 disabled={locked}
               >
-                Thiết lập lại
+                Về thiết lập
               </button>
             )}
           </div>

@@ -533,7 +533,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
       true
     );
     expect(screen.getByText(/Quiz run 2/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Thoát Quiz" }));
+    fireEvent.click(screen.getByRole("button", { name: "Về thiết lập" }));
     expect(
       screen.getByRole("heading", { name: "Trắc nghiệm kiến thức nhịp điệu" })
     ).toBeTruthy();

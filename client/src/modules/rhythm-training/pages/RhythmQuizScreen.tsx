@@ -202,7 +202,7 @@ export default function RhythmQuizScreen({
                 className="rhythm-quiz-back"
                 onClick={() => setScreen("select")}
               >
-                Thoát Quiz
+                {screen === "quiz" ? "Về thiết lập" : "Thoát Quiz"}
               </button>
             )}
           </div>

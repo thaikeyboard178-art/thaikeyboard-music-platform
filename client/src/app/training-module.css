@@ -37,38 +37,6 @@
 
 .training-module-heading p { margin: 0; color: var(--training-muted); font-size: .95rem; line-height: 1.55; }
 
-.training-steps {
-  margin-bottom: 18px;
-  border: 1px solid var(--training-line);
-  border-radius: var(--training-radius);
-  background: var(--training-surface);
-}
-
-.training-steps ol {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-}
-
-.training-steps li {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 5px;
-  border-radius: 9px;
-  color: var(--training-muted);
-  font-size: .875rem;
-  font-weight: 700;
-}
-
-.training-steps li[data-state="completed"] { color: #28734f; }
-.training-steps li[aria-current="step"] { background: var(--training-accent-soft); color: var(--training-accent-ink); }
-.training-step-icon { display: grid; place-items: center; flex-shrink: 0; }
-
 .training-app.training-module :is(.setup-panel, .chord-panel, .exercise-main, .rhythm-screen, .rhythm-quiz-shell, .result-view) {
   border: 1px solid var(--training-line);
   border-radius: var(--training-radius);
@@ -132,6 +100,5 @@
   .training-app.training-module :is(.setup-layout, .chord-setup-layout) { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 380px) {
-  .training-steps li { gap: 5px; font-size: .8rem; }
-}
+
+.training-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }

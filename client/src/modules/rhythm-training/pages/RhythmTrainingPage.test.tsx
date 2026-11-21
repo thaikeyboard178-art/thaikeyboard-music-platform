@@ -197,7 +197,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
         screen.getByTestId("rhythm-workspace").getAttribute("data-count-in-bars")
       ).toBe(bars);
     }
-    await user.click(screen.getByRole("button", { name: "Thiết lập lại" }));
+    await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
     expect(screen.getByRole("combobox", { name: "Count-in trong Thiết lập" }).getAttribute("aria-label")).toBe("Count-in trong Thiết lập");
     expect(setupCount.value).toBe("8");
   });
@@ -265,9 +265,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       false
     );
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("setup");
     expect(
       within(screen.getByTestId("screen-setup")).queryByRole("button", {
@@ -306,9 +304,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const quiz = screen.getByTestId("screen-quiz");
     expect(quiz.hasAttribute("hidden")).toBe(false);
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("setup");
     expect(within(quiz).queryByLabelText(/BPM|metronome|Tap/i)).toBeNull();
     const autoNextSwitch = within(quiz).getByRole("switch", {
@@ -324,9 +320,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(quizPracticeState.rhythmTrainingScreen).toBe("quiz");
     expect(quizPracticeState.rhythmTrainingQuizScreen).toBe("quiz");
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("practice");
     expect(
       within(quiz).getByRole("progressbar", { name: "Tiến độ câu hỏi" })
@@ -360,9 +354,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       within(quiz).getByRole("heading", { name: "Tổng kết Quiz" })
     ).not.toBeNull();
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("result");
     const quizSummaryState = window.history.state;
     expect(quizSummaryState.rhythmTrainingQuizScreen).toBe("summary");
@@ -372,9 +364,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     );
     await waitFor(() =>
       expect(
-        screen
-          .getByTestId("rhythm-step-progress")
-          .getAttribute("data-current-step")
+        screen.getByRole("main").getAttribute("data-training-stage")
       ).toBe("practice")
     );
     window.dispatchEvent(
@@ -382,9 +372,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     );
     await waitFor(() =>
       expect(
-        screen
-          .getByTestId("rhythm-step-progress")
-          .getAttribute("data-current-step")
+        screen.getByRole("main").getAttribute("data-training-stage")
       ).toBe("result")
     );
     await user.click(
@@ -457,9 +445,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       "setup"
     );
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("setup");
     expect(screen.queryByLabelText("Phần học")).toBeNull();
     expect(isExerciseKindAllowed(1, "practice", "tap-rhythm")).toBe(true);
@@ -517,7 +503,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       "notation-jsdom-placeholder"
     );
     expect(staffTapZone.querySelectorAll(".rhythm-tap-surface")).toHaveLength(1);
-    await user.click(screen.getByRole("button", { name: "Thiết lập lại" }));
+    await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
     await user.click(screen.getByRole("button", { name: /^Level 2 —/ }));
     await user.click(screen.getByRole("button", { name: /^Chơi thử/ }));
     expect(
@@ -526,7 +512,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(
       screen.getByTestId("rhythm-workspace").getAttribute("data-section")
     ).toBe("practice");
-    await user.click(screen.getByRole("button", { name: "Thiết lập lại" }));
+    await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
 
     await user.click(screen.getByRole("button", { name: /^Bonus 2\/2 —/ }));
     expect((screen.getByLabelText("Nhịp") as HTMLSelectElement).value).toBe(
@@ -611,9 +597,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const workspace = await screen.findByTestId("rhythm-workspace");
     expect(screen.queryByTestId("practice-mode-chooser")).toBeNull();
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("practice");
     expect(
       within(screen.getByTestId("screen-practice")).getByText(
@@ -681,9 +665,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     );
     expect(screen.queryByTestId("tap-result")).toBeNull();
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("practice");
     await user.click(screen.getByRole("button", { name: "Bắt đầu" }));
     await screen.findByTestId("tap-result");
@@ -713,9 +695,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       within(screen.getByTestId("screen-result")).getByText("Chế độ: Chấm điểm")
     ).not.toBeNull();
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("result");
     expect(
       screen
@@ -734,16 +714,14 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const originalExerciseId = screen
       .getByTestId("rhythm-workspace")
       .getAttribute("data-exercise-id");
-    await user.click(screen.getByRole("button", { name: "Thiết lập lại" }));
+    await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
     await waitFor(() =>
       expect(
         screen.getByTestId("screen-setup").getAttribute("hidden")
       ).toBeNull()
     );
     expect(
-      screen
-        .getByTestId("rhythm-step-progress")
-        .getAttribute("data-current-step")
+      screen.getByRole("main").getAttribute("data-training-stage")
     ).toBe("setup");
     expect(
       screen.getByTestId("rhythm-workspace").getAttribute("data-exercise-id")
