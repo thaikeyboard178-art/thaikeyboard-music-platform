@@ -14,6 +14,7 @@ afterEach(() => { cleanup(); localStorage.clear(); vi.clearAllMocks(); });
 describe("real Chord learner workflow", () => {
   it("keeps separate Visual/Ear setup and preserves active Visual question while switching", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
+    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
     await user.selectOptions(screen.getByLabelText("Level hợp âm"), "6");
     await user.selectOptions(screen.getByLabelText("Số câu hỏi"), "20");
     await user.click(screen.getByRole("tab", { name: /Ear Training/ }));
@@ -28,6 +29,7 @@ describe("real Chord learner workflow", () => {
   });
   it("toggles independent reference during practice without resetting question or reference selections", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
+    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     await user.click(screen.getByRole("tab", { name: /Tra cứu hợp âm/ }));
     await user.selectOptions(screen.getByLabelText("Loại hợp âm tra cứu"), "minor9");
@@ -43,6 +45,7 @@ describe("real Chord learner workflow", () => {
   });
   it.each(["staff", "piano", "both"])("implements Visual display %s and hides note names before answer", async display => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
+    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
     await user.selectOptions(screen.getByLabelText("Cách hiển thị"), display);
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     const practice = screen.getByRole("region", { name: "Bài luyện hợp âm" });
@@ -56,6 +59,7 @@ describe("real Chord learner workflow", () => {
   });
   it("records answer/skip/early-stop, retains results, and supports replay/new/setup", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
+    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     await user.click(within(screen.getByLabelText("Các đáp án")).getAllByRole("button")[0]);
     await user.click(screen.getByRole("button", { name: "Câu tiếp theo" }));
@@ -77,6 +81,7 @@ describe("real Chord learner workflow", () => {
   });
   it("completes all 10 questions with final feedback before results", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
+    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     for (let i = 0; i < 10; i++) {
       await user.click(within(screen.getByLabelText("Các đáp án")).getAllByRole("button")[0]);

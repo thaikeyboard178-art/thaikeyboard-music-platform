@@ -108,3 +108,7 @@
 .training-app.rhythm-page .rhythm-chooser-screen { min-height:0; margin-bottom:18px; }
 .training-app.rhythm-page .rhythm-activity-card[aria-pressed="true"] { border-color:#f08b72; background:#fff1eb; color:#a23e29; }
 @media(max-width:580px){.chord-main .chord-method-tabs{display:grid;grid-template-columns:1fr}.chord-main .chord-method-tabs strong{font-size:.9rem}}
+.training-module .module-introduction { padding:clamp(22px,4vw,42px); border-radius:14px; background:#23343c; color:#fffefa; margin:16px 0 24px; }
+.training-module .module-introduction h2 { margin:0 0 14px; font:750 clamp(1.45rem,3vw,2rem)/1.25 Manrope,sans-serif; }
+.module-introduction em { color:#ff947e; font-style:normal; }
+.training-module .module-introduction p { max-width:76ch; margin:9px 0 0; color:#e2e9ec; line-height:1.65; }

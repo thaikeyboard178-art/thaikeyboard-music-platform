@@ -878,6 +878,12 @@ export default function RhythmTrainingPage() {
           </div>
         </section>
 
+        {screen === "chooser" && <aside className="module-introduction">
+          <h2>Đọc tiết tấu, <em>gõ đúng nhịp.</em></h2>
+          <p>Trong Tap Rhythm, hãy theo tiếng metronome và chạm vào lúc mỗi nốt bắt đầu. Sau lượt luyện, xem những chỗ mình gõ sớm, muộn hoặc bỏ sót.</p>
+          <p>Muốn tập đọc trước khi gõ? Chọn Rhythm Quiz để quan sát khuông nhạc và trả lời câu hỏi về nhịp và trường độ.</p>
+        </aside>}
+
         <section
           className="rhythm-screen rhythm-setup-screen"
           data-testid="screen-setup"
