@@ -49,3 +49,8 @@
 .interval-app .chord-accuracy strong {
   overflow-wrap: anywhere;
 }
+
+html:has(.interval-app),
+body:has(.interval-app) {
+  min-width: 0;
+}
