@@ -724,7 +724,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Quay lại practice" }));
+    await user.click(screen.getByRole("button", { name: "Về bài luyện" }));
     const workspace = screen.getByTestId("rhythm-workspace");
     expect(
       within(workspace).queryByRole("button", { name: "Chấm điểm" })

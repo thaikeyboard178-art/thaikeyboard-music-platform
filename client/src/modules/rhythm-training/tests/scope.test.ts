@@ -46,6 +46,7 @@ describe("Phase1 core isolation with explicitly approved Phase5 UI integration",
                   "wouter",
                   "wouter/memory-location",
                   "@/app/TrainingShell",
+                  "@/app/TrainingModuleFrame",
                   "@testing-library/react",
                   "@testing-library/user-event",
                 ].includes(specifier))

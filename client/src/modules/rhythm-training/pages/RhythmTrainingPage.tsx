@@ -5,17 +5,15 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Link } from "wouter";
 import {
   BookOpen,
-  ChevronRight,
   Headphones,
   Play,
   Square,
   Volume2,
   Waves,
 } from "lucide-react";
-import { TrainingFooter, TrainingHeader } from "@/app/TrainingShell";
+import { TrainingModuleFrame, type TrainingStage } from "@/app/TrainingModuleFrame";
 import {
   getRhythmCurriculum,
   getCurriculumUnit,
@@ -44,7 +42,6 @@ import {
   trackName,
 } from "../ui/learnerConfiguration";
 import { RhythmNotation } from "../components/RhythmNotation";
-import { RhythmStepProgress } from "../components/RhythmStepProgress";
 import { TapResultPanel } from "../components/TapResultPanel";
 import { TapResultNotation } from "../components/TapResultNotation";
 import { VisualMetronome } from "../components/VisualMetronome";
@@ -280,7 +277,7 @@ export default function RhythmTrainingPage() {
     practiceTempoInputValid &&
     !bpmRetiming;
   const screenTransitionBlocked = active;
-  const progressStep: "setup" | "practice" | "result" | null =
+  const progressStep: TrainingStage | null =
     screen === "chooser"
       ? null
       : screen === "quiz"
@@ -734,56 +731,33 @@ export default function RhythmTrainingPage() {
   }
 
   return (
-      <div className="training-app rhythm-page">
-      <TrainingHeader currentModuleId="rhythm-training" />
-      <main className="module-main rhythm-main">
-        <div className="module-breadcrumb">
-          <Link href="/">Trang chủ</Link>
-          <ChevronRight size={12} />
-          <span>Luyện tiết tấu</span>
+    <TrainingModuleFrame
+      moduleId="rhythm-training"
+      title="Luyện tiết tấu"
+      description={screen === "quiz"
+        ? "Quan sát khuông nhạc và chọn đáp án."
+        : "Đọc ký âm và luyện gõ theo metronome."}
+      stage={progressStep}
+      className="rhythm-page"
+      mainClassName="rhythm-main"
+      actions={
+        <div className="rhythm-heading-actions" data-testid="rhythm-heading-actions">
+          {screen !== "quiz" && (
+            <button
+              ref={guideTriggerRef}
+              type="button"
+              className="training-secondary"
+              aria-label="Hướng dẫn Rhythm Training"
+              aria-controls="rhythm-user-guide"
+              aria-expanded={guideOpen}
+              onClick={() => setGuideOpen(open => !open)}
+            >
+              Hướng dẫn
+            </button>
+          )}
         </div>
-        <div className="module-heading-row rhythm-heading">
-          <div>
-            <span className="module-kicker">
-              RHYTHM TRAINING
-              {screen === "quiz"
-                ? " · RHYTHM QUIZ"
-                : screen === "chooser"
-                  ? ""
-                  : " · TAP RHYTHM"}
-            </span>
-            <h1>Luyện tiết tấu</h1>
-            <p>
-              {screen === "chooser"
-                ? "Chọn hình thức luyện tập để bắt đầu."
-                : screen === "quiz"
-                  ? "Đọc câu hỏi. Quan sát khuông nhạc. Chọn đáp án."
-                  : "Nhìn ký âm. Nghe nhịp. Chạm đúng lúc bắt đầu mỗi nốt."}
-            </p>
-          </div>
-          <div className="rhythm-heading-actions" data-testid="rhythm-heading-actions">
-            {screen !== "quiz" && (
-              <button
-                ref={guideTriggerRef}
-                type="button"
-                className="rhythm-help-trigger"
-                aria-label="Hướng dẫn Rhythm Training"
-                aria-controls="rhythm-user-guide"
-                aria-expanded={guideOpen}
-                title="Hướng dẫn Rhythm Training"
-                onClick={() => setGuideOpen(open => !open)}
-              >
-                ?
-              </button>
-            )}
-            <span className="free-pill">
-              <Waves size={13} /> Không cần tài khoản · Không lưu tiến trình
-            </span>
-          </div>
-        </div>
-
-        {progressStep !== null && <RhythmStepProgress current={progressStep} />}
-
+      }
+    >
         <section
           id="rhythm-user-guide"
           className="rhythm-user-guide"
@@ -1758,7 +1732,7 @@ export default function RhythmTrainingPage() {
                   className="rhythm-secondary"
                   onClick={returnToPractice}
                 >
-                  Quay lại practice
+                  Về bài luyện
                 </button>
                 <button
                   type="button"
@@ -1779,9 +1753,7 @@ export default function RhythmTrainingPage() {
           )}
         </section>
 
-        <TrainingFooter />
-      </main>
-    </div>
+    </TrainingModuleFrame>
   );
 }
 

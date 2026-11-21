@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import React from "react";
-import { Link } from "wouter";
-import { ArrowLeft, ArrowRight, Check, Clock3, RotateCcw, Sparkles, Trophy, X } from "lucide-react";
-import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
+import { ArrowRight, Check, Clock3, RotateCcw, Sparkles, Trophy, X } from "lucide-react";
+import { TrainingModuleFrame } from "@/app/TrainingModuleFrame";
 import { ResultSummary } from "@/features/training/ResultSummary";
 import { recordCompletedResult } from "@/features/training/progress";
 import { advanceSession, createTrainingSession, finishSession, submitSessionAnswer, toTrainingResult } from "@/features/training/session";
@@ -54,12 +53,12 @@ function ExerciseResult({ session, onRetry, onSetup }: { session: TrainingSessio
     <section className="result-view" aria-labelledby="result-title">
       <div className="result-badge"><Trophy size={28} /></div>
       <p className="panel-eyebrow">LƯỢT LUYỆN ĐÃ HOÀN THÀNH</p>
-      <h2 id="result-title" tabIndex={-1}>Bạn đã làm rất tốt!</h2>
+      <h2 id="result-title" tabIndex={-1}>Kết quả luyện tập</h2>
       <p className="result-subtitle">Mỗi nốt bạn đọc hôm nay giúp lần sau tự tin hơn.</p>
       <ResultSummary result={result} />
       <div className="result-actions">
         <button type="button" className="start-session-button" onClick={onRetry}><RotateCcw size={17} /> Luyện lại</button>
-        <button type="button" className="secondary-action" onClick={onSetup}>Đổi thiết lập</button>
+        <button type="button" className="secondary-action" onClick={onSetup}>Về thiết lập</button>
       </div>
     </section>
   );
@@ -263,24 +262,28 @@ export default function NoteReadingPage() {
   const clockValue = isSpeed && remainingMs !== null ? `${Math.ceil(remainingMs / 1000)}s` : `${(responseTime / 1000).toFixed(1)}s`;
 
   return (
-    <div className="training-app">
-      <TrainingHeader currentModuleId={noteReadingModule.id} />
-
-      <main className="module-main" ref={mainRef}>
-        <div className="module-breadcrumb"><Link href="/">Học nhạc</Link><span>/</span><span>Đọc nốt</span></div>
+    <TrainingModuleFrame
+      moduleId={noteReadingModule.id}
+      title="Đọc nốt nhạc"
+      description={session && !complete ? `${description}${session.mode === "daily" ? ` · ${challengeDateRef.current}` : ""}` : "Nhận diện nốt trên khuông nhạc với khóa Sol và khóa Fa."}
+      stage={!session ? "setup" : complete ? "result" : "practice"}
+      mainRef={mainRef}
+      actions={session && !complete && (session.mode === "free" || session.mode === "speed") && (
+        <button type="button" className="training-secondary" onClick={stopSession} disabled={session.questionsAnswered === 0}>
+          <X size={15} /> Kết thúc lượt
+        </button>
+      )}
+    >
         {!session ? (
           <>
-            <div className="module-heading-row"><div><span className="module-kicker">MODULE 01 · NOTE READING</span><h1 tabIndex={-1}>Đọc nốt nhạc</h1><p>Nhận diện nốt đúng vị trí trên khuông, từ khóa Sol đến khóa Fa.</p></div><span className="free-pill"><Sparkles size={14} /> MIỄN PHÍ · KHÔNG CẦN TÀI KHOẢN</span></div>
             <ExerciseSetup value={setup} onChange={setSetup} onStart={startSession} />
           </>
         ) : complete ? (
           <>
-            <div className="module-heading-row"><div><span className="module-kicker">{session.mode.toUpperCase()} · SESSION COMPLETE</span><h1>Kết quả luyện tập</h1></div><button type="button" className="text-action" onClick={returnToSetup}><ArrowLeft size={15} /> Đổi thiết lập</button></div>
             <ExerciseResult session={session} onRetry={retrySession} onSetup={returnToSetup} />
           </>
         ) : currentExercise && currentNote ? (
           <>
-            <div className="module-heading-row practice-heading"><div><span className="module-kicker">MODULE 01 · {session.mode.toUpperCase()}</span><h1>Luyện đọc nốt</h1><p>{description}{session.mode === "daily" ? ` · ${challengeDateRef.current}` : ""}</p></div>{(session.mode === "free" || session.mode === "speed") && <button type="button" className="text-action" onClick={stopSession} disabled={session.questionsAnswered === 0}><X size={15} /> Kết thúc lượt</button>}</div>
             <section className="exercise-workspace" aria-label="Bài luyện đọc nốt">
               <div className="exercise-main">
                 <div className="exercise-toolbar"><div className="exercise-context"><span className="context-mark">01</span><span><strong>{session.mode === "daily" ? "Thử thách hôm nay" : session.mode === "speed" ? "Luyện tốc độ" : session.mode === "challenge" ? "Thử thách" : "Luyện tự do"}</strong><small>{description}</small></span></div><div className="exercise-toolbar-right"><span className="answer-help">{setup.answerMethod === "multiple-choice" ? "PHÍM 1—7 ĐỂ TRẢ LỜI" : "CHỌN ĐÚNG NỐT & QUÃNG TÁM"}</span><button type="button" className="exit-practice" onClick={returnToSetup} aria-label="Quay lại thiết lập"><X size={16} /></button></div></div>
@@ -315,8 +318,6 @@ export default function NoteReadingPage() {
             </section>
           </>
         ) : null}
-        <TrainingFooter />
-      </main>
-    </div>
+    </TrainingModuleFrame>
   );
 }

@@ -23,6 +23,6 @@ export function ChordSetup({ config, onChange, onStart, error }: { config: Chord
     <p className="chord-level-description">{LEVELS.find(l => l.level === config.level)?.description}</p>
     {config.method === "ear" && <div className="chord-playback-settings"><h3>Âm thanh bài luyện</h3><PlaybackControls value={config.playback} onChange={playback => onChange({ ...config, playback })} /><label>Giới hạn nghe lại<select aria-label="Giới hạn nghe lại" value={config.replayLimit ?? "unlimited"} onChange={e => onChange({ ...config, replayLimit: e.target.value === "unlimited" ? null : Number(e.target.value) as 1 | 3 })}><option value="unlimited">Không giới hạn</option><option value="3">3 lần nghe lại</option><option value="1">1 lần nghe lại</option></select></label><p className="chord-muted">Lượt phát đầu tiên không tính vào số lần nghe lại.</p></div>}
     {error && <p role="alert" className="chord-error">{error}</p>}
-    <button className="chord-primary" onClick={onStart}>Bắt đầu bài tập</button>
+    <button className="chord-primary" onClick={onStart}>Bắt đầu luyện</button>
   </section>;
 }

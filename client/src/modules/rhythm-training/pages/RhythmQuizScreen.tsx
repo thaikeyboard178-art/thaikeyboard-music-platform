@@ -184,7 +184,7 @@ export default function RhythmQuizScreen({
 
   return (
     <div className="rhythm-quiz-app">
-      <main className="rhythm-quiz-main">
+      <div className="rhythm-quiz-main">
         <div className="rhythm-quiz-shell">
           <div className="rhythm-quiz-topline">
             <p className="rhythm-quiz-kicker">Rhythm Training · Quiz</p>
@@ -647,7 +647,7 @@ export default function RhythmQuizScreen({
             </section>
           )}
         </div>
-      </main>
+      </div>
     </div>
   );
 }
