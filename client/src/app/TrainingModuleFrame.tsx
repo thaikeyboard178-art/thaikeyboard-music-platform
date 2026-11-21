@@ -17,6 +17,16 @@ export function TrainingModuleFrame({ moduleId, title, description, stage, actio
   mainRef?: Ref<HTMLElement>;
   children: ReactNode;
 }) {
+  const [guideOpen, setGuideOpen] = React.useState(false);
+  const guide = moduleId === "note-reading" ? [
+    "Chọn khóa Sol hoặc Fa, phạm vi nốt và chế độ luyện, rồi bấm Bắt đầu luyện.",
+    "Nhìn vị trí nốt trên khuông. Với trắc nghiệm, chọn tên nốt hoặc nhấn phím 1–7. Với piano ảo, chọn đúng phím và quãng tám.",
+    "Sau mỗi câu, xem đáp án rồi tiếp tục. Có thể bật tự động chuyển câu trong thiết lập."
+  ] : moduleId === "chord-recognition" ? [
+    "Chọn Visual Recognition để đọc hợp âm trên khuông hoặc piano. Chọn Ear Training để nghe hợp âm rồi trả lời.",
+    "Chọn level, số câu và cách luyện, sau đó bấm Bắt đầu luyện.",
+    "Mở Tra cứu hợp âm để xem cấu tạo và nghe thử. Bấm lại Visual hoặc Ear để tiếp tục phiên đang luyện."
+  ] : null;
   return (
     <div className={["training-app", "training-module", className].filter(Boolean).join(" ")}>
       <TrainingHeader currentModuleId={moduleId} />
@@ -26,8 +36,13 @@ export function TrainingModuleFrame({ moduleId, title, description, stage, actio
         </div>
         <div className="training-module-heading">
           <div><h1 tabIndex={-1}>{title}</h1><p>{description}</p></div>
-          {actions}
+          <div className="training-heading-actions">{actions}
+            {guide && <button type="button" className="training-secondary" aria-controls="module-guide" aria-expanded={guideOpen} onClick={() => setGuideOpen(!guideOpen)}>Hướng dẫn</button>}
+          </div>
         </div>
+        {guide && guideOpen && <section id="module-guide" className="module-guide" aria-label="Hướng dẫn cách chơi">
+          <h2>Hướng dẫn cách chơi</h2><ol>{guide.map(line => <li key={line}>{line}</li>)}</ol>
+        </section>}
         {children}
         <TrainingFooter />
       </main>

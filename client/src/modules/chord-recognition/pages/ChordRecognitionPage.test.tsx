@@ -29,16 +29,16 @@ describe("real Chord learner workflow", () => {
   it("toggles independent reference during practice without resetting question or reference selections", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
-    await user.click(screen.getByRole("button", { name: "Mở bảng tra cứu" }));
+    await user.click(screen.getByRole("tab", { name: /Tra cứu hợp âm/ }));
     await user.selectOptions(screen.getByLabelText("Loại hợp âm tra cứu"), "minor9");
     await user.selectOptions(screen.getByLabelText("Nốt bass tra cứu"), "G");
     const ref = screen.getByRole("region", { name: "Bảng tra cứu hợp âm" });
     expect(within(ref).getByText("Cm9/G")).not.toBeNull();
     expect(within(ref).getByText("Cách chơi gợi ý trên Piano")).not.toBeNull();
     expect(within(ref).getByText("C4 – E♭4 – B♭4 – D5")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Thu gọn bảng tra cứu" }));
+    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
     expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Mở bảng tra cứu" }));
+    await user.click(screen.getByRole("tab", { name: /Tra cứu hợp âm/ }));
     expect((screen.getByLabelText("Nốt bass tra cứu") as HTMLSelectElement).value).toBe("G");
   });
   it.each(["staff", "piano", "both"])("implements Visual display %s and hides note names before answer", async display => {

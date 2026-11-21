@@ -742,8 +742,7 @@ export default function RhythmTrainingPage() {
       mainClassName="rhythm-main"
       actions={
         <div className="rhythm-heading-actions" data-testid="rhythm-heading-actions">
-          {screen !== "quiz" && (
-            <button
+          <button
               ref={guideTriggerRef}
               type="button"
               className="training-secondary"
@@ -754,7 +753,6 @@ export default function RhythmTrainingPage() {
             >
               Hướng dẫn
             </button>
-          )}
         </div>
       }
     >
@@ -763,7 +761,7 @@ export default function RhythmTrainingPage() {
           className="rhythm-user-guide"
           aria-label="Hướng dẫn sử dụng Rhythm Training"
           data-testid="rhythm-user-guide"
-          hidden={!guideOpen || screen === "quiz"}
+          hidden={!guideOpen}
         >
           <div className="rhythm-guide-heading">
             <div>
@@ -842,7 +840,7 @@ export default function RhythmTrainingPage() {
           data-testid="screen-chooser"
           data-screen="chooser"
           aria-labelledby="rhythm-chooser-title"
-          hidden={screen !== "chooser"}
+          hidden={screen !== "chooser" && screen !== "setup" && !(screen === "quiz" && quizScreen === "select")}
         >
           <div className="rhythm-screen-heading">
             <div>
@@ -858,6 +856,7 @@ export default function RhythmTrainingPage() {
             <button
               type="button"
               className="rhythm-activity-card"
+              aria-pressed={screen === "setup"}
               data-activity-choice="tap"
               onClick={selectTap}
             >
@@ -868,6 +867,7 @@ export default function RhythmTrainingPage() {
             <button
               type="button"
               className="rhythm-activity-card"
+              aria-pressed={screen === "quiz"}
               data-activity-choice="quiz"
               onClick={selectQuiz}
             >

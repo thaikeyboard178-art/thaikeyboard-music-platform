@@ -102,3 +102,9 @@
 
 
 .training-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.module-guide { margin-bottom:18px; padding:18px 22px; background:#fffefa; border:1px solid #e9e5dd; border-radius:14px; }
+.module-guide h2 { margin:0 0 8px; font-size:1.15rem; }
+.module-guide ol { margin:0; padding-left:1.4em; line-height:1.65; list-style:decimal; }
+.training-app.rhythm-page .rhythm-chooser-screen { min-height:0; margin-bottom:18px; }
+.training-app.rhythm-page .rhythm-activity-card[aria-pressed="true"] { border-color:#f08b72; background:#fff1eb; color:#a23e29; }
+@media(max-width:580px){.chord-main .chord-method-tabs{display:grid;grid-template-columns:1fr}.chord-main .chord-method-tabs strong{font-size:.9rem}}
