@@ -93,7 +93,7 @@ describe("Phase1 core isolation with explicitly approved Phase5 UI integration",
     );
     expect(
       manifest.routes.map((route: { path: string }) => route.path)
-    ).toEqual(["/", "/note-reading", "/rhythm-training", "/chord-recognition"]);
+    ).toEqual(["/", "/note-reading", "/rhythm-training", "/chord-recognition", "/pitch-interval"]);
   });
   it("never implements a second input clock, matching or FormulaB inside the learner UI", () => {
     for (const path of sourceFiles(moduleRoot).filter(

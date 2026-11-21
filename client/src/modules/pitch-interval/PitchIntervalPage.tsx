@@ -1,0 +1,718 @@
+import React, { useEffect, useRef, useState } from "react";
+import { TrainingModuleFrame } from "@/app/TrainingModuleFrame";
+import { ChordAudioPlayer } from "../chord-recognition/audio/playback";
+import { PairView } from "./PairView";
+import {
+  classes,
+  defaults,
+  generate,
+  letters,
+  noteName,
+  pitch,
+  theory,
+  transpose,
+  type Mode,
+  type Question,
+  type Settings,
+} from "./theory";
+import "../chord-recognition/pages/chord.css";
+import "./pitch.css";
+
+const names = {
+  visual: "Visual Training",
+  ear: "Ear Training",
+  bonus: "Absolute Pitch Challenge",
+};
+const levels = [
+  "Cao, thấp, bằng nhau",
+  "Quãng 2 và 3",
+  "Quãng 4, Tritone và 5",
+  "Quãng 6, 7 và 8",
+  "Quãng tổng hợp",
+  "Quãng kép",
+];
+type Attempt = { choice: string | null; skipped: boolean };
+type Entry = {
+  id: string;
+  mode: Mode;
+  level: number | null;
+  date: number;
+  answered: number;
+  correct: number;
+  skipped: number;
+  total: number;
+  presented: number;
+  details: {
+    example: string;
+    answer: string;
+    choice: string | null;
+    skipped: boolean;
+  }[];
+};
+const historyKey = "thaikeyboard-pitch-interval-history-v1";
+function loadHistory(): Entry[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(historyKey) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+function Field({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string | number;
+  options: readonly (readonly [string | number, string])[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={e => onChange(e.target.value)}>
+        {options.map(([key, text]) => (
+          <option key={key} value={key}>
+            {text}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+export default function PitchIntervalPage() {
+  const [mode, setMode] = useState<Mode | null>(null),
+    [configs, setConfigs] = useState({
+      visual: { ...defaults },
+      ear: { ...defaults },
+      bonus: { ...defaults },
+    });
+  const s = configs[mode ?? "visual"],
+    [questions, setQuestions] = useState<Question[]>([]),
+    [index, setIndex] = useState(0),
+    [records, setRecords] = useState<Attempt[]>([]);
+  const [result, setResult] = useState<Entry | null>(null),
+    [history, setHistory] = useState(loadHistory),
+    [plays, setPlays] = useState(0),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const [reference, setReference] = useState(false),
+    dialog = useRef<HTMLDialogElement>(null);
+  const [root, setRoot] = useState("C"),
+    [octave, setOctave] = useState(4),
+    [interval, setInterval] = useState(4),
+    [sign, setSign] = useState(1);
+  const audio = useRef<ChordAudioPlayer | null>(null),
+    generation = useRef(0),
+    timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+    playing = useRef(false);
+  function silence() {
+    generation.current++;
+    audio.current?.stop();
+    clearTimeout(timer.current);
+    playing.current = false;
+    setBusy(false);
+  }
+  useEffect(
+    () => () => {
+      generation.current++;
+      audio.current?.stop();
+      clearTimeout(timer.current);
+    },
+    []
+  );
+  useEffect(() => {
+    if (reference) dialog.current?.showModal();
+  }, [reference]);
+  const q = questions[index],
+    record = records[index],
+    practice = !!q && !result,
+    bonus = mode === "bonus",
+    ear = mode === "ear";
+  function update(patch: Partial<Settings>) {
+    if (!mode) return;
+    const next = { ...s, ...patch };
+    if ((next.level === 1 || next.relative) && next.playback === "harmony")
+      next.playback = "melody";
+    if (next.playback === "harmony") next.directed = false;
+    setConfigs({ ...configs, [mode]: next });
+  }
+  function setup() {
+    silence();
+    setQuestions([]);
+    setRecords([]);
+    setIndex(0);
+    setResult(null);
+    setError("");
+    setPlays(0);
+  }
+  function start(retry = false) {
+    if (!mode) return;
+    try {
+      const next = retry ? questions : generate(mode, s);
+      setup();
+      setQuestions(next);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+  async function play(
+    notes: Question["first"][],
+    playback: Settings["playback"],
+    count = false
+  ) {
+    if (playing.current) return;
+    const token = ++generation.current;
+    playing.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      audio.current ??= new ChordAudioPlayer();
+      const plan = await audio.current.play(notes, {
+        mode: playback,
+        direction:
+          notes.length > 1 && notes[1].midi < notes[0].midi
+            ? "descending"
+            : "ascending",
+        spacingMs: s.spacing,
+      });
+      if (token !== generation.current) return;
+      if (count) setPlays(n => n + 1);
+      timer.current = setTimeout(
+        () => {
+          if (token === generation.current) {
+            playing.current = false;
+            setBusy(false);
+          }
+        },
+        (plan.durationSeconds + 0.08) * 1000
+      );
+    } catch (e) {
+      if (token === generation.current) {
+        playing.current = false;
+        setBusy(false);
+        setError("Không thể phát âm thanh. " + String(e));
+      }
+    }
+  }
+  function finish(attempts = records) {
+    if (!mode || result) return;
+    silence();
+    const details = questions
+      .slice(0, index + 1)
+      .map((item, i) => ({
+        example:
+          item.kind === "absolute"
+            ? noteName(item.first)
+            : noteName(item.first) + " → " + noteName(item.second),
+        answer: item.answer,
+        choice: attempts[i]?.choice ?? null,
+        skipped: attempts[i]?.skipped ?? false,
+      }));
+    const entry: Entry = {
+      id: crypto.randomUUID(),
+      mode,
+      level: bonus ? null : s.level,
+      date: Date.now(),
+      total: questions.length,
+      presented: details.length,
+      correct: details.filter(d => d.answer === d.choice).length,
+      answered: details.filter(d => d.choice !== null).length,
+      skipped: details.filter(d => d.skipped).length,
+      details,
+    };
+    setResult(entry);
+    const updated = [entry, ...loadHistory()];
+    setHistory(updated);
+    try {
+      localStorage.setItem(historyKey, JSON.stringify(updated));
+    } catch {
+      setError("Trình duyệt không lưu được lịch sử phiên này.");
+    }
+  }
+  function advance(skip = false) {
+    const updated = skip
+      ? [...records, { choice: null, skipped: true }]
+      : records;
+    setRecords(updated);
+    silence();
+    setPlays(0);
+    if (index + 1 === questions.length) finish(updated);
+    else setIndex(index + 1);
+  }
+  const items = (values: string[]) => values.map(v => [v, v] as const);
+  const first = pitch(
+    octave * 7 + letters.indexOf(root[0] as (typeof letters)[number]),
+    root.endsWith("♯") ? 1 : root.endsWith("♭") ? -1 : 0
+  );
+  const second = transpose(first, interval, sign);
+  const referenceValid = second.midi >= 24 && second.midi <= 108;
+  const percent = (r: Entry) =>
+    r.answered
+      ? Math.round((100 * r.correct) / r.answered) + "%"
+      : "Chưa trả lời";
+  return (
+    <TrainingModuleFrame
+      moduleId="pitch-interval"
+      title="Luyện cao độ và quãng nhạc"
+      description="So sánh hai cao độ và nhận diện khoảng cách giữa chúng."
+      className="interval-app chord-app"
+      mainClassName="chord-main"
+      stage={result ? "result" : practice ? "practice" : "setup"}
+      actions={
+        practice && (
+          <button className="training-secondary" onClick={setup}>
+            Về thiết lập
+          </button>
+        )
+      }
+    >
+      {!practice && !result && (
+        <div className="chord-method-tabs">
+          {(["visual", "ear"] as const).map(m => (
+            <button
+              key={m}
+              className={mode === m ? "selected" : ""}
+              onClick={() => {
+                setup();
+                setMode(m);
+              }}
+            >
+              {names[m]}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              silence();
+              setReference(true);
+            }}
+          >
+            Tra cứu quãng
+          </button>
+          <button
+            className={bonus ? "selected" : ""}
+            onClick={() => {
+              setup();
+              setMode("bonus");
+            }}
+          >
+            Bonus · Cao độ tuyệt đối
+          </button>
+        </div>
+      )}
+      {!mode && (
+        <aside className="module-introduction">
+          <h2>
+            Hai nốt cách nhau <em>bao xa?</em>
+          </h2>
+          <p>
+            Chọn Visual để nhìn hai nốt hoặc Ear để nghe và so sánh. Bắt đầu
+            bằng cao hơn, thấp hơn, bằng nhau rồi luyện gọi tên quãng.
+          </p>
+        </aside>
+      )}
+      {mode && !practice && !result && (
+        <section className="chord-panel">
+          <h2>{names[mode]}</h2>
+          <div className="chord-field-grid">
+            {!bonus && (
+              <Field
+                label="Level"
+                value={s.level}
+                options={levels.map((v, i) => [i + 1, i + 1 + " · " + v])}
+                onChange={v => update({ level: +v })}
+              />
+            )}
+            <Field
+              label="Số câu"
+              value={s.count}
+              options={[5, 10, 20].map(v => [v, String(v)])}
+              onChange={v => update({ count: +v })}
+            />
+            <Field
+              label="Âm vực nốt đầu"
+              value={s.register}
+              options={[
+                ["low", "Thấp"],
+                ["middle", "Trung"],
+                ["high", "Cao"],
+                ["random", "Ngẫu nhiên"],
+              ]}
+              onChange={register => update({ register })}
+            />
+            {bonus && (
+              <Field
+                label="Bộ nốt"
+                value={+s.chromatic}
+                options={[
+                  [0, "7 nốt tự nhiên"],
+                  [1, "12 lớp cao độ"],
+                ]}
+                onChange={v => update({ chromatic: !!+v })}
+              />
+            )}
+            {ear && (
+              <Field
+                label="Dạng bài"
+                value={+s.relative}
+                options={[
+                  [0, "Nhận diện quan hệ / quãng"],
+                  [1, "Tìm nốt từ âm tham chiếu"],
+                ]}
+                onChange={v => update({ relative: !!+v })}
+              />
+            )}
+            {mode === "visual" && (
+              <>
+                <Field
+                  label="Hiển thị"
+                  value={s.display}
+                  options={[
+                    ["staff", "Khuông nhạc"],
+                    ["piano", "Piano"],
+                    ["both", "Khuông và piano"],
+                  ]}
+                  onChange={display => update({ display })}
+                />
+                {s.display !== "piano" && (
+                  <Field
+                    label="Khóa"
+                    value={s.clef}
+                    options={[
+                      ["treble", "Sol"],
+                      ["bass", "Fa"],
+                    ]}
+                    onChange={v => update({ clef: v as Settings["clef"] })}
+                  />
+                )}
+              </>
+            )}
+            {ear && (
+              <Field
+                label="Cách phát"
+                value={s.playback}
+                options={items(
+                  s.level === 1 || s.relative
+                    ? ["melody", "both"]
+                    : ["melody", "harmony", "both"]
+                )}
+                onChange={v => update({ playback: v as Settings["playback"] })}
+              />
+            )}
+            {!bonus && s.level > 1 && (!ear || s.playback !== "harmony") && (
+              <>
+                <Field
+                  label="Hướng"
+                  value={s.direction}
+                  options={[
+                    ["up", "Đi lên"],
+                    ["down", "Đi xuống"],
+                    ["random", "Ngẫu nhiên"],
+                  ]}
+                  onChange={direction => update({ direction })}
+                />
+                {(!ear || !s.relative) && (
+                  <Field
+                    label="Đáp án"
+                    value={+s.directed}
+                    options={[
+                      [0, "Tên quãng"],
+                      [1, "Tên quãng và hướng"],
+                    ]}
+                    onChange={v => update({ directed: !!+v })}
+                  />
+                )}
+              </>
+            )}
+            {ear && s.playback !== "harmony" && (
+              <label>
+                Khoảng cách nốt · {s.spacing} ms
+                <input
+                  type="range"
+                  min="150"
+                  max="1000"
+                  step="10"
+                  value={s.spacing}
+                  onChange={e => update({ spacing: +e.target.value })}
+                />
+              </label>
+            )}
+            {mode !== "visual" && (
+              <Field
+                label="Nghe lại sau lần phát đầu"
+                value={s.replay}
+                options={[
+                  [0, "Không giới hạn"],
+                  [3, "3 lần"],
+                  [1, "1 lần"],
+                ]}
+                onChange={v => update({ replay: +v })}
+              />
+            )}
+          </div>
+          <button className="chord-primary" onClick={() => start()}>
+            Bắt đầu luyện
+          </button>
+        </section>
+      )}
+      {practice && (
+        <section className="chord-panel">
+          <small>
+            {names[q.mode]} · {bonus ? "Bonus" : "Level " + s.level} · Câu{" "}
+            {index + 1}/{questions.length}
+          </small>
+          <h2>
+            {q.kind === "comparison"
+              ? "Nốt B so với nốt A thế nào?"
+              : q.kind === "interval"
+                ? "Đây là quãng gì?"
+                : "Bạn nghe thấy nốt nào?"}
+          </h2>
+          {q.reference && (
+            <p>
+              Âm tham chiếu A · <strong>{noteName(q.reference)}</strong>. Hãy
+              xác định nốt B.
+            </p>
+          )}
+          {mode === "visual" ? (
+            <PairView
+              first={q.first}
+              second={q.second}
+              display={s.display}
+              clef={s.clef}
+            />
+          ) : (
+            <button
+              className="chord-primary"
+              disabled={
+                busy || !!record || (s.replay > 0 && plays >= 1 + s.replay)
+              }
+              onClick={() =>
+                play(
+                  bonus ? [q.first] : [q.first, q.second],
+                  bonus ? "melody" : s.playback,
+                  true
+                )
+              }
+            >
+              {busy ? "Đang phát…" : plays ? "Nghe lại" : "Phát âm thanh"}
+              {plays > 0 && s.replay > 0
+                ? " · còn " + Math.max(0, 1 + s.replay - plays)
+                : ""}
+            </button>
+          )}
+          <div className="chord-answer-grid">
+            {q.choices.map(v => (
+              <button
+                className="chord-answer"
+                key={v}
+                disabled={!!record}
+                onClick={() => {
+                  silence();
+                  setRecords([...records, { choice: v, skipped: false }]);
+                }}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          {record && (
+            <p role="status">
+              {record.choice === q.answer
+                ? "Chính xác!"
+                : "Đáp án đúng · " + q.answer}{" "}
+              · {noteName(q.first)}
+              {!bonus && " → " + noteName(q.second)}
+            </p>
+          )}
+          <div className="chord-actions">
+            {record ? (
+              <button className="chord-primary" onClick={() => advance()}>
+                {index + 1 === questions.length
+                  ? "Xem kết quả"
+                  : "Câu tiếp theo"}
+              </button>
+            ) : (
+              <button className="chord-secondary" onClick={() => advance(true)}>
+                Bỏ qua
+              </button>
+            )}
+            <button className="chord-secondary" onClick={() => finish()}>
+              Kết thúc phiên
+            </button>
+          </div>
+        </section>
+      )}
+      {result && (
+        <section className="chord-panel chord-results">
+          <h2>Kết quả luyện tập</h2>
+          <p>
+            {names[result.mode]} · {bonus ? "Bonus" : "Level " + result.level}
+          </p>
+          <div className="chord-scoreboard">
+            <div className="chord-accuracy">
+              <strong>{percent(result)}</strong>
+              <span>Độ chính xác</span>
+            </div>
+            <dl>
+              {[
+                ["Tổng số câu", result.total],
+                ["Đã đưa ra", result.presented],
+                ["Đã trả lời", result.answered],
+                ["Đúng", result.correct],
+                ["Sai", result.answered - result.correct],
+                ["Bỏ qua", result.skipped],
+              ].map(([l, v]) => (
+                <div key={l}>
+                  <dt>{l}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <details>
+            <summary>Chi tiết từng câu</summary>
+            {result.details.map((d, i) => (
+              <p key={i}>
+                {i + 1}. {d.example} · Đáp án {d.answer} ·{" "}
+                {d.choice
+                  ? "Đã chọn " + d.choice
+                  : d.skipped
+                    ? "Bỏ qua"
+                    : "Chưa trả lời"}
+              </p>
+            ))}
+          </details>
+          <div className="chord-actions">
+            <button className="chord-primary" onClick={() => start(true)}>
+              Luyện lại
+            </button>
+            <button className="chord-secondary" onClick={() => start()}>
+              Tạo bài mới
+            </button>
+            <button className="chord-secondary" onClick={setup}>
+              Về thiết lập
+            </button>
+          </div>
+        </section>
+      )}
+      {mode && !practice && (
+        <details className="chord-panel">
+          <summary>
+            Lịch sử · {names[mode]} · {bonus ? "Bonus" : "Level " + s.level}
+          </summary>
+          {history
+            .filter(
+              h => h.mode === mode && h.level === (bonus ? null : s.level)
+            )
+            .map(h => (
+              <p key={h.id}>
+                {new Date(h.date).toLocaleString("vi-VN")} · {h.correct}/
+                {h.answered} đúng · {percent(h)}
+              </p>
+            ))}
+        </details>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <dialog
+        ref={dialog}
+        className="interval-reference"
+        onClose={() => {
+          silence();
+          setReference(false);
+        }}
+        aria-label="Bảng tra cứu quãng"
+      >
+        {reference && (
+          <>
+            <button
+              className="chord-secondary"
+              onClick={() => dialog.current?.close()}
+            >
+              Đóng
+            </button>
+            <h2>Bảng tra cứu quãng</h2>
+            <div className="chord-field-grid">
+              <Field
+                label="Nốt bắt đầu"
+                value={root}
+                options={items(classes.flatMap(n => n.split("/")))}
+                onChange={v => {
+                  silence();
+                  setRoot(v);
+                }}
+              />
+              <Field
+                label="Quãng"
+                value={interval}
+                options={theory.map(([id, , , vi], i) => [i, id + " · " + vi])}
+                onChange={v => {
+                  silence();
+                  setInterval(+v);
+                }}
+              />
+              <Field
+                label="Quãng tám của nốt đầu"
+                value={octave}
+                options={[2, 3, 4, 5, 6].map(v => [v, String(v)])}
+                onChange={v => {
+                  silence();
+                  setOctave(+v);
+                }}
+              />
+              <Field
+                label="Hướng"
+                value={sign}
+                options={[
+                  [1, "Đi lên"],
+                  [-1, "Đi xuống"],
+                ]}
+                onChange={v => {
+                  silence();
+                  setSign(+v);
+                }}
+              />
+            </div>
+            <h3>
+              {theory[interval][2]} · {theory[interval][3]}
+            </h3>
+            <p>
+              {theory[interval][0]} · {theory[interval][1]} bán cung ·{" "}
+              {noteName(first)} → {noteName(second)}
+            </p>
+            {theory[interval][1] === 6 && (
+              <p>Tritone có hai cách viết: C → F♯ là A4, C → G♭ là d5.</p>
+            )}
+            {referenceValid ? (
+              <>
+                <PairView
+                  first={first}
+                  second={second}
+                  display="both"
+                  clef={first.midi < 55 ? "bass" : "treble"}
+                />
+                <div className="chord-actions">
+                  {(["melody", "harmony"] as const).map(v => (
+                    <button
+                      key={v}
+                      className="chord-secondary"
+                      disabled={busy}
+                      onClick={() => play([first, second], v)}
+                    >
+                      Nghe {v}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>Ví dụ vượt âm vực phát. Hãy đổi quãng tám hoặc hướng.</p>
+            )}
+            {error && <p role="alert">{error}</p>}
+          </>
+        )}
+      </dialog>
+    </TrainingModuleFrame>
+  );
+}

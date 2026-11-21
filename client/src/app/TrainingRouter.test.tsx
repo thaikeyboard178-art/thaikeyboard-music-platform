@@ -25,6 +25,6 @@ describe("catalog-driven router integration", () => {
     await screen.findByRole("heading", { name: "Đọc nốt nhạc" });
     await user.click(screen.getByRole("link", { name: "Trang chủ" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Chọn một bài học" })).not.toBeNull());
-    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("article")).toHaveLength(4);
   });
 });

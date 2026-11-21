@@ -1,0 +1,55 @@
+import { describe, it, expect } from "vitest";
+import {
+  defaults,
+  generate,
+  theory,
+  pitch,
+  transpose,
+  noteName,
+} from "./theory";
+describe("Interval curriculum", () => {
+  for (const mode of ["visual", "ear"] as const)
+    for (let level = 1; level <= 6; level++)
+      it(mode + " level " + level, () => {
+        const qs = generate(mode, { ...defaults, level, count: 20 });
+        for (const [i, q] of qs.entries()) {
+          expect(Math.abs(q.second.midi - q.first.midi)).toBe(q.semitones);
+          expect(q.choices.filter(c => c === q.answer)).toHaveLength(1);
+          expect(new Set(q.choices).size).toBe(q.choices.length);
+          expect(q.midi.every(n => n >= 24 && n <= 108)).toBe(true);
+          if (i) expect(q.midi).not.toEqual(qs[i - 1].midi);
+          if (level === 6) expect(q.number).toBeGreaterThan(8);
+          if (level === 3 && q.semitones === 6)
+            expect(q.answer).toContain(mode === "ear" ? "Tritone" : q.symbol);
+        }
+      });
+  it("spells compound intervals and both tritones", () => {
+    const root = pitch(28);
+    expect(
+      [6, 7, 14, 15, 16, 17].map(i => noteName(transpose(root, i, 1)))
+    ).toEqual(["F♯4", "G♭4", "D5", "E♭5", "F5", "G5"]);
+    for (const [i, row] of theory.entries())
+      expect(root.midi - transpose(root, i, -1).midi).toBe(row[1]);
+  });
+  it("audible and keyboard-only questions accept one tritone name", () => {
+    for (const q of generate("visual", {
+      ...defaults,
+      display: "piano",
+      level: 3,
+    }))
+      if (q.semitones === 6) expect(q.answer).toBe("Tritone");
+    expect(() =>
+      generate("ear", { ...defaults, playback: "harmony" })
+    ).toThrow();
+  });
+  it("distinguishes reference-based identification and single tone bonus", () => {
+    for (const q of generate("ear", { ...defaults, relative: true }))
+      expect(q.reference).toEqual(q.first);
+    for (const q of generate("bonus", defaults)) {
+      expect(q.level).toBeNull();
+      expect(q.reference).toBeNull();
+      expect(q.second.midi).toBe(q.first.midi);
+      expect(q.first.accidental).toBe(0);
+    }
+  });
+});

@@ -110,6 +110,12 @@ const modules = defineModuleCatalog([
     path: "/chord-recognition",
     Page: lazy(() => import("@/modules/chord-recognition/pages/ChordRecognitionPage")),
   },
+  {
+    id: "pitch-interval", name: "Luyện cao độ và quãng nhạc", englishName: "Pitch & Interval Training",
+    navLabel: "Cao độ", description: "Luyện nghe cao độ tương đối, đọc quãng trên khuông và tra cứu quãng nhạc.",
+    tags: ["Visual Training", "Ear Training", "6 Level"], Icon: Music2, status: "active", path: "/pitch-interval",
+    Page: lazy(() => import("@/modules/pitch-interval/PitchIntervalPage")),
+  },
 ]);
 
 export function getTrainingModules(): readonly ModuleRegistration[] {
