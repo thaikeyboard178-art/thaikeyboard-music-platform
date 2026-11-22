@@ -190,6 +190,20 @@ function detailStatement(db, owner, id) {
 }
 async function record(db, user, s) {
   validateSession(s);
+  if (s.module === "rhythm-training" && (
+    s.level === "bonus" || s.configuration.track === "bonus" ||
+    (s.configuration.meter?.numerator === 2 && s.configuration.meter?.denominator === 2)
+  )) {
+    // An old client retry may still read an already saved session.
+    const existing = await detailStatement(db, user.id, s.id).first();
+    if (existing) {
+      const saved = fullDetail(existing);
+      if (sessionFields.every(key => JSON.stringify(saved[key]) === JSON.stringify(s[key])))
+        return json({ id: s.id, saved: true });
+      throw new RequestError(409, "Mã phiên đã được dùng cho kết quả khác.");
+    }
+    throw new RequestError(400, "Bonus 2/2 đã ngừng hỗ trợ.");
+  }
   const insert = db
     .prepare(
       `INSERT INTO practice_sessions(user_id,id,module,mode,level,started_at,completed_at,status,total,

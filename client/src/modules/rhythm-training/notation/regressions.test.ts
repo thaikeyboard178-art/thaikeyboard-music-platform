@@ -252,7 +252,7 @@ describe("Phase2 actual notation regressions", () => {
       expect(container.innerHTML).toBe("<span>preserve</span>");
     }
   );
-  it.each([1, 2, 3, 4, 5, 6, "bonus"] as const)(
+  it.each([1, 2, 3, 4, 5, 6] as const)(
     "keeps generated Level%s patterns and actual VexFlow notation in parity at narrow and wide sizes",
     level => {
       for (let seed = 0; seed < 3; seed++) {

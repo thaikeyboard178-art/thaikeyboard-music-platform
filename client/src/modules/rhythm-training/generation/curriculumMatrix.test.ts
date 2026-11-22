@@ -10,7 +10,7 @@ import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
 import { getDefaultPulseBpm } from "../rhythm/meters";
 import type { RhythmTrack } from "../types";
 
-const tracks: readonly RhythmTrack[] = [1, 2, 3, 4, 5, 6, "bonus"];
+const tracks: readonly RhythmTrack[] = [1, 2, 3, 4, 5, 6];
 
 describe("complete curriculum generator matrix", () => {
   it("generates only canonical patterns for each supported track/focus/meter/bar configuration", () => {

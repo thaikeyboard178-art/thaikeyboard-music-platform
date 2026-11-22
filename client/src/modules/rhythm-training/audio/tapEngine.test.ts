@@ -96,7 +96,7 @@ function setup(
   onResult?: (result: TapAttemptResult) => void
 ) {
   const fixture = SEVEN_METER_RUNTIME_FIXTURES[index];
-  const track: RhythmTrack = index < 3 ? 3 : index === 6 ? "bonus" : 6;
+  const track: RhythmTrack = index < 3 ? 3 : 6;
   const baseExercise = createCanonicalTapStressExercise({
     track,
     pattern: fixture.pattern,

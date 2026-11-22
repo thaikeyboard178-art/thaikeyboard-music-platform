@@ -57,7 +57,7 @@ function expectTapRequirements(
           expect(end).toBeLessThanOrEqual(groupEnd);
         }
         if (
-          (track === 1 || track === 2 || track === "bonus") &&
+          (track === 1 || track === 2) &&
           segment.kind === "note" &&
           segment.tupletGroup === undefined
         ) {
@@ -160,7 +160,6 @@ describe("Tap-specific generator corrections", () => {
       cases.push({ track: 5, meter, focus: "sandwich" });
       cases.push({ track: 5, meter, focus: "quarter-triplets" });
     }
-    cases.push({ track: "bonus", meter: twoTwo });
 
     for (const [caseIndex, entry] of cases.entries()) {
       for (let seedIndex = 0; seedIndex < 8; seedIndex += 1) {

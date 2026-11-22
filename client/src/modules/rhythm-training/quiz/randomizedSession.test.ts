@@ -166,10 +166,10 @@ describe("randomized Rhythm Quiz runs and session guards", () => {
     expect(toTrainingResult(skipped)?.totalQuestions).toBe(0);
   });
 
-  it("keeps Mixed question level identity while advancing across all seven eligible source groups", () => {
+  it("keeps Mixed question level identity while advancing across all six eligible source groups", () => {
     const deck = createQuizRun("mixed", "mixed-session", 30);
     expect(new Set(deck.map(question => String(question.track)))).toEqual(
-      new Set([1, 2, 3, 4, 5, 6, "bonus"].map(String))
+      new Set([1, 2, 3, 4, 5, 6].map(String))
     );
     const session = createRhythmQuizSession("mixed", deck, 1, 5000);
     expect(session.moduleId).toBe("rhythm-quiz-mixed");

@@ -18,7 +18,7 @@ import {
 } from "../exercises/tapRhythm";
 import { matchTapRhythm } from "../exercises/tapMatcher";
 
-const sevenMeters: readonly Readonly<{
+const activeMeters: readonly Readonly<{
   name: string;
   track: RhythmTrack;
   meter: RhythmMeter;
@@ -64,13 +64,6 @@ const sevenMeters: readonly Readonly<{
     name: "9/8",
     track: 6,
     meter: { numerator: 9, denominator: 8 },
-    focus: "basic",
-    pulseBpm: 60,
-  },
-  {
-    name: "2/2",
-    track: "bonus",
-    meter: { numerator: 2, denominator: 2 },
     focus: "basic",
     pulseBpm: 60,
   },
@@ -131,8 +124,8 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
     }
   });
 
-  it("executes generation, canonical validation, timeline, targets, audio and notation for all seven meters at 1/2/4 bars", () => {
-    for (const entry of sevenMeters) {
+  it("executes generation, canonical validation, timeline, targets, audio and notation for all curriculum meters at 1/2/4 bars", () => {
+    for (const entry of activeMeters) {
       for (const bars of supportedBarCounts) {
         const seed = `multibar-production-${entry.name}-${bars}`;
         const exercise = generateTapRhythmExercise({
@@ -297,7 +290,7 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
     expect(timeline.totalTicks).toBe(timeline.meter.measureTicks * 4);
   });
 
-  it("keeps four-bar cross-bar tie suppression for Level 5 and Bonus", () => {
+  it("keeps four-bar cross-bar tie suppression for Level 5", () => {
     const level5 = generateRhythmPattern({
       level: 5,
       seed: "multibar-level5-no-crossbar",
@@ -306,19 +299,9 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
       focus: "ties",
       pulseBpm: 72,
     });
-    const bonus = generateRhythmPattern({
-      level: "bonus",
-      seed: "multibar-bonus-no-crossbar",
-      meter: { numerator: 2, denominator: 2 },
-      bars: 4,
-      focus: "basic",
-      pulseBpm: 60,
-    });
 
     expect(level5.measures).toHaveLength(4);
-    expect(bonus.measures).toHaveLength(4);
     expect(crossBarTiePairs(level5)).toEqual([]);
-    expect(crossBarTiePairs(bonus)).toEqual([]);
     expect(() =>
       assertLevelConstraints(level5, {
         level: 5,
@@ -327,16 +310,6 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
         bars: 4,
         focus: "ties",
         pulseBpm: 72,
-      })
-    ).not.toThrow();
-    expect(() =>
-      assertLevelConstraints(bonus, {
-        level: "bonus",
-        seed: "multibar-bonus-no-crossbar",
-        meter: { numerator: 2, denominator: 2 },
-        bars: 4,
-        focus: "basic",
-        pulseBpm: 60,
       })
     ).not.toThrow();
   });

@@ -1015,13 +1015,13 @@ export default function RhythmTrainingPage() {
               <h2 id="rhythm-setup-title">Thiết lập Tap Rhythm</h2>
               <p>Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo.</p>
               <span className="rhythm-note">
-                Level 1–6 và Bonus 2/2 theo vocabulary/generator gate hiện hành.
+                Level 1–6
               </span>
             </div>
           </div>
 
           <ModePicker mode={tapMode === "graded" ? "scored" : "practice"} change={m => setTapMode(m === "scored" ? "graded" : "practice")} />
-          {tapMode === "graded" && <p>Cần đăng nhập và chơi đủ hai vòng để máy chủ xác minh XP. Bonus 2/2 dùng XP tạm tính.</p>}
+          {tapMode === "graded" && <p>Cần đăng nhập và chơi đủ hai vòng để máy chủ xác minh XP.</p>}
           <LevelSelector label="Level" value={track} disabled={locked} onChange={selectTrack}
             options={getRhythmCurriculum().map(item => ({
               value: item.track,
@@ -1147,12 +1147,6 @@ export default function RhythmTrainingPage() {
               ? "Bài chỉ sử dụng trường độ và dấu lặng đã được mở trong vocabulary của cấp độ này."
               : LEARNER_TRACK_NOTES[track]}
           </p>
-          {track === "bonus" && (
-            <p className="rhythm-note">
-              Bonus 2/2 là luyện tập tùy chọn, không phải điều kiện hoàn thành
-              các Level chính.
-            </p>
-          )}
         </section>
 
         <section

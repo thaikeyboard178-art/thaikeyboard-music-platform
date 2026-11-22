@@ -89,7 +89,7 @@ const modules = defineModuleCatalog([
     navLabel: "Tiết tấu",
     description:
       "Gõ tiết tấu theo máy đếm nhịp hoặc làm trắc nghiệm về nhịp điệu.",
-    tags: ["Tap Rhythm", "Level 1–6", "Rhythm Quiz", "Bonus 2/2"],
+    tags: ["Tap Rhythm", "Level 1–6", "Rhythm Quiz"],
     Icon: Waves,
     status: "active",
     path: "/rhythm-training",

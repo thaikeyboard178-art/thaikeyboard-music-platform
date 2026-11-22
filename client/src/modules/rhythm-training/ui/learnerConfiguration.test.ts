@@ -15,7 +15,7 @@ import {
 } from "./learnerConfiguration";
 
 describe("Phase5 learner configuration reads approved runtime gates", () => {
-  it("offers Tap Practice/Assessment in Levels1/2, approved sections in3–6 and optional Bonus", () => {
+  it("offers Tap Practice/Assessment in Levels1/2, approved sections in3–6", () => {
     expect(getTapSections(1)).toEqual(["practice", "assessment"]);
     expect(getTapSections(2)).toEqual(["practice", "assessment"]);
     expect(getCurriculumUnit(1).exerciseKinds.lessons).not.toContain(
@@ -30,7 +30,6 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
         "practice",
         "assessment",
       ]);
-    expect(getTapSections("bonus")).toEqual(["practice", "assessment"]);
     expect(getCurriculumUnit(6).assessmentAllocation).toBe(
       "pending-technical-specification"
     );
@@ -67,7 +66,6 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
     expect(groupingDescription({ numerator: 2, denominator: 2 })).toContain("mỗi phách là nốt trắng");
   });
   it("offers only existing tempo-band endpoints and excludes already invalid3/8 compound/combined focus", () => {
-    expect(meterKey(defaultTapMeter("bonus"))).toBe("2/2");
     expect(getTapFocuses(6, { numerator: 3, denominator: 8 })).not.toContain(
       "compound"
     );
@@ -81,11 +79,6 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
       min: 30,
       max: 300,
       pulse: "eighth",
-    });
-    expect(getTapTempoBand("bonus", { numerator: 2, denominator: 2 })).toEqual({
-      min: 30,
-      max: 300,
-      pulse: "half",
     });
   });
   it("shows the remapped Level 3–5 learner scope and available Tap focuses", () => {
@@ -157,7 +150,7 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
     );
   });
   it("executes the real generator for every exposed track/meter/focus/bar endpoint combination", () => {
-    for (const track of [3, 4, 5, 6, "bonus"] as const)
+    for (const track of [3, 4, 5, 6] as const)
       for (const meter of getCurriculumUnit(track).allowedMeters)
         for (const focus of getTapFocuses(track, meter))
           for (const bars of [1, 2] as const)

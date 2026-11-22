@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { BONUS_POLICY, LEVEL_POLICIES } from "./levels";
+import { LEVEL_POLICIES } from "./levels";
 
 describe("curriculum-aligned immutable rhythm policies", () => {
-  it("contains exactly six required level policies and one separate Bonus policy", () => {
+  it("contains exactly six required level policies", () => {
     expect(Object.keys(LEVEL_POLICIES)).toEqual(["1", "2", "3", "4", "5", "6"]);
     expect(Object.isFrozen(LEVEL_POLICIES)).toBe(true);
-    expect(Object.isFrozen(BONUS_POLICY)).toBe(true);
-    for (const policy of [...Object.values(LEVEL_POLICIES), BONUS_POLICY]) {
+    for (const policy of Object.values(LEVEL_POLICIES)) {
       expect(Object.isFrozen(policy)).toBe(true);
       expect(policy.allowedMeters.length).toBeGreaterThan(0);
       expect(policy.durations.length).toBeGreaterThan(0);
@@ -110,11 +109,4 @@ describe("curriculum-aligned immutable rhythm policies", () => {
     expect(LEVEL_POLICIES[6].allowSixteenths).toBe(false);
   });
 
-  it("keeps Alla Breve as an optional Bonus track, never a seventh Level", () => {
-    expect(BONUS_POLICY.level).toBe("bonus");
-    expect(BONUS_POLICY.allowedMeters).toEqual([
-      { numerator: 2, denominator: 2 },
-    ]);
-    expect(BONUS_POLICY.tempo.half?.pulse).toBe("half");
-  });
 });

@@ -1,4 +1,4 @@
-import { BONUS_POLICY, LEVEL_POLICIES } from "../generation/levels";
+import { LEVEL_POLICIES } from "../generation/levels";
 import type {
   RhythmExerciseKind,
   RhythmLevel,
@@ -71,15 +71,6 @@ const fullKinds = Object.freeze([
   "listen-identify",
   "count-beat",
 ] as const);
-const bonusAssessmentKinds = Object.freeze([
-  "multiple-choice",
-  "listen-identify",
-  "count-beat",
-] as const);
-const bonusTapAssessmentKinds = Object.freeze([
-  ...bonusAssessmentKinds,
-  "tap-rhythm",
-] as const);
 const mcBasic = Object.freeze(["pattern", "note-rest", "duration"] as const);
 const mcSimple = Object.freeze([...mcBasic, "meter", "grouping"] as const);
 const mcDotsAndTies = Object.freeze([...mcSimple, "dot", "tie"] as const);
@@ -105,7 +96,7 @@ function makeLesson(
   concepts: readonly string[]
 ): CurriculumLesson {
   return Object.freeze({
-    id: `${track === "bonus" ? "bonus" : `level-${track}`}-lesson-${index}`,
+    id: `level-${track}-lesson-${index}`,
     title,
     objective,
     concepts: Object.freeze([...concepts]),
@@ -113,9 +104,7 @@ function makeLesson(
 }
 
 function policy(track: RhythmTrack) {
-  return track === "bonus"
-    ? BONUS_POLICY
-    : LEVEL_POLICIES[track as RhythmLevel];
+  return LEVEL_POLICIES[track];
 }
 
 function unit(
@@ -498,44 +487,6 @@ export const RHYTHM_CURRICULUM: readonly RhythmCurriculumUnit[] = Object.freeze(
       assessmentAllocation: "pending-technical-specification",
       multipleChoiceFocuses: mcDotsAndTies,
       countBeatFocuses: countWithTies,
-    }),
-    unit({
-      track: "bonus",
-      title: "Bonus — 2/2 Alla Breve",
-      optional: true,
-      overview:
-        "Progression tùy chọn với hai half-note pulses; được hỗ trợ trong V1 nhưng không phải điều kiện tốt nghiệp.",
-      objectives: [
-        "Nhận diện hai half-note pulses tại tick 0 và 960 trong một bar 2/2.",
-        "So sánh pulse half của 2/2 với 4/4 mà không đồng nhất meter semantics.",
-      ],
-      knowledge: ["2/2", "alla-breve", "half-pulse", "2/2-versus-4/4"],
-      lessons: [
-        makeLesson(
-          "bonus",
-          1,
-          "Half-note pulse",
-          "Đếm hai half-note pulses trong 2/2.",
-          ["2/2", "half-pulse"]
-        ),
-        makeLesson(
-          "bonus",
-          2,
-          "Compare 2/2 and 4/4",
-          "So sánh pulse unit dù bar capacity bằng nhau.",
-          ["2/2", "4/4", "meter-semantics"]
-        ),
-      ],
-      exerciseKinds: {
-        lessons: foundationKinds,
-        practice: bonusAssessmentKinds,
-        assessment: bonusTapAssessmentKinds,
-      },
-      optionalExerciseKinds: ["tap-rhythm"],
-      requiredAssessmentKinds: bonusAssessmentKinds,
-      assessmentAllocation: "unspecified",
-      multipleChoiceFocuses: mcSimple,
-      countBeatFocuses: countSimple,
     }),
   ]
 );

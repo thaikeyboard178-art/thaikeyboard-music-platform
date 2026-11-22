@@ -17,7 +17,7 @@ const groupingMeters: readonly RhythmMeter[] = [
   { numerator: 6, denominator: 8 },
   { numerator: 9, denominator: 8 },
 ];
-const tracks: readonly RhythmTrack[] = [1, 2, 3, 4, 5, 6, "bonus"];
+const tracks: readonly RhythmTrack[] = [1, 2, 3, 4, 5, 6];
 const sections: readonly CurriculumSection[] = ["practice", "assessment"];
 
 type Exercise = ReturnType<typeof generateTapRhythmExercise>;
@@ -318,13 +318,4 @@ describe("Tap Rhythm curriculum production integration", () => {
     }
   });
 
-  it("generates Bonus Tap only in 2/2 while retaining its optional progression status", () => {
-    const exercise = generateTapRhythmExercise({
-      track: "bonus",
-      seed: "tap-curriculum-bonus-2-2",
-      meter: { numerator: 2, denominator: 2 },
-    });
-    expect(exercise.pattern.meter).toEqual({ numerator: 2, denominator: 2 });
-    expectNoDotsTiesOrSixteenths(exercise);
-  });
 });

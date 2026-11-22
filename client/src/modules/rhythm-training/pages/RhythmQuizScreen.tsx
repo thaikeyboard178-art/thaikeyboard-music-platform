@@ -276,7 +276,7 @@ export default function RhythmQuizScreen({
                       return available >= DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT ? DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT : 5;
                     });
                   }} />
-                {actions.scored && typeof selectedTrack !== "number" && <p>Chọn Level 1–6 để chấm điểm. Hỗn hợp và Bonus dành cho Luyện tập.</p>}
+                {actions.scored && typeof selectedTrack !== "number" && <p>Chọn Level 1–6 để chấm điểm. Hỗn hợp dành cho Luyện tập.</p>}
                 <SettingsToggle label="Tự động chuyển câu hỏi (Auto Next)" checked={autoNext} onChange={setAutoNext} />
                 <QuestionCount scored={actions.scored}>
                   <SettingsButtonGroup label="Số câu trong Quiz" value={selectedQuestionCount} onChange={setSelectedQuestionCount}

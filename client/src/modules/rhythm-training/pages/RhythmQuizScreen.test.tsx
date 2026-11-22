@@ -37,7 +37,7 @@ function bank(track: QuizTrack): readonly QuizQuestion[] {
 }
 
 describe("Rhythm Quiz tiered visual question bank", () => {
-  it("keeps the exact concepts inside each Level 1–6 and Bonus boundary", () => {
+  it("keeps the exact concepts inside each Level 1–6 boundary", () => {
     const concepts = (track: QuizTrack) =>
       new Set(bank(track).map(question => question.concept));
     expect(concepts(1)).toEqual(
@@ -80,9 +80,6 @@ describe("Rhythm Quiz tiered visual question bank", () => {
         "meter-identification",
         "incomplete-bar-fill",
       ])
-    );
-    expect(concepts("bonus")).toEqual(
-      new Set(["2-2-meter", "half-note-pulse", "meter-identification"])
     );
     expect(
       bank(1).every(
@@ -144,30 +141,10 @@ describe("Rhythm Quiz tiered visual question bank", () => {
       bank(6).find(question => question.id === "l6-nine-eight-medium")
         ?.correctOptionId
     ).toBe("medium-eighths-4-7");
-    expect(
-      bank("bonus").find(
-        question => question.id === "bonus-two-two-pulse-count"
-      )?.correctOptionId
-    ).toBe("bonus-pulses-2");
-    expect(
-      bank("bonus").find(question => question.id === "bonus-two-two-pulse-unit")
-        ?.correctOptionId
-    ).toBe("bonus-unit-half");
-    const unitQuestion = bank("bonus").find(
-      question => question.id === "bonus-two-two-versus-four"
-    )!;
-    expect(
-      unitQuestion.options.find(
-        option => option.id === unitQuestion.correctOptionId
-      )?.label
-    ).toBe("Hai phách nốt trắng, không phải một phách nốt tròn");
-    expect(unitQuestion.explanation).toContain(
-      "tổng trường độ toàn ô đúng bằng một nốt tròn"
-    );
   });
 
   it("uses stable question/option identities and deterministic seeded shuffles; labels and positions are not keys", () => {
-    for (const track of [1, 2, 3, 4, 5, 6, "bonus"] as const) {
+    for (const track of [1, 2, 3, 4, 5, 6] as const) {
       for (const question of bank(track)) {
         expect(
           new Set(question.options.map(candidate => candidate.id)).size
@@ -361,7 +338,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
       screen.getByRole("heading", { name: "Trắc nghiệm kiến thức nhịp điệu" })
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Level 1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Bonus · 2\/2/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Bonus · 2\/2/ })).toBeNull();
     expect(
       container.querySelector(
         "audio, audio + *, button[aria-label*='nghe' i], button[aria-label*='tap' i]"
@@ -374,7 +351,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
 
   it("renders actual VexFlow SVG for complete staff questions and for the partial-bar illustration", () => {
     let renderedStaffQuestions = 0;
-    for (const track of [1, 2, 3, 4, 5, 6, "bonus"] as const) {
+    for (const track of [1, 2, 3, 4, 5, 6] as const) {
       for (const question of bank(track)) {
         if (question.notation?.kind !== "canonical") continue;
         const errors = vi.fn();

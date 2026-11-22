@@ -76,16 +76,6 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
         "weak",
       ],
     },
-    {
-      track: "bonus",
-      meter: { numerator: 2, denominator: 2 },
-      capacity: 1920,
-      pulseTicks: 960,
-      pulseStarts: [0, 960],
-      groupStarts: [0, 960],
-      groups: [1, 1],
-      accents: ["strong", "weak"],
-    },
   ] as const;
 
   it.each(cases)(
@@ -187,30 +177,6 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
         });
         expect(exercise.section).toBe(section);
       }
-    }
-    const bonus = generateCountBeatExercise({
-      track: "bonus",
-      section: "practice",
-      seed: "count-section/bonus/practice",
-      focus: "pulse-positions",
-    });
-    expect(bonus.section).toBe("practice");
-    const bonusAssessment = generateCountBeatExercise({
-      track: "bonus",
-      section: "assessment",
-      seed: "count-section/bonus/assessment",
-      focus: "pulse-positions",
-    });
-    expect(bonusAssessment.section).toBe("assessment");
-    for (const section of ["lessons"] as const) {
-      expect(() =>
-        generateCountBeatExercise({
-          track: "bonus",
-          section,
-          seed: `count-section/bonus/${section}`,
-          focus: "pulse-positions",
-        })
-      ).toThrow(RangeError);
     }
   });
 

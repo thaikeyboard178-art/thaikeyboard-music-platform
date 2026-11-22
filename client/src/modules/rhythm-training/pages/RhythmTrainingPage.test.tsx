@@ -388,7 +388,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(screen.getByTestId("rhythm-workspace").textContent).toContain("300");
   });
 
-  it("offers Tap in Levels 1/2, keeps Bonus practice-only, and exposes no Lesson selector", async () => {
+  it("offers Tap in Levels 1/2, hides Bonus 2/2, and exposes no Lesson selector", async () => {
     const user = userEvent.setup();
     showPage();
     expect(screen.getByTestId("screen-chooser").hasAttribute("hidden")).toBe(
@@ -480,9 +480,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     ).toBe("practice");
     await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
 
-    await user.click(screen.getByRole("button", { name: /^Bonus 2\/2 —/ }));
-    expect(within(screen.getByRole("group", { name: "Nhịp" })).getByRole("button", { name: "2/2" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText(/Bonus 2\/2 là luyện tập tùy chọn/)).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /Bonus/i })).toBeNull();
     await user.click(screen.getByRole("button", { name: /^Level 6 —/ }));
     expect(
       within(screen.getByRole("group", { name: "Nhịp" }))

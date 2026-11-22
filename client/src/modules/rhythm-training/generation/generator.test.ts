@@ -10,7 +10,7 @@ import {
   type RhythmGenerationConfig,
 } from "./generator";
 
-const levels = [1, 2, 3, 4, 5, 6, "bonus"] as const;
+const levels = [1, 2, 3, 4, 5, 6] as const;
 
 function config(
   level: RhythmGenerationConfig["level"],
@@ -328,22 +328,6 @@ describe("seeded level-constrained rhythm generation", () => {
     }
   });
 
-  it("supports optional 2/2 Bonus as two half-note pulses, not as another numbered level", () => {
-    const pattern = generateRhythmPattern({
-      seed: "alla-breve",
-      level: "bonus",
-      meter: { numerator: 2, denominator: 2 },
-      pulseBpm: 60,
-    });
-    const timeline = deriveRhythmTimeline(pattern, 240);
-    expect(timeline.meter).toMatchObject({
-      pulseCount: 2,
-      pulseTicks: 960,
-      pulseStarts: [0, 960],
-      groups: [1, 1],
-    });
-    expect(timeline.totalTicks).toBe(1920);
-  });
 
   it("creates complete two-bar cross-bar ties only when requested at Levels 3 and 4", () => {
     for (const level of [3, 4] as const) {
@@ -442,11 +426,6 @@ describe("seeded level-constrained rhythm generation", () => {
       { level: 6 as const, meter: { numerator: 3, denominator: 8 }, bpm: 180 },
       { level: 6 as const, meter: { numerator: 6, denominator: 8 }, bpm: 180 },
       { level: 6 as const, meter: { numerator: 9, denominator: 8 }, bpm: 180 },
-      {
-        level: "bonus" as const,
-        meter: { numerator: 2, denominator: 2 },
-        bpm: 100,
-      },
     ] as const;
     for (const [index, entry] of entries.entries()) {
       const input = {

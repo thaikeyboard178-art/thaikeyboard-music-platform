@@ -10,7 +10,7 @@ import {
 import { requireValidRhythmPattern } from "../rhythm/validate";
 import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
 
-const tracks: readonly Exclude<QuizTrack, "mixed">[] = [1, 2, 3, 4, 5, 6, "bonus"];
+const tracks: readonly Exclude<QuizTrack, "mixed">[] = [1, 2, 3, 4, 5, 6];
 const bankFor = (track: QuizTrack) => QUIZ_QUESTION_BANK[String(track)];
 
 function questionIds(track: QuizTrack, seed: string) {
@@ -101,7 +101,7 @@ describe("Rhythm Quiz question bank", () => {
     expect(new Set(questionIds(5, "short-bank")).size).toBe(level5.length);
   });
 
-  it("retains the Level 1/2, Level 6 and optional Bonus track boundaries", () => {
+  it("retains the Level 1/2, Level 6 track boundaries", () => {
     expect(new Set(bankFor(1).map(question => question.concept))).toEqual(
       new Set([
         "4-4-scaffold",
@@ -126,9 +126,6 @@ describe("Rhythm Quiz question bank", () => {
         "meter-identification",
         "incomplete-bar-fill",
       ])
-    );
-    expect(new Set(bankFor("bonus").map(question => question.concept))).toEqual(
-      new Set(["2-2-meter", "half-note-pulse", "meter-identification"])
     );
   });
 
@@ -233,7 +230,7 @@ describe("Rhythm Quiz question bank", () => {
     ).toHaveLength(2);
   });
 
-  it("creates exact-count, unique Mixed runs from all seven curriculum groups with reproducible level diversity", () => {
+  it("creates exact-count, unique Mixed runs from all six curriculum groups with reproducible level diversity", () => {
     expect(RHYTHM_QUIZ_QUESTION_COUNTS).toEqual([5, 10, 20, 30, 50]);
     expect(DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT).toBe(10);
     const first = createQuizRun("mixed", "all-levels-stable", 30);

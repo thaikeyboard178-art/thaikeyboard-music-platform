@@ -194,3 +194,21 @@ it("keeps native tap results distinct from question counts and rejects a fabrica
     (await call("a", "/sessions", "POST", { ...empty, score: null })).status
   ).toBe(201);
 });
+
+it("rejects new Bonus 2/2 sessions and preserves legacy history", async () => {
+  await call("a");
+  const bonus = { ...session, id: "old-bonus", module: "rhythm-training",
+    mode: "tap-practice", level: "bonus", configuration: { track: "bonus", meter: { numerator: 2, denominator: 2 } } };
+  expect((await call("a", "/sessions", "POST", bonus)).status).toBe(400);
+  sqlite.prepare(`INSERT INTO practice_sessions(user_id,id,module,mode,level,started_at,completed_at,status,total,
+    answered,correct,skipped,score,scoring_version,configuration,details)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+    "a", bonus.id, bonus.module, bonus.mode, bonus.level, bonus.startedAt, bonus.completedAt,
+    bonus.status, bonus.total, bonus.answered, bonus.correct, bonus.skipped, bonus.score,
+    bonus.scoringVersion, JSON.stringify(bonus.configuration), JSON.stringify(bonus.details)
+  );
+  const old = await call("a", "/sessions/old-bonus");
+  expect(old.status).toBe(200);
+  expect((await old.json()).session).toMatchObject({ level: "bonus" });
+  expect((await call("a", "/sessions", "POST", bonus)).status).toBe(200);
+});

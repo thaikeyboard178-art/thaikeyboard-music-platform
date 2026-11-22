@@ -64,12 +64,6 @@ const meterCases = [
     gridTicks: 240,
     pulseBpm: 60,
   },
-  {
-    track: "bonus",
-    meter: { numerator: 2, denominator: 2 },
-    gridTicks: 240,
-    pulseBpm: 60,
-  },
 ] as const;
 
 function quarter(denominator: 1 | 2 | 4 | 8 | 16 = 4, dots: 0 | 1 = 0) {
@@ -583,7 +577,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     ).toThrow("Pattern exceeds the level rest budget.");
   });
 
-  it("keeps target projection ungated but enforces approved Level1/2 and Bonus Tap placements", () => {
+  it("keeps target projection ungated but enforces approved Level1/2 Tap placements", () => {
     const level2Pattern = generateRhythmPattern({
       level: 2,
       seed: "helper-outside-tap",
@@ -618,32 +612,6 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
         })
       ).toThrow(RangeError);
     }
-    const bonusPattern = generateTapRhythmExercise({
-      track: "bonus",
-      seed: "bonus-assessment-placement",
-    }).pattern;
-    expect(
-      createTapRhythmExercise({
-        track: "bonus",
-        section: "practice",
-        pattern: bonusPattern,
-      }).section
-    ).toBe("practice");
-    expect(
-      createTapRhythmExercise({
-        track: "bonus",
-        section: "assessment",
-        pattern: bonusPattern,
-      }).section
-    ).toBe("assessment");
-    expect(
-      generateTapRhythmExercise({
-        track: "bonus",
-        section: "assessment",
-        seed: "bonus-assessment-placement",
-      }).section
-    ).toBe("assessment");
-
     const level6Assessment = generateTapRhythmExercise({
       track: 6,
       section: "assessment",
@@ -739,7 +707,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
   });
 
   it("generates 20 valid, notation-aligned exercises per UI-supported configuration", () => {
-    const tracks = [1, 2, 3, 4, 5, 6, "bonus"] as const;
+    const tracks = [1, 2, 3, 4, 5, 6] as const;
     const barChoices = [1, 2, 4] as const;
     let configurationsChecked = 0;
     let exercisesChecked = 0;

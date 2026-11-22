@@ -212,7 +212,6 @@ function combinedRequiresDotAndTie(policy: LevelPolicy): boolean {
 
 function enforcesPreIntroductionPulseSustain(policy: LevelPolicy): boolean {
   return (
-    policy.level !== "bonus" &&
     !policy.allowDots &&
     !policy.allowTies &&
     !policy.allowSixteenths
@@ -232,13 +231,12 @@ function validateBasicConfig(input: RhythmGenerationConfig): void {
     fail("Generation config purpose is unsupported.");
   }
   if (
-    input.level !== "bonus" &&
-    (typeof input.level !== "number" ||
+    typeof input.level !== "number" ||
       !Number.isInteger(input.level) ||
       input.level < 1 ||
-      input.level > 6)
+      input.level > 6
   ) {
-    fail("Generation config level must be 1 through 6 or the Bonus track.");
+    fail("Generation config level must be 1 through 6.");
   }
   if (
     input.bars !== undefined &&

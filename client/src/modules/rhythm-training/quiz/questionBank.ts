@@ -150,7 +150,6 @@ const threeFour: RhythmPattern["meter"] = { numerator: 3, denominator: 4 };
 const threeEight: RhythmPattern["meter"] = { numerator: 3, denominator: 8 };
 const sixEight: RhythmPattern["meter"] = { numerator: 6, denominator: 8 };
 const nineEight: RhythmPattern["meter"] = { numerator: 9, denominator: 8 };
-const twoTwo: RhythmPattern["meter"] = { numerator: 2, denominator: 2 };
 const pulseCountWord: Readonly<Record<number, string>> = {
   1: "one",
   2: "two",
@@ -178,14 +177,7 @@ function meterIdentityQuestions(
             option("meter-9-8", "9/8"),
             option("meter-12-8", "12/8"),
           ]
-        : track === "bonus"
-          ? [
-              option("meter-2-2", "2/2"),
-              option("meter-1-2", "1/2"),
-              option("meter-3-2", "3/2"),
-              option("meter-4-2", "4/2"),
-            ]
-          : [
+        : [
               option("meter-2-4", "2/4"),
               option("meter-3-4", "3/4"),
               option("meter-4-4", "4/4"),
@@ -1179,130 +1171,6 @@ const l6: QuizQuestion[] = [
   ),
 ];
 
-const bonus: QuizQuestion[] = [
-  makeQuestion(
-    "bonus",
-    "bonus-two-two-pulse-count",
-    "2-2-meter",
-    "Nhịp 2/2 có bao nhiêu phách trong một ô?",
-    [
-      option("bonus-pulses-1", "1 phách"),
-      option("bonus-pulses-2", "2 phách"),
-      option("bonus-pulses-4", "4 phách"),
-    ],
-    `bonus-pulses-${deriveMeter(twoTwo).pulseCount}`,
-    "deriveMeter xác định 2/2 có hai phách mỗi ô."
-  ),
-  makeQuestion(
-    "bonus",
-    "bonus-two-two-pulse-unit",
-    "half-note-pulse",
-    "Đơn vị của mỗi phách trong nhịp 2/2 là nốt nào?",
-    [
-      option("bonus-unit-quarter", "Nốt đen"),
-      option("bonus-unit-half", "Nốt trắng"),
-      option("bonus-unit-whole", "Nốt tròn"),
-    ],
-    `bonus-unit-${deriveMeter(twoTwo).pulseUnit.denominator === 2 ? "half" : "quarter"}`,
-    "Cấu hình canonical 2/2 đặt mỗi phách bằng một nốt trắng, không phải nốt tròn."
-  ),
-  meterIdentityQuestions("bonus", twoTwo, "bonus-2-2"),
-  makeQuestion(
-    "bonus",
-    "bonus-whole-two-pulses",
-    "2-2-meter",
-    "Một nốt tròn bằng bao nhiêu phách nốt trắng trong 2/2?",
-    [
-      option("whole-half-pulses-1", "1 phách"),
-      option("whole-half-pulses-2", "2 phách"),
-      option("whole-half-pulses-4", "4 phách"),
-    ],
-    "whole-half-pulses-2",
-    "Nốt tròn bằng hai nốt trắng, tức hai phách 2/2."
-  ),
-  makeQuestion(
-    "bonus",
-    "bonus-two-halves-fill",
-    "half-note-pulse",
-    "Hai nốt trắng chiếm bao nhiêu phách trong 2/2?",
-    [
-      option("two-halves-pulses-1", "1 phách"),
-      option("two-halves-pulses-2", "2 phách"),
-      option("two-halves-pulses-4", "4 phách"),
-    ],
-    "two-halves-pulses-2",
-    "Mỗi nốt trắng bằng một phách; hai nốt trắng lấp hai phách của ô."
-  ),
-  makeQuestion(
-    "bonus",
-    "bonus-two-two-signature",
-    "2-2-meter",
-    "Số 2 ở dưới trong số chỉ nhịp 2/2 cho biết đơn vị nốt nào?",
-    [
-      option("signature-unit-quarter", "Nốt đen"),
-      option("signature-unit-half", "Nốt trắng"),
-      option("signature-unit-whole", "Nốt tròn"),
-    ],
-    "signature-unit-half",
-    "Mẫu số 2 biểu thị nốt trắng; canonical metadata cũng xác nhận đơn vị phách là nốt trắng."
-  ),
-  makeQuestion(
-    "bonus",
-    "bonus-two-two-versus-four",
-    "2-2-meter",
-    "Lựa chọn nào mô tả đúng đơn vị phách và số phách của ô 2/2?",
-    [
-      option("bonus-no-confusion-quarter", "Hai phách nốt đen"),
-      option(
-        "bonus-no-confusion-whole",
-        "Hai phách nốt trắng, không phải một phách nốt tròn"
-      ),
-      option("bonus-no-confusion-half", "Một phách nốt trắng"),
-    ],
-    "bonus-no-confusion-whole",
-    "2/2 có hai phách nốt trắng; tổng trường độ toàn ô đúng bằng một nốt tròn, nhưng đơn vị mỗi phách là nốt trắng."
-  ),
-  makeQuestion(
-    "bonus",
-    "bonus-two-two-half-value",
-    "half-note-pulse",
-    "Một nốt trắng đơn lẻ có giá trị bao nhiêu phách trong 2/2?",
-    [
-      option("one-half-note-zero", "0 phách"),
-      option("one-half-note-one", "1 phách"),
-      option("one-half-note-two", "2 phách"),
-    ],
-    "one-half-note-one",
-    "Mỗi nốt trắng là đúng một phách trong 2/2."
-  ),
-  makeQuestion(
-    "bonus",
-    "bonus-two-two-complete",
-    "2-2-meter",
-    "Một ô 2/2 hoàn chỉnh có tổng trường độ bao nhiêu nốt trắng?",
-    [
-      option("two-two-halves-one", "1 nốt trắng"),
-      option("two-two-halves-two", "2 nốt trắng"),
-      option("two-two-halves-four", "4 nốt trắng"),
-    ],
-    "two-two-halves-two",
-    "Hai nốt trắng lấp đầy hai phách của nhịp 2/2."
-  ),
-  makeQuestion(
-    "bonus",
-    "bonus-two-two-pulse-count-derived",
-    "2-2-meter",
-    "Số phách canonical của 2/2 là bao nhiêu?",
-    [
-      option("derived-two-two-one", "1"),
-      option("derived-two-two-two", "2"),
-      option("derived-two-two-four", "4"),
-    ],
-    `derived-two-two-${pulseCountWord[deriveMeter(twoTwo).pulseCount]}`,
-    "Số phách lấy từ deriveMeter: 2 phách nốt trắng mỗi ô."
-  ),
-];
-
 const FOURTH_OPTION_BY_ID: Readonly<Record<string, QuizOption>> = Object.freeze(
   {
     "l1-four-four-quarter-beats": option("quarter-beats-5", "5 phách nốt đen"),
@@ -1397,18 +1265,6 @@ const FOURTH_OPTION_BY_ID: Readonly<Record<string, QuizOption>> = Object.freeze(
     "l6-six-eight-medium": option("medium-eighth-5", "Móc đơn thứ 5"),
     "l6-nine-eight-medium": option("medium-eighths-3-8", "Móc đơn thứ 3 và 8"),
     "l6-3-8-incomplete-fill": option("partial-add-three-eighths", "Ba móc đơn"),
-    "bonus-two-two-pulse-count": option("bonus-pulses-3", "3 phách"),
-    "bonus-two-two-pulse-unit": option("bonus-unit-eighth", "Nốt móc đơn"),
-    "bonus-whole-two-pulses": option("whole-half-pulses-3", "3 phách"),
-    "bonus-two-halves-fill": option("two-halves-pulses-3", "3 phách"),
-    "bonus-two-two-signature": option("signature-unit-eighth", "Nốt móc đơn"),
-    "bonus-two-two-versus-four": option(
-      "bonus-no-confusion-four-quarters",
-      "Bốn phách nốt đen"
-    ),
-    "bonus-two-two-half-value": option("one-half-note-three", "3 phách"),
-    "bonus-two-two-complete": option("two-two-halves-three", "3 nốt trắng"),
-    "bonus-two-two-pulse-count-derived": option("derived-two-two-three", "3"),
   }
 );
 
@@ -1445,7 +1301,6 @@ const RAW_QUESTION_BANK: Readonly<Record<string, readonly QuizQuestion[]>> = {
   "4": l4,
   "5": l5,
   "6": l6,
-  bonus,
 };
 
 function validateAndFreezeBank(): Readonly<
@@ -1501,14 +1356,9 @@ export const QUIZ_TRACKS: readonly Readonly<{
     description: "Nhịp 3/8, 6/8, 9/8 · nhóm ba móc đơn",
   },
   {
-    id: "bonus",
-    title: "Bonus · 2/2",
-    description: "Hai phách nốt trắng trong mỗi ô",
-  },
-  {
     id: "mixed",
     title: "Hỗn hợp — All Levels",
-    description: "Câu hỏi ngẫu nhiên từ Level 1–6 và Bonus 2/2",
+    description: "Câu hỏi ngẫu nhiên từ Level 1–6",
   },
 ]);
 
@@ -1525,7 +1375,6 @@ export const SOURCE_TRACKS: readonly RhythmTrack[] = Object.freeze([
   4,
   5,
   6,
-  "bonus",
 ]);
 export type QuizBank = Readonly<Record<string, readonly QuizQuestion[]>>;
 
@@ -1579,6 +1428,7 @@ function questionPool(
   banks: QuizBank
 ): readonly QuizQuestion[] {
   if (track !== "mixed") {
+    if (!SOURCE_TRACKS.includes(track)) throw new RangeError("Unknown Rhythm Quiz track.");
     const bank = banks[String(track)];
     if (!bank) throw new RangeError("Unknown Rhythm Quiz track.");
     return bank;
@@ -1687,7 +1537,7 @@ export function validateQuizBank(input: unknown): QuizBank {
     )
   )
     throw new TypeError(
-      "Quiz bank must contain only Level 1–6 and Bonus source keys; Mixed is derived."
+      "Quiz bank must contain only Level 1–6 source keys; Mixed is derived."
     );
   const ids = new Set<string>();
   const fingerprints = new Set<string>();
