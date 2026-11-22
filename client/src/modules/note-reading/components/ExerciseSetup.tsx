@@ -1,10 +1,22 @@
 import React from "react";
-import { ArrowRight, Clock3, Keyboard, Music2, Sparkles, Timer } from "lucide-react";
 import { ledgerRangeLabel } from "../notation/musicTheory";
-import type { AnswerMethod, ClefSelection, LedgerRange, NoteRange } from "../types";
+import type {
+  AnswerMethod,
+  ClefSelection,
+  LedgerRange,
+  NoteRange,
+} from "../types";
 import { legacyRangeAlias } from "../services/preferences";
-import { AutoAdvanceSwitch } from "./AutoAdvanceSwitch";
 import type { ExerciseMode } from "@/features/training/types";
+import {
+  LevelSelector,
+  QuestionCount,
+  SettingsButtonGroup,
+  SettingsLayout,
+  SettingsToggle,
+  StartButton,
+  type SetupActions,
+} from "@/features/settings/Settings";
 
 export type SetupValues = {
   clef: ClefSelection;
@@ -17,115 +29,144 @@ export type SetupValues = {
   autoAdvance: boolean;
 };
 
-type ExerciseSetupProps = {
+const exerciseModes = [
+  { value: "free", label: "Luyện tự do" },
+  { value: "challenge", label: "Thử thách" },
+  { value: "speed", label: "Luyện tốc độ" },
+  { value: "daily", label: "Thử thách hôm nay" },
+] as const;
+
+export function ExerciseSetup({
+  value,
+  onChange,
+  level,
+  setLevel,
+  levels,
+  actions,
+}: {
   value: SetupValues;
   onChange: (value: SetupValues) => void;
-  onStart: () => void;
-};
-
-const QUESTION_COUNTS = [10, 20, 30, 50];
-
-export function ExerciseSetup({ value, onChange, onStart }: ExerciseSetupProps) {
+  level: number;
+  setLevel: (level: number) => void;
+  levels: number;
+  actions: SetupActions;
+}) {
   function update(patch: Partial<SetupValues>) {
     onChange({ ...value, ...patch });
   }
-
   function updateLedger(ledgerRange: LedgerRange) {
     update({ ledgerRange, range: legacyRangeAlias(ledgerRange) });
   }
 
   return (
-    <div className="setup-layout">
-      <section className="setup-panel" aria-labelledby="setup-title">
-        <div className="panel-eyebrow"><span className="eyebrow-dot" /> BẮT ĐẦU TỪ ĐÂU?</div>
-        <h2 id="setup-title">Chọn cách bạn muốn luyện</h2>
-        <p className="setup-copy">Mọi bài tập đều miễn phí, không cần tài khoản và không giới hạn lượt luyện.</p>
-
-        <fieldset className="setup-group">
-          <legend>Khóa nhạc</legend>
-          <div className="choice-row three-choice">
-            {([
-              ["treble", "Khóa Sol", "𝄞"],
-              ["bass", "Khóa Fa", "𝄢"],
-              ["mixed", "Xen kẽ", "⇄"],
-            ] as const).map(([key, label, symbol]) => (
-              <button key={key} type="button" className={`choice-card ${value.clef === key ? "is-selected" : ""}`} onClick={() => update({ clef: key })} aria-pressed={value.clef === key}>
-                <span className="choice-glyph">{symbol}</span><span>{label}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="setup-group">
-          <legend>Phạm vi nốt</legend>
-          <div className="ledger-controls">
-            {(["above", "below"] as const).map((side) => (
-              <label key={side} className="ledger-control">
-                <span>{side === "above" ? "Dòng phụ phía trên" : "Dòng phụ phía dưới"}</span>
-                <select value={value.ledgerRange[side]} onChange={(event) => updateLedger({ ...value.ledgerRange, [side]: Number(event.target.value) })}>
-                  {[0, 1, 2, 3, 4].map((count) => <option key={count} value={count}>{count === 0 ? "Không có dòng phụ" : `${count} dòng phụ`}</option>)}
-                </select>
-              </label>
-            ))}
-          </div>
-          <button type="button" className={`staff-only-button ${value.range === "staff" ? "is-selected" : ""}`} aria-pressed={value.ledgerRange.above === 0 && value.ledgerRange.below === 0} onClick={() => updateLedger({ above: 0, below: 0 })}>Chỉ trong khuông · 5 dòng kẻ, 4 khe</button>
-          <p className="ledger-range-summary">{ledgerRangeLabel(value.ledgerRange)} · Bao gồm các dòng kẻ và khe trong phạm vi.</p>
-        </fieldset>
-
-        <fieldset className="setup-group">
-          <legend>Cách luyện</legend>
-          <div className="mode-grid">
-            {([
-              ["free", "Luyện tự do", "Không giới hạn câu", Sparkles],
-              ["challenge", "Thử thách", "Hoàn thành một lượt", Clock3],
-              ["speed", "Luyện tốc độ", "Rèn phản xạ nhanh", Timer],
-              ["daily", "Thử thách hôm nay", "Câu hỏi cố định theo ngày", Music2],
-            ] as const).map(([key, label, detail, Icon]) => (
-              <button key={key} type="button" className={`mode-card ${value.mode === key ? "is-selected" : ""}`} onClick={() => update({ mode: key })} aria-pressed={value.mode === key}>
-                <Icon size={18} /><span><strong>{label}</strong><small>{detail}</small></span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        {value.mode !== "free" && value.mode !== "daily" && (
-          <fieldset className="setup-group compact-group">
-            <legend>Số câu</legend>
-            <div className="chip-row" aria-label="Số câu trong lượt">
-              {QUESTION_COUNTS.map((count) => <button key={count} type="button" className={value.questionCount === count ? "is-selected" : ""} onClick={() => update({ questionCount: count })} aria-pressed={value.questionCount === count}>{count}</button>)}
-            </div>
-          </fieldset>
+    <SettingsLayout label="Thiết lập đọc nốt">
+      <h2>Chọn cách bạn muốn luyện</h2>
+      <LevelSelector
+        label="Level"
+        value={level}
+        onChange={setLevel}
+        options={Array.from({ length: levels }, (_, i) => ({
+          value: i + 1,
+          label: `Level ${i + 1}`,
+        }))}
+      />
+      {!actions.scored && (
+        <p className="settings-hint">
+          Level áp dụng khi chấm điểm. Bài luyện dùng khóa nhạc và phạm vi nốt
+          bên dưới.
+        </p>
+      )}
+      <SettingsButtonGroup
+        label="Cách luyện"
+        value={value.mode}
+        onChange={mode => update({ mode })}
+        options={exerciseModes}
+      />
+      <SettingsButtonGroup
+        label="Khóa nhạc"
+        value={value.clef}
+        onChange={clef => update({ clef })}
+        options={[
+          { value: "treble", label: "Khóa Sol" },
+          { value: "bass", label: "Khóa Fa" },
+          { value: "mixed", label: "Xen kẽ" },
+        ]}
+      />
+      <div className="settings-fields">
+        {(["above", "below"] as const).map(side => (
+          <SettingsButtonGroup
+            key={side}
+            label={
+              side === "above" ? "Dòng phụ phía trên" : "Dòng phụ phía dưới"
+            }
+            value={value.ledgerRange[side]}
+            onChange={count =>
+              updateLedger({ ...value.ledgerRange, [side]: count })
+            }
+            options={[0, 1, 2, 3, 4].map(count => ({
+              value: count,
+              label: count === 0 ? "Không có" : `${count} dòng`,
+            }))}
+          />
+        ))}
+      </div>
+      <button
+        type="button"
+        className="staff-only-button"
+        aria-pressed={
+          value.ledgerRange.above === 0 && value.ledgerRange.below === 0
+        }
+        onClick={() => updateLedger({ above: 0, below: 0 })}
+      >
+        Chỉ trong khuông · 5 dòng kẻ, 4 khe
+      </button>
+      <p className="ledger-range-summary">
+        {ledgerRangeLabel(value.ledgerRange)} · Bao gồm các dòng kẻ và khe trong
+        phạm vi.
+      </p>
+      <SettingsButtonGroup
+        label="Cách trả lời"
+        value={value.answerMethod}
+        onChange={answerMethod => update({ answerMethod })}
+        options={[
+          { value: "multiple-choice", label: "Trắc nghiệm" },
+          { value: "piano", label: "Piano ảo" },
+        ]}
+      />
+      {value.mode === "speed" && (
+        <SettingsButtonGroup
+          label="Giới hạn thời gian mỗi câu"
+          value={value.speedLimitSeconds ?? 0}
+          onChange={seconds => update({ speedLimitSeconds: seconds || null })}
+          options={[0, 3, 5, 8].map(seconds => ({
+            value: seconds,
+            label: seconds ? `${seconds} giây` : "Không giới hạn",
+          }))}
+        />
+      )}
+      <SettingsToggle
+        label="Tự động chuyển câu tiếp theo"
+        checked={value.autoAdvance}
+        onChange={autoAdvance => update({ autoAdvance })}
+      />
+      <QuestionCount scored={actions.scored}>
+        {value.mode === "daily" ? (
+          <p>10 câu · Thử thách hôm nay</p>
+        ) : value.mode === "free" ? (
+          <p>Không giới hạn câu</p>
+        ) : (
+          <SettingsButtonGroup
+            label="Số câu"
+            value={value.questionCount}
+            onChange={questionCount => update({ questionCount })}
+            options={[10, 20, 30, 50].map(count => ({
+              value: count,
+              label: count,
+            }))}
+          />
         )}
-
-        {value.mode === "speed" && (
-          <fieldset className="setup-group compact-group">
-            <legend>Giới hạn thời gian mỗi câu</legend>
-            <div className="chip-row" aria-label="Giới hạn thời gian">
-              {([null, 3, 5, 8] as const).map((seconds) => <button key={seconds ?? "none"} type="button" className={value.speedLimitSeconds === seconds ? "is-selected" : ""} onClick={() => update({ speedLimitSeconds: seconds })} aria-pressed={value.speedLimitSeconds === seconds}>{seconds === null ? "Không giới hạn" : `${seconds} giây`}</button>)}
-            </div>
-          </fieldset>
-        )}
-
-        <fieldset className="setup-group compact-group">
-          <legend>Cách trả lời</legend>
-          <div className="choice-row two-choice">
-            <button type="button" className={`answer-method-card ${value.answerMethod === "multiple-choice" ? "is-selected" : ""}`} onClick={() => update({ answerMethod: "multiple-choice" })} aria-pressed={value.answerMethod === "multiple-choice"}><Keyboard size={18} /><span><strong>Trắc nghiệm</strong><small>Chọn tên nốt · phím 1–7</small></span></button>
-            <button type="button" className={`answer-method-card ${value.answerMethod === "piano" ? "is-selected" : ""}`} onClick={() => update({ answerMethod: "piano" })} aria-pressed={value.answerMethod === "piano"}><Music2 size={18} /><span><strong>Piano ảo</strong><small>Nghe và chọn cao độ</small></span></button>
-          </div>
-        </fieldset>
-
-        <AutoAdvanceSwitch enabled={value.autoAdvance} onChange={(autoAdvance) => update({ autoAdvance })} />
-
-        <button type="button" className="start-session-button" onClick={onStart}>Bắt đầu luyện <ArrowRight size={18} /></button>
-        <p className="setup-footnote">Không cần đăng ký · Luyện bao nhiêu cũng được</p>
-      </section>
-      <aside className="setup-note" aria-label="Thông tin bài luyện">
-        <div className="setup-note-mark"><span className="note-mark-staff" /><span className="note-mark-head" /></div>
-        <span className="setup-note-label">THAIKEYBOARD MUSIC TRAINING</span>
-        <h3>Nhìn nốt.<br />Gọi tên.<br /><em>Chơi đúng.</em></h3>
-        <p>Rèn khả năng đọc nốt bằng những bài tập rõ ràng, đúng chuẩn và luôn miễn phí.</p>
-        <div className="setup-note-points"><span>01 <b>Khóa Sol &amp; Fa</b></span><span>02 <b>Âm thanh theo cao độ</b></span><span>03 <b>Tiến bộ theo nhịp riêng</b></span></div>
-      </aside>
-    </div>
+      </QuestionCount>
+      <StartButton actions={actions} />
+    </SettingsLayout>
   );
 }

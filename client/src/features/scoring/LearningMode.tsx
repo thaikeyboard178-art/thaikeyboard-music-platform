@@ -1,33 +1,35 @@
-import React, { lazy, Suspense, useState, type ReactNode } from "react";
+import React, { useState, type ReactNode } from "react";
 import { exams, type ExamId, type XPResult } from "@shared/scoring/v1.js";
 import "./scoring.css";
 
-const ScoredExam = lazy(() => import("./ScoredExam"));
+import ScoredExam from "./ScoredExam";
+import {
+  SettingsButtonGroup,
+  type SetupActions,
+} from "@/features/settings/Settings";
 export type LearningMode = "practice" | "scored";
 
 export function ModePicker({
   mode,
   change,
+  disabled,
 }: {
   mode: LearningMode;
   change: (mode: LearningMode) => void;
+  disabled?: boolean;
 }) {
   return (
-    <fieldset className="learning-mode">
-      <legend>Chế độ học</legend>
-      <div>
-        {(["practice", "scored"] as const).map(value => (
-          <button
-            type="button"
-            key={value}
-            aria-pressed={mode === value}
-            onClick={() => change(value)}
-          >
-            {value === "practice" ? "Luyện tập" : "Chấm điểm"}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <SettingsButtonGroup
+      label="Chế độ học"
+      variant="mode"
+      disabled={disabled}
+      value={mode}
+      onChange={change}
+      options={[
+        { value: "practice", label: "Luyện tập" },
+        { value: "scored", label: "Chấm điểm" },
+      ]}
+    />
   );
 }
 
@@ -109,73 +111,69 @@ export function XPResultView({
   );
 }
 
+export type SharedExamSettings = {
+  level: number;
+  configuration: Record<string, unknown>;
+};
+
 export function LearningSetup({
   exam,
   resume,
   settings,
+  onPracticeStart,
   children,
 }: {
   exam: Exclude<ExamId, "tap-rhythm">;
   resume?: { exam: unknown; level: number };
-  settings?: SharedExamSettings;
-  children: ReactNode;
+  settings: SharedExamSettings;
+  onPracticeStart: () => void;
+  children: (actions: SetupActions) => ReactNode;
 }) {
-  const level =
+  const resumeScored =
     resume?.exam === exam &&
     Number.isInteger(resume.level) &&
     resume.level >= 1 &&
-    resume.level <= exams[exam].levels
-      ? resume.level
-      : undefined;
+    resume.level <= exams[exam].levels;
   return (
     <LearningSetupForm
-      key={level ?? "new"}
+      key={resumeScored ? resume.level : "new"}
       exam={exam}
-      level={level}
+      initialMode={resumeScored ? "scored" : "practice"}
       settings={settings}
+      onPracticeStart={onPracticeStart}
     >
       {children}
     </LearningSetupForm>
   );
 }
 
-export type SharedExamSettings = {
-  level: number;
-  configuration: Record<string, unknown>;
-  change: (level: number, configuration: Record<string, any>) => void;
-};
-
 function LearningSetupForm({
   exam,
-  level,
+  initialMode,
   settings,
+  onPracticeStart,
   children,
 }: {
-  exam: ExamId;
-  level?: number;
-  settings?: SharedExamSettings;
-  children: ReactNode;
+  exam: Exclude<ExamId, "tap-rhythm">;
+  initialMode: LearningMode;
+  settings: SharedExamSettings;
+  onPracticeStart: () => void;
+  children: (actions: SetupActions) => ReactNode;
 }) {
-  const [mode, change] = useState<LearningMode>(level ? "scored" : "practice");
-  const [locked, setLocked] = useState(false);
+  const [mode, change] = useState(initialMode);
   return (
-    <>
-      {!locked && <ModePicker mode={mode} change={change} />}
-      {mode === "practice" && children}
-      {mode === "scored" && (
-        <div>
-          <Suspense
-            fallback={<p role="status">Đang mở thiết lập chấm điểm…</p>}
-          >
-            <ScoredExam
-              exam={exam}
-              initialLevel={level}
-              settings={settings}
-              onActive={setLocked}
-            />
-          </Suspense>
+    <ScoredExam exam={exam} settings={settings}>
+      {(start, blocked) => (
+        <div className="settings-shell">
+          <ModePicker mode={mode} change={change} disabled={blocked} />
+          {children({
+            scored: mode === "scored",
+            start: mode === "scored" ? start : onPracticeStart,
+            startDisabled:
+              blocked || (mode === "scored" && settings.level === 0),
+          })}
         </div>
       )}
-    </>
+    </ScoredExam>
   );
 }

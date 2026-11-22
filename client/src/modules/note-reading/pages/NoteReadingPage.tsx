@@ -1,3 +1,4 @@
+import { exams } from "@shared/scoring/v1.js";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { accountState } from "@/features/member/account";
@@ -336,11 +337,10 @@ export default function NoteReadingPage() {
     >
         {!session ? (
           <>
-            <LearningSetup resume={scoredResume} exam="note-reading" settings={{ level: examLevel, configuration: { clef: setup.clef, ledgerAbove: setup.ledgerRange.above, ledgerBelow: setup.ledgerRange.below, answerMethod: setup.answerMethod, exerciseMode: setup.mode, speedLimitSeconds: setup.speedLimitSeconds, autoAdvance: setup.autoAdvance }, change: (level, c) => {
-              setExamLevel(level);
-              const ledgerRange = { above: c.ledgerAbove, below: c.ledgerBelow };
-              setSetup(previous => ({ ...previous, clef: c.clef, ledgerRange, range: legacyRangeAlias(ledgerRange), answerMethod: c.answerMethod, mode: c.exerciseMode, speedLimitSeconds: c.speedLimitSeconds, autoAdvance: c.autoAdvance }));
-            } }}><ExerciseSetup value={setup} onChange={setSetup} onStart={startSession} /></LearningSetup>
+            <LearningSetup resume={scoredResume} exam="note-reading" onPracticeStart={startSession}
+              settings={{ level: examLevel, configuration: { clef: setup.clef, ledgerAbove: setup.ledgerRange.above, ledgerBelow: setup.ledgerRange.below, answerMethod: setup.answerMethod, exerciseMode: setup.mode, speedLimitSeconds: setup.speedLimitSeconds, autoAdvance: setup.autoAdvance } }}>
+              {actions => <ExerciseSetup value={setup} onChange={setSetup} level={examLevel} setLevel={setExamLevel} levels={exams["note-reading"].levels} actions={actions} />}
+            </LearningSetup>
           </>
         ) : complete ? (
           <>

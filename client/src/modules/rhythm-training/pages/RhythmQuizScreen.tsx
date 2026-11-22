@@ -1,3 +1,4 @@
+import { LevelSelector, QuestionCount, SettingsButtonGroup, SettingsLayout, SettingsToggle, StartButton } from "@/features/settings/Settings";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -256,113 +257,36 @@ export default function RhythmQuizScreen({
           </div>
 
           {screen === "select" && (
-            <LearningSetup exam="rhythm-quiz" settings={{ level: typeof selectedTrack === "number" ? selectedTrack : 0, configuration: { track: typeof selectedTrack === "number" ? selectedTrack : 1, questionCount: 10, autoAdvance: autoNext }, change: (level, config) => { if (level > 0 && level !== selectedTrack) setSelectedTrack(level as QuizTrack); setAutoNext(config.autoAdvance); } }} resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}><section aria-labelledby="rhythm-quiz-title">
-              <h1 id="rhythm-quiz-title" className="rhythm-quiz-heading">
-                Trắc nghiệm kiến thức nhịp điệu
-              </h1>
-              <p className="rhythm-quiz-intro">
-                Nhìn khuông nhạc, đọc câu hỏi và chọn đáp án. Mỗi lượt tạo đúng
-                số câu đã chọn từ câu hỏi curriculum hiện có. Quiz chỉ dùng hình
-                ảnh — không cần nghe hoặc gõ nhịp.
-              </p>
-              <div
-                className="rhythm-quiz-track-list"
-                role="group"
-                aria-label="Chọn cấp độ Quiz"
-              >
-                {QUIZ_TRACKS.map(track => (
-                  <button
-                    key={String(track.id)}
-                    type="button"
-                    className="rhythm-quiz-track"
-                    aria-pressed={selectedTrack === track.id}
-                    onClick={() => {
-                      const nextAvailable = getAvailableQuizQuestionCount(track.id);
-                      setSelectedTrack(track.id);
-                      setSelectedQuestionCount(previous => {
-                        if (previous >= 5 && previous <= nextAvailable)
-                          return previous;
-                        if (nextAvailable < 5) return nextAvailable;
-                        return nextAvailable >= DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT
-                          ? DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT
-                          : 5;
-                      });
-                    }}
-                  >
-                    <span
-                      className="rhythm-quiz-track-index"
-                      aria-hidden="true"
-                    >
-                      {track.id === "bonus"
-                        ? "2/2"
-                        : track.id === "mixed"
-                          ? "ALL"
-                          : String(track.id).padStart(2, "0")}
-                    </span>
-                    <span className="rhythm-quiz-track-copy">
-                      <strong>{track.title}</strong>
-                      <small>{track.description}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div
-                className="rhythm-quiz-count-group"
-                role="group"
-                aria-label="Số câu trong Quiz"
-              >
-                <span>Số câu mỗi lượt</span>
-                <div className="rhythm-quiz-count-options">
-                  {RHYTHM_QUIZ_QUESTION_COUNTS.map(count => (
-                    <button
-                      key={count}
-                      type="button"
-                      className="rhythm-quiz-count-option"
-                      aria-pressed={selectedQuestionCount === count}
-                      disabled={count > availableQuestionCount}
-                      onClick={() => setSelectedQuestionCount(count)}
-                    >
-                      {count} câu
-                    </button>
-                  ))}
-                  {availableQuestionCount > 0 && availableQuestionCount < 5 && (
-                    <button
-                      type="button"
-                      className="rhythm-quiz-count-option"
-                      aria-pressed={
-                        selectedQuestionCount === availableQuestionCount
-                      }
-                      onClick={() =>
-                        setSelectedQuestionCount(availableQuestionCount)
-                      }
-                    >
-                      {availableQuestionCount} câu hiện có
-                    </button>
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoNext}
-                aria-label="Tự động chuyển câu hỏi (Auto Next)"
-                className={`rhythm-quiz-auto-next ${autoNext ? "is-on" : ""}`}
-                onClick={() => setAutoNext(enabled => !enabled)}
-              >
-                <span className="rhythm-quiz-auto-next-copy">
-                  <strong>Tự động chuyển câu hỏi (Auto Next)</strong>
-                  <small>
-                    {autoNext
-                      ? "Bật · Phản hồi hiển thị 2 giây rồi chuyển câu."
-                      : "Tắt · Giữ phản hồi đến khi bạn chọn câu tiếp theo."}
-                  </small>
-                </span>
-                <span className="rhythm-quiz-auto-next-state">
-                  {autoNext ? "Bật" : "Tắt"}
-                </span>
-              </button>
-              {questionCountAvailable ? (
-                <p className="rhythm-quiz-note" role="status">
+            <LearningSetup exam="rhythm-quiz" onPracticeStart={() => startRun()}
+              settings={{ level: typeof selectedTrack === "number" ? selectedTrack : 0,
+                configuration: { track: typeof selectedTrack === "number" ? selectedTrack : 1, questionCount: 10, autoAdvance: autoNext } }}
+              resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}>
+              {actions => <SettingsLayout label="Thiết lập Rhythm Quiz">
+                <h1>Trắc nghiệm kiến thức nhịp điệu</h1>
+                <LevelSelector label="Chọn cấp độ Quiz" value={selectedTrack}
+                  options={QUIZ_TRACKS.filter(track => !actions.scored || typeof track.id === "number")
+                    .map(track => ({ value: track.id, label: track.title, description: track.description }))}
+                  onChange={track => {
+                    setSelectedTrack(track);
+                    if (actions.scored) return;
+                    const available = getAvailableQuizQuestionCount(track);
+                    setSelectedQuestionCount(previous => {
+                      if (previous >= 5 && previous <= available) return previous;
+                      if (available < 5) return available;
+                      return available >= DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT ? DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT : 5;
+                    });
+                  }} />
+                {actions.scored && typeof selectedTrack !== "number" && <p>Chọn Level 1–6 để chấm điểm. Hỗn hợp và Bonus dành cho Luyện tập.</p>}
+                <SettingsToggle label="Tự động chuyển câu hỏi (Auto Next)" checked={autoNext} onChange={setAutoNext} />
+                <QuestionCount scored={actions.scored}>
+                  <SettingsButtonGroup label="Số câu trong Quiz" value={selectedQuestionCount} onChange={setSelectedQuestionCount}
+                    options={[
+                      ...RHYTHM_QUIZ_QUESTION_COUNTS.map(count => ({ value: count, label: `${count} câu`, disabled: count > availableQuestionCount })),
+                      ...(availableQuestionCount > 0 && availableQuestionCount < 5 ? [{ value: availableQuestionCount, label: `${availableQuestionCount} câu hiện có`, disabled: false }] : []),
+                    ]} />
+                </QuestionCount>
+                {actions.scored ? (selectedTrack === 5 && <p className="settings-hint">4 câu Level 5 và 6 câu từ các Level trước.</p>) : questionCountAvailable ? (
+<p className="rhythm-quiz-note" role="status">
                   Ngân hàng có {availableQuestionCount} câu khác nhau; lượt này
                   sẽ có đúng {selectedQuestionCount} câu.
                 </p>
@@ -372,21 +296,10 @@ export default function RhythmQuizScreen({
                   đủ {selectedQuestionCount} câu. Hãy chọn mức ngắn hơn hoặc dùng
                   toàn bộ số câu khả dụng.
                 </p>
-              )}
-              <div className="rhythm-quiz-action-row">
-                <button
-                  type="button"
-                  className="rhythm-quiz-primary"
-                  disabled={!questionCountAvailable}
-                  onClick={() => startRun()}
-                >
-                  Bắt đầu Quiz
-                </button>
-              </div>
-              <p className="rhythm-quiz-note">
-                Chọn một cấp độ hoặc Hỗn hợp — All Levels để bắt đầu lượt Quiz.
-              </p>
-            </section></LearningSetup>
+              ) }
+                <StartButton actions={actions} disabled={!actions.scored && !questionCountAvailable}>Bắt đầu Quiz</StartButton>
+              </SettingsLayout>}
+            </LearningSetup>
           )}
 
           {screen === "quiz" && session && currentQuestion && <ModeStatus mode="practice" />}

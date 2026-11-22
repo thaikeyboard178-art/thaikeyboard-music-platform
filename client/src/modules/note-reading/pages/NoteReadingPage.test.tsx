@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NoteReadingPage from "./NoteReadingPage";
 import { PREFERENCES_KEY } from "../services/preferences";
@@ -23,10 +23,10 @@ describe("Note Reading browser interactions", () => {
     await user.click(bass);
     expect(bass.getAttribute("aria-pressed")).toBe("true");
 
-    await user.selectOptions(screen.getByLabelText("Dòng phụ phía trên"), "4");
-    await user.selectOptions(screen.getByLabelText("Dòng phụ phía dưới"), "4");
-    expect((screen.getByLabelText("Dòng phụ phía trên") as HTMLSelectElement).value).toBe("4");
-    expect((screen.getByLabelText("Dòng phụ phía dưới") as HTMLSelectElement).value).toBe("4");
+    await user.click(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }));
+    await user.click(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "4 dòng" }));
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "4 dòng" }).getAttribute("aria-pressed")).toBe("true");
 
     await user.click(screen.getByRole("button", { name: /Luyện tốc độ/ }));
     const fiveSeconds = screen.getByRole("button", { name: "5 giây" });

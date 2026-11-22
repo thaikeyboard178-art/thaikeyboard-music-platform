@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, configure, render, screen } from "@testing-library/react";
+import { act, cleanup, configure, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NoteReadingPage from "./NoteReadingPage";
 import { NOTE_SOLFEGE, noteAtDiatonicPosition } from "../notation/musicTheory";
@@ -208,8 +208,8 @@ describe("ledger setup and persistence", () => {
     render(<NoteReadingPage />);
     const label = clef === "treble" ? "Khóa Sol" : clef === "bass" ? "Khóa Fa" : "Xen kẽ";
     await learner.click(screen.getByRole("button", { name: new RegExp(label) }));
-    await learner.selectOptions(screen.getByLabelText("Dòng phụ phía trên"), "4");
-    await learner.selectOptions(screen.getByLabelText("Dòng phụ phía dưới"), "0");
+    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }));
+    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "Không có" }));
     await learner.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
     expect(document.querySelector<HTMLElement>(".notation-host")?.dataset.position).toBe("16");
     expect(Number(document.querySelector(".vf-notehead text")?.getAttribute("y"))).toBe(38);
@@ -221,21 +221,21 @@ describe("ledger setup and persistence", () => {
   it("defaults1/1, accepts independent4/2, preserves choices and supports staff-only", async () => {
     const learner = user();
     const { unmount } = render(<NoteReadingPage />);
-    expect((screen.getByLabelText("Dòng phụ phía trên") as HTMLSelectElement).value).toBe("1");
-    expect((screen.getByLabelText("Dòng phụ phía dưới") as HTMLSelectElement).value).toBe("1");
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "1 dòng" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "1 dòng" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
-    await learner.selectOptions(screen.getByLabelText("Dòng phụ phía trên"), "4");
-    await learner.selectOptions(screen.getByLabelText("Dòng phụ phía dưới"), "2");
+    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }));
+    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "2 dòng" }));
     await learner.click(screen.getByRole("switch"));
     const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY)!);
     expect(saved).toEqual({ autoAdvance: false, ledgerRange: { above: 4, below: 2 } });
     unmount();
     render(<NoteReadingPage />);
-    expect((screen.getByLabelText("Dòng phụ phía trên") as HTMLSelectElement).value).toBe("4");
-    expect((screen.getByLabelText("Dòng phụ phía dưới") as HTMLSelectElement).value).toBe("2");
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "2 dòng" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
     await learner.click(screen.getByRole("button", { name: /Chỉ trong khuông/ }));
-    expect((screen.getByLabelText("Dòng phụ phía trên") as HTMLSelectElement).value).toBe("0");
-    expect((screen.getByLabelText("Dòng phụ phía dưới") as HTMLSelectElement).value).toBe("0");
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "Không có" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "Không có" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

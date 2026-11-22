@@ -1,3 +1,4 @@
+import { LevelSelector, QuestionCount, SettingsChoice, SettingsLayout, SettingsSlider, StartButton, type SetupActions } from "@/features/settings/Settings";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { accountState, useAccount } from "@/features/member/account";
@@ -91,6 +92,11 @@ function Field({
       </select>
     </label>
   );
+}
+function SetupChoice({ label, value, options, onChange }: Parameters<typeof Field>[0]) {
+  return <SettingsChoice label={label} value={value}
+    options={options.map(([value, label, disabled]) => ({ value, label, disabled }))}
+    onChange={next => onChange(String(next))} />;
 }
 export default function PitchIntervalPage() {
   const account = useAccount();
@@ -312,31 +318,25 @@ export default function PitchIntervalPage() {
   const referenceValid = second.midi >= 24 && second.midi <= 108;
   const accuracy = (r: Entry) => r.answered ? Math.round((100 * r.correct) / r.answered) : null;
   const percent = (r: Entry) => r.answered ? accuracy(r) + "%" : "Chưa trả lời";
-  const setupForm = mode ? (
-        <section className="chord-panel">
+  const setupForm = (actions: SetupActions) => mode ? (
+        <SettingsLayout label="Thiết lập cao độ và quãng nhạc">
           <h2>{names[mode]}</h2>
-          <div className="chord-field-grid">
+          <div className="settings-fields">
             {!bonus && (
-              <Field
-                label="Level"
-                value={s.level}
-                options={levels.flatMap((v, i) => mode === "visual" && i === 0 ? [] : [[i + 1, displayLevel(mode, i + 1) + " · " + v] as const])}
-                onChange={v => update({ level: +v })}
-              />
+              <LevelSelector label="Level" value={s.level}
+                options={levels.flatMap((description, i) => mode === "visual" && i === 0 ? [] :
+                  [{ value: i + 1, label: `Level ${displayLevel(mode, i + 1)}`, description }])}
+                onChange={level => update({ level })} />
             )}
-            <Field
-              label="Số câu"
-              value={s.count}
-              options={[5, 10, 20].map(v => [v, String(v)])}
-              onChange={v => update({ count: +v })}
-            />
+          </div>
+          <div className="settings-fields">
             {bonus && (
-              <Field label="Chế độ" value={+s.relative}
+              <SetupChoice label="Chế độ" value={+s.relative}
                 options={[[0, "Perfect Pitch"], [1, "Relative Pitch · La4 mẫu"]]}
                 onChange={v => update({ relative: !!+v })} />
             )}
             {bonus && (
-              <Field
+              <SetupChoice
                 label="Bộ nốt"
                 value={+s.chromatic}
                 options={[
@@ -347,7 +347,7 @@ export default function PitchIntervalPage() {
               />
             )}
             {ear && (
-              <Field
+              <SetupChoice
                 label="Dạng bài"
                 value={+s.relative}
                 options={[
@@ -359,7 +359,7 @@ export default function PitchIntervalPage() {
             )}
             {mode === "visual" && (
               <>
-                <Field
+                <SetupChoice
                   label="Hiển thị"
                   value={s.display}
                   options={[
@@ -370,7 +370,7 @@ export default function PitchIntervalPage() {
                   onChange={display => update({ display })}
                 />
                 {s.display !== "piano" && (
-                  <Field
+                  <SetupChoice
                     label="Khóa"
                     value={s.clef}
                     options={[
@@ -383,7 +383,7 @@ export default function PitchIntervalPage() {
               </>
             )}
             {ear && (
-              <Field
+              <SetupChoice
                 label="Cách phát"
                 value={s.playback}
                 options={[
@@ -395,7 +395,7 @@ export default function PitchIntervalPage() {
             )}
             {!bonus && s.level > 1 && (!ear || s.playback !== "harmony") && (
               <>
-                <Field
+                <SetupChoice
                   label="Hướng"
                   value={s.direction}
                   options={[
@@ -406,7 +406,7 @@ export default function PitchIntervalPage() {
                   onChange={direction => update({ direction })}
                 />
                 {(!ear || !s.relative) && (
-                  <Field
+                  <SetupChoice
                     label="Đáp án"
                     value={+s.directed}
                     options={[
@@ -419,20 +419,11 @@ export default function PitchIntervalPage() {
               </>
             )}
             {ear && s.playback !== "harmony" && (
-              <label>
-                Khoảng cách nốt · {s.spacing} ms
-                <input
-                  type="range"
-                  min="150"
-                  max="1000"
-                  step="10"
-                  value={s.spacing}
-                  onChange={e => update({ spacing: +e.target.value })}
-                />
-              </label>
+              <SettingsSlider label="Khoảng cách nốt" value={s.spacing} min={150} max={1000} step={10} unit="ms"
+                onChange={spacing => update({ spacing })} />
             )}
             {mode !== "visual" && (
-              <Field
+              <SetupChoice
                 label="Nghe lại sau lần phát đầu"
                 value={s.replay}
                 options={[
@@ -444,10 +435,12 @@ export default function PitchIntervalPage() {
               />
             )}
           </div>
-          <button className="chord-primary" onClick={() => start()}>
-            Bắt đầu luyện
-          </button>
-        </section>
+          <QuestionCount scored={actions.scored}>
+            <SetupChoice label="Số câu" value={s.count}
+              options={[5, 10, 20].map(v => [v, String(v)])} onChange={v => update({ count: +v })} />
+          </QuestionCount>
+          <StartButton actions={actions} />
+        </SettingsLayout>
   ) : null;
   return (
     <TrainingModuleFrame
@@ -508,7 +501,12 @@ export default function PitchIntervalPage() {
           </p>
         </aside>
       )}
-      {mode && !practice && !result && (bonus ? setupForm : <LearningSetup resume={scoredResume} key={mode} exam={mode === "visual" ? "pitch-visual" : "pitch-ear"} settings={{ level: displayLevel(mode, s.level), configuration: { ...s, count: 10 }, change: (_level, next) => update({ ...next, count: s.count }) }}>{setupForm}</LearningSetup>)}
+      {mode && !practice && !result && (bonus
+        ? setupForm({ scored: false, start: () => start(), startDisabled: false })
+        : <LearningSetup resume={scoredResume} key={mode} exam={mode === "visual" ? "pitch-visual" : "pitch-ear"}
+            settings={{ level: displayLevel(mode, s.level), configuration: { ...s, count: 10 } }} onPracticeStart={() => start()}>
+            {setupForm}
+          </LearningSetup>)}
       {practice && (
         <section className="chord-panel">
           {!bonus && <ModeStatus mode="practice" />}

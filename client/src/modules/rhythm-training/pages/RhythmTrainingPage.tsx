@@ -1,3 +1,4 @@
+import { LevelSelector, SettingsChoice, StartButton } from "@/features/settings/Settings";
 import { armTap, finalizeTap, issueTap, tapSubmission, type TapSubmission, type TapTicket, type VerifiedTap } from "@/features/scoring/tapVerification";
 import { generateTapRhythmExercise, createTapRhythmExercise, type TapRhythmExercise } from "../exercises/tapRhythm";
 import { ModePicker, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
@@ -1002,7 +1003,7 @@ export default function RhythmTrainingPage() {
         </aside>}
 
         <section
-          className="rhythm-screen rhythm-setup-screen"
+          className="rhythm-screen rhythm-setup-screen settings-layout"
           data-testid="screen-setup"
           data-screen="setup"
           aria-labelledby="rhythm-setup-title"
@@ -1021,78 +1022,21 @@ export default function RhythmTrainingPage() {
 
           <ModePicker mode={tapMode === "graded" ? "scored" : "practice"} change={m => setTapMode(m === "scored" ? "graded" : "practice")} />
           {tapMode === "graded" && <p>Cần đăng nhập và chơi đủ hai vòng để máy chủ xác minh XP. Bonus 2/2 dùng XP tạm tính.</p>}
-          <div className="rhythm-tracks" aria-label="Cấp độ Tap Rhythm">
-            {getRhythmCurriculum().map(item => {
-              const allowed = getTapSections(item.track).length > 0;
-              return (
-                <button
-                  key={String(item.track)}
-                  type="button"
-                  disabled={!allowed || locked}
-                  aria-pressed={track === item.track}
-                  className={`rhythm-track ${track === item.track ? "is-selected" : ""}`}
-                  onClick={() => selectTrack(item.track)}
-                  aria-label={`${trackName(item.track)} — ${TRACK_LABELS[item.track]}${allowed ? "" : " — chưa khả dụng theo generator gate"}`}
-                >
-                  <strong>
-                    {trackName(item.track)}
-                    {item.optional ? " · tùy chọn" : ""}
-                  </strong>
-                  <span>{TRACK_LABELS[item.track]}</span>
-                  {!allowed && (
-                    <small>Chưa khả dụng theo nội dung bài tập</small>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rhythm-form">
-            <label>
-              Nhịp
-              <select
-                aria-label="Nhịp"
-                value={selectedMeter}
-                disabled={locked}
-                onChange={event => selectMeter(event.target.value)}
-              >
-                {unit.allowedMeters.map(value => (
-                  <option key={meterKey(value)} value={meterKey(value)}>
-                    {meterKey(value)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Nội dung luyện
-              <select
-                aria-label="Nội dung luyện"
-                value={focus}
-                disabled={locked}
-                onChange={event => setFocus(event.target.value as RhythmFocus)}
-              >
-                {focuses.map(value => (
-                  <option key={value} value={value}>
-                    {FOCUS_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Độ dài
-              <select
-                aria-label="Độ dài"
-                value={bars}
-                disabled={locked}
-                onChange={event =>
-                  setBars(Number(event.target.value) as 1 | 2 | 4)
-                }
-              >
-                <option value={1}>1 ô nhịp</option>
-                <option value={2}>2 ô nhịp</option>
-                <option value={4}>4 ô nhịp</option>
-              </select>
-            </label>
+          <LevelSelector label="Level" value={track} disabled={locked} onChange={selectTrack}
+            options={getRhythmCurriculum().map(item => ({
+              value: item.track,
+              label: trackName(item.track),
+              accessibleLabel: `${trackName(item.track)} — ${TRACK_LABELS[item.track]}`,
+              description: TRACK_LABELS[item.track],
+              disabled: getTapSections(item.track).length === 0,
+            }))} />
+          <div className="settings-fields">
+            <SettingsChoice label="Nội dung luyện" value={focus} disabled={locked} onChange={setFocus}
+              options={focuses.map(value => ({ value, label: FOCUS_LABELS[value] }))} />
+            <SettingsChoice label="Nhịp" value={selectedMeter} disabled={locked} onChange={selectMeter}
+              options={unit.allowedMeters.map(item => ({ value: meterKey(item), label: meterKey(item) }))} />
+            <SettingsChoice label="Độ dài" value={bars} disabled={locked} onChange={setBars}
+              options={[1, 2, 4].map(value => ({ value: value as 1 | 2 | 4, label: `${value} ô nhịp` }))} />
           </div>
 
           <section
@@ -1165,8 +1109,8 @@ export default function RhythmTrainingPage() {
                 />
               </label>
             </div>
-            <CountInControl value={countInBars} disabled={locked || previewing}
-              onChange={setCountInBars} label="Count-in trong Thiết lập" />
+            <SettingsChoice label="Count-in trong Thiết lập" value={countInBars} disabled={locked || previewing}
+              onChange={setCountInBars} options={TAP_COUNT_IN_BARS.map(value => ({ value, label: `${value} ô nhịp` }))} />
             <p className="rhythm-tempo-hint">
               Tempo dùng cùng một giá trị cho ký âm, reference, metronome và bài
               tập.
@@ -1190,16 +1134,8 @@ export default function RhythmTrainingPage() {
               <Headphones size={16} />
               {previewing ? "Dừng nghe thử" : "Nghe thử metronome"}
             </button>
-            <button
-              type="button"
-              className="rhythm-primary"
-              onClick={() => void openExercise(tapMode)}
-              disabled={
-                locked || !tempoInputValid || getTapSections(track).length === 0
-              }
-            >
-              {tapMode === "practice" ? "Chơi thử" : "Bắt đầu chấm điểm"} <Play size={16} />
-            </button>
+            <StartButton actions={{ scored: tapMode === "graded", start: () => void openExercise(tapMode),
+              startDisabled: locked || !tempoInputValid || getTapSections(track).length === 0 }}>Chơi thử</StartButton>
           </div>
           {previewError && (
             <p className="rhythm-error" role="alert">

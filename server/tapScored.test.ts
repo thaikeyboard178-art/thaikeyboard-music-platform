@@ -59,11 +59,11 @@ function harness() {
     handleScored(request("/api/scored/" + path, body, owner), env);
   const member = (path: string, body?: object) =>
     handleMember(request("/api/member" + path, body), env);
-  async function prepare() {
+  async function prepare(configuration = baseConfig) {
     const id = crypto.randomUUID();
     const response = await scored("tap/issue", {
       id,
-      configuration: baseConfig,
+      configuration,
       avoid: null,
     });
     expect(response.status).toBe(200);
@@ -104,7 +104,10 @@ function harness() {
 describe("Tap verification", () => {
   it("recomputes the runtime score and settles once even on concurrent submit and retry", async () => {
     const h = harness();
-    const run = await h.prepare();
+    // Dots across two bars guarantee multiple attacks. Dropping one then
+    // tests partial accuracy without leaving round two entirely unplayed.
+    const run = await h.prepare({ ...baseConfig, focus: "dots" });
+    expect(run.rounds[1].taps.length).toBeGreaterThan(1);
     const altered = [
       run.rounds[0],
       { ...run.rounds[1], taps: run.rounds[1].taps.slice(0, -1) },

@@ -169,10 +169,10 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const user = userEvent.setup();
     showPage();
     await openTapSetup();
-    const setupCount = screen.getByRole("combobox", { name: "Count-in trong Thiết lập" }) as HTMLSelectElement;
-    expect(setupCount.value).toBe("2");
-    expect([...setupCount.options].map(option => option.value)).toEqual(["1", "2", "4", "6", "8"]);
-    await user.selectOptions(setupCount, "6");
+    const setupCount = screen.getByRole("group", { name: "Count-in trong Thiết lập" });
+    expect(within(setupCount).getByRole("button", { name: "2 ô nhịp" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(setupCount).getAllByRole("button").map(button => button.textContent)).toEqual(["1 ô nhịp", "2 ô nhịp", "4 ô nhịp", "6 ô nhịp", "8 ô nhịp"]);
+    await user.click(within(setupCount).getByRole("button", { name: "6 ô nhịp" }));
     await openPracticeWorkspace();
     const practiceCount = screen.getByRole("combobox", { name: "Count-in trong Practice" }) as HTMLSelectElement;
     expect(practiceCount.value).toBe("6");
@@ -197,8 +197,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       ).toBe(bars);
     }
     await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
-    expect(screen.getByRole("combobox", { name: "Count-in trong Thiết lập" }).getAttribute("aria-label")).toBe("Count-in trong Thiết lập");
-    expect(setupCount.value).toBe("8");
+    expect(within(screen.getByRole("group", { name: "Count-in trong Thiết lập" })).getByRole("button", { name: "8 ô nhịp" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("opens, closes, reopens, and updates the learner guide for every Count-in choice", async () => {
@@ -228,11 +227,9 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(guide.hidden).toBe(false);
 
     await openTapSetup();
-    const setupCount = screen.getByRole("combobox", {
-      name: "Count-in trong Thiết lập",
-    }) as HTMLSelectElement;
+    const setupCount = screen.getByRole("group", { name: "Count-in trong Thiết lập" });
     for (const bars of ["1", "2", "4", "6", "8"] as const) {
-      await user.selectOptions(setupCount, bars);
+      await user.click(within(setupCount).getByRole("button", { name: `${bars} ô nhịp` }));
       expect(guide.textContent).toContain(
         `Sau ${bars} ô nhịp đếm trước, bài tập sẽ tự động bắt đầu.`
       );
@@ -423,8 +420,8 @@ describe("Rhythm learner page: three screens and real controller integration", (
 
     await user.click(screen.getByRole("button", { name: /^Level 1 —/ }));
     expect(
-      within(screen.getByLabelText("Nhịp"))
-        .getAllByRole("option")
+      within(screen.getByRole("group", { name: "Nhịp" }))
+        .getAllByRole("button")
         .map(option => option.textContent)
     ).toEqual(["4/4"]);
     await user.click(screen.getByRole("button", { name: /^Chơi thử/ }));
@@ -484,18 +481,16 @@ describe("Rhythm learner page: three screens and real controller integration", (
     await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
 
     await user.click(screen.getByRole("button", { name: /^Bonus 2\/2 —/ }));
-    expect((screen.getByLabelText("Nhịp") as HTMLSelectElement).value).toBe(
-      "2/2"
-    );
+    expect(within(screen.getByRole("group", { name: "Nhịp" })).getByRole("button", { name: "2/2" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText(/Bonus 2\/2 là luyện tập tùy chọn/)).not.toBeNull();
     await user.click(screen.getByRole("button", { name: /^Level 6 —/ }));
     expect(
-      within(screen.getByLabelText("Nhịp"))
-        .getAllByRole("option")
+      within(screen.getByRole("group", { name: "Nhịp" }))
+        .getAllByRole("button")
         .map(option => option.textContent)
     ).toEqual(["3/8", "6/8", "9/8"]);
     expect(
-      within(screen.getByLabelText("Nội dung luyện")).queryByRole("option", {
+      within(screen.getByRole("group", { name: "Nội dung luyện" })).queryByRole("button", {
         name: "Phách phức — nhóm ba",
       })
     ).toBeNull();
@@ -532,9 +527,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const user = userEvent.setup();
     showPage();
     await openTapSetup();
-    expect((screen.getByLabelText("Độ dài") as HTMLSelectElement).value).toBe(
-      "2"
-    );
+    expect(within(screen.getByRole("group", { name: "Độ dài" })).getByRole("button", { name: "2 ô nhịp" }).getAttribute("aria-pressed")).toBe("true");
     expect(() =>
       generateRhythmPattern({
         level: 3,
@@ -554,8 +547,8 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(
       (screen.getByLabelText("Nhập tempo BPM") as HTMLInputElement).value
     ).toBe(String(defaultPattern.tempo.pulseBpm));
-    await user.selectOptions(screen.getByLabelText("Nhịp"), "4/4");
-    await user.selectOptions(screen.getByLabelText("Độ dài"), "4");
+    await user.click(within(screen.getByRole("group", { name: "Nhịp" })).getByRole("button", { name: "4/4" }));
+    await user.click(within(screen.getByRole("group", { name: "Độ dài" })).getByRole("button", { name: "4 ô nhịp" }));
     await user.clear(screen.getByLabelText("Nhập tempo BPM"));
     await user.type(screen.getByLabelText("Nhập tempo BPM"), "77");
     await openExercise("Chơi thử");

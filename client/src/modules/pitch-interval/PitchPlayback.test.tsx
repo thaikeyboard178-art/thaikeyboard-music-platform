@@ -15,7 +15,7 @@ it("plays La4 and the hidden target independently and counts only target plays",
   render(<PitchIntervalPage />);
   const button = (name: string | RegExp) => screen.getByRole("button", { name });
   fireEvent.click(button("Absolute Pitch"));
-  fireEvent.change(screen.getByLabelText("Chế độ"), { target: { value: "1" } });
+  fireEvent.click(button("Relative Pitch · La4 mẫu"));
   fireEvent.click(button("Bắt đầu luyện"));
   fireEvent.click(button("Phát La mẫu"));
   expect(play.mock.calls[0][0].map((n: { midi: number }) => n.midi)).toEqual([69]);

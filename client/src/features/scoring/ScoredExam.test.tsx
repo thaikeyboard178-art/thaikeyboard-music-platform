@@ -6,67 +6,41 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ScoredExam from "./ScoredExam";
 
 beforeEach(() => sessionStorage.clear());
 afterEach(cleanup);
 
-describe("Scored setup parity", () => {
-  it.each([
-    ["note-reading", 6, ["Khóa nhạc", "Cách trả lời"]],
-    ["rhythm-quiz", 6, []],
-    ["chord-visual", 6, ["Đáp án", "Âm vực", "Cách hiển thị"]],
-    ["chord-ear", 6, ["Đáp án", "Âm vực", "Cách phát", "Số lượt phát lại"]],
-    ["pitch-visual", 5, ["Hiển thị", "Khóa"]],
-    ["pitch-ear", 6, ["Dạng bài", "Cách phát", "Nghe lại"]],
-  ] as const)(
-    "shows editable setup and a fixed ten-question paper for %s",
-    (exam, levels, labels) => {
-      render(<ScoredExam exam={exam} onActive={() => undefined} />);
-      const level = screen.getByLabelText("Level") as HTMLSelectElement;
-      expect(level.options).toHaveLength(levels);
-      expect(screen.getByText(/10 câu · Tối đa/)).toBeTruthy();
-      for (const label of labels)
-        expect(screen.getByLabelText(label)).toBeTruthy();
-      fireEvent.change(level, { target: { value: String(levels) } });
-      expect(level.value).toBe(String(levels));
-      const stored = JSON.parse(
-        sessionStorage.getItem(`thaikeyboard-scored-config:${exam}`)!
-      );
-      expect(stored.level).toBe(levels);
-    }
-  );
-});
-
 it("shares Note Reading settings in both directions without changing the Practice question count", async () => {
   const { default: NoteReadingPage } = await import(
     "@/modules/note-reading/pages/NoteReadingPage"
   );
-  const { within } = await import("@testing-library/react");
   render(<NoteReadingPage />);
   fireEvent.click(screen.getByRole("button", { name: /Khóa Fa/ }));
   fireEvent.click(screen.getByRole("button", { name: /Luyện tốc độ/ }));
   fireEvent.click(screen.getByRole("button", { name: "5 giây" }));
   fireEvent.click(screen.getByRole("button", { name: "30" }));
   fireEvent.click(screen.getByRole("button", { name: "Chấm điểm" }));
-  const scored = await screen.findByRole("region", {
-    name: "Bài thi chấm điểm",
-  });
+  const setup = screen.getByRole("region", { name: "Thiết lập đọc nốt" });
   expect(
-    (within(scored).getByLabelText("Khóa nhạc") as HTMLSelectElement).value
-  ).toBe("bass");
-  const time = within(scored).getByLabelText(
-    "Giới hạn thời gian mỗi câu"
-  ) as HTMLSelectElement;
-  expect(time.value).toBe("5");
-  fireEvent.change(time, { target: { value: "8" } });
-  fireEvent.click(within(scored).getByLabelText("Tự động chuyển câu"));
-  expect(within(scored).getByText(/10 câu · Tối đa/)).toBeTruthy();
+    within(setup)
+      .getByRole("button", { name: "Khóa Fa" })
+      .getAttribute("aria-pressed")
+  ).toBe("true");
+  expect(
+    within(setup)
+      .getByRole("button", { name: "5 giây" })
+      .getAttribute("aria-pressed")
+  ).toBe("true");
+  fireEvent.click(within(setup).getByRole("button", { name: "8 giây" }));
   fireEvent.click(
-    screen.getByRole("button", { name: "Luyện tập" })
+    within(setup).getByRole("switch", { name: "Tự động chuyển câu tiếp theo" })
   );
+  expect(within(setup).getByText("10 câu · Cố định")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Luyện tập" }));
   expect(
     screen.getByRole("button", { name: "8 giây" }).getAttribute("aria-pressed")
   ).toBe("true");
@@ -99,9 +73,14 @@ it.each([false, true])(
       );
     vi.stubGlobal("fetch", fetchMock);
     try {
-      render(<ScoredExam exam="note-reading" onActive={() => undefined} />);
-      if (!autoAdvance)
-        fireEvent.click(screen.getByLabelText("Tự động chuyển câu"));
+      render(
+        <ScoredExam
+          exam="note-reading"
+          settings={{ level: 1, configuration: { autoAdvance } }}
+        >
+          {start => <button onClick={start}>Bắt đầu chấm điểm</button>}
+        </ScoredExam>
+      );
       fireEvent.click(
         screen.getByRole("button", { name: "Bắt đầu chấm điểm" })
       );
