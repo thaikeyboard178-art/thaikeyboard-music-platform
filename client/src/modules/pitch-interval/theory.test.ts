@@ -53,3 +53,19 @@ describe("Interval curriculum", () => {
     }
   });
 });
+
+it("uses La4 before each target in Relative Pitch and scores the target", () => {
+  for (const chromatic of [true, false]) {
+    const questions = generate("bonus", { ...defaults, relative: true, count: 20, chromatic });
+    for (const [i, q] of questions.entries()) {
+      expect(q.reference?.midi).toBe(69);
+      expect(q.first.midi).toBe(69);
+      expect(q.kind).toBe("relative");
+      expect(q.answer.split("/")).toContain(q.second.name);
+      expect(q.semitones).toBe(Math.abs(q.second.midi - 69));
+      expect(q.second.octave).toBe(4);
+      if (!chromatic) expect(q.second.accidental).toBe(0);
+      if (i) expect(q.second.midi).not.toBe(questions[i - 1].second.midi);
+    }
+  }
+});

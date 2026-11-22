@@ -128,8 +128,9 @@ export function generate(mode: Mode, s: Settings) {
     throw Error("Dạng bài này cần hai âm phát lần lượt.");
   const indexes = pools[s.level],
     audible = mode === "ear" || s.display === "piano";
+  const fixedReference = bonus && s.relative;
   const kind = bonus
-    ? "absolute"
+    ? (fixedReference ? "relative" : "absolute")
     : relative
       ? "relative"
       : s.level === 1
@@ -147,21 +148,26 @@ export function generate(mode: Mode, s: Settings) {
   let bag: number[] = [];
   for (let i = 0; i < s.count; i++) {
     if (!bag.length) bag = shuffle(indexes);
-    const index = bonus ? 0 : bag.pop()!,
-      [symbol, semitones] = theory[index];
+    const index = bonus ? 0 : bag.pop()!;
     const signs = bonus
       ? [1]
       : s.direction === "random" || s.level === 1
         ? [1, -1]
         : [s.direction === "down" ? -1 : 1];
-    const candidates = reg
+    const referenceA = pitch(4 * 7 + letters.indexOf("A"));
+    const candidates = fixedReference
+      ? [10, 9, 8, 7, 5, 4, 3, 2, 1, 0, 1, 2].flatMap((intervalIndex, pitchClass) => {
+          if (!s.chromatic && !naturals.includes(pitchClass)) return [];
+          return [{ first: referenceA, second: transpose(referenceA, intervalIndex, pitchClass < 9 ? -1 : 1), intervalIndex }];
+        })
+      : reg
       .flatMap(oct =>
         letters.flatMap((_, j) =>
           (bonus && !s.chromatic ? [0] : [0, 1, -1]).flatMap(acc =>
             signs.map(sign => {
               const first = pitch(oct * 7 + j, acc),
                 second = transpose(first, index, sign);
-              return { first, second };
+              return { first, second, intervalIndex: index };
             })
           )
         )
@@ -219,14 +225,14 @@ export function generate(mode: Mode, s: Settings) {
       level: bonus ? null : s.level,
       mode,
       kind,
-      reference: relative ? first : null,
+      reference: kind === "relative" ? first : null,
       first,
       second,
       midi: [first.midi, second.midi],
-      semitones,
-      number: Number(symbol.slice(1)),
-      quality: symbol[0],
-      symbol,
+      semitones: Math.abs(delta),
+      number: Number(theory[pair.intervalIndex][0].slice(1)),
+      quality: theory[pair.intervalIndex][0][0],
+      symbol: theory[pair.intervalIndex][0],
       direction,
       playback: bonus ? "melody" : s.playback,
       answer,
