@@ -75,7 +75,7 @@ const modules = defineModuleCatalog([
     englishName: "Note Reading",
     navLabel: "Đọc nốt",
     description:
-      "Luyện nhận diện nốt trên khuông với khóa Sol, khóa Fa và khuông mở rộng.",
+      "Nhìn nốt trên khuông khóa Sol hoặc khóa Fa và gọi tên nốt.",
     tags: ["Khóa Sol & Fa", "Piano ảo", "Thử thách hằng ngày"],
     Icon: Music2,
     status: "active",
@@ -88,7 +88,7 @@ const modules = defineModuleCatalog([
     englishName: "Rhythm Training",
     navLabel: "Tiết tấu",
     description:
-      "Thực hành Tap Rhythm theo Level 1–6, luyện Bonus 2/2 tùy chọn và làm Rhythm Quiz.",
+      "Gõ tiết tấu theo máy đếm nhịp hoặc làm trắc nghiệm về nhịp điệu.",
     tags: ["Tap Rhythm", "Level 1–6", "Rhythm Quiz", "Bonus 2/2"],
     Icon: Waves,
     status: "active",
@@ -103,7 +103,7 @@ const modules = defineModuleCatalog([
     englishName: "Chord Recognition",
     navLabel: "Hợp âm",
     description:
-      "Nhận diện hợp âm bằng thị giác và thính giác; tra cứu cấu tạo và cách chơi gợi ý trên Piano.",
+      "Nhìn hoặc nghe để gọi tên hợp âm. Tra cứu các nốt tạo thành hợp âm.",
     tags: ["Visual Recognition", "Ear Training", "Level 1–6", "Chord Reference"],
     Icon: Layers3,
     status: "active",
@@ -112,7 +112,7 @@ const modules = defineModuleCatalog([
   },
   {
     id: "pitch-interval", name: "Luyện cao độ và quãng nhạc", englishName: "Pitch & Interval Training",
-    navLabel: "Cao độ", description: "Luyện nghe cao độ tương đối, đọc quãng trên khuông và tra cứu quãng nhạc.",
+    navLabel: "Cao độ", description: "Nhìn hoặc nghe để gọi tên quãng. Luyện đoán nốt piano có hoặc không có nốt mẫu.",
     tags: ["Visual Training", "Ear Training", "6 Level"], Icon: Music2, status: "active", path: "/pitch-interval",
     Page: lazy(() => import("@/modules/pitch-interval/PitchIntervalPage")),
   },

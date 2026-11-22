@@ -18,15 +18,15 @@ it("places the labeled Mi4 landing illustration on the treble bottom staff line"
 it("shows real Note Reading, Tap Rhythm and Chord actions", () => {
   render(<Home />);
   const notes = screen.getByRole("article", { name: "Đọc nốt nhạc" });
-  expect(within(notes).getByRole("link", { name: /Mở bài học/ }).getAttribute("href")).toBe("/note-reading");
+  expect(within(notes).getByRole("link", {}).getAttribute("href")).toBe("/note-reading");
   const rhythm = screen.getByRole("article", { name: "Luyện tiết tấu" });
-  expect(within(rhythm).getByRole("link", { name: /Mở bài học/ }).getAttribute("href")).toBe("/rhythm-training");
+  expect(within(rhythm).getByRole("link", {}).getAttribute("href")).toBe("/rhythm-training");
   expect(within(rhythm).queryByText("Coming Soon")).toBeNull();
-  expect(within(rhythm).getByText("Tap Rhythm")).not.toBeNull();
+  expect(screen.getByRole("article", { name: "Luyện cao độ và quãng nhạc" }).querySelector("a")?.pathname).toBe("/pitch-interval");
   for (const name of ["Nhận diện hợp âm"]) {
     const card = screen.getByRole("article", { name });
     expect(within(card).queryByText("Coming Soon")).toBeNull();
-    expect(within(card).getByRole("link", { name: /Mở bài học/ }).getAttribute("href")).toBe("/chord-recognition");
+    expect(within(card).getByRole("link", {}).getAttribute("href")).toBe("/chord-recognition");
     expect(within(card).queryByRole("button")).toBeNull();
   }
 });
