@@ -227,3 +227,6 @@
     width: calc(100% - 24px);
   }
 }
+
+html:has(.member-page), body:has(.member-page) { min-width: 0; }
+.member-page form label { max-width: 100%; }
