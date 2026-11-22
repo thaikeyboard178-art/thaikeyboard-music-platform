@@ -83,11 +83,15 @@ it("defaults to private, requires explicit consent, rejects contact details, and
     method: "PATCH", headers: { "Content-Type": "application/json", "X-Member-Account": "new",
       "oai-authenticated-user-id": "new", "oai-authenticated-user-email": "new@example.test" }, body: JSON.stringify(body),
   }), env);
+  await boards(); // Warm an empty public cache before the learner opts in.
   expect((await request({ optIn: true, publicName: "New Student" })).status).toBe(200);
+  for (let n = 0; n < 5; n++) session("new", "note-reading", 1, 100, String(n));
+  expect((await boards()).tabs.note.some((entry: any) => entry.name === "New Student")).toBe(true);
   let row = sqlite.prepare("SELECT leaderboard_opt_in,leaderboard_name FROM member_profiles WHERE id='new'").get();
   expect(row).toEqual({ leaderboard_opt_in: 1, leaderboard_name: "New Student" });
   expect((await request({ optIn: true, publicName: "name@example.com" })).status).toBe(400);
   expect((await request({ optIn: false, publicName: null })).status).toBe(200);
+  expect((await boards()).tabs.note.some((entry: any) => entry.name === "New Student")).toBe(false);
   row = sqlite.prepare("SELECT leaderboard_opt_in,leaderboard_name FROM member_profiles WHERE id='new'").get();
   expect(row).toEqual({ leaderboard_opt_in: 0, leaderboard_name: null });
 });
