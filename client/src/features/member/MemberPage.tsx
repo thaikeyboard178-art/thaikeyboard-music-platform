@@ -388,6 +388,47 @@ function Profile({ user, data }: { user: Member; data: Progress }) {
           {user.email} · Tham gia{" "}
           {new Date(user.createdAt).toLocaleDateString("vi-VN")}
         </p>
+        <p>
+          ID thành viên ·{" "}
+          <code style={{ overflowWrap: "anywhere", userSelect: "all" }}>
+            {user.id}
+          </code>
+        </p>
+        {user.canClaimAdmin && (
+          <button
+            className="member-secondary"
+            disabled={busy}
+            onClick={async () => {
+              if (
+                !window.confirm(
+                  "Nhận quyền Admin cho tài khoản này? Bạn sẽ có thể xem dữ liệu học tập của thành viên và quản lý vai trò Student, Teacher."
+                )
+              )
+                return;
+              setBusy(true);
+              try {
+                await memberApi("/claim-admin", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "X-Member-Account": user.id,
+                  },
+                  body: JSON.stringify({ confirmed: true }),
+                });
+                await refreshAccount();
+                setStatus("Đã nhận quyền Admin.");
+              } catch {
+                setStatus(
+                  "Chưa thể nhận quyền Admin. Kiểm tra lại cấu hình với chủ sở hữu Site."
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Nhận quyền Admin được cấp
+          </button>
+        )}
         <form
           onSubmit={async e => {
             e.preventDefault();

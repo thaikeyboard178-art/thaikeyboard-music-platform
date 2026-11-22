@@ -18,6 +18,7 @@ export function MemberMenu() {
         <div className="member-dropdown">
           {user ? (
             <>
+              {user.role === "admin" && <Link href="/admin">Quản trị hệ thống</Link>}
               <Link href="/member">Tổng quan</Link>
               <Link href="/member/profile">Hồ sơ của tôi</Link>
               <Link href="/member/progress">Tiến độ học tập</Link>

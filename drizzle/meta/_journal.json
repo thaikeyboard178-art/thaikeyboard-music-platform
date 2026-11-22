@@ -8,6 +8,13 @@
       "when": 1795307607313,
       "tag": "0000_member_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795308972610,
+      "tag": "0001_admin_management",
+      "breakpoints": true
     }
   ]
 }

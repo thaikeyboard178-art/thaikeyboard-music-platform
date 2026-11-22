@@ -1,48 +1,10 @@
-import type { DatabaseSync as SqliteDatabase } from "node:sqlite";
-import { createRequire } from "node:module";
-const { DatabaseSync } = createRequire(import.meta.url)("node:sqlite");
-import { readFileSync } from "node:fs";
 import { beforeEach, afterEach, expect, it } from "vitest";
 import { handleMember } from "../worker/member.js";
+import { testBindings } from "./testBindings";
 
-let sqlite: SqliteDatabase;
-function prepare(sql: string) {
-  const statement = sqlite.prepare(sql);
-  return {
-    bind(...params: (string | number | null)[]) {
-      return {
-        async first() {
-          return statement.get(...params);
-        },
-        async all() {
-          if (statement.columns().length)
-            return { results: statement.all(...params), meta: { changes: 0 } };
-          return {
-            results: [],
-            meta: { changes: statement.run(...params).changes },
-          };
-        },
-      };
-    },
-  };
-}
-const env = {
-  DB: {
-    prepare,
-    async batch(queries: { all: () => Promise<unknown> }[]) {
-      sqlite.exec("BEGIN");
-      try {
-        const results = [];
-        for (const query of queries) results.push(await query.all());
-        sqlite.exec("COMMIT");
-        return results;
-      } catch (error) {
-        sqlite.exec("ROLLBACK");
-        throw error;
-      }
-    },
-  },
-};
+let env: ReturnType<typeof testBindings>["env"];
+let sqlite: ReturnType<typeof testBindings>["sqlite"];
+
 function call(
   user: string | null,
   path = "",
@@ -86,14 +48,7 @@ const session = {
   details: { items: [{ question: "Mi", answer: "Mi" }] },
 };
 beforeEach(() => {
-  sqlite = new DatabaseSync(":memory:");
-  sqlite.exec("PRAGMA foreign_keys=ON");
-  sqlite.exec(
-    readFileSync(
-      new URL("../drizzle/0000_member_foundation.sql", import.meta.url),
-      "utf8"
-    )
-  );
+  ({ sqlite, env } = testBindings());
 });
 afterEach(() => sqlite.close());
 it("guards private routes for anonymous/expired credentials and sends uncacheable responses", async () => {

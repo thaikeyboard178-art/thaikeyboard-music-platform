@@ -14,11 +14,15 @@ export const profiles = sqliteTable(
   {
     id: text("id").primaryKey(),
     displayName: text("display_name").notNull(),
+    email: text("email"),
     role: text("role").notNull().default("student"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
-  t => [check("member_role", sql`${t.role} IN ('student', 'teacher', 'admin')`)]
+  t => [
+    check("member_role", sql`${t.role} IN ('student', 'teacher', 'admin')`),
+    index("members_created").on(t.createdAt, t.id),
+  ]
 );
 
 // The complete account-qualified key is also the idempotency boundary for retries.
@@ -46,6 +50,8 @@ export const sessions = sqliteTable(
   },
   t => [
     primaryKey({ columns: [t.userId, t.id] }),
+    index("activity_completed").on(t.completedAt, t.userId, t.id),
+    index("activity_module").on(t.module, t.completedAt),
     index("member_history").on(t.userId, t.completedAt, t.id),
     index("member_skill").on(
       t.userId,
@@ -57,5 +63,23 @@ export const sessions = sqliteTable(
     ),
     check("session_chronology", sql`${t.completedAt} >= ${t.startedAt}`),
     check("session_status", sql`${t.status} IN ('completed','ended-early')`),
+  ]
+);
+
+export const adminAudit = sqliteTable(
+  "admin_audit",
+  {
+    id: text("id").primaryKey(),
+    actor: text("actor").notNull(),
+    action: text("action").notNull(),
+    target: text("target"),
+    occurredAt: integer("occurred_at").notNull(),
+    outcome: text("outcome").notNull(),
+    beforeRole: text("before_role"),
+    afterRole: text("after_role"),
+  },
+  t => [
+    index("audit_chronology").on(t.occurredAt, t.id),
+    check("audit_outcome", sql`${t.outcome} IN ('success', 'failure')`),
   ]
 );

@@ -6,6 +6,7 @@ export type Member = {
   email: string;
   createdAt: number;
   role: string;
+  canClaimAdmin?: boolean;
 };
 type State = { status: "loading" | "ready" | "error"; user: Member | null };
 let state: State = { status: "loading", user: null };

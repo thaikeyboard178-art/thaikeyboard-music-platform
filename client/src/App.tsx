@@ -8,6 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "@/pages/Home";
 import { getActiveTrainingModules } from "@/app/moduleRegistry";
 
+const AdminPage = React.lazy(() => import("./features/admin/AdminPage"));
 const MemberPage = React.lazy(() => import("./features/member/MemberPage"));
 
 export function TrainingRouter() {
@@ -19,6 +20,7 @@ export function TrainingRouter() {
           <Suspense fallback={<main className="module-main" aria-live="polite">Đang mở bài luyện…</main>}><Page /></Suspense>
         </Route>
       ))}
+      <Route path="/admin/:section?"><Suspense fallback={<main className="module-main">Đang mở trang quản trị…</main>}><AdminPage /></Suspense></Route>
       <Route path="/member/:section?">{params => <Suspense fallback={<main className="module-main">Đang mở tài khoản…</main>}><MemberPage section={params.section || "overview"} /></Suspense>}</Route>
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

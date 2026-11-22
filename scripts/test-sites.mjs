@@ -51,3 +51,23 @@ test("the Worker returns the original recorded piano bytes", async () => {
   assert.equal(bytes.length, recording.bundled.bytes);
   assert.equal(createHash("sha256").update(bytes).digest("hex"), recording.bundled.sha256);
 });
+
+test("anonymous visitors cannot open the admin page or query admin endpoints", async () => {
+  for (const path of ["/admin", "/admin/members", "/api/admin/overview", "/api/admin/audit"]) {
+    const response = await fetchPage(path);
+    assert.equal(response.status, 401, path);
+    assert.match(response.headers.get("Cache-Control"), /no-store/);
+  }
+});
+
+test("the admin page gates server-rendered entry by the existing member role", async () => {
+  for (const [role, expected] of [["student",403],["teacher",403],["admin",200]]) {
+    const request = new Request("https://training.example/admin", { headers: {
+      "oai-authenticated-user-id":"test", "oai-authenticated-user-email":"test@example.invalid"
+    }});
+    const DB = {prepare: () => ({bind: () => ({first: async () => ({role})})})};
+    const response = await worker.fetch(request, {DB});
+    assert.equal(response.status, expected);
+    assert.match(response.headers.get("Cache-Control"), /no-store/);
+  }
+});

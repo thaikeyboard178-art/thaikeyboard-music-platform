@@ -1,3 +1,4 @@
+import { canClaimAdmin, provisionFirstAdmin } from "./provision.js";
 // Identity headers here are supplied by the Sites dispatch boundary. Never take
 // identity or role from a client payload, query string, or browser cookie.
 const modules = new Set([
@@ -28,7 +29,7 @@ const sessionFields = [
 ];
 const summaryFields = `id,module,mode,level,started_at AS startedAt,completed_at AS completedAt,
   status,total,answered,correct,skipped,score,scoring_version AS scoringVersion`;
-class RequestError extends Error {
+export class RequestError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
@@ -36,7 +37,7 @@ class RequestError extends Error {
 }
 const badRequest = () => new RequestError(400, "Dữ liệu gửi lên không hợp lệ.");
 const missing = () => new RequestError(404, "Không tìm thấy dữ liệu.");
-function json(data, status = 200) {
+export function json(data, status = 200) {
   return Response.json(data, {
     status,
     headers: {
@@ -45,7 +46,7 @@ function json(data, status = 200) {
     },
   });
 }
-function identity(request) {
+export function identity(request) {
   const id = request.headers.get("oai-authenticated-user-id");
   const email = request.headers.get("oai-authenticated-user-email");
   if (!id || !email) return null;
@@ -66,7 +67,7 @@ function identity(request) {
     name: name.trim().slice(0, 80) || email.split("@")[0].slice(0, 80),
   };
 }
-function assertWriteContext(request, user) {
+export function assertWriteContext(request, user) {
   if (
     request.headers.get("sec-fetch-site") === "cross-site" ||
     (request.headers.has("origin") &&
@@ -84,10 +85,9 @@ function assertWriteContext(request, user) {
   )
     throw new RequestError(415, "Yêu cầu phải dùng JSON.");
 }
-async function readBody(request) {
+export async function readBody(request, limit = maximumBody) {
   const tooLarge = () => new RequestError(413, "Dữ liệu phiên quá lớn.");
-  if (Number(request.headers.get("content-length")) > maximumBody)
-    throw tooLarge();
+  if (Number(request.headers.get("content-length")) > limit) throw tooLarge();
   const reader = request.body?.getReader();
   if (!reader) throw badRequest();
   const decoder = new TextDecoder();
@@ -97,7 +97,7 @@ async function readBody(request) {
     const chunk = await reader.read();
     if (chunk.done) break;
     size += chunk.value.length;
-    if (size > maximumBody) {
+    if (size > limit) {
       await reader.cancel();
       throw tooLarge();
     }
@@ -152,10 +152,10 @@ function registerStatement(db, user) {
   const now = Date.now();
   return db
     .prepare(
-      `INSERT INTO member_profiles(id,display_name,created_at,updated_at)
-    VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING`
+      `INSERT INTO member_profiles(id,display_name,email,created_at,updated_at)
+    VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET email=excluded.email,updated_at=excluded.updated_at WHERE member_profiles.email IS NOT excluded.email`
     )
-    .bind(user.id, user.name, now, now);
+    .bind(user.id, user.name, user.email, now, now);
 }
 async function profile(db, user) {
   const [, rows] = await db.batch([
@@ -317,8 +317,28 @@ export async function handleMember(request, env) {
       throw new RequestError(405, "Phương thức không được hỗ trợ.");
     if (request.method !== "GET") assertWriteContext(request, user);
     const db = env.DB;
-    if (root && request.method === "GET")
-      return json({ user: await profile(db, user) });
+    if (root && request.method === "GET") {
+      const current = await profile(db, user);
+      return json({
+        user: { ...current, canClaimAdmin: await canClaimAdmin(env, user) },
+      });
+    }
+    if (pathname === "/api/member/claim-admin" && request.method === "POST") {
+      if (env.ADMIN_BOOTSTRAP_USER_ID !== user.id)
+        throw new RequestError(
+          403,
+          "Chủ sở hữu chưa cấp quyền khởi tạo cho tài khoản này."
+        );
+      const body = await readBody(request, 1024);
+      const confirmed =
+        Object.keys(body).length === 1 && body.confirmed === true;
+      if (!(await provisionFirstAdmin(db, user.id, confirmed)))
+        throw new RequestError(
+          409,
+          "Không thể khởi tạo quyền Admin. Hãy tải lại hồ sơ."
+        );
+      return json({ updated: true });
+    }
     if (root && request.method === "PATCH") {
       const body = await readBody(request);
       if (Object.keys(body).length !== 1 || !label(body.name, 80))

@@ -1,3 +1,4 @@
+import { adminPageStatus, handleAdmin } from "./admin.js";
 import { handleMember } from "./member.js";
 import assets from "sites:client-assets";
 
@@ -16,6 +17,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
 
+    if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) return handleAdmin(request, env);
     if (pathname === "/api/member" || pathname.startsWith("/api/member/")) {
       return handleMember(request, env);
     }
@@ -39,10 +41,13 @@ export default {
         : "no-cache",
       "X-Content-Type-Options": "nosniff",
     };
-    if (request.method === "HEAD") return new Response(null, { headers });
+    const adminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+    const status = adminPage ? await adminPageStatus(request, env) : 200;
+    if (adminPage) headers["Cache-Control"] = "private, no-store";
+    if (request.method === "HEAD") return new Response(null, { headers, status });
     const body = asset.binary
       ? decodeBase64(asset.content)
       : asset.content;
-    return new Response(body, { headers });
+    return new Response(body, { headers, status });
   },
 };
