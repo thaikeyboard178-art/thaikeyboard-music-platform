@@ -15,7 +15,8 @@ export default function Home() {
       <main className="landing-main">
         <section className="landing-hero">
           <div className="hero-copy">
-            <h1>Luyện nhạc cùng <em>THAIKEYBOARD</em></h1>
+            <h1>Học nhạc cùng <em>THAIKEYBOARD</em></h1>
+            <p>Tập đọc nốt trên khuông, gõ tiết tấu theo nhịp và luyện tai nghe qua các bài nhận biết hợp âm, cao độ và quãng nhạc.</p>
           </div>
           <div className="hero-notation" aria-hidden="true">
 
