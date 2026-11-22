@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { evaluateLevel } from "../worker/mastery.js";
+import { evaluateLevel, summarizeMasteryLevels } from "../worker/mastery.js";
 import { handleMember } from "../worker/member.js";
 import { handleAdmin } from "../worker/admin.js";
 import { testBindings } from "./testBindings";
@@ -33,6 +33,24 @@ it("gates conclusions at five sessions, uses weights 5..1, and ignores older evi
     score: 0,
     status: "reinforce",
   });
+});
+
+it("keeps highest and continuous mastery separate and weights only mastered Levels", () => {
+  const gaps = [
+    { level: 1, status: "mastered", score: 90 },
+    { level: 2, status: "mastered", score: 92 },
+    { level: 3, status: "solid", score: 70 },
+    { level: 4, status: "mastered", score: 88 },
+    { level: 5, status: null, score: null },
+    { level: 6, status: "mastered", score: 95 },
+  ];
+  expect(summarizeMasteryLevels(gaps)).toMatchObject({ highestMasteredLevel: 6, continuousMasteredLevel: 2, hasMasteredLevel: true, leaderboardScore: 1196 / 21 });
+  expect(summarizeMasteryLevels([
+    { level: 1, status: null, score: null }, { level: 2, status: null, score: null },
+    { level: 3, status: null, score: null }, { level: 4, status: null, score: null },
+    { level: 5, status: null, score: null }, { level: 6, status: "mastered", score: 95 },
+  ])).toMatchObject({ highestMasteredLevel: 6, continuousMasteredLevel: 0, leaderboardScore: 570 / 21 });
+  expect(summarizeMasteryLevels(Array.from({ length: 5 }, (_, i) => ({ level: i + 1, status: "mastered", score: 90 }))).leaderboardScore).toBe(90);
 });
 
 it("uses only verified evidence, partitions by user/exam/level, and preserves authenticated access boundaries", async () => {
@@ -110,7 +128,7 @@ it("uses only verified evidence, partitions by user/exam/level, and preserves au
   const data = await (await handleMember(request(url, "a"), env)).json();
   expect(data.exams).toHaveLength(7);
   const get = (id: string) => data.exams.find(x => x.exam === id);
-  expect(get("note-reading")).toMatchObject({ highestMasteredLevel: 1 });
+  expect(get("note-reading")).toMatchObject({ highestMasteredLevel: 3, continuousMasteredLevel: 1, leaderboardScore: 400 / 21 });
   expect(get("note-reading").levels[0]).toMatchObject({
     count: 22,
     score: 100,

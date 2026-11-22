@@ -522,6 +522,8 @@ button:disabled { cursor: not-allowed; opacity: .58; }
 .leaderboard-tabs { margin: 20px 0 12px; display: flex; gap: 7px; overflow-x: auto; scrollbar-width: thin; }
 .leaderboard-tabs button { min-height: 43px; flex: 0 0 auto; padding: 0 15px; border: 1px solid var(--line); border-radius: 7px; background: #fffefa; color: #59666c; font-size: 14px; font-weight: 600; }
 .leaderboard-tabs button[aria-selected="true"] { border-color: var(--coral); background: var(--coral-wash); color: var(--coral-deep); }
+.leaderboard-column-headings { padding: 0 16px 8px; display: flex; justify-content: space-between; gap: 12px; color: #68747a; font-size: 13px; }
+.leaderboard-column-headings strong { color: var(--coral-deep); }
 .leaderboard-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .leaderboard-place { min-height: 69px; padding: 12px 16px; display: grid; grid-template-columns: 42px minmax(0,1fr) auto; align-items: center; gap: 12px; border-bottom: 1px solid #efede7; }
 .leaderboard-place:last-child { border-bottom: 0; }
@@ -551,6 +553,7 @@ button:disabled { cursor: not-allowed; opacity: .58; }
   .leaderboard-heading h2 { font-size: 23px; }
   .leaderboard-tabs { margin-right: -13px; padding-right: 13px; }
   .leaderboard-place { grid-template-columns: 34px minmax(0,1fr) auto; gap: 8px; padding: 11px 9px; }
+  .leaderboard-column-headings { padding-inline: 9px; font-size: 12px; }
   .leaderboard-person small { font-size: 12px; }
   .leaderboard-score { font-size: 17px; }
 }

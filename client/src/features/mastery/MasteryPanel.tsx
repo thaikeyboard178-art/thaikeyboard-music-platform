@@ -14,7 +14,14 @@ type Level = {
 };
 export type MasteryReport = {
   version: number;
-  exams: { exam: ExamId; highestMasteredLevel: number; levels: Level[] }[];
+  exams: {
+    exam: ExamId;
+    highestMasteredLevel: number;
+    continuousMasteredLevel: number;
+    hasMasteredLevel: boolean;
+    leaderboardScore: number;
+    levels: Level[];
+  }[];
 };
 const moduleNames = [
   ["note-reading", "Đọc nốt nhạc"],
@@ -131,8 +138,15 @@ function Skill({ profile }: { profile: MasteryReport["exams"][number] }) {
     <article className="mastery-card">
       <h4>{exams[profile.exam].label}</h4>
       <p>
-        Level thành thạo liên tục cao nhất ·{" "}
-        {profile.highestMasteredLevel || "Chưa đạt"}
+        Highest Mastered Level · {profile.highestMasteredLevel || "Chưa có"}
+      </p>
+      <p>
+        Continuous Mastered Level ·{" "}
+        {profile.continuousMasteredLevel || "Chưa có"}
+      </p>
+      <p>
+        LeaderboardScore · Điểm xếp hạng ·{" "}
+        <strong>{number.format(profile.leaderboardScore)}/100</strong>
       </p>
       <label>
         Level đang xem{" "}

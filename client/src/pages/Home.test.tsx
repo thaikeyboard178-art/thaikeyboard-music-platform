@@ -49,16 +49,17 @@ it("remains usable with corrupted progress data", () => {
   expect(screen.getByRole("heading", { name: "Chọn một bài học" })).not.toBeNull();
 });
 
-it("shows public leaderboard tabs, representatives, equal ranks, and tab data without exposing account fields", async () => {
+it("shows public V2 leaderboard scores, mastered Levels, equal ranks, and no account fields", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
     ok: true,
     json: async () => ({
-      disclaimer: "Learning Mastery V1 · không phải tổng XP",
+      leaderboardVersion: 2,
+      disclaimer: "Điểm được tính từ các Level đã thành thạo, có trọng số tăng theo độ khó.",
       generatedAt: 10,
       tabs: {
-        overall: [{ rank: 1, name: "Tên công khai", score: 91.25, detail: { note: { score: 90, detail: { "note-reading": { score: 90, level: 3 } } } } }],
-        note: [{ rank: 1, name: "Tên công khai", score: 90, detail: { "note-reading": { score: 90, level: 3 } } }],
-        rhythm: [{ rank: 1, name: "Tên công khai", score: 88, detail: { "tap-rhythm": { score: 86, level: 4 }, "rhythm-quiz": { score: 90, level: 2 } } }],
+        overall: [{ rank: 1, name: "Tên công khai", score: 91.25, detail: { note: { score: 90, detail: { "note-reading": { score: 90, masteredLevels: [3], levelScores: [{ level: 3, masteryScore: 90, mastered: true }] } } } } }],
+        note: [{ rank: 1, name: "Tên công khai", score: 90, detail: { "note-reading": { score: 90, masteredLevels: [3], levelScores: [{ level: 3, masteryScore: 90, mastered: true }] } } }],
+        rhythm: [{ rank: 1, name: "Tên công khai", score: 88, detail: { "tap-rhythm": { score: 86, masteredLevels: [4], levelScores: [{ level: 4, masteryScore: 86, mastered: true }] }, "rhythm-quiz": { score: 90, masteredLevels: [2], levelScores: [{ level: 2, masteryScore: 90, mastered: true }] } } }],
         chord: [], pitch: [],
       },
     }),
@@ -66,11 +67,12 @@ it("shows public leaderboard tabs, representatives, equal ranks, and tab data wi
   render(<Home />);
   await waitFor(() => expect(screen.getByText("Tên công khai")).not.toBeNull());
   expect(screen.getByText("91.25")).not.toBeNull();
-  expect(screen.getByText(/Level 3/)).not.toBeNull();
-  expect(screen.getByText(/không phải tổng XP/)).not.toBeNull();
+  expect(screen.getByText(/L3 \(90%\)/)).not.toBeNull();
+  expect(screen.getByText(/trọng số tăng theo độ khó/)).not.toBeNull();
+  expect(screen.getByText("Điểm xếp hạng")).not.toBeNull();
   expect(screen.getByRole("tab", { name: "Rhythm Training" }).getAttribute("aria-selected")).toBe("false");
   fireEvent.click(screen.getByRole("tab", { name: "Rhythm Training" }));
   await waitFor(() => expect(screen.getByText("88.00")).not.toBeNull());
-  expect(screen.getByText(/Tap Rhythm · Level 4.*Rhythm Quiz · Level 2/)).not.toBeNull();
+  expect(screen.getByText(/Tap Rhythm · L4 \(86%\).*Rhythm Quiz · L2 \(90%\)/)).not.toBeNull();
   vi.unstubAllGlobals();
 });

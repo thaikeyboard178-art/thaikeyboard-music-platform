@@ -10,9 +10,11 @@ type LeaderboardRow = {
   rank: number;
   name: string;
   score: number;
-  detail: Record<string, { score: number; level: number } | { score: number; detail: Record<string, { score: number; level: number }> }>;
+  detail: Record<string, ExamLeaderboardDetail | { score: number; detail: Record<string, ExamLeaderboardDetail> }>;
 };
+type ExamLeaderboardDetail = { score: number; masteredLevels: number[]; levelScores: { level: number; masteryScore: number | null; mastered: boolean }[] };
 type LeaderboardData = {
+  leaderboardVersion: number;
   disclaimer: string;
   generatedAt: number;
   tabs: Record<string, LeaderboardRow[]>;
@@ -37,9 +39,13 @@ const examNames: Record<string, string> = {
 function levelDetails(row: LeaderboardRow) {
   const segments: string[] = [];
   for (const [key, value] of Object.entries(row.detail)) {
-    if ("level" in value) segments.push(`${examNames[key] ?? key} · Level ${value.level}`);
-    else for (const [exam, representative] of Object.entries(value.detail)) {
-      segments.push(`${examNames[exam] ?? exam} · Level ${representative.level}`);
+    const appendExam = (exam: string, detail: ExamLeaderboardDetail) => {
+      const levels = detail.levelScores.filter(level => level.mastered && level.masteryScore !== null).map(level => `L${level.level} (${level.masteryScore}%)`).join(", ");
+      segments.push(`${examNames[exam] ?? exam} · ${levels}`);
+    };
+    if ("masteredLevels" in value) appendExam(key, value);
+    else for (const [exam, detail] of Object.entries(value.detail)) {
+      appendExam(exam, detail);
     }
   }
   return segments.join("  ·  ");
@@ -64,13 +70,15 @@ function Leaderboard() {
   return (
     <section className="leaderboard-section" aria-labelledby="leaderboard-title">
       <div className="leaderboard-heading">
-        <div><span className="leaderboard-kicker">THAIKEYBOARD · MUSIC TRAINING</span><h2 id="leaderboard-title">Bảng xếp hạng TOP 10</h2><p>{data?.disclaimer ?? "Xếp hạng theo Learning Mastery V1, không phải tổng XP. Điểm ở các Level khác nhau không đại diện cho cùng một độ khó."}</p></div>
+        <div><span className="leaderboard-kicker">THAIKEYBOARD · MUSIC TRAINING</span><h2 id="leaderboard-title">Bảng xếp hạng TOP 10</h2><p>{data?.disclaimer ?? "Điểm được tính từ các Level đã thành thạo, có trọng số tăng theo độ khó."}</p></div>
       </div>
       <div className="leaderboard-tabs" role="tablist" aria-label="Chọn bảng xếp hạng">
         {leaderboardTabs.map(([id, title]) => <button key={id} role="tab" aria-selected={selected === id} aria-controls="leaderboard-panel" id={`leaderboard-tab-${id}`} onClick={() => setSelected(id)}>{title}</button>)}
       </div>
       <div id="leaderboard-panel" role="tabpanel" aria-labelledby={`leaderboard-tab-${selected}`}>
       {error ? <p className="leaderboard-empty" role="status">Bảng xếp hạng hiện chưa tải được. Hãy thử làm mới trang.</p> : !data ? <p className="leaderboard-empty" role="status">Đang tải bảng xếp hạng…</p> : rows.length === 0 ? <p className="leaderboard-empty">Chưa có học viên đủ điều kiện và đồng ý tham gia ở mục này.</p> : (
+        <>
+        <div className="leaderboard-column-headings"><span>Học viên · Level đã thành thạo</span><strong>Điểm xếp hạng</strong></div>
         <ol className="leaderboard-list">
           {rows.map(row => <li key={`${row.rank}-${row.name}-${row.score}`} className={row.rank <= 3 ? `leaderboard-place place-${row.rank}` : "leaderboard-place"}>
             <span className="leaderboard-rank" aria-label={`Hạng ${row.rank}`}>{row.rank <= 3 ? <Medal aria-hidden="true" /> : row.rank}</span>
@@ -78,6 +86,7 @@ function Leaderboard() {
             <strong className="leaderboard-score">{row.score.toFixed(2)}<small>/100</small></strong>
           </li>)}
         </ol>
+        </>
       )}
       </div>
       <p className="leaderboard-opt-in-note">Muốn xuất hiện ở đây? Bật tham gia và đặt tên công khai trong <Link href="/member/profile">Hồ sơ thành viên</Link>.</p>

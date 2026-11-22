@@ -87,6 +87,26 @@ describe("XP V1", () => {
       }
     }
   });
+  it("allows selecting a supported high Level directly and rejects unsupported Pitch Visual Level 6", async () => {
+    const { sqlite, env } = testBindings();
+    sqlite.exec(`INSERT INTO member_profiles (id, display_name, role, created_at, updated_at)
+      VALUES ('member','Member','student',1,1)`);
+    const request = (exam: string, level: number) => handleScored(
+      new Request("https://site.test/api/scored/start", {
+        method: "POST",
+        headers: { "oai-authenticated-user-id": "member", "oai-authenticated-user-email": "member@test.invalid", "X-Member-Account": "member", "Content-Type": "application/json" },
+        body: JSON.stringify({ id: crypto.randomUUID(), exam, level }),
+      }), env
+    );
+    const high = await request("note-reading", 6);
+    expect(high.status).toBe(200);
+    expect(await high.json()).toMatchObject({ level: 6 });
+    expect((await request("pitch-visual", 6)).status).toBe(400);
+    const pitchFive = await request("pitch-visual", 5);
+    expect(pitchFive.status).toBe(200);
+    expect(await pitchFive.json()).toMatchObject({ level: 5 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM scored_sessions WHERE level=6 AND exam='pitch-visual'").get()).toEqual({ count: 0 });
+  });
   it("grades from persisted answers, writes once on retry, and denies cross-account access", async () => {
     const { sqlite, env } = testBindings();
     sqlite.exec(`INSERT INTO member_profiles (id, display_name, role, created_at, updated_at)

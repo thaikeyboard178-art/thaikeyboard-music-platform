@@ -53,6 +53,26 @@ export function evaluateLevel(history) {
   };
 }
 
+export function summarizeMasteryLevels(levels) {
+  const mastered = levels.filter(level => level.status === "mastered");
+  const firstGap = levels.findIndex(level => level.status !== "mastered");
+  const continuousMasteredLevel = firstGap < 0 ? levels.length : firstGap;
+  const denominator = levels.reduce((sum, level) => sum + level.level, 0);
+  const numerator = mastered.reduce(
+    (sum, level) => sum + (level.score ?? 0) * level.level,
+    0
+  );
+  return {
+    highestMasteredLevel: mastered.reduce(
+      (highest, level) => Math.max(highest, level.level),
+      0
+    ),
+    continuousMasteredLevel,
+    hasMasteredLevel: mastered.length > 0,
+    leaderboardScore: denominator ? numerator / denominator : 0,
+  };
+}
+
 export async function readMastery(db, owner) {
   const { results } = await db
     .prepare(
@@ -101,10 +121,9 @@ export async function readMastery(db, owner) {
           history: rows.map(({ date, evidence }) => ({ date, evidence })),
         };
       });
-      const gap = levels.findIndex(level => level.status !== "mastered");
       return {
         exam,
-        highestMasteredLevel: gap === -1 ? levels.length : gap,
+        ...summarizeMasteryLevels(levels),
         levels,
       };
     }),

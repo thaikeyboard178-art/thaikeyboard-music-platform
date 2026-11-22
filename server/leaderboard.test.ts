@@ -19,7 +19,7 @@ function session(user: string | null, exam: string, level: number, evidence: num
   sqlite.prepare(`INSERT INTO scored_sessions(id,user_id,exam,level,started_at,finalized_at,deck,settlement)
     VALUES(?,?,?,?,1,?,'[]',?)`).run(`${user ?? "guest"}-${exam}-${level}-${suffix}`, user, exam, level, serial++,
     JSON.stringify({ completed: true, reason, scoringVersion: "unified-xp-v1", accuracy: tap ? evidence : undefined,
-      total: 10, correct: tap ? undefined : evidence === 100 ? 10 : 8, skipped: 0, earnedXP: 9999 }));
+      total: 10, correct: tap ? undefined : Math.round(evidence / 10), skipped: 0, earnedXP: 9999 }));
 }
 function qualify(user: string, tapAccuracy = 100) {
   for (const exam of exams) for (const level of [1, 2]) for (let n = 0; n < 5; n++) {
@@ -33,28 +33,31 @@ async function boards() {
   return response.json();
 }
 
-it("computes module means and equal-weight overall from each exam's highest continuously mastered level", async () => {
+it("computes weighted Level scores, equal-weight module means and overall scores", async () => {
   learner("a", "Học viên A");
   learner("b", "Học viên B");
   learner("hidden", "Không đồng ý", false);
   qualify("a", 90);
   qualify("b", 100);
   qualify("hidden", 100);
-  // Higher unmastered scores are not used as representatives.
+  // Higher unmastered Level data does not contribute to the score.
   for (let n = 0; n < 5; n++) session("a", "note-reading", 3, 0, "low-" + n);
   // An unverified row must never enter the evidence history.
   session("a", "note-reading", 2, 100, "bad", "unverified");
 
+  sqlite.prepare("INSERT INTO leaderboard_cache(cache_key,updated_at,payload) VALUES('public-v1',?,'{\"leaderboardVersion\":1,\"tabs\":{}}')").run(Date.now());
   const result = await boards();
-  expect(result.tabs.note.find((row: any) => row.name === "Học viên B")).toMatchObject({ score: 100, rank: 1 });
-  expect(result.tabs.note.find((row: any) => row.name === "Học viên A")).toMatchObject({ score: 100, rank: 1 });
-  expect(result.tabs.rhythm.find((row: any) => row.name === "Học viên A")).toMatchObject({ score: 95, detail: { "tap-rhythm": { level: 2, score: 90 } } });
-  expect(result.tabs.overall.find((row: any) => row.name === "Học viên A")).toMatchObject({ score: 98.75 });
-  expect(result.tabs.overall.find((row: any) => row.name === "Học viên A").detail.rhythm.detail["tap-rhythm"].level).toBe(2);
+  expect(result).toMatchObject({ leaderboardVersion: 2, disclaimer: "Điểm được tính từ các Level đã thành thạo, có trọng số tăng theo độ khó." });
+  expect(result.tabs.note.find((row: any) => row.name === "Học viên B")).toMatchObject({ score: 300 / 21, rank: 1 });
+  expect(result.tabs.note.find((row: any) => row.name === "Học viên A")).toMatchObject({ score: 300 / 21, rank: 1 });
+  expect(result.tabs.rhythm.find((row: any) => row.name === "Học viên A").detail["tap-rhythm"]).toMatchObject({ score: 270 / 21, masteredLevels: [1, 2] });
+  expect(result.tabs.overall.find((row: any) => row.name === "Học viên A").detail.rhythm.score).toBeCloseTo((270 / 21 + 300 / 21) / 2);
   expect(JSON.stringify(result)).not.toContain("private a");
   expect(JSON.stringify(result)).not.toContain("@test");
   expect(result.tabs.overall.some((row: any) => row.name === "Không đồng ý")).toBe(false);
-  expect(result.tabs.note.find((row: any) => row.name === "Học viên A").detail["note-reading"].level).toBe(2);
+  expect(result.tabs.note.find((row: any) => row.name === "Học viên A").detail["note-reading"].masteredLevels).toEqual([1, 2]);
+  expect(result.leaderboardVersion).toBe(2);
+  expect(sqlite.prepare("SELECT payload FROM leaderboard_cache WHERE cache_key='public-v2'").get()).toBeTruthy();
 });
 
 it("requires every exam for module and all modules for overall; caps to ten and assigns tied ranks", async () => {
@@ -75,7 +78,42 @@ it("requires every exam for module and all modules for overall; caps to ten and 
   expect(result.tabs.overall[1].rank).toBe(1);
   expect(result.tabs.overall[2].rank).toBe(1);
   expect(result.tabs.overall.some((row: any) => row.name === "Thiếu dữ liệu")).toBe(false);
-  expect(result.tabs.note.some((row: any) => row.name === "Chỉ có Level 2")).toBe(false);
+  expect(result.tabs.note.some((row: any) => row.name === "Chỉ có Level 2")).toBe(false); // Ranked below TOP 10.
+});
+
+it("admits a learner with a mastered Level 2 even when Level 1 is unmastered", async () => {
+  learner("level-two-only", "Chỉ có Level 2");
+  for (let n = 0; n < 5; n++) session("level-two-only", "note-reading", 2, 100, String(n));
+  const result = await boards();
+  expect(result.tabs.note).toHaveLength(1);
+  expect(result.tabs.note[0]).toMatchObject({ name: "Chỉ có Level 2", score: 200 / 21 });
+});
+
+it("uses mastered gaps independently and the actual five-Level Pitch Visual denominator", async () => {
+  learner("gaps", "Có khoảng trống");
+  const values = [90, 92, 70, 88, null, 95];
+  for (let level = 1; level <= 6; level++) {
+    const score = values[level - 1];
+    if (score === null) continue;
+    for (let n = 0; n < 5; n++) session("gaps", "tap-rhythm", level, score, `gap-${level}-${n}`);
+  }
+  for (let n = 0; n < 5; n++) session("gaps", "rhythm-quiz", 1, 100, `quiz-${n}`);
+  learner("level-six-only", "Bắt đầu Level 6");
+  for (let n = 0; n < 5; n++) session("level-six-only", "tap-rhythm", 6, 95, `l6-${n}`);
+  for (let n = 0; n < 5; n++) session("level-six-only", "rhythm-quiz", 1, 100, `l6-quiz-${n}`);
+  learner("pitch-five", "Đủ năm Level Pitch Visual");
+  for (let level = 1; level <= 5; level++) for (let n = 0; n < 5; n++) session("pitch-five", "pitch-visual", level, 90, `pitch-${level}-${n}`);
+  for (let n = 0; n < 5; n++) session("pitch-five", "pitch-ear", 1, 100, `ear-${n}`);
+
+  const result = await boards();
+  const gaps = result.tabs.rhythm.find((row: any) => row.name === "Có khoảng trống");
+  expect(gaps.detail["tap-rhythm"]).toMatchObject({ score: 1196 / 21, masteredLevels: [1, 2, 4, 6] });
+  const levelSix = result.tabs.rhythm.find((row: any) => row.name === "Bắt đầu Level 6");
+  expect(levelSix.detail["tap-rhythm"]).toMatchObject({ score: 570 / 21, masteredLevels: [6] });
+  const pitch = result.tabs.pitch.find((row: any) => row.name === "Đủ năm Level Pitch Visual");
+  expect(pitch.detail["pitch-visual"]).toMatchObject({ score: 90, masteredLevels: [1, 2, 3, 4, 5] });
+  expect(pitch.detail["pitch-visual"].levelScores).toHaveLength(5);
+  expect(JSON.stringify(result)).not.toContain("pitch-five");
 });
 
 it("defaults to private, requires explicit consent, rejects contact details, and invalidates cached boards on opt-out", async () => {
