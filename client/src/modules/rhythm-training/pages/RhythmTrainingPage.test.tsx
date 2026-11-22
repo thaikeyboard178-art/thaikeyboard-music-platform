@@ -458,7 +458,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const staffTapZone = zones[2];
     expect(zones[1].querySelectorAll('[data-testid="rhythm-status"]')).toHaveLength(1);
     expect(zones[3].querySelector('[data-testid="rhythm-status"]')).toBeNull();
-    expect(zones[0].querySelector(".rhythm-meta h2")?.textContent).toContain(
+    expect(zones[0].querySelector(".rhythm-exercise-facts")?.textContent).toContain(
       "4/4"
     );
     expect(zones[0].querySelector(".rhythm-mode-badge")?.textContent).toContain(
@@ -577,9 +577,10 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(workspace.getAttribute("data-section")).toBe("practice");
     expect(workspace.getAttribute("data-exercise-id")).toMatch(/^tap-3-/);
     expect(
-      within(workspace).getByRole("heading", { name: /Nhịp 4\/4/ }).textContent
-    ).toContain("4 ô nhịp");
-    expect(within(workspace).getByText(/4 phách mỗi ô/)).not.toBeNull();
+      within(workspace).getByRole("heading", { name: "Thông tin bài luyện" })
+    ).not.toBeNull();
+    expect(within(workspace.querySelector(".rhythm-exercise-facts") as HTMLElement).getByText("4 ô nhịp")).not.toBeNull();
+    expect(within(workspace.querySelector(".rhythm-exercise-facts") as HTMLElement).getByText("4/4")).not.toBeNull();
     expect(
       within(workspace).queryByText(
         /Sau Count-in, chạm ở đầu mỗi nốt trong cả hai vòng/

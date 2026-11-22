@@ -56,7 +56,6 @@ const PASS_ALPHA = 0.3;
 const ASSOCIATION_BETA = 0.4;
 const PASS_CAP_MS = 50;
 const ASSOCIATION_CAP_MS = 80;
-const MAX_REPEAT_AVOIDANCE_ATTEMPTS = 24;
 
 function fail(message: string): never {
   throw new RangeError(message);
@@ -98,6 +97,7 @@ function focusForPattern(
   pattern: RhythmPattern,
   track: RhythmTrack
 ): RhythmFocus {
+  if ((track === 1 || track === 2) && pattern.id.startsWith(`rhythm-l${track}-`) && pattern.id.endsWith("-rests")) return "rests";
   const features = patternFeatures(pattern);
   if (track === 3) {
     if (features.hasDotConcept && features.hasTie) return "combined";
@@ -294,7 +294,6 @@ export function generateTapRhythmExercise(
     ...(input.focus === undefined ? {} : { focus: input.focus }),
   } as const;
   let repeatedCandidate: RhythmPattern | null = null;
-  let repeatedCandidateCount = 0;
 
   // Tap begins on the next independently timed beat-one downbeat. Keep the
   // curriculum generator unchanged; derive a deterministic candidate stream
@@ -312,9 +311,7 @@ export function generateTapRhythmExercise(
       notationSignature(pattern) === input.avoidCanonicalSignature
     ) {
       repeatedCandidate = pattern;
-      repeatedCandidateCount += 1;
-      if (repeatedCandidateCount < MAX_REPEAT_AVOIDANCE_ATTEMPTS) continue;
-      break;
+      continue;
     }
     return createTapRhythmExercise({ track: input.track, section, pattern });
   }

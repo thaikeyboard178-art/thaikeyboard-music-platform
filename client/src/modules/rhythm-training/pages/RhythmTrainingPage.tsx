@@ -1309,7 +1309,7 @@ export default function RhythmTrainingPage() {
                 aria-labelledby="rhythm-info-zone-title"
               >
                 <h3 id="rhythm-info-zone-title" className="rhythm-zone-title">
-                  1 · EXERCISE INFO
+                  Thông tin bài luyện
                 </h3>
                 <ExerciseMetadata view={view} />
                 <span className="rhythm-mode-badge" aria-disabled="true">
@@ -1355,6 +1355,36 @@ export default function RhythmTrainingPage() {
                   2 · METRONOME
                 </h3>
                 <div className="rhythm-metronome-layout" data-testid="rhythm-metronome-layout">
+                <section
+                  className="rhythm-metronome-volume"
+                  aria-labelledby="practice-volume-heading"
+                  data-testid="rhythm-metronome-volume-column"
+                >
+                  <h4 id="practice-volume-heading">Âm lượng</h4>
+                  <label className="rhythm-volume-control rhythm-volume-vertical">
+                    <div className="rhythm-volume-summary">
+                      <Volume2 size={22} aria-hidden="true" />
+                      <output aria-label="Âm lượng hiện tại">
+                        <strong>{Math.round(metronomeVolume * 100)}</strong>
+                        <span>%</span>
+                      </output>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Âm lượng metronome"
+                      aria-orientation="vertical"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={metronomeVolume}
+                      onChange={event => {
+                        const next = Number(event.target.value);
+                        setMetronomeVolume(next);
+                        controller.setMetronomeVolume(next);
+                      }}
+                    />
+                  </label>
+                </section>
                   <section
                     className="rhythm-tempo-control rhythm-practice-tempo rhythm-metronome-tempo"
                     aria-labelledby="practice-tempo-heading"
@@ -1509,36 +1539,6 @@ export default function RhythmTrainingPage() {
                   </p>
                 )}
                 </div>
-                <section
-                  className="rhythm-metronome-volume"
-                  aria-labelledby="practice-volume-heading"
-                  data-testid="rhythm-metronome-volume-column"
-                >
-                  <h4 id="practice-volume-heading">Âm lượng</h4>
-                  <label className="rhythm-volume-control rhythm-volume-vertical">
-                    <div className="rhythm-volume-summary">
-                      <Volume2 size={22} aria-hidden="true" />
-                      <output aria-label="Âm lượng hiện tại">
-                        <strong>{Math.round(metronomeVolume * 100)}</strong>
-                        <span>%</span>
-                      </output>
-                    </div>
-                    <input
-                      type="range"
-                      aria-label="Âm lượng metronome"
-                      aria-orientation="vertical"
-                      min="0"
-                      max="1"
-                      step="0.01"
-                      value={metronomeVolume}
-                      onChange={event => {
-                        const next = Number(event.target.value);
-                        setMetronomeVolume(next);
-                        controller.setMetronomeVolume(next);
-                      }}
-                    />
-                  </label>
-                </section>
                 </div>
               </section>
 
@@ -1882,20 +1882,16 @@ function ExerciseMetadata({ view }: { view: TapUiState }) {
   const exercise = view.exercise;
   if (!exercise) return null;
   return (
-    <div className="rhythm-meta">
-      <div>
-        <span className="module-kicker">
-          {trackName(exercise.track)} · {SECTION_LABELS[exercise.section]} ·
-          Lượt {view.trialNumber}
-        </span>
-        <h2>
-          Nhịp {meterKey(exercise.pattern.meter)}{" "}
-          <small>· {exercise.pattern.measures.length} ô nhịp</small>
-        </h2>
-        <p>{pulseDescription(exercise.pattern.meter)}</p>
-        <p>{groupingDescription(exercise.pattern.meter)}</p>
-      </div>
-    </div>
+    <dl className="rhythm-exercise-facts">
+      <div><dt>Level</dt><dd>{trackName(exercise.track)}</dd></div>
+      {view.configuration?.focus && <div><dt>Nội dung</dt><dd>{FOCUS_LABELS[view.configuration.focus]}</dd></div>}
+      <div><dt>Nhịp</dt><dd>{meterKey(exercise.pattern.meter)}</dd></div>
+      <div><dt>Độ dài</dt><dd>{exercise.pattern.measures.length} ô nhịp</dd></div>
+      <div><dt>Tempo</dt><dd>{exercise.pattern.tempo.pulseBpm} BPM</dd></div>
+      {view.configuration?.countInBars != null && <div><dt>Count-in</dt><dd>{view.configuration.countInBars} ô nhịp</dd></div>}
+      <div><dt>Vòng</dt><dd>{view.currentRound == null ? "2 vòng" : `${view.currentRound}/2`}</dd></div>
+      <div><dt>Lượt</dt><dd>{view.trialNumber}</dd></div>
+    </dl>
   );
 }
 

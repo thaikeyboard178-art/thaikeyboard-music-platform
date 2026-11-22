@@ -1,3 +1,4 @@
+import { noteAtDiatonicPosition } from "../client/src/modules/note-reading/notation/musicTheory.ts";
 import { handleTapScored } from "./tapScored.js";
 import { xpSummary } from "./xpRead.js";
 import {
@@ -35,11 +36,34 @@ async function load(db, owner, id) {
   return row;
 }
 
+function usesQuestionFeedback(row, configuration) {
+  return (
+    ["note-reading", "rhythm-quiz"].includes(row.exam) &&
+    typeof configuration?.autoAdvance === "boolean"
+  );
+}
+
+function questionDeadline(row, configuration, answers) {
+  if (
+    configuration?.exerciseMode !== "speed" ||
+    configuration.speedLimitSeconds == null
+  )
+    return null;
+  const start =
+    row.revision === 0 ? row.started_at : answers.at(-1)?.nextStartedAt;
+  return start == null ? null : start + configuration.speedLimitSeconds * 1000;
+}
+
 async function show(db, row) {
   const questions = JSON.parse(row.deck);
   const configuration = row.configuration
     ? JSON.parse(row.configuration)
     : defaultExamConfiguration(row.exam, row.level);
+  const answers = JSON.parse(row.answers);
+  const hasFeedback =
+    row.configuration &&
+    usesQuestionFeedback(row, JSON.parse(row.configuration));
+  const feedback = hasFeedback && answers.length ? answers.at(-1) : null;
   if (!row.settlement)
     return json({
       id: row.id,
@@ -47,7 +71,16 @@ async function show(db, row) {
       level: row.level,
       configuration,
       revision: row.revision,
-      question: publicQuestion(questions[row.revision]),
+      question:
+        feedback && feedback.nextStartedAt == null
+          ? undefined
+          : publicQuestion(questions[row.revision]),
+      feedback:
+        feedback && feedback.nextStartedAt == null ? feedback : undefined,
+      remainingMs: (() => {
+        const deadline = questionDeadline(row, configuration, answers);
+        return deadline == null ? null : Math.max(0, deadline - Date.now());
+      })(),
       total: EXAM_LENGTH,
     });
   const result = JSON.parse(row.settlement);
@@ -111,22 +144,66 @@ async function update(db, row, body) {
     ? JSON.parse(row.configuration)
     : defaultExamConfiguration(row.exam, row.level);
   const answers = JSON.parse(row.answers);
-  if (body.action === "answer") {
+  const hasFeedback =
+    row.configuration &&
+    usesQuestionFeedback(row, JSON.parse(row.configuration));
+  const waiting =
+    hasFeedback && answers.length > 0 && answers.at(-1).nextStartedAt == null;
+  if (body.action === "next") {
+    if (!waiting) return show(db, row);
+    answers.at(-1).nextStartedAt = Date.now();
+    await db
+      .prepare(
+        "UPDATE scored_sessions SET answers=? WHERE id=? AND revision=? AND answers=? AND finalized_at IS NULL"
+      )
+      .bind(JSON.stringify(answers), row.id, row.revision, row.answers)
+      .run();
+    return show(db, await load(db, row.user_id, row.id));
+  }
+  if (body.action === "answer" || body.action === "timeout") {
+    if (waiting) throw conflict();
+    const deadline = questionDeadline(row, storedConfiguration, answers);
+    const timedOut = deadline != null && Date.now() >= deadline;
+    if (body.action === "timeout" && !timedOut) return show(db, row);
     const questions = JSON.parse(row.deck);
     const q = questions[row.revision];
     const selected = Number.isInteger(body.choice)
       ? q.choices[body.choice]
       : null;
-    if (body.choice !== null && !selected) throw invalid();
+    const pianoAnswer =
+      row.exam === "note-reading" &&
+      storedConfiguration.answerMethod === "piano" &&
+      !timedOut &&
+      body.choice !== null;
+    const expectedPitch = pianoAnswer
+      ? noteAtDiatonicPosition(q.note.clef, q.note.position).pitchValue
+      : null;
+    if (
+      pianoAnswer &&
+      (!Number.isInteger(body.pitch) || body.pitch < 0 || body.pitch > 127)
+    )
+      throw invalid();
+    if (!pianoAnswer && !timedOut && body.choice !== null && !selected)
+      throw invalid();
     answers.push({
       prompt: q.prompt,
       answer: q.choices.find(c => c.id === q.correct)?.label,
-      choice: selected?.label ?? null,
-      status: !selected
-        ? "skipped"
-        : selected.id === q.correct
-          ? "correct"
-          : "incorrect",
+      choice: timedOut
+        ? "Hết giờ"
+        : pianoAnswer
+          ? `MIDI ${body.pitch}`
+          : (selected?.label ?? null),
+      status: timedOut
+        ? "incorrect"
+        : pianoAnswer
+          ? body.pitch === expectedPitch
+            ? "correct"
+            : "incorrect"
+          : !selected
+            ? "skipped"
+            : selected.id === q.correct
+              ? "correct"
+              : "incorrect",
       explanation: q.explanation,
     });
   } else if (body.action !== "finish") throw invalid();
@@ -228,15 +305,22 @@ export async function handleScored(request, env) {
         .bind(body.id)
         .first();
       if (previous) {
-        const previousConfiguration = previous.configuration
-          ? JSON.parse(previous.configuration)
-          : defaultExamConfiguration(body.exam, body.level);
         if (
           previous.user_id !== owner ||
           previous.exam !== body.exam ||
-          previous.level !== body.level ||
+          previous.level !== body.level
+        )
+          throw conflict();
+        const previousConfiguration = validateExamConfiguration(
+          body.exam,
+          body.level,
+          previous.configuration
+            ? JSON.parse(previous.configuration)
+            : undefined
+        );
+        if (
           JSON.stringify(previousConfiguration) !==
-            JSON.stringify(configuration)
+          JSON.stringify(configuration)
         )
           throw conflict();
         return show(env.DB, previous);
@@ -260,7 +344,9 @@ export async function handleScored(request, env) {
           body.level,
           Date.now(),
           JSON.stringify(questions),
-          JSON.stringify(configuration)
+          body.configuration === undefined
+            ? null
+            : JSON.stringify(configuration)
         )
         .run();
       const current = await load(env.DB, owner, body.id);

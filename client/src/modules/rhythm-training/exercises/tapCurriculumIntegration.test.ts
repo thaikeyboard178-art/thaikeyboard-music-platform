@@ -31,21 +31,9 @@ function durationKey(duration: { denominator: number; dots: number }): string {
 }
 
 function expectGeneratedRestRules(exercise: Exercise): void {
-  const { numerator, denominator } = exercise.pattern.meter;
-  const exactTapRestQuota =
-    (denominator === 4 && [2, 3, 4].includes(numerator)) ||
-    (numerator === 2 && denominator === 2);
+  expect(segments(exercise).filter(segment => segment.kind === "rest").length).toBeLessThanOrEqual(1);
   for (const measure of exercise.pattern.measures) {
     const segments = measure.segments;
-    const restCount = segments.filter(
-      segment => segment.kind === "rest"
-    ).length;
-    if (exactTapRestQuota) {
-      expect(restCount).toBe(1);
-    } else {
-      expect(restCount).toBeGreaterThanOrEqual(1);
-      expect(restCount).toBeLessThanOrEqual(2);
-    }
     for (let index = 1; index < segments.length; index += 1) {
       expect(
         segments[index - 1].kind === "rest" && segments[index].kind === "rest"
@@ -143,7 +131,7 @@ describe("Tap Rhythm curriculum production integration", () => {
     expect([...observedNotes].every(value => [1, 2, 4].includes(value))).toBe(
       true
     );
-    expect([...observedRests]).toContain("4/0");
+
     expect([...observedRests].every(value => value === "4/0")).toBe(true);
     for (const exercise of exercises) {
       expect(exercise.pattern.meter).toEqual(fourFour);

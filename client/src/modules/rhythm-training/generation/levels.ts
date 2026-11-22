@@ -8,6 +8,7 @@ import { MAX_PULSE_BPM, MIN_PULSE_BPM } from "../rhythm/meters";
 
 export type { RhythmLevel, RhythmTrack } from "../types";
 export type RhythmFocus =
+  | "rests"
   | "basic"
   | "dots"
   | "ties"

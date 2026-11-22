@@ -60,7 +60,7 @@ it("shows public V2 leaderboard scores, mastered Levels, equal ranks, and no acc
         overall: [{ rank: 1, name: "Tên công khai", score: 91.25, detail: { note: { score: 90, detail: { "note-reading": { score: 90, masteredLevels: [3], levelScores: [{ level: 3, masteryScore: 90, mastered: true }] } } } } }],
         note: [{ rank: 1, name: "Tên công khai", score: 90, detail: { "note-reading": { score: 90, masteredLevels: [3], levelScores: [{ level: 3, masteryScore: 90, mastered: true }] } } }],
         rhythm: [{ rank: 1, name: "Tên công khai", score: 88, detail: { "tap-rhythm": { score: 86, masteredLevels: [4], levelScores: [{ level: 4, masteryScore: 86, mastered: true }] }, "rhythm-quiz": { score: 90, masteredLevels: [2], levelScores: [{ level: 2, masteryScore: 90, mastered: true }] } } }],
-        chord: [], pitch: [],
+        chord: [{ rank: 1, name: "Đồng hạng A", score: 80, detail: {} }, { rank: 1, name: "Đồng hạng B", score: 80, detail: {} }], pitch: [],
       },
     }),
   }));
@@ -70,9 +70,19 @@ it("shows public V2 leaderboard scores, mastered Levels, equal ranks, and no acc
   expect(screen.getByText(/L3 \(90%\)/)).not.toBeNull();
   expect(screen.getByText(/trọng số tăng theo độ khó/)).not.toBeNull();
   expect(screen.getByText("Điểm xếp hạng")).not.toBeNull();
-  expect(screen.getByRole("tab", { name: "Rhythm Training" }).getAttribute("aria-selected")).toBe("false");
-  fireEvent.click(screen.getByRole("tab", { name: "Rhythm Training" }));
+  const picker = screen.getByRole("combobox", { name: "Bảng xếp hạng" }) as HTMLSelectElement;
+  expect(picker.options).toHaveLength(5);
+  expect(picker.selectedOptions[0].textContent).toBe("Điểm tổng hợp");
+  fireEvent.change(picker, { target: { value: "rhythm" } });
   await waitFor(() => expect(screen.getByText("88.00")).not.toBeNull());
   expect(screen.getByText(/Tap Rhythm · L4 \(86%\).*Rhythm Quiz · L2 \(90%\)/)).not.toBeNull();
+  fireEvent.change(picker, { target: { value: "note" } });
+  expect(screen.getByText("90.00")).not.toBeNull();
+  fireEvent.change(picker, { target: { value: "chord" } });
+  expect(screen.getAllByLabelText("Hạng 1")).toHaveLength(2);
+  fireEvent.change(picker, { target: { value: "pitch" } });
+  expect(screen.getByText("Chưa có học viên đủ điều kiện")).not.toBeNull();
+  fireEvent.change(picker, { target: { value: "overall" } });
+  expect(screen.getByText("91.25")).not.toBeNull();
   vi.unstubAllGlobals();
 });

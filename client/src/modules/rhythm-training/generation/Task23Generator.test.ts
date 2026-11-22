@@ -21,14 +21,15 @@ const simpleMeters: readonly RhythmMeter[] = [
 ];
 const barCounts = [1, 2, 4] as const;
 
-function expectPerMeasureRestRules(
+function expectTapRestRules(
   pattern: ReturnType<typeof generateRhythmPattern>
 ): void {
+  expect(pattern.measures.flatMap(measure => measure.segments).filter(segment => segment.kind === "rest").length).toBeLessThanOrEqual(1);
   for (const measure of pattern.measures) {
     const rests = measure.segments
       .map((segment, index) => ({ segment, index }))
       .filter(item => item.segment.kind === "rest");
-    expect(rests).toHaveLength(1);
+    expect(rests.length).toBeLessThanOrEqual(1);
     expect(
       rests.every(({ index }) => measure.segments[index - 1]?.kind !== "rest")
     ).toBe(true);
@@ -76,7 +77,7 @@ function expectCanonicalAudioAndTapPath(
   const timeline = deriveRhythmTimeline(canonical);
   const audio = createRhythmAudioPlan(canonical, "both");
 
-  expectPerMeasureRestRules(canonical);
+  expectTapRestRules(canonical);
   expect(timeline.totalTicks).toBe(
     timeline.meter.measureTicks * canonical.measures.length
   );
@@ -403,7 +404,7 @@ describe("Level 4 graduated motif density", () => {
       if (motifCount > 0) observedCounts.add(motifCount);
       expect(metrics.sourceCount).toBeLessThanOrEqual(2);
       expect(metrics.hasTuplets).toBe(false);
-      expectPerMeasureRestRules(pattern);
+      expectTapRestRules(pattern);
     }
 
     expect(integratedSixteenthExamples).toBeGreaterThan(0);

@@ -179,22 +179,7 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
         );
         expect(notation.segments).toHaveLength(timeline.segments.length);
         expect(metrics.restsPerBar).toHaveLength(bars);
-        const exactRestQuota =
-          entry.name === "2/4" ||
-          entry.name === "3/4" ||
-          entry.name === "4/4" ||
-          entry.name === "2/2";
-        if (exactRestQuota) {
-          expect(metrics.restsPerBar.every(count => count === 1)).toBe(true);
-        } else {
-          expect(
-            metrics.restsPerBar.every(
-              count =>
-                count >= 1 &&
-                count <= policyForLevel(entry.track).maxRestsPerBar
-            )
-          ).toBe(true);
-        }
+        expect(metrics.restsPerBar.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(1);
         expect(timeline.onsets.length).toBeGreaterThan(0);
         expect(exercise.targets.map(({ id, tick }) => ({ id, tick }))).toEqual(
           expectedTargetProjection

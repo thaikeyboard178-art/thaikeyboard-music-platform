@@ -87,11 +87,25 @@ export default function NoteReadingPage() {
     recentAnswers.current.push({ index: exercise.index, note: name(exercise.note), answer: answer && name(answer), correct });
     if (recentAnswers.current.length > 100) recentAnswers.current.shift();
   }
+  const [examLevel, setExamLevel] = useState(1);
   const [scoredResume, setScoredResume] = useState<{exam: unknown; level: number}>();
   useEffect(() => {
     const saved = takeResume("note-reading");
     if (!saved) return;
     if (saved.configuration.learningMode === "scored") {
+      setExamLevel(Number(saved.level));
+      const settings = saved.configuration.settings as Record<string, unknown> | undefined;
+      if (settings) {
+        const ledgerRange = { above: settings.ledgerAbove, below: settings.ledgerBelow };
+        const restored = noteReadingModule.configSchema.safeParse({
+          clef: settings.clef, range: "staff", mode: settings.exerciseMode ?? "challenge", answerMethod: settings.answerMethod,
+          questionCount: 10, challengeDate: localDateKey(), speedLimitSeconds: settings.speedLimitSeconds ?? null, ledgerRange, autoAdvance: settings.autoAdvance,
+        });
+        if (restored.success && restored.data.ledgerRange) {
+          const { clef, mode, answerMethod, speedLimitSeconds, ledgerRange, autoAdvance } = restored.data;
+          setSetup(previous => ({ ...previous, clef, mode, answerMethod, speedLimitSeconds, ledgerRange: ledgerRange!, range: legacyRangeAlias(ledgerRange!), autoAdvance: autoAdvance ?? previous.autoAdvance }));
+        }
+      }
       setScoredResume({ exam: saved.configuration.exam, level: Number(saved.level) });
       return;
     }
@@ -322,7 +336,11 @@ export default function NoteReadingPage() {
     >
         {!session ? (
           <>
-            <LearningSetup resume={scoredResume} exam="note-reading"><ExerciseSetup value={setup} onChange={setSetup} onStart={startSession} /></LearningSetup>
+            <LearningSetup resume={scoredResume} exam="note-reading" settings={{ level: examLevel, configuration: { clef: setup.clef, ledgerAbove: setup.ledgerRange.above, ledgerBelow: setup.ledgerRange.below, answerMethod: setup.answerMethod, exerciseMode: setup.mode, speedLimitSeconds: setup.speedLimitSeconds, autoAdvance: setup.autoAdvance }, change: (level, c) => {
+              setExamLevel(level);
+              const ledgerRange = { above: c.ledgerAbove, below: c.ledgerBelow };
+              setSetup(previous => ({ ...previous, clef: c.clef, ledgerRange, range: legacyRangeAlias(ledgerRange), answerMethod: c.answerMethod, mode: c.exerciseMode, speedLimitSeconds: c.speedLimitSeconds, autoAdvance: c.autoAdvance }));
+            } }}><ExerciseSetup value={setup} onChange={setSetup} onStart={startSession} /></LearningSetup>
           </>
         ) : complete ? (
           <>

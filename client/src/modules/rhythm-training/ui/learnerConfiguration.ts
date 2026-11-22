@@ -18,6 +18,7 @@ export const SECTION_LABELS: Readonly<Record<CurriculumSection, string>> = {
 };
 
 export const FOCUS_LABELS: Readonly<Record<RhythmFocus, string>> = {
+  rests: "Dấu lặng",
   basic: "Nốt và dấu lặng cơ bản",
   dots: "Dấu chấm dôi",
   ties: "Nối trường độ",
@@ -90,6 +91,7 @@ export function getTapFocuses(
   meter: RhythmMeter
 ): readonly RhythmFocus[] {
   const focuses = policyForLevel(track).supportedFocus;
+  if (track === 2 || (track === 1 && meter.numerator === 4)) return [...focuses, "rests"];
   if (track === 4) return focuses.filter(focus => focus !== "combined");
   if (track === 5)
     return focuses.filter(focus => {

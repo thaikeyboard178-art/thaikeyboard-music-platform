@@ -112,10 +112,12 @@ export function XPResultView({
 export function LearningSetup({
   exam,
   resume,
+  settings,
   children,
 }: {
   exam: Exclude<ExamId, "tap-rhythm">;
   resume?: { exam: unknown; level: number };
+  settings?: SharedExamSettings;
   children: ReactNode;
 }) {
   const level =
@@ -126,19 +128,32 @@ export function LearningSetup({
       ? resume.level
       : undefined;
   return (
-    <LearningSetupForm key={level ?? "new"} exam={exam} level={level}>
+    <LearningSetupForm
+      key={level ?? "new"}
+      exam={exam}
+      level={level}
+      settings={settings}
+    >
       {children}
     </LearningSetupForm>
   );
 }
 
+export type SharedExamSettings = {
+  level: number;
+  configuration: Record<string, unknown>;
+  change: (level: number, configuration: Record<string, any>) => void;
+};
+
 function LearningSetupForm({
   exam,
   level,
+  settings,
   children,
 }: {
   exam: ExamId;
   level?: number;
+  settings?: SharedExamSettings;
   children: ReactNode;
 }) {
   const [mode, change] = useState<LearningMode>(level ? "scored" : "practice");
@@ -146,15 +161,18 @@ function LearningSetupForm({
   return (
     <>
       {!locked && <ModePicker mode={mode} change={change} />}
-      <div hidden={mode !== "practice"} aria-hidden={mode !== "practice"}>
-        {children}
-      </div>
+      {mode === "practice" && children}
       {mode === "scored" && (
         <div>
           <Suspense
             fallback={<p role="status">Đang mở thiết lập chấm điểm…</p>}
           >
-            <ScoredExam exam={exam} initialLevel={level} onActive={setLocked} />
+            <ScoredExam
+              exam={exam}
+              initialLevel={level}
+              settings={settings}
+              onActive={setLocked}
+            />
           </Suspense>
         </div>
       )}

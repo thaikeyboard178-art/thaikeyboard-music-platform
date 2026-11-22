@@ -1459,7 +1459,7 @@
 .rhythm-page .rhythm-metronome-layout {
   min-width: 0;
   display: grid;
-  grid-template-areas: "tempo center volume";
+  grid-template-areas: "volume center tempo";
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(132px, 0.62fr);
   align-items: start;
   gap: 14px;
@@ -1526,7 +1526,7 @@
 
 /* Practice Metronome: three balanced panels with a dominant visual center. */
 .rhythm-page .rhythm-metronome-layout {
-  grid-template-areas: "tempo center volume";
+  grid-template-areas: "volume center tempo";
   grid-template-columns: minmax(185px, 0.75fr) minmax(0, 1.5fr) minmax(185px, 0.75fr);
   align-items: stretch;
   gap: 12px;
@@ -1817,7 +1817,7 @@
 }
 @media (max-width: 960px) {
   .rhythm-page .rhythm-metronome-layout {
-    grid-template-areas: "tempo volume" "center center";
+    grid-template-areas: "volume tempo" "center center";
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 10px;
   }
@@ -1831,7 +1831,7 @@
 }
 @media (max-width: 620px) {
   .rhythm-page .rhythm-metronome-layout {
-    grid-template-areas: "tempo" "center" "volume";
+    grid-template-areas: "volume" "center" "tempo";
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
@@ -2104,3 +2104,7 @@
     min-height: 86px;
   }
 }
+
+.rhythm-exercise-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 12px 18px; margin: 10px 0; }
+.rhythm-exercise-facts dt { font-size: .82rem; color: #5c686e; }
+.rhythm-exercise-facts dd { font-weight: 700; margin: 2px 0 0; }

@@ -301,7 +301,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
               duration: quarter(),
               tieGroupId: "barline-tie",
             },
-            { id: "r2", kind: "rest", duration: quarter() },
+            { id: "attack", kind: "note", duration: quarter() },
             { id: "c", kind: "note", duration: quarter() },
             { id: "d", kind: "note", duration: quarter() },
           ],
@@ -313,7 +313,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
       pattern: crossBarTie,
     });
     expect(exercise.targets.map(target => target.tick)).toEqual([
-      0, 960, 1440, 2880, 3360,
+      0, 960, 1440, 2400, 2880, 3360,
     ]);
     expect(exercise.targets.map(target => target.id)).not.toContain(
       "pattern:tie-end"
@@ -743,7 +743,6 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     const barChoices = [1, 2, 4] as const;
     let configurationsChecked = 0;
     let exercisesChecked = 0;
-    const singletonConfigurations: string[] = [];
 
     for (const track of tracks) {
       const availableSections = getTapSections(track);
@@ -787,18 +786,11 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
                 measure.segments.filter(segment => segment.kind === "rest")
                   .length
               );
-              const exactOneRest =
-                meter.denominator === 4 ||
-                (track === "bonus" &&
-                  meter.numerator === 2 &&
-                  meter.denominator === 2);
-              if (exactOneRest) {
-                expect(restCounts).toEqual(Array.from({ length: bars }, () => 1));
-              } else {
-                expect(restCounts.every(count => count >= 1 && count <= 2)).toBe(
-                  true
-                );
-              }
+              const restCount = restCounts.reduce((sum, count) => sum + count, 0);
+              if (focus === "rests") {
+                expect(restCount).toBeGreaterThanOrEqual(2);
+                expect(restCount).toBeLessThanOrEqual(3);
+              } else expect(restCount).toBeLessThanOrEqual(1);
 
               const projection = projectRhythmNotation(exercise.pattern);
               const timeline = deriveRhythmTimeline(exercise.pattern);
@@ -851,9 +843,8 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
                 )
               );
               const rawUniqueCount = new Set(unfilteredSignatures).size;
-              expect(rawUniqueCount).toBe(1);
+              expect(rawUniqueCount, key).toBe(1);
               expect(adjacentRepeatCount).toBe(19);
-              singletonConfigurations.push(key);
             }
 
             if (
@@ -873,9 +864,5 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
 
     expect(configurationsChecked).toBeGreaterThan(0);
     expect(exercisesChecked).toBe(configurationsChecked * 20);
-    expect(singletonConfigurations).toEqual([
-      "3-2-4-dots-1",
-      "6-3-8-ties-1",
-    ]);
   }, 120_000);
 });

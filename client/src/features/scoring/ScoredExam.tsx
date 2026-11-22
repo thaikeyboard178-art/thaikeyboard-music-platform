@@ -21,7 +21,11 @@ import { VirtualPiano } from "@/modules/note-reading/components/VirtualPiano";
 import { ChordPiano } from "@/modules/chord-recognition/components/ChordPiano";
 import "@/modules/chord-recognition/pages/chord.css";
 import "@/modules/pitch-interval/pitch.css";
-import { ModeStatus, XPResultView } from "./LearningMode";
+import {
+  ModeStatus,
+  XPResultView,
+  type SharedExamSettings,
+} from "./LearningMode";
 
 type Question = {
   prompt: string;
@@ -37,6 +41,7 @@ type Question = {
   chord?: ChordPitch[];
   pair?: [ChordPitch, ChordPitch];
   audio?: number[];
+  reference?: string;
   playback?: {
     mode: "melody" | "harmony" | "both";
     direction: "ascending" | "descending" | "random";
@@ -68,6 +73,8 @@ type Run = {
   revision: number;
   question?: Question;
   result?: Result;
+  feedback?: Answer;
+  remainingMs?: number | null;
   cumulativeXP?: number | null;
 };
 type Config = Record<string, any>;
@@ -80,21 +87,20 @@ type Command =
       configuration: Config;
     }
   | {
-      action: "answer" | "finish";
+      action: "answer" | "finish" | "timeout" | "next";
       id: string;
       revision: number;
       choice?: number | null;
+      pitch?: number;
     };
 const formats: Partial<Record<ExamId, string>> = {
-  "note-reading":
-    "Chọn tên nốt trên khuông. Level 1 khóa Sol, Level 2 khóa Fa, Level 3 trộn hai khóa. Level 4–6 thêm lần lượt 1–3 dòng kẻ phụ mỗi phía.",
+  "note-reading": "Khóa nhạc và phạm vi nốt theo thiết lập đã chọn.",
   "rhythm-quiz":
     "10 câu từ ngân hàng hiện có. Nếu Level có ít hơn 10 câu, bài thi bổ sung câu từ các Level trước.",
-  "chord-visual": "Đọc hợp âm trên khuông và chọn loại hợp âm.",
-  "chord-ear":
-    "Nghe giai điệu rồi hòa thanh bằng piano. Tối đa 3 lượt phát mỗi câu.",
-  "pitch-visual": "Đọc hai nốt trên khuông khóa Sol và chọn tên quãng.",
-  "pitch-ear": "Nghe hai nốt piano phát lần lượt. Tối đa 3 lượt phát mỗi câu.",
+  "chord-visual": "Nhận diện hợp âm theo cách hiển thị đã chọn.",
+  "chord-ear": "Nghe hợp âm theo cấu hình phát đã chọn.",
+  "pitch-visual": "Nhận diện quãng theo cách hiển thị đã chọn.",
+  "pitch-ear": "Nghe hai nốt theo cấu hình phát đã chọn.",
 };
 const defaultConfig = (exam: ExamId, level: number): Config => {
   if (exam === "note-reading")
@@ -103,8 +109,12 @@ const defaultConfig = (exam: ExamId, level: number): Config => {
       ledgerAbove: Math.max(0, level - 3),
       ledgerBelow: Math.max(0, level - 3),
       answerMethod: "multiple-choice",
+      exerciseMode: "challenge",
+      speedLimitSeconds: null,
+      autoAdvance: true,
     };
-  if (exam === "rhythm-quiz") return { track: level, questionCount: 10 };
+  if (exam === "rhythm-quiz")
+    return { track: level, questionCount: 10, autoAdvance: true };
   if (exam.startsWith("chord-"))
     return {
       method: exam.endsWith("ear") ? "ear" : "visual",
@@ -147,7 +157,10 @@ const savedSetup = (exam: ExamId, initialLevel: number) => {
     )
       return {
         level: saved.level,
-        configuration: saved.configuration as Config,
+        configuration: {
+          ...defaultConfig(exam, saved.level),
+          ...saved.configuration,
+        },
       };
   } catch {
     /* Use the current exam defaults when storage is unavailable. */
@@ -160,20 +173,27 @@ const savedSetup = (exam: ExamId, initialLevel: number) => {
 
 export default function ScoredExam({
   exam,
-  initialLevel = 1,
+  initialLevel,
+  settings,
   onActive,
 }: {
   exam: ExamId;
   initialLevel?: number;
+  settings?: SharedExamSettings;
   onActive: (active: boolean) => void;
 }) {
-  const [level, setLevel] = useState(
-    () => savedSetup(exam, initialLevel).level
+  const [localLevel, setLevel] = useState(
+    () => savedSetup(exam, initialLevel ?? 1).level
   );
-  const [configuration, setConfiguration] = useState<Config>(
-    () => savedSetup(exam, initialLevel).configuration
+  const [localConfiguration, setConfiguration] = useState<Config>(
+    () => savedSetup(exam, initialLevel ?? 1).configuration
   );
   const [run, setRun] = useState<Run>();
+  const level = settings?.level ?? localLevel;
+  const configuration = run
+    ? localConfiguration
+    : (settings?.configuration ?? localConfiguration);
+
   const [pending, setPending] = useState<Command>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -270,6 +290,10 @@ export default function ScoredExam({
     });
   }
   function updateConfig(patch: Config) {
+    if (settings) {
+      settings.change(level, { ...configuration, ...patch });
+      return;
+    }
     setConfiguration(current => {
       const next = { ...current, ...patch };
       try {
@@ -291,13 +315,14 @@ export default function ScoredExam({
     owner.current = undefined;
     onActive(false);
   }
-  function answer(choice: number | null) {
+  function answer(choice: number | null, pitch?: number) {
     if (run)
       void act({
         action: "answer",
         id: run.id,
         revision: run.revision,
         choice,
+        pitch,
       });
   }
   async function play(midi: number[]) {
@@ -348,8 +373,42 @@ export default function ScoredExam({
     }
   }
   const q = run?.question;
+  const [seconds, setSeconds] = useState<number | null>(null);
+  useEffect(() => {
+    if (!run || busy || pending) return;
+    const { id, revision } = run;
+    if (run.feedback && configuration.autoAdvance) {
+      const next = setTimeout(
+        () => void act({ action: "next", id, revision }),
+        900
+      );
+      return () => clearTimeout(next);
+    }
+    if (!run.question || run.remainingMs == null) {
+      setSeconds(null);
+      return;
+    }
+    const end = performance.now() + run.remainingMs;
+    const tick = () =>
+      setSeconds(Math.max(0, Math.ceil((end - performance.now()) / 1000)));
+    tick();
+    const clock = setInterval(tick, 100);
+    const timeout = setTimeout(
+      () => void act({ action: "timeout", id, revision }),
+      run.remainingMs
+    );
+    return () => {
+      clearInterval(clock);
+      clearTimeout(timeout);
+    };
+  }, [run, busy, pending]);
   const r = run?.result;
   const disabled = busy || !!pending;
+  const pitchDirectionAvailable =
+    level > 1 &&
+    (exam === "pitch-visual" || configuration.playback !== "harmony");
+  const pitchAnswerDirectionAvailable =
+    pitchDirectionAvailable && !configuration.relative;
   return (
     <section className="learning-exam" aria-label="Bài thi chấm điểm">
       <h2>{exams[exam].label}</h2>
@@ -374,6 +433,7 @@ export default function ScoredExam({
                           }
                         : {};
                 const nextConfiguration = { ...configuration, ...patch };
+                if (settings) settings.change(next, nextConfiguration);
                 setConfiguration(nextConfiguration);
                 try {
                   sessionStorage.setItem(
@@ -388,13 +448,75 @@ export default function ScoredExam({
                 }
               }}
             >
+              {level === 0 && (
+                <option value={0} disabled>
+                  Chọn Level 1–6
+                </option>
+              )}
               {Array.from({ length: exams[exam].levels }, (_, i) => (
                 <option key={i + 1}>{i + 1}</option>
               ))}
             </select>
           </label>
+          {exam === "rhythm-quiz" && (
+            <label>
+              <input
+                type="checkbox"
+                checked={configuration.autoAdvance}
+                onChange={event =>
+                  updateConfig({ autoAdvance: event.target.checked })
+                }
+              />{" "}
+              Tự động chuyển câu
+            </label>
+          )}
           {exam === "note-reading" && (
             <div className="scored-config-grid">
+              <label>
+                Cách luyện
+                <select
+                  value={configuration.exerciseMode}
+                  onChange={e => updateConfig({ exerciseMode: e.target.value })}
+                >
+                  <option value="free">Luyện tự do</option>
+                  <option value="challenge">Thử thách</option>
+                  <option value="speed">Luyện tốc độ</option>
+                  <option value="daily">Thử thách hôm nay</option>
+                </select>
+              </label>
+              {configuration.exerciseMode === "speed" && (
+                <label>
+                  Giới hạn thời gian mỗi câu
+                  <select
+                    value={configuration.speedLimitSeconds ?? "unlimited"}
+                    onChange={e =>
+                      updateConfig({
+                        speedLimitSeconds:
+                          e.target.value === "unlimited"
+                            ? null
+                            : Number(e.target.value),
+                      })
+                    }
+                  >
+                    <option value="unlimited">Không giới hạn</option>
+                    {[3, 5, 8].map(value => (
+                      <option key={value} value={value}>
+                        {value} giây
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={configuration.autoAdvance}
+                  onChange={e =>
+                    updateConfig({ autoAdvance: e.target.checked })
+                  }
+                />{" "}
+                Tự động chuyển câu
+              </label>
               <label>
                 Khóa nhạc
                 <select
@@ -517,6 +639,7 @@ export default function ScoredExam({
                   <label>
                     Hướng giai điệu
                     <select
+                      disabled={configuration.playback.mode === "harmony"}
                       value={configuration.playback.direction}
                       onChange={e =>
                         updateConfig({
@@ -539,6 +662,7 @@ export default function ScoredExam({
                       min="150"
                       max="1000"
                       step="10"
+                      disabled={configuration.playback.mode === "harmony"}
                       value={configuration.playback.spacingMs}
                       onChange={e =>
                         updateConfig({
@@ -574,30 +698,19 @@ export default function ScoredExam({
           )}
           {exam.startsWith("pitch-") && (
             <div className="scored-config-grid">
-              <label>
-                Âm vực
-                <select
-                  value={configuration.register}
-                  onChange={e => updateConfig({ register: e.target.value })}
-                >
-                  {["low", "middle", "high", "random"].map((v, i) => (
-                    <option key={v} value={v}>
-                      {["Thấp", "Trung", "Cao", "Ngẫu nhiên"][i]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Hướng
-                <select
-                  value={configuration.direction}
-                  onChange={e => updateConfig({ direction: e.target.value })}
-                >
-                  <option value="up">Đi lên</option>
-                  <option value="down">Đi xuống</option>
-                  <option value="random">Ngẫu nhiên</option>
-                </select>
-              </label>
+              {pitchDirectionAvailable && (
+                <label>
+                  Hướng
+                  <select
+                    value={configuration.direction}
+                    onChange={e => updateConfig({ direction: e.target.value })}
+                  >
+                    <option value="up">Đi lên</option>
+                    <option value="down">Đi xuống</option>
+                    <option value="random">Ngẫu nhiên</option>
+                  </select>
+                </label>
+              )}
               {exam === "pitch-visual" && (
                 <>
                   <label>
@@ -611,16 +724,18 @@ export default function ScoredExam({
                       <option value="both">Khuông và Piano</option>
                     </select>
                   </label>
-                  <label>
-                    Khóa
-                    <select
-                      value={configuration.clef}
-                      onChange={e => updateConfig({ clef: e.target.value })}
-                    >
-                      <option value="treble">Sol</option>
-                      <option value="bass">Fa</option>
-                    </select>
-                  </label>
+                  {configuration.display !== "piano" && (
+                    <label>
+                      Khóa
+                      <select
+                        value={configuration.clef}
+                        onChange={e => updateConfig({ clef: e.target.value })}
+                      >
+                        <option value="treble">Sol</option>
+                        <option value="bass">Fa</option>
+                      </select>
+                    </label>
+                  )}
                 </>
               )}
               {exam === "pitch-ear" && (
@@ -645,26 +760,39 @@ export default function ScoredExam({
                     Cách phát
                     <select
                       value={configuration.playback}
-                      onChange={e => updateConfig({ playback: e.target.value })}
+                      onChange={e =>
+                        updateConfig({
+                          playback: e.target.value,
+                          ...(e.target.value === "harmony" && {
+                            directed: false,
+                          }),
+                        })
+                      }
                     >
                       <option value="melody">Giai điệu</option>
-                      <option value="harmony">Hòa thanh</option>
-                      <option value="both">Giai điệu rồi hòa thanh</option>
+                      <option
+                        value="harmony"
+                        disabled={level === 1 || configuration.relative}
+                      >
+                        Hòa thanh
+                      </option>
                     </select>
                   </label>
-                  <label>
-                    Khoảng cách nốt · {configuration.spacing} ms
-                    <input
-                      type="range"
-                      min="150"
-                      max="1000"
-                      step="10"
-                      value={configuration.spacing}
-                      onChange={e =>
-                        updateConfig({ spacing: Number(e.target.value) })
-                      }
-                    />
-                  </label>
+                  {configuration.playback !== "harmony" && (
+                    <label>
+                      Khoảng cách nốt · {configuration.spacing} ms
+                      <input
+                        type="range"
+                        min="150"
+                        max="1000"
+                        step="10"
+                        value={configuration.spacing}
+                        onChange={e =>
+                          updateConfig({ spacing: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                  )}
                   <label>
                     Nghe lại
                     <select
@@ -680,19 +808,27 @@ export default function ScoredExam({
                   </label>
                 </>
               )}
-              <label>
-                <input
-                  type="checkbox"
-                  checked={configuration.directed}
-                  onChange={e => updateConfig({ directed: e.target.checked })}
-                />{" "}
-                Yêu cầu cả hướng quãng
-              </label>
+              {pitchAnswerDirectionAvailable && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={configuration.directed}
+                    onChange={e => updateConfig({ directed: e.target.checked })}
+                  />{" "}
+                  Yêu cầu cả hướng quãng
+                </label>
+              )}
             </div>
           )}
           <p>
-            {EXAM_LENGTH} câu · Tối đa {level * 20} XP
+            {EXAM_LENGTH} câu{level > 0 && ` · Tối đa ${level * 20} XP`}
           </p>
+          {level === 0 && (
+            <p>
+              Mixed và Bonus là lượt luyện tập. Chọn một Level để bắt đầu tính
+              XP.
+            </p>
+          )}
           <p>
             {exam === "rhythm-quiz" && level === 5
               ? "4 câu Level 5 và 6 câu từ các Level trước."
@@ -701,12 +837,35 @@ export default function ScoredExam({
           <button
             type="button"
             className="learning-primary"
-            disabled={disabled}
+            disabled={disabled || level === 0}
             onClick={start}
           >
             Bắt đầu chấm điểm
           </button>
         </>
+      )}
+      {run?.feedback && (
+        <div>
+          <ModeStatus mode="scored" />
+          <p role="status">
+            {run.feedback.choice === "Hết giờ"
+              ? "Hết giờ"
+              : run.feedback.status === "correct"
+                ? "Đúng"
+                : run.feedback.status === "skipped"
+                  ? "Đã bỏ qua"
+                  : "Sai"}{" "}
+            · Đáp án: {run.feedback.answer}
+          </p>
+          <button
+            disabled={disabled}
+            onClick={() =>
+              void act({ action: "next", id: run.id, revision: run.revision })
+            }
+          >
+            Câu tiếp theo
+          </button>
+        </div>
       )}
       {run && q && (
         <>
@@ -715,6 +874,10 @@ export default function ScoredExam({
             Level {run.level} · Câu {run.revision + 1}/{EXAM_LENGTH}
           </p>
           <h3>{q.prompt}</h3>
+          {run.remainingMs != null && seconds != null && (
+            <p>Còn {seconds} giây</p>
+          )}
+          {q.reference && <p>Âm tham chiếu: {q.reference}</p>}
           {q.note && (
             <VexFlowStaff
               note={noteAtDiatonicPosition(
@@ -732,11 +895,10 @@ export default function ScoredExam({
                 run.id
               )}
               disabled={disabled || !!confirm}
+              revealWhenDisabled={false}
               lastAnswer={null}
               lastAnswerCorrect={null}
-              onAnswer={(note: NoteAnswer) =>
-                answer(["C", "D", "E", "F", "G", "A", "B"].indexOf(note.letter))
-              }
+              onAnswer={(note: NoteAnswer) => answer(0, note.pitchValue)}
             />
           )}
           {q.notation && (
@@ -789,26 +951,25 @@ export default function ScoredExam({
             </p>
           )}
           {audioError && <p role="alert">{audioError}</p>}
-          <div
-            className="learning-answers"
-            hidden={q.note && configuration.answerMethod === "piano"}
-          >
-            {q.choices.map((label, i) => (
-              <button
-                type="button"
-                key={i}
-                disabled={
-                  disabled ||
-                  !!confirm ||
-                  !!notationError ||
-                  (!!q.audio && plays === 0)
-                }
-                onClick={() => answer(i)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {(!q.note || configuration.answerMethod !== "piano") && (
+            <div className="learning-answers">
+              {q.choices.map((label, i) => (
+                <button
+                  type="button"
+                  key={i}
+                  disabled={
+                    disabled ||
+                    !!confirm ||
+                    !!notationError ||
+                    (!!q.audio && plays === 0)
+                  }
+                  onClick={() => answer(i)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="learning-actions">
             {confirm ? (
               <>

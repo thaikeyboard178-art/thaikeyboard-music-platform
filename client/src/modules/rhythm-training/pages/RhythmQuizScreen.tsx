@@ -66,6 +66,13 @@ export default function RhythmQuizScreen({
   const answers = useRef<Record<string, string>>({});
   useEffect(() => {
     if (!resumeConfiguration) return;
+    if (resumeConfiguration.learningMode === "scored") {
+      const level = Number(resumeConfiguration.level);
+      const settings = resumeConfiguration.settings as Record<string, unknown> | undefined;
+      if (Number.isInteger(level) && level >= 1 && level <= 6) setSelectedTrack(level as QuizTrack);
+      if (typeof settings?.autoAdvance === "boolean") setAutoNext(settings.autoAdvance);
+      return;
+    }
     const track = QUIZ_TRACKS.find(item => item.id === resumeConfiguration.track)?.id;
     const count = resumeConfiguration.questionCount;
     if (track === undefined || typeof count !== "number" || !Number.isInteger(count) ||
@@ -249,7 +256,7 @@ export default function RhythmQuizScreen({
           </div>
 
           {screen === "select" && (
-            <LearningSetup exam="rhythm-quiz" resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}><section aria-labelledby="rhythm-quiz-title">
+            <LearningSetup exam="rhythm-quiz" settings={{ level: typeof selectedTrack === "number" ? selectedTrack : 0, configuration: { track: typeof selectedTrack === "number" ? selectedTrack : 1, questionCount: 10, autoAdvance: autoNext }, change: (level, config) => { if (level > 0 && level !== selectedTrack) setSelectedTrack(level as QuizTrack); setAutoNext(config.autoAdvance); } }} resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}><section aria-labelledby="rhythm-quiz-title">
               <h1 id="rhythm-quiz-title" className="rhythm-quiz-heading">
                 Trắc nghiệm kiến thức nhịp điệu
               </h1>

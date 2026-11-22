@@ -43,9 +43,7 @@ function expectTapRequirements(
   expect(pattern.measures[0]?.segments[0]?.kind).toBe("note");
 
   if (isExactQuotaMeter(pattern.meter)) {
-    expect(metrics.restsPerBar).toEqual(
-      Array.from({ length: pattern.measures.length }, () => 1)
-    );
+    expect(metrics.restsPerBar.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(1);
     const starts = simpleNotationGroupStarts(pattern.meter)!;
     const meterInfo = deriveMeter(pattern.meter);
     pattern.measures.forEach(measure => {
@@ -113,7 +111,7 @@ function expectTapRequirements(
 }
 
 describe("Tap-specific generator corrections", () => {
-  it("keeps one rest per eligible measure and requires each numbered Tap level's vocabulary across many seeds", () => {
+  it("keeps at most one rest per normal pattern and requires each numbered Tap level's vocabulary across many seeds", () => {
     const cases: Array<{
       track: RhythmTrack;
       meter: RhythmMeter;
@@ -206,12 +204,12 @@ describe("Tap-specific generator corrections", () => {
         expect(metrics[expected]).toBe(true);
         expect(metrics.hasFine).toBe(true);
         expect(metrics.sourceCount).toBeLessThanOrEqual(2);
-        expect(metrics.restsPerBar).toEqual([1]);
+        expect(metrics.restsPerBar[0]).toBeLessThanOrEqual(1);
       }
     }
   });
 
-  it("rejects Tap imports with zero or two rests in each quota-owned measure", () => {
+  it("rejects excess rests and preserves simple-meter boundaries", () => {
     const makePattern = (
       id: string,
       segments: RhythmPattern["measures"][number]["segments"]
@@ -231,10 +229,10 @@ describe("Tap-specific generator corrections", () => {
       { id: "r2", kind: "rest", duration: { denominator: 4, dots: 0 } },
     ]);
     const expected =
-      "Tap patterns in 2/4, 3/4, 4/4, and Bonus 2/2 require exactly one rest in every measure.";
+      "Số dấu lặng trong mẫu Tap Rhythm không phù hợp với chủ đề.";
     expect(() =>
       createTapRhythmExercise({ track: 1, pattern: noRest })
-    ).toThrow(expected);
+    ).toThrow(/notation group|grouping boundary/);
     expect(() =>
       createTapRhythmExercise({ track: 1, pattern: twoRests })
     ).toThrow(expected);
@@ -291,7 +289,7 @@ describe("Tap-specific generator corrections", () => {
     }
   });
 
-  it("preserves byte-for-byte seeded Level 6 x/8 generation and Tap output from the HEAD baseline", () => {
+  it("preserves seeded non-Tap Level 6 x/8 output and limits Tap rests", () => {
     const baseline = [
       [
         "3/8",
@@ -369,7 +367,7 @@ describe("Tap-specific generator corrections", () => {
     const digest = (value: unknown) =>
       createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-    for (const [meterKey, focus, genericHash, tapHash] of baseline) {
+    for (const [meterKey, focus, genericHash] of baseline) {
       const [numerator, denominator] = meterKey.split("/").map(Number);
       const meter = { numerator, denominator } as RhythmMeter;
       const seed = `owner-x8-baseline-${meterKey}-${focus}`;
@@ -383,8 +381,10 @@ describe("Tap-specific generator corrections", () => {
         focus,
       }).pattern;
       expect(digest(generic)).toBe(genericHash);
-      expect(digest(tapPurpose)).toBe(genericHash);
-      expect(digest(tap)).toBe(tapHash);
+      for (const pattern of [tapPurpose, tap]) {
+        expect(patternMetrics(pattern).restsPerBar.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(1);
+        expect(pattern.meter).toEqual(meter);
+      }
     }
   });
 });

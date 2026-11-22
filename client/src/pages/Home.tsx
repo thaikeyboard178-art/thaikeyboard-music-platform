@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Medal } from "lucide-react";
+import { ArrowRight, Medal, Trophy } from "lucide-react";
 import { Link } from "wouter";
 import { getTrainingModules } from "@/app/moduleRegistry";
 import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
-import { useAccount } from "@/features/member/account";
+import { loginUrl, useAccount } from "@/features/member/account";
 import { readPracticeProgress } from "@/features/training/progress";
 
 type LeaderboardRow = {
@@ -20,7 +20,7 @@ type LeaderboardData = {
   tabs: Record<string, LeaderboardRow[]>;
 };
 const leaderboardTabs = [
-  ["overall", "Tổng hợp"],
+  ["overall", "Điểm tổng hợp"],
   ["note", "Note Reading"],
   ["rhythm", "Rhythm Training"],
   ["chord", "Chord Recognition"],
@@ -52,6 +52,7 @@ function levelDetails(row: LeaderboardRow) {
 }
 
 function Leaderboard() {
+  const account = useAccount();
   const [selected, setSelected] = useState("overall");
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [error, setError] = useState(false);
@@ -72,16 +73,25 @@ function Leaderboard() {
       <div className="leaderboard-heading">
         <div><span className="leaderboard-kicker">THAIKEYBOARD · MUSIC TRAINING</span><h2 id="leaderboard-title">Bảng xếp hạng TOP 10</h2><p>{data?.disclaimer ?? "Điểm được tính từ các Level đã thành thạo, có trọng số tăng theo độ khó."}</p></div>
       </div>
-      <div className="leaderboard-tabs" role="tablist" aria-label="Chọn bảng xếp hạng">
-        {leaderboardTabs.map(([id, title]) => <button key={id} role="tab" aria-selected={selected === id} aria-controls="leaderboard-panel" id={`leaderboard-tab-${id}`} onClick={() => setSelected(id)}>{title}</button>)}
-      </div>
-      <div id="leaderboard-panel" role="tabpanel" aria-labelledby={`leaderboard-tab-${selected}`}>
-      {error ? <p className="leaderboard-empty" role="status">Bảng xếp hạng hiện chưa tải được. Hãy thử làm mới trang.</p> : !data ? <p className="leaderboard-empty" role="status">Đang tải bảng xếp hạng…</p> : rows.length === 0 ? <p className="leaderboard-empty">Chưa có học viên đủ điều kiện và đồng ý tham gia ở mục này.</p> : (
+      <label className="leaderboard-filter">
+        <span>Bảng xếp hạng</span>
+        <select value={selected} onChange={event => setSelected(event.target.value)}>
+          {leaderboardTabs.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+        </select>
+      </label>
+      <div aria-live="polite">
+      {error ? <p className="leaderboard-empty" role="status">Bảng xếp hạng hiện chưa tải được. Hãy thử làm mới trang.</p> : !data ? <p className="leaderboard-empty" role="status">Đang tải bảng xếp hạng…</p> : rows.length === 0 ? <div className="leaderboard-empty leaderboard-empty-state">
+        <Trophy aria-hidden="true" />
+        <div><strong>Chưa có học viên đủ điều kiện</strong><p>Thi Scored để đạt Level thành thạo, sau đó bật tham gia và đặt tên công khai trong hồ sơ.</p>
+        {account.status === "ready" && (account.user
+          ? <Link href="/member/profile">Mở hồ sơ thành viên</Link>
+          : <a href={loginUrl("/member/profile")} target="_top">Đăng nhập để tham gia</a>)}</div>
+      </div> : (
         <>
         <div className="leaderboard-column-headings"><span>Học viên · Level đã thành thạo</span><strong>Điểm xếp hạng</strong></div>
         <ol className="leaderboard-list">
-          {rows.map(row => <li key={`${row.rank}-${row.name}-${row.score}`} className={row.rank <= 3 ? `leaderboard-place place-${row.rank}` : "leaderboard-place"}>
-            <span className="leaderboard-rank" aria-label={`Hạng ${row.rank}`}>{row.rank <= 3 ? <Medal aria-hidden="true" /> : row.rank}</span>
+          {rows.map((row, index) => <li key={index} className={row.rank <= 3 ? `leaderboard-place place-${row.rank}` : "leaderboard-place"}>
+            <span className="leaderboard-rank" aria-label={`Hạng ${row.rank}`}>{row.rank <= 3 && <Medal aria-hidden="true" />}{row.rank}</span>
             <span className="leaderboard-person"><strong>{row.name}</strong><small>{levelDetails(row)}</small></span>
             <strong className="leaderboard-score">{row.score.toFixed(2)}<small>/100</small></strong>
           </li>)}
@@ -89,7 +99,7 @@ function Leaderboard() {
         </>
       )}
       </div>
-      <p className="leaderboard-opt-in-note">Muốn xuất hiện ở đây? Bật tham gia và đặt tên công khai trong <Link href="/member/profile">Hồ sơ thành viên</Link>.</p>
+      {rows.length > 0 && account.user && <p className="leaderboard-opt-in-note">Quản lý tham gia trong <Link href="/member/profile">Hồ sơ thành viên</Link>.</p>}
     </section>
   );
 }

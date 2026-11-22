@@ -132,11 +132,11 @@ describe("Canonical 3:2 tuplets through production timing and VexFlow", () => {
           timeline.onsets
         );
         expect(timeline.totalTicks).toBe(bars * 1920);
+        expect(exercise.pattern.measures.flatMap(measure => measure.segments).filter(segment => segment.kind === "rest").length).toBeLessThanOrEqual(1);
         for (const measure of exercise.pattern.measures) {
           const rests = measure.segments.filter(
             segment => segment.kind === "rest"
           );
-          expect(rests.length).toBeGreaterThanOrEqual(1);
           expect(rests.length).toBeLessThanOrEqual(2);
           expect(
             measure.segments.some(

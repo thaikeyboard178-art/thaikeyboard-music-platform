@@ -1,5 +1,8 @@
 import { exams, EXAM_LENGTH } from "../shared/scoring/v1.js";
-import { generateExercise } from "../client/src/modules/note-reading/services/exercises.ts";
+import {
+  generateDailyExercises,
+  generateExercise,
+} from "../client/src/modules/note-reading/services/exercises.ts";
 import {
   createQuizRun,
   getAvailableQuizQuestionCount,
@@ -30,9 +33,12 @@ export function defaultExamConfiguration(exam, level) {
       ledgerAbove: Math.max(0, level - 3),
       ledgerBelow: Math.max(0, level - 3),
       answerMethod: "multiple-choice",
+      exerciseMode: "challenge",
+      speedLimitSeconds: null,
+      autoAdvance: true,
     };
   if (exam === "rhythm-quiz")
-    return { track: level, questionCount: EXAM_LENGTH };
+    return { track: level, questionCount: EXAM_LENGTH, autoAdvance: true };
   if (exam.startsWith("chord-"))
     return {
       ...defaultChordConfiguration(exams[exam].mode),
@@ -52,24 +58,38 @@ export function validateExamConfiguration(exam, level, value) {
   if (value === undefined) return fallback;
   if (exam === "note-reading") {
     if (
-      !exact(value, ["clef", "ledgerAbove", "ledgerBelow", "answerMethod"]) ||
+      (!exact(value, Object.keys(fallback)) &&
+        !exact(value, [
+          "clef",
+          "ledgerAbove",
+          "ledgerBelow",
+          "answerMethod",
+        ])) ||
       !oneOf(value.clef, ["treble", "bass", "mixed"]) ||
       ![value.ledgerAbove, value.ledgerBelow].every(
         n => Number.isInteger(n) && n >= 0 && n <= 4
       ) ||
-      !oneOf(value.answerMethod, ["multiple-choice", "piano"])
+      !oneOf(value.answerMethod, ["multiple-choice", "piano"]) ||
+      !["free", "challenge", "speed", "daily"].includes(
+        value.exerciseMode ?? fallback.exerciseMode
+      ) ||
+      ![null, 3, 5, 8].includes(value.speedLimitSeconds ?? null) ||
+      (Object.hasOwn(value, "autoAdvance") &&
+        typeof value.autoAdvance !== "boolean")
     )
       throw new RangeError("Cấu hình Đọc nốt không hợp lệ.");
-    return { ...value };
+    return { ...fallback, ...value };
   }
   if (exam === "rhythm-quiz") {
     if (
-      !exact(value, ["track", "questionCount"]) ||
+      (!exact(value, ["track", "questionCount"]) &&
+        (!exact(value, ["track", "questionCount", "autoAdvance"]) ||
+          typeof value.autoAdvance !== "boolean")) ||
       value.track !== level ||
       value.questionCount !== EXAM_LENGTH
     )
       throw new RangeError("Cấu hình Rhythm Quiz không hợp lệ.");
-    return { ...value };
+    return { ...fallback, ...value };
   }
   if (exam.startsWith("chord-")) {
     const c = value;
@@ -123,15 +143,36 @@ export function examDeck(exam, level, configuration) {
   const config = validateExamConfiguration(exam, level, configuration);
   if (exam === "note-reading") {
     let previous;
+    const ledgerRange = {
+      above: config.ledgerAbove,
+      below: config.ledgerBelow,
+    };
+    const range =
+      config.ledgerAbove || config.ledgerBelow ? "extended" : "staff";
+    const daily =
+      config.exerciseMode === "daily"
+        ? generateDailyExercises(
+            new Intl.DateTimeFormat("sv-SE", {
+              timeZone: "Asia/Ho_Chi_Minh",
+            }).format(new Date()),
+            config.clef,
+            range,
+            EXAM_LENGTH,
+            ledgerRange
+          )
+        : null;
     return Array.from({ length: EXAM_LENGTH }, (_, i) => {
-      const { note } = generateExercise({
-        clef: config.clef,
-        range: config.ledgerAbove || config.ledgerBelow ? "extended" : "staff",
-        ledgerRange: { above: config.ledgerAbove, below: config.ledgerBelow },
-        index: i + 1,
-        exerciseId: "exam-" + i,
-        previous,
-      });
+      const { note } =
+        daily?.[i] ??
+        generateExercise({
+          clef: config.clef,
+          range:
+            config.ledgerAbove || config.ledgerBelow ? "extended" : "staff",
+          ledgerRange: { above: config.ledgerAbove, below: config.ledgerBelow },
+          index: i + 1,
+          exerciseId: "exam-" + i,
+          previous,
+        });
       previous = note;
       return {
         correct: note.letter,
@@ -140,9 +181,6 @@ export function examDeck(exam, level, configuration) {
         note: {
           clef: note.clef,
           position: note.diatonicPosition,
-          letter: note.letter,
-          octave: note.octave,
-          pitchValue: note.pitchValue,
         },
       };
     });
@@ -189,11 +227,20 @@ export function examDeck(exam, level, configuration) {
     prompt:
       q.kind === "comparison"
         ? "Nốt B so với nốt A thế nào?"
-        : "Đây là quãng gì?",
+        : q.kind === "relative"
+          ? "Nốt đích là nốt nào?"
+          : "Đây là quãng gì?",
     ...(mode === "ear"
       ? {
           audio: q.midi,
-          playback: config.playback,
+          playback: {
+            mode: config.playback,
+            direction: q.midi[0] > q.midi[1] ? "descending" : "ascending",
+            spacingMs: config.spacing,
+          },
+          ...(q.kind === "relative"
+            ? { reference: q.first.name + q.first.octave }
+            : {}),
           spacing: config.spacing,
           replay: config.replay,
         }
