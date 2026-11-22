@@ -272,29 +272,9 @@ describe("Rhythm learner page: three screens and real controller integration", (
         name: /Rhythm Quiz/,
       })
     ).toBeNull();
-    const setup = screen.getByTestId("screen-setup");
-    const setupHeading = within(setup).getByRole("heading", {
-      name: "Thiết lập Tap Rhythm",
-    });
-    const headingActions = screen.getByTestId("rhythm-heading-actions");
-    const setupReturn = screen.getByRole("button", {
-      name: "Quay về Rhythm Training",
-    });
-    const setupTitleRow = setup.querySelector(".rhythm-setup-title-row");
     expect(
-      within(headingActions).queryByRole("button", {
-        name: "Quay về Rhythm Training",
-      })
+      screen.queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
     ).toBeNull();
-    expect(setupTitleRow?.firstElementChild).toBe(setupHeading);
-    expect(setupTitleRow?.lastElementChild).toBe(setupReturn);
-    await user.click(
-      setupReturn
-    );
-    expect(screen.getByTestId("screen-chooser").hasAttribute("hidden")).toBe(
-      false
-    );
-    expect(screen.queryByTestId("rhythm-step-progress")).toBeNull();
 
     await user.click(
       within(screen.getByTestId("screen-chooser")).getByRole("button", {
@@ -375,14 +355,9 @@ describe("Rhythm learner page: three screens and real controller integration", (
         screen.getByRole("main").getAttribute("data-training-stage")
       ).toBe("result")
     );
-    await user.click(
-      within(quiz).getByRole("button", {
-        name: "Quay về Rhythm Training",
-      })
-    );
-    expect(screen.getByTestId("screen-chooser").hasAttribute("hidden")).toBe(
-      false
-    );
+    expect(
+      within(quiz).queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
+    ).toBeNull();
     expect(screen.queryByTestId("rhythm-step-progress")).toBeNull();
   });
 
@@ -547,12 +522,9 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(
       within(quiz).queryByLabelText(/metronome|vùng chạm|âm lượng/i)
     ).toBeNull();
-    await user.click(
-      within(quiz).getByRole("button", { name: "Quay lại Rhythm Training" })
-    );
-    expect(screen.getByTestId("screen-chooser").hasAttribute("hidden")).toBe(
-      false
-    );
+    expect(
+      within(quiz).queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
+    ).toBeNull();
     expect(screen.queryByTestId("rhythm-step-progress")).toBeNull();
     expect(screen.getByTestId("screen-setup").hasAttribute("hidden")).toBe(
       true

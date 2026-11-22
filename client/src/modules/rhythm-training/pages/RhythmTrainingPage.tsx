@@ -946,16 +946,7 @@ export default function RhythmTrainingPage() {
           <div className="rhythm-screen-heading">
             <div className="rhythm-setup-heading-copy">
               <span className="module-kicker">MÀN HÌNH 1 · THIẾT LẬP</span>
-              <div className="rhythm-setup-title-row">
-                <h2 id="rhythm-setup-title">Thiết lập Tap Rhythm</h2>
-                <button
-                  type="button"
-                  className="rhythm-top-return"
-                  onClick={() => transitionTo("chooser")}
-                >
-                  Quay về Rhythm Training
-                </button>
-              </div>
+              <h2 id="rhythm-setup-title">Thiết lập Tap Rhythm</h2>
               <p>Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo.</p>
               <span className="rhythm-note">
                 Level 1–6 và Bonus 2/2 theo vocabulary/generator gate hiện hành.
@@ -1182,7 +1173,6 @@ export default function RhythmTrainingPage() {
             resumeConfiguration={quizResume}
             screen={quizScreen}
             onScreenChange={handleQuizScreenChange}
-            onBack={() => transitionTo("chooser")}
           />
         </section>
 

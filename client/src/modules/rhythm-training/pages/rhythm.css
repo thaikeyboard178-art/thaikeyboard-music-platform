@@ -93,24 +93,7 @@
   min-width: 0;
   flex: 1 1 auto;
 }
-.rhythm-page .rhythm-setup-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-.rhythm-page .rhythm-setup-title-row h2 {
-  flex: 0 0 auto;
-}
-.rhythm-page .rhythm-setup-title-row .rhythm-top-return {
-  max-width: 100%;
-  margin-left: auto;
-  white-space: normal;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.rhythm-page .rhythm-setup-title-row + p {
+.rhythm-page .rhythm-setup-heading-copy h2 + p {
   margin-top: 5px;
 }
 .rhythm-page .rhythm-activity-selector {
@@ -173,21 +156,6 @@
   margin: 0 0 9px;
   display: flex;
   justify-content: flex-end;
-}
-.rhythm-page .rhythm-top-return {
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid #d8d8d2;
-  border-radius: 8px;
-  background: #fffefa;
-  color: #37484e;
-  font: 700 12px "DM Sans", sans-serif;
-  cursor: pointer;
-}
-.rhythm-page .rhythm-top-return:hover {
-  border-color: #ba6a58;
-  background: #fff6f2;
-  color: #853a2e;
 }
 .rhythm-page .module-kicker,
 .rhythm-page .rhythm-eyebrow {
@@ -1253,9 +1221,6 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
-}
-.rhythm-page .rhythm-heading-actions .rhythm-top-return {
-  white-space: nowrap;
 }
 .rhythm-page .rhythm-info-zone {
   padding-top: 10px;

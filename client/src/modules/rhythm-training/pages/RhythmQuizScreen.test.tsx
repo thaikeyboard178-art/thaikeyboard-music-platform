@@ -356,7 +356,7 @@ describe("shared in-memory Rhythm Quiz session", () => {
 describe("RhythmQuizScreen visual-only flow", () => {
   it("works without AudioContext and exposes no Listen, Tap, Lesson, or audio control", () => {
     vi.stubGlobal("AudioContext", undefined);
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+    const { container } = render(<RhythmQuizScreen />);
     expect(
       screen.getByRole("heading", { name: "Trắc nghiệm kiến thức nhịp điệu" })
     ).toBeTruthy();
@@ -450,8 +450,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("completes a finite run with unique question IDs, visible A–D labels, canonical option mapping, and a fresh retry", () => {
-    const onBack = vi.fn();
-    const { container } = render(<RhythmQuizScreen onBack={onBack} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
         name: "Tự động chuyển câu hỏi (Auto Next)",
@@ -522,10 +521,9 @@ describe("RhythmQuizScreen visual-only flow", () => {
       )
     ).toBe(true);
     expect(screen.getByText("Quiz run · chỉ số giao diện")).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Quay về Rhythm Training" })
-    );
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Làm lại lượt này" }));
     const secondPrompt =
       container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
@@ -540,7 +538,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("reports the correct displayed letter and canonical answer after an incorrect selection", () => {
-    render(<RhythmQuizScreen onBack={vi.fn()} />);
+    render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
         name: "Tự động chuyển câu hỏi (Auto Next)",
@@ -570,7 +568,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("keeps correct feedback for two seconds, advances once, and opens final results automatically", () => {
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+    const { container } = render(<RhythmQuizScreen />);
     expect(
       screen
         .getByRole("switch", {
@@ -638,7 +636,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("keeps the answered question and feedback available when Auto Next is off", () => {
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
         name: "Tự động chuyển câu hỏi (Auto Next)",
@@ -666,7 +664,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("does not auto-advance a confirmed Skip when Auto Next is on", () => {
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(screen.getByRole("button", { name: "5 câu" }));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
     vi.useFakeTimers();
@@ -683,7 +681,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("shows Mixed origin and creates a full 30-question run with no repeated source question", () => {
-    render(<RhythmQuizScreen onBack={vi.fn()} />);
+    render(<RhythmQuizScreen />);
     fireEvent.click(screen.getByRole("button", { name: /Hỗn hợp.*All Levels/i }));
     fireEvent.click(screen.getByRole("button", { name: "30 câu" }));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
@@ -693,8 +691,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("confirms Skip once, keeps cancelled skips untouched, and reports all result score fields", () => {
-    const onBack = vi.fn();
-    const { container } = render(<RhythmQuizScreen onBack={onBack} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
         name: "Tự động chuyển câu hỏi (Auto Next)",
@@ -732,14 +729,13 @@ describe("RhythmQuizScreen visual-only flow", () => {
     expect(summaryStats).toContain("10Điểm cộng từ câu đúng");
     expect(summaryStats).toContain("10Điểm thực tế bị trừ khi bỏ qua");
     expect(summaryStats).toContain("0Tổng điểm cuối");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Quay về Rhythm Training" })
-    );
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
+    ).toBeNull();
   });
 
   it("uses a short bank's exact available count instead of capping silently", () => {
-    render(<RhythmQuizScreen onBack={vi.fn()} />);
+    render(<RhythmQuizScreen />);
     fireEvent.click(screen.getByRole("button", { name: /^Level 5/ }));
     expect(screen.getByRole("status").textContent).toContain(
       `đúng ${bank(5).length} câu`

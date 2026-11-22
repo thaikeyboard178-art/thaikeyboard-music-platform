@@ -30,14 +30,12 @@ const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 export const RHYTHM_QUIZ_AUTO_NEXT_DELAY_MS = 2000;
 
 type RhythmQuizScreenProps = {
-  onBack: () => void;
   resumeConfiguration?: Record<string, unknown> | null;
   screen?: RhythmQuizScreenState;
   onScreenChange?: (screen: RhythmQuizScreenState) => void;
 };
 
 export default function RhythmQuizScreen({
-  onBack,
   resumeConfiguration,
   screen: controlledScreen,
   onScreenChange,
@@ -234,15 +232,7 @@ export default function RhythmQuizScreen({
         <div className="rhythm-quiz-shell">
           <div className="rhythm-quiz-topline">
             <p className="rhythm-quiz-kicker">Rhythm Training · Quiz</p>
-            {screen === "select" ? (
-              <button
-                type="button"
-                className="rhythm-quiz-back"
-                onClick={onBack}
-              >
-                Quay lại Rhythm Training
-              </button>
-            ) : (
+            {screen !== "select" && (
               <button
                 type="button"
                 className="rhythm-quiz-back"
@@ -652,13 +642,6 @@ export default function RhythmQuizScreen({
                   onClick={() => setScreen("select")}
                 >
                   Chọn cấp độ khác
-                </button>
-                <button
-                  type="button"
-                  className="rhythm-quiz-secondary"
-                  onClick={onBack}
-                >
-                  Quay về Rhythm Training
                 </button>
               </div>
             </section>
