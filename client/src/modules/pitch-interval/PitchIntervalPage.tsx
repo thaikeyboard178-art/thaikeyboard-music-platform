@@ -472,8 +472,7 @@ export default function PitchIntervalPage() {
           </h2>
           {q.reference && (
             <p>
-              Nốt mẫu · <strong>{noteName(q.reference)}</strong>. Hãy
-              đoán tên nốt tiếp theo.
+              Nghe nốt mẫu <strong>{noteName(q.reference)}</strong>, rồi đoán tên nốt bí ẩn.
             </p>
           )}
           {mode === "visual" ? (
@@ -484,24 +483,26 @@ export default function PitchIntervalPage() {
               clef={s.clef}
             />
           ) : (
-            <button
-              className="chord-primary"
-              disabled={
-                busy || !!record || (s.replay > 0 && plays >= 1 + s.replay)
-              }
-              onClick={() =>
-                play(
-                  q.kind === "absolute" ? [q.first] : [q.first, q.second],
-                  bonus ? "melody" : s.playback,
-                  true
-                )
-              }
-            >
-              {busy ? "Đang phát…" : plays ? "Nghe lại" : "Phát âm thanh"}
-              {plays > 0 && s.replay > 0
-                ? " · còn " + Math.max(0, 1 + s.replay - plays)
-                : ""}
-            </button>
+            <div className="chord-actions">
+              {q.reference && (
+                <button className="chord-secondary" disabled={busy || !!record}
+                  onClick={() => play([q.first], "melody")}>
+                  {bonus ? "Phát La mẫu" : "Phát nốt mẫu"}
+                </button>
+              )}
+              <button className="chord-primary"
+                disabled={busy || !!record || (s.replay > 0 && plays >= 1 + s.replay)}
+                onClick={() => play(
+                  q.reference || q.kind === "absolute" ? [q.second] : [q.first, q.second],
+                  q.reference || bonus ? "melody" : s.playback, true
+                )}>
+                {q.kind === "relative" || q.kind === "absolute"
+                  ? "Phát nốt nhạc bí ẩn" : "Phát hai nốt bí ẩn"}
+                {plays > 0 && s.replay > 0
+                  ? " · còn " + Math.max(0, 1 + s.replay - plays)
+                  : ""}
+              </button>
+            </div>
           )}
           <div className="chord-answer-grid">
             {q.choices.map(v => (
