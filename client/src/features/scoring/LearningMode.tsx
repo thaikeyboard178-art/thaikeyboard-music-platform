@@ -90,6 +90,13 @@ export function XPResultView({
       {result.reason === "unverified" && (
         <p>Phiên chưa được máy chủ xác minh.</p>
       )}
+      {result.reason === "invalid-tap" && (
+        <p>Dữ liệu gõ ngoài cấu trúc đề đã cấp.</p>
+      )}
+      {result.reason === "too-early" && (
+        <p>Phiên được nộp trước khi đủ thời gian chạy hai vòng.</p>
+      )}
+      {result.reason === "no-taps" && <p>Chưa có lượt gõ hợp lệ.</p>}
       <dl>
         {details.map(([label, value]) => (
           <div key={label}>

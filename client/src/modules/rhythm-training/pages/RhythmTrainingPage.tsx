@@ -1,3 +1,5 @@
+import { armTap, finalizeTap, issueTap, tapSubmission, type TapSubmission, type TapTicket, type VerifiedTap } from "@/features/scoring/tapVerification";
+import { generateTapRhythmExercise, createTapRhythmExercise, type TapRhythmExercise } from "../exercises/tapRhythm";
 import { ModePicker, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { scoreSession } from "@shared/scoring/v1.js";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
@@ -148,8 +150,32 @@ function isFinalReceipt(
 
 export default function RhythmTrainingPage() {
   const tapRef = useRef<HTMLDivElement>(null);
+  const preferredMode = useRef<TapMode>("practice");
+  const tapTickets = useRef(new WeakMap<TapRhythmExercise, TapTicket>());
+  const [verification, setVerification] = useState<{
+    receipt: TapAttemptResult; submission: TapSubmission; pending: boolean;
+    value?: VerifiedTap; error?: string;
+  }>();
   const [controller] = useState(
-    () => new TapTrainingController({ getInputTarget: () => tapRef.current })
+    () => new TapTrainingController({
+      getInputTarget: () => tapRef.current,
+      async createExercise(configuration, seed, avoidCanonicalSignature) {
+        if (preferredMode.current === "graded" && typeof configuration.track === "number") {
+          const owner = await capturePracticeOwner();
+          if (owner) {
+            try {
+              const ticket = await issueTap(owner, configuration, avoidCanonicalSignature);
+              const exercise = createTapRhythmExercise(ticket.exercise);
+              tapTickets.current.set(exercise, ticket);
+              return exercise;
+            } catch {
+              // The original local Tap flow remains available with provisional XP.
+            }
+          }
+        }
+        return generateTapRhythmExercise({ ...configuration, seed, avoidCanonicalSignature });
+      },
+    })
   );
   const subscribe = useCallback(
     (notify: () => void) => controller.subscribe(notify),
@@ -199,7 +225,10 @@ export default function RhythmTrainingPage() {
   const selectedActivityRef = useRef<"tap" | "quiz" | null>(selectedActivity);
   const quizScreenRef = useRef<RhythmQuizScreenState>(quizScreen);
   const phaseRef = useRef(view.phase);
-  const memberAttempt = useRef<{ id: string; startedAt: number; owner: Promise<string | null> } | null>(null);
+  const memberAttempt = useRef<{
+    id: string; startedAt: number; owner: Promise<string | null>;
+    ticket?: TapTicket; countInBars: number; armed?: Promise<unknown>;
+  } | null>(null);
   const [quizResume, setQuizResume] = useState<Record<string, unknown> | null>(null);
   useEffect(() => {
     const saved = takeResume("rhythm-training");
@@ -238,8 +267,8 @@ export default function RhythmTrainingPage() {
   const mountToken = useRef(0);
   const preparationToken = useRef(0);
   const openingRef = useRef(false);
+  const startingTap = useRef(false);
   const mountedRef = useRef(false);
-  const preferredMode = useRef<TapMode>("graded");
   const historyKey = useRef(
     `rhythm-training-${Math.random().toString(36).slice(2)}`
   );
@@ -305,6 +334,7 @@ export default function RhythmTrainingPage() {
   const practiceReturnReceipt =
     finalLatestReceipt ?? (view.replayOnly ? view.gradedResult : null);
   const showResult = screen === "result" && selectedReceipt !== null;
+  const selectedVerification = verification?.receipt === selectedReceipt ? verification : undefined;
   const canStart =
     hasExercise &&
     notationReady &&
@@ -384,6 +414,19 @@ export default function RhythmTrainingPage() {
     return () => globalThis.clearTimeout(id);
   }, [view.tapVisualSequence]);
 
+  async function submitTap(receipt: TapAttemptResult, submission: TapSubmission, armed: Promise<unknown> | null) {
+    setVerification({ receipt, submission, pending: true });
+    try {
+      const value = await finalizeTap(submission, armed);
+      setVerification(current => current?.receipt === receipt ? { receipt, submission, pending: false, value } : current);
+    } catch (error) {
+      setVerification(current => current?.receipt === receipt ? {
+        receipt, submission, pending: false,
+        error: error instanceof Error ? error.message : "Chưa xác minh được phiên.",
+      } : current);
+    }
+  }
+
   useEffect(() => {
     if (skipInFlightRef.current) return;
     if (!view.result || !isFinalReceipt(view.result, view.phase)) return;
@@ -392,7 +435,10 @@ export default function RhythmTrainingPage() {
     const receipt = view.result;
     const attempt = memberAttempt.current;
     const cfg = view.configuration;
-    if (attempt && cfg && (receipt.status === "completed" || receipt.reason === "stopped")) {
+    if (attempt?.ticket && receipt.mode === "graded" && attempt.ticket.exercise.id === receipt.exerciseId) {
+      memberAttempt.current = null;
+      void submitTap(receipt, tapSubmission(attempt.ticket, attempt.countInBars, receipt), attempt.armed ?? null);
+    } else if (attempt && cfg && (receipt.status === "completed" || receipt.reason === "stopped")) {
       memberAttempt.current = null;
       const summary = summarizeTapResult(receipt);
       void savePractice({
@@ -617,11 +663,19 @@ export default function RhythmTrainingPage() {
   }
 
   async function start() {
-    if (!canStart) return;
+    if (!canStart || startingTap.current) return;
     if (view.selectedMode === "graded") setGradedAttemptConsumed(true);
     tapRef.current?.focus({ preventScroll: true });
-    memberAttempt.current = { id: crypto.randomUUID(), startedAt: Date.now(), owner: capturePracticeOwner() };
-    await controller.start();
+    const ticket = view.exercise && view.selectedMode === "graded" && !view.replayOnly
+      ? tapTickets.current.get(view.exercise) : undefined;
+    const countInBars = view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS;
+    const armed = ticket ? armTap(ticket, countInBars) : undefined;
+    // Keep AudioContext startup in the original user gesture. If the network
+    // fails, the same ticket can be submitted again without changing its start.
+    void armed?.catch(() => {});
+    startingTap.current = true;
+    memberAttempt.current = { id: crypto.randomUUID(), startedAt: Date.now(), owner: capturePracticeOwner(), ticket, armed, countInBars };
+    try { await controller.start(); } finally { startingTap.current = false; }
     tapRef.current?.focus({ preventScroll: true });
   }
 
@@ -751,6 +805,13 @@ export default function RhythmTrainingPage() {
     try {
       const skipped = await controller.skipCurrentExercise();
       if (!skipped) setNotationReady(true);
+      else {
+        const attempt = memberAttempt.current;
+        memberAttempt.current = null;
+        if (attempt?.ticket) {
+          void finalizeTap(tapSubmission(attempt.ticket, attempt.countInBars, null), attempt.armed ?? null).catch(() => {});
+        }
+      }
     } finally {
       skipInFlightRef.current = false;
       setSkipInFlight(false);
@@ -959,7 +1020,7 @@ export default function RhythmTrainingPage() {
           </div>
 
           <ModePicker mode={tapMode === "graded" ? "scored" : "practice"} change={m => setTapMode(m === "scored" ? "graded" : "practice")} />
-          {tapMode === "graded" && <p>XP tạm tính từ Accuracy. Phiên Tap chưa cộng XP tài khoản.</p>}
+          {tapMode === "graded" && <p>Cần đăng nhập và chơi đủ hai vòng để máy chủ xác minh XP. Bonus 2/2 dùng XP tạm tính.</p>}
           <div className="rhythm-tracks" aria-label="Cấp độ Tap Rhythm">
             {getRhythmCurriculum().map(item => {
               const allowed = getTapSections(item.track).length > 0;
@@ -1179,7 +1240,7 @@ export default function RhythmTrainingPage() {
           aria-labelledby="rhythm-practice-title"
           hidden={screen !== "practice"}
         >
-          <ModeStatus mode={view.selectedMode === "graded" ? "scored" : "practice"} preview />
+          <ModeStatus mode={view.selectedMode === "graded" ? "scored" : "practice"} preview={!view.exercise || !tapTickets.current.has(view.exercise)} />
           <div className="rhythm-screen-heading">
             <div>
               <span className="module-kicker">MÀN HÌNH 2 · THỰC HÀNH</span>
@@ -1729,7 +1790,13 @@ export default function RhythmTrainingPage() {
                   </span>
                 </div>
               </div>
-                {selectedReceipt.mode === "practice" ? <XPResultView /> : <XPResultView
+                {selectedVerification?.pending && <p role="status">Đang xác minh XP Tap Rhythm…</p>}
+              {selectedVerification?.error && <p role="alert">{selectedVerification.error} <button type="button"
+                onClick={() => void submitTap(selectedReceipt, selectedVerification.submission, null)}>Thử lưu lại</button></p>}
+              {selectedReceipt.mode === "practice" ? <XPResultView /> : selectedVerification?.value ? (
+                <XPResultView result={selectedVerification.value.result} completed={selectedVerification.value.result.completed}
+                  cumulativeXP={selectedVerification.value.cumulativeXP} />
+              ) : <XPResultView
                 completed={selectedReceipt.status === "completed" && summarizeTapResult(selectedReceipt).roundsPlayed === 2}
                 result={scoreSession({
                   level: Number(view.configuration?.track), mode: "scored", verified: false,

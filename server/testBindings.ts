@@ -40,20 +40,26 @@ export function testBindings() {
       },
     };
   }
+  let previousBatch: Promise<unknown> = Promise.resolve();
   const env = {
     DB: {
       prepare,
-      async batch(queries: { all: () => Promise<unknown> }[]) {
-        sqlite.exec("BEGIN");
-        try {
-          const results = [];
-          for (const query of queries) results.push(await query.all());
-          sqlite.exec("COMMIT");
-          return results;
-        } catch (error) {
-          sqlite.exec("ROLLBACK");
-          throw error;
-        }
+      batch(queries: { all: () => Promise<unknown> }[]) {
+        const execute = async () => {
+          sqlite.exec("BEGIN");
+          try {
+            const results = [];
+            for (const query of queries) results.push(await query.all());
+            sqlite.exec("COMMIT");
+            return results;
+          } catch (error) {
+            sqlite.exec("ROLLBACK");
+            throw error;
+          }
+        };
+        const result = previousBatch.then(execute);
+        previousBatch = result.catch(() => undefined);
+        return result;
       },
     },
   };

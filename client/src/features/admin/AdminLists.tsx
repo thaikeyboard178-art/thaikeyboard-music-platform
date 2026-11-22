@@ -310,7 +310,7 @@ export function MemberView({ id, actor }: { id: string; actor: string }) {
           ["Lần luyện gần nhất", date(m.lastAt)],
         ]}
       />
-      {data.xp && <XPSummary data={data.xp} />}
+      {data.xp && <XPSummary data={data.xp} admin />}
       <h2>Tiến độ theo kỹ năng</h2>
       <Table
         head={[
@@ -483,7 +483,7 @@ export function SessionView({ id, member }: { id: string; member: string }) {
         <pre>{JSON.stringify(s.configuration, null, 2)}</pre>
       </details>
       <p>{learningLabel(s.learningMode)}</p>
-      {s.learningMode === "scored" && <SavedXP details={s.details} />}
+      {s.learningMode === "scored" && <SavedXP details={s.details} tap={s.mode === "tap-graded"} />}
       <h2>Chi tiết kết quả</h2>
       {Object.keys(s.details || {}).length ? (
         <section className="admin-panel">

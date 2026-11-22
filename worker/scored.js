@@ -1,3 +1,4 @@
+import { handleTapScored } from "./tapScored.js";
 import { xpSummary } from "./xpRead.js";
 import {
   assertWriteContext,
@@ -88,6 +89,7 @@ function settle(row, answers, now) {
 }
 
 async function update(db, row, body) {
+  if (row.exam === "tap-rhythm") throw invalid();
   if (row.settlement) return show(db, row);
   if (Date.now() - row.started_at > 24 * 60 * 60 * 1000) throw expired();
   if (!Number.isInteger(body.revision)) throw invalid();
@@ -174,8 +176,12 @@ export async function handleScored(request, env) {
     if (request.method !== "POST")
       throw new RequestError(405, "Thao tác không được hỗ trợ.");
     assertWriteContext(request, user ?? { id: "guest" });
-    const body = await readBody(request, 2048);
+    const tapAction = pathname.startsWith("/api/scored/tap/")
+      ? pathname.split("/").at(-1)
+      : null;
+    const body = await readBody(request, tapAction ? 65536 : 2048);
     if (typeof body.id !== "string" || !uuid.test(body.id)) throw invalid();
+    if (tapAction) return await handleTapScored(env.DB, owner, tapAction, body);
     if (pathname === "/api/scored/start") {
       if (
         !Object.hasOwn(exams, body.exam) ||
@@ -224,7 +230,7 @@ export async function handleScored(request, env) {
       return show(env.DB, current);
     }
     if (pathname === "/api/scored/submit")
-      return update(env.DB, await load(env.DB, owner, body.id), body);
+      return await update(env.DB, await load(env.DB, owner, body.id), body);
     throw new RequestError(404, "Không tìm thấy yêu cầu.");
   } catch (error) {
     return error instanceof RequestError

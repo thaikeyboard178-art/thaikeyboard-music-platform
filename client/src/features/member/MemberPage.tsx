@@ -230,7 +230,7 @@ function SessionDetail({ row, owner }: { row: Row; owner: string }) {
         {s.correct != null && " · " + s.correct + " đúng"}
         {s.skipped != null && " · " + s.skipped + " bỏ qua"}
       </p>
-      {row.learningMode === "scored" && <SavedXP details={s.details} />}
+      {row.learningMode === "scored" && <SavedXP details={s.details} tap={s.mode === "tap-graded"} />}
       <PracticeDetail session={s} />
     </div>
   );

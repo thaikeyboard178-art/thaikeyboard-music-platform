@@ -61,7 +61,8 @@ type Command =
 const formats: Partial<Record<ExamId, string>> = {
   "note-reading":
     "Chọn tên nốt trên khuông. Level 1 khóa Sol, Level 2 khóa Fa, Level 3 trộn hai khóa. Level 4–6 thêm lần lượt 1–3 dòng kẻ phụ mỗi phía.",
-  "rhythm-quiz": "10 câu từ ngân hàng của Level đã chọn.",
+  "rhythm-quiz":
+    "10 câu từ ngân hàng hiện có. Nếu Level có ít hơn 10 câu, bài thi bổ sung câu từ các Level trước.",
   "chord-visual": "Đọc hợp âm trên khuông và chọn loại hợp âm.",
   "chord-ear":
     "Nghe giai điệu rồi hòa thanh bằng piano. Tối đa 3 lượt phát mỗi câu.",
@@ -222,7 +223,11 @@ export default function ScoredExam({
           <p>
             {EXAM_LENGTH} câu · Tối đa {level * 20} XP
           </p>
-          <p>{formats[exam]}</p>
+          <p>
+            {exam === "rhythm-quiz" && level === 5
+              ? "4 câu Level 5 và 6 câu từ các Level trước."
+              : formats[exam]}
+          </p>
           <button
             type="button"
             className="learning-primary"

@@ -8,6 +8,9 @@ export type XPReport = {
   practice: number;
   scored: number;
   completed: number;
+  tapPending?: number;
+  tapPreview?: number;
+  tapFailed?: number;
   skills: {
     exam: ExamId;
     level: number;
@@ -54,6 +57,13 @@ export function XPSummary({
           </div>
         ))}
       </dl>
+      {admin && (
+        <p>
+          Tap Rhythm · {data.tapPending ?? 0} phiên đang chờ xác minh ·{" "}
+          {data.tapPreview ?? 0} phiên XP tạm tính · {data.tapFailed ?? 0} xác
+          minh thất bại
+        </p>
+      )}
       {admin && data.skills.length > 0 && (
         <>
           <h3>XP theo module</h3>
@@ -90,7 +100,13 @@ export function XPSummary({
     </section>
   );
 }
-export function SavedXP({ details }: { details: object }) {
+export function SavedXP({
+  details,
+  tap = false,
+}: {
+  details: object;
+  tap?: boolean;
+}) {
   const result = (details as { xp?: XPResult & { completed: boolean } }).xp;
   if (!result) return null;
   const reasons: Record<string, string> = {
@@ -98,6 +114,9 @@ export function SavedXP({ details }: { details: object }) {
     incomplete: "Kết thúc sớm",
     "invalid-data": "Dữ liệu không hợp lệ",
     unverified: "Chưa xác minh",
+    "invalid-tap": "Dữ liệu gõ không khớp đề",
+    "too-early": "Phiên nộp quá sớm",
+    "no-taps": "Chưa có lượt gõ",
   };
   return (
     <>
@@ -106,7 +125,9 @@ export function SavedXP({ details }: { details: object }) {
         {result.scoringVersion} · {reasons[result.reason] ?? result.reason}
       </p>
       <p>
-        Điểm phiên = 20 × Level × (Đúng − 0,5 × Bỏ qua) / Tổng số câu chuẩn.
+        {tap
+          ? "Điểm phiên = 20 × Level × Accuracy / 100."
+          : "Điểm phiên = 20 × Level × (Đúng − 0,5 × Bỏ qua) / Tổng số câu chuẩn."}
       </p>
     </>
   );

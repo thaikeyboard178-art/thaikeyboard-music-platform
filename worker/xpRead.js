@@ -8,13 +8,17 @@ export async function xpSummary(db, owner) {
       .prepare(
         `SELECT COUNT(*) FILTER (WHERE finalized_at IS NOT NULL) AS scored,
       COUNT(*) FILTER (WHERE json_extract(settlement,'$.completed')=1) AS completed,
-      COALESCE(SUM(json_extract(settlement,'$.earnedXP')),0) AS xp FROM scored_sessions ${where}`
+      COALESCE(SUM(json_extract(settlement,'$.earnedXP')),0) AS xp,
+      COUNT(*) FILTER (WHERE exam='tap-rhythm' AND revision=1 AND finalized_at IS NULL) AS tapPending,
+      COUNT(*) FILTER (WHERE exam='tap-rhythm' AND json_extract(settlement,'$.reason') IN ('invalid-tap','too-early')) AS tapFailed
+      FROM scored_sessions ${where}`
       )
       .bind(...args),
     db
       .prepare(
-        `SELECT COUNT(*) AS practice FROM practice_sessions ${where}
-      AND json_extract(configuration,'$.learningMode')='practice' AND scoring_version != ?`
+        `SELECT COUNT(*) FILTER (WHERE json_extract(configuration,'$.learningMode')='practice') AS practice,
+        COUNT(*) FILTER (WHERE mode='tap-graded' AND json_extract(configuration,'$.learningMode')='tap-preview') AS tapPreview
+        FROM practice_sessions ${where} AND scoring_version != ?`
       )
       .bind(...args, SCORING_VERSION),
     db

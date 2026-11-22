@@ -48,6 +48,8 @@ export function examDeck(exam, level) {
       if (count) bank.push(...createQuizRun(track, undefined, count));
       remaining -= count;
     }
+    if (new Set(bank.map(q => q.id)).size !== bank.length)
+      throw Error("Rhythm Quiz contains duplicate questions.");
     return bank.map(q => ({
       correct: q.correctOptionId,
       choices: q.options,
