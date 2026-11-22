@@ -383,6 +383,8 @@ function HistoryList({
 }
 function Profile({ user, data }: { user: Member; data: Progress }) {
   const [name, setName] = useState(user.name),
+    [leaderboardName, setLeaderboardName] = useState(user.leaderboardName ?? ""),
+    [leaderboardOptIn, setLeaderboardOptIn] = useState(Boolean(user.leaderboardOptIn)),
     [status, setStatus] = useState(""),
     [busy, setBusy] = useState(false);
   return (
@@ -471,6 +473,44 @@ function Profile({ user, data }: { user: Member; data: Progress }) {
           </label>
           <button disabled={busy || !name.trim()}>Lưu tên</button>
           <span role="status">{status}</span>
+        </form>
+        <form
+          className="leaderboard-consent-form"
+          onSubmit={async e => {
+            e.preventDefault();
+            setBusy(true);
+            try {
+              await memberApi("/leaderboard", {
+                method: "PATCH",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Member-Account": user.id,
+                },
+                body: JSON.stringify({
+                  optIn: leaderboardOptIn,
+                  publicName: leaderboardOptIn ? leaderboardName.trim() : null,
+                }),
+              });
+              await refreshAccount();
+              setStatus(leaderboardOptIn ? "Đã bật tham gia bảng xếp hạng." : "Đã tắt tham gia bảng xếp hạng.");
+            } catch {
+              setStatus("Chưa lưu được lựa chọn bảng xếp hạng. Tên công khai không được chứa email hoặc số điện thoại.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <h3>Bảng xếp hạng công khai</h3>
+          <p>Tự chọn tham gia. Chỉ tên công khai bên dưới và điểm Mastery được hiển thị; email và ID tài khoản không xuất hiện.</p>
+          <label className="leaderboard-consent-toggle">
+            <input type="checkbox" checked={leaderboardOptIn} onChange={event => setLeaderboardOptIn(event.target.checked)} />
+            Tôi đồng ý tham gia bảng xếp hạng TOP 10 trên trang chủ.
+          </label>
+          {leaderboardOptIn && <label>
+            Tên công khai trên bảng xếp hạng
+            <input value={leaderboardName} required maxLength={60} onChange={event => setLeaderboardName(event.target.value)} placeholder="Tên muốn mọi người nhìn thấy" />
+          </label>}
+          <button disabled={busy || (leaderboardOptIn && !leaderboardName.trim())}>Lưu lựa chọn</button>
         </form>
         <p>
           <a target="_top" href={passwordHelp}>

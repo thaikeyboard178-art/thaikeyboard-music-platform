@@ -1,6 +1,7 @@
 import { handleScored } from "./scored.js";
 import { adminPageStatus, handleAdmin } from "./admin.js";
 import { handleMember } from "./member.js";
+import { handleLeaderboard } from "./leaderboard.js";
 import assets from "sites:client-assets";
 
 const notFound = () => new Response("Không tìm thấy trang.", { status: 404 });
@@ -17,6 +18,7 @@ function decodeBase64(content) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname === "/api/leaderboard") return handleLeaderboard(request, env);
     if (pathname.startsWith("/api/scored/")) return handleScored(request, env);
 
     if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) return handleAdmin(request, env);

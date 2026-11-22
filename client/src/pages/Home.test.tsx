@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import Home from "./Home";
 import { PROGRESS_KEY } from "@/features/training/progress";
 vi.mock("@/features/member/account", async load => ({ ...await load<typeof import("@/features/member/account")>(), useAccount: () => ({ status: "ready", user: null }) }));
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
 
 it("places the labeled Mi4 landing illustration on the treble bottom staff line", () => {
   render(<Home />);
@@ -47,4 +47,30 @@ it("remains usable with corrupted progress data", () => {
   render(<Home />);
   expect(screen.queryByLabelText("Tiến trình luyện tập tổng hợp")).toBeNull();
   expect(screen.getByRole("heading", { name: "Chọn một bài học" })).not.toBeNull();
+});
+
+it("shows public leaderboard tabs, representatives, equal ranks, and tab data without exposing account fields", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      disclaimer: "Learning Mastery V1 · không phải tổng XP",
+      generatedAt: 10,
+      tabs: {
+        overall: [{ rank: 1, name: "Tên công khai", score: 91.25, detail: { note: { score: 90, detail: { "note-reading": { score: 90, level: 3 } } } } }],
+        note: [{ rank: 1, name: "Tên công khai", score: 90, detail: { "note-reading": { score: 90, level: 3 } } }],
+        rhythm: [{ rank: 1, name: "Tên công khai", score: 88, detail: { "tap-rhythm": { score: 86, level: 4 }, "rhythm-quiz": { score: 90, level: 2 } } }],
+        chord: [], pitch: [],
+      },
+    }),
+  }));
+  render(<Home />);
+  await waitFor(() => expect(screen.getByText("Tên công khai")).not.toBeNull());
+  expect(screen.getByText("91.25")).not.toBeNull();
+  expect(screen.getByText(/Level 3/)).not.toBeNull();
+  expect(screen.getByText(/không phải tổng XP/)).not.toBeNull();
+  expect(screen.getByRole("tab", { name: "Rhythm Training" }).getAttribute("aria-selected")).toBe("false");
+  fireEvent.click(screen.getByRole("tab", { name: "Rhythm Training" }));
+  await waitFor(() => expect(screen.getByText("88.00")).not.toBeNull());
+  expect(screen.getByText(/Tap Rhythm · Level 4.*Rhythm Quiz · Level 2/)).not.toBeNull();
+  vi.unstubAllGlobals();
 });

@@ -6,6 +6,8 @@ export type Member = {
   email: string;
   createdAt: number;
   role: string;
+  leaderboardOptIn?: number | boolean;
+  leaderboardName?: string | null;
   canClaimAdmin?: boolean;
 };
 type State = { status: "loading" | "ready" | "error"; user: Member | null };

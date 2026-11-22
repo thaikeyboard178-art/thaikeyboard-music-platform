@@ -317,6 +317,7 @@ async function finish(db, row, ticket, body) {
         ticket.exercise.id,
         row.id
       ),
+    db.prepare("DELETE FROM leaderboard_cache").bind(),
   ]);
   return result(db, await get(db, row.id));
 }

@@ -135,6 +135,7 @@ async function update(db, row, body) {
         row.revision
       ),
   ];
+  if (settlement) statements.push(db.prepare("DELETE FROM leaderboard_cache").bind());
   if (settlement && row.user_id) {
     const exam = exams[row.exam];
     // Copy only the persisted winning settlement. Concurrent finalization and

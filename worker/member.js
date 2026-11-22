@@ -168,7 +168,7 @@ async function profile(db, user) {
     registerStatement(db, user),
     db
       .prepare(
-        "SELECT id,display_name AS name,role,created_at AS createdAt FROM member_profiles WHERE id=?"
+        "SELECT id,display_name AS name,role,created_at AS createdAt,leaderboard_opt_in AS leaderboardOptIn,leaderboard_name AS leaderboardName FROM member_profiles WHERE id=?"
       )
       .bind(user.id),
   ]);
@@ -357,6 +357,27 @@ export async function handleMember(request, env) {
             "UPDATE member_profiles SET display_name=?,updated_at=? WHERE id=?"
           )
           .bind(body.name.trim(), Date.now(), user.id),
+      ]);
+      return json({ user: await profile(db, user) });
+    }
+    if (pathname === "/api/member/leaderboard" && request.method === "PATCH") {
+      const body = await readBody(request, 1024);
+      if (
+        Object.keys(body).length !== 2 ||
+        typeof body.optIn !== "boolean" ||
+        (body.optIn &&
+          (!label(body.publicName, 60) ||
+            /@/.test(body.publicName) ||
+            /(?:\d[\s().+-]*){8,}/.test(body.publicName))) ||
+        (!body.optIn && body.publicName !== null && body.publicName !== "")
+      )
+        throw badRequest();
+      await db.batch([
+        registerStatement(db, user),
+        db.prepare(
+          "UPDATE member_profiles SET leaderboard_opt_in=?,leaderboard_name=?,updated_at=? WHERE id=?"
+        ).bind(body.optIn ? 1 : 0, body.optIn ? body.publicName.trim() : null, Date.now(), user.id),
+        db.prepare("DELETE FROM leaderboard_cache").bind(),
       ]);
       return json({ user: await profile(db, user) });
     }

@@ -16,14 +16,23 @@ export const profiles = sqliteTable(
     displayName: text("display_name").notNull(),
     email: text("email"),
     role: text("role").notNull().default("student"),
+    leaderboardOptIn: integer("leaderboard_opt_in", { mode: "boolean" }).notNull().default(false),
+    leaderboardName: text("leaderboard_name"),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
   },
   t => [
     check("member_role", sql`${t.role} IN ('student', 'teacher', 'admin')`),
     index("members_created").on(t.createdAt, t.id),
+    index("leaderboard_members").on(t.leaderboardOptIn, t.role, t.leaderboardName),
   ]
 );
+
+export const leaderboardCache = sqliteTable("leaderboard_cache", {
+  cacheKey: text("cache_key").primaryKey(),
+  updatedAt: integer("updated_at").notNull(),
+  payload: text("payload").notNull(),
+});
 
 // The complete account-qualified key is also the idempotency boundary for retries.
 export const sessions = sqliteTable(

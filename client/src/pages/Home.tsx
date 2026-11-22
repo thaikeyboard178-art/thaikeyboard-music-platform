@@ -1,10 +1,89 @@
-import React from "react";
-import { ArrowRight } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowRight, Medal } from "lucide-react";
 import { Link } from "wouter";
 import { getTrainingModules } from "@/app/moduleRegistry";
 import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
 import { useAccount } from "@/features/member/account";
 import { readPracticeProgress } from "@/features/training/progress";
+
+type LeaderboardRow = {
+  rank: number;
+  name: string;
+  score: number;
+  detail: Record<string, { score: number; level: number } | { score: number; detail: Record<string, { score: number; level: number }> }>;
+};
+type LeaderboardData = {
+  disclaimer: string;
+  generatedAt: number;
+  tabs: Record<string, LeaderboardRow[]>;
+};
+const leaderboardTabs = [
+  ["overall", "Tổng hợp"],
+  ["note", "Note Reading"],
+  ["rhythm", "Rhythm Training"],
+  ["chord", "Chord Recognition"],
+  ["pitch", "Pitch & Interval"],
+] as const;
+const examNames: Record<string, string> = {
+  "note-reading": "Note Reading",
+  "tap-rhythm": "Tap Rhythm",
+  "rhythm-quiz": "Rhythm Quiz",
+  "chord-visual": "Chord Visual",
+  "chord-ear": "Chord Ear",
+  "pitch-visual": "Pitch Visual",
+  "pitch-ear": "Pitch Ear",
+};
+
+function levelDetails(row: LeaderboardRow) {
+  const segments: string[] = [];
+  for (const [key, value] of Object.entries(row.detail)) {
+    if ("level" in value) segments.push(`${examNames[key] ?? key} · Level ${value.level}`);
+    else for (const [exam, representative] of Object.entries(value.detail)) {
+      segments.push(`${examNames[exam] ?? exam} · Level ${representative.level}`);
+    }
+  }
+  return segments.join("  ·  ");
+}
+
+function Leaderboard() {
+  const [selected, setSelected] = useState("overall");
+  const [data, setData] = useState<LeaderboardData | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/leaderboard", { credentials: "same-origin", cache: "no-cache" })
+      .then(response => {
+        if (!response.ok) throw new Error("unavailable");
+        return response.json();
+      })
+      .then(result => { if (active) setData(result as LeaderboardData); })
+      .catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, []);
+  const rows = data?.tabs[selected] ?? [];
+  return (
+    <section className="leaderboard-section" aria-labelledby="leaderboard-title">
+      <div className="leaderboard-heading">
+        <div><span className="leaderboard-kicker">THAIKEYBOARD · MUSIC TRAINING</span><h2 id="leaderboard-title">Bảng xếp hạng TOP 10</h2><p>{data?.disclaimer ?? "Xếp hạng theo Learning Mastery V1, không phải tổng XP. Điểm ở các Level khác nhau không đại diện cho cùng một độ khó."}</p></div>
+      </div>
+      <div className="leaderboard-tabs" role="tablist" aria-label="Chọn bảng xếp hạng">
+        {leaderboardTabs.map(([id, title]) => <button key={id} role="tab" aria-selected={selected === id} aria-controls="leaderboard-panel" id={`leaderboard-tab-${id}`} onClick={() => setSelected(id)}>{title}</button>)}
+      </div>
+      <div id="leaderboard-panel" role="tabpanel" aria-labelledby={`leaderboard-tab-${selected}`}>
+      {error ? <p className="leaderboard-empty" role="status">Bảng xếp hạng hiện chưa tải được. Hãy thử làm mới trang.</p> : !data ? <p className="leaderboard-empty" role="status">Đang tải bảng xếp hạng…</p> : rows.length === 0 ? <p className="leaderboard-empty">Chưa có học viên đủ điều kiện và đồng ý tham gia ở mục này.</p> : (
+        <ol className="leaderboard-list">
+          {rows.map(row => <li key={`${row.rank}-${row.name}-${row.score}`} className={row.rank <= 3 ? `leaderboard-place place-${row.rank}` : "leaderboard-place"}>
+            <span className="leaderboard-rank" aria-label={`Hạng ${row.rank}`}>{row.rank <= 3 ? <Medal aria-hidden="true" /> : row.rank}</span>
+            <span className="leaderboard-person"><strong>{row.name}</strong><small>{levelDetails(row)}</small></span>
+            <strong className="leaderboard-score">{row.score.toFixed(2)}<small>/100</small></strong>
+          </li>)}
+        </ol>
+      )}
+      </div>
+      <p className="leaderboard-opt-in-note">Muốn xuất hiện ở đây? Bật tham gia và đặt tên công khai trong <Link href="/member/profile">Hồ sơ thành viên</Link>.</p>
+    </section>
+  );
+}
 
 export default function Home() {
   const account = useAccount();
@@ -35,6 +114,8 @@ export default function Home() {
 
           </div>
         </section>
+
+        <Leaderboard />
 
         <section className="module-section" id="modules" aria-labelledby="modules-title">
           <h2 id="modules-title">Chọn một bài học</h2>
