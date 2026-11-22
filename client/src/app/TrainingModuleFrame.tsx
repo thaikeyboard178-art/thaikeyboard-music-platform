@@ -27,10 +27,10 @@ export function TrainingModuleFrame({ moduleId, title, description, stage, actio
     "Chọn level, số câu và cách luyện, sau đó bấm Bắt đầu luyện.",
     "Mở Tra cứu hợp âm để xem cấu tạo và nghe thử. Bấm lại Visual hoặc Ear để tiếp tục phiên đang luyện."
   ] : moduleId === "pitch-interval" ? [
-    "Visual Training: đọc từ trái sang phải trên khuông hoặc so sánh phím A và B. Level 1 hỏi B cao hơn, thấp hơn hay bằng A.",
-    "Ear Training: Melody phát lần lượt hai nốt. Ascending là đi lên, Descending là đi xuống. Harmony phát hai nốt cùng lúc. Both cho nghe cả hai cách.",
+    "Visual Training: đọc từ trái sang phải trên khuông hoặc so sánh phím A và B. Bắt đầu từ quãng 2 và quãng 3.",
+    "Ear Training: Giai điệu phát lần lượt hai nốt. Hòa thanh phát hai nốt cùng lúc. Level 1 và bài tìm nốt từ âm tham chiếu dùng giai điệu để bạn nghe được thứ tự hai nốt.",
     "Cảm âm tương đối dùng khoảng cách giữa hai nốt. Với bài tìm nốt, ứng dụng cho biết tên âm tham chiếu trước khi bạn nghe.",
-    "Bonus cao độ tuyệt đối phát một nốt riêng lẻ để bạn đoán tên. Chọn đáp án để xem phản hồi, bấm Câu tiếp theo hoặc kết thúc phiên để xem kết quả."
+    "Cao độ tuyệt đối phát một nốt riêng lẻ để bạn đoán tên. Chọn đáp án để xem phản hồi, bấm Câu tiếp theo hoặc kết thúc phiên để xem kết quả."
   ] : null;
   return (
     <div className={["training-app", "training-module", className].filter(Boolean).join(" ")}>

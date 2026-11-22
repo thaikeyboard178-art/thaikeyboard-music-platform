@@ -21,7 +21,7 @@ import "./pitch.css";
 const names = {
   visual: "Visual Training",
   ear: "Ear Training",
-  bonus: "Absolute Pitch Challenge",
+  bonus: "Cao độ tuyệt đối",
 };
 const levels = [
   "Cao, thấp, bằng nhau",
@@ -66,15 +66,15 @@ function Field({
 }: {
   label: string;
   value: string | number;
-  options: readonly (readonly [string | number, string])[];
+  options: readonly (readonly [string | number, string, boolean?])[];
   onChange: (value: string) => void;
 }) {
   return (
     <label>
       {label}
       <select value={value} onChange={e => onChange(e.target.value)}>
-        {options.map(([key, text]) => (
-          <option key={key} value={key}>
+        {options.map(([key, text, disabled]) => (
+          <option key={key} value={key} disabled={disabled}>
             {text}
           </option>
         ))}
@@ -85,7 +85,7 @@ function Field({
 export default function PitchIntervalPage() {
   const [mode, setMode] = useState<Mode | null>(null),
     [configs, setConfigs] = useState({
-      visual: { ...defaults },
+      visual: { ...defaults, level: 2 },
       ear: { ...defaults },
       bonus: { ...defaults },
     });
@@ -284,21 +284,21 @@ export default function PitchIntervalPage() {
             </button>
           ))}
           <button
-            onClick={() => {
-              silence();
-              setReference(true);
-            }}
-          >
-            Tra cứu quãng
-          </button>
-          <button
             className={bonus ? "selected" : ""}
             onClick={() => {
               setup();
               setMode("bonus");
             }}
           >
-            Bonus · Cao độ tuyệt đối
+            Cao độ tuyệt đối
+          </button>
+          <button
+            onClick={() => {
+              silence();
+              setReference(true);
+            }}
+          >
+            Tra cứu quãng
           </button>
         </div>
       )}
@@ -308,8 +308,7 @@ export default function PitchIntervalPage() {
             Hai nốt cách nhau <em>bao xa?</em>
           </h2>
           <p>
-            Chọn Visual để nhìn hai nốt hoặc Ear để nghe và so sánh. Bắt đầu
-            bằng cao hơn, thấp hơn, bằng nhau rồi luyện gọi tên quãng.
+            Chọn Visual để đọc quãng trên khuông hoặc piano. Chọn Ear để nghe hai nốt, so sánh cao độ và luyện gọi tên quãng.
           </p>
         </aside>
       )}
@@ -321,7 +320,7 @@ export default function PitchIntervalPage() {
               <Field
                 label="Level"
                 value={s.level}
-                options={levels.map((v, i) => [i + 1, i + 1 + " · " + v])}
+                options={levels.flatMap((v, i) => mode === "visual" && i === 0 ? [] : [[i + 1, (i + 1) + " · " + v] as const])}
                 onChange={v => update({ level: +v })}
               />
             )}
@@ -330,17 +329,6 @@ export default function PitchIntervalPage() {
               value={s.count}
               options={[5, 10, 20].map(v => [v, String(v)])}
               onChange={v => update({ count: +v })}
-            />
-            <Field
-              label="Âm vực nốt đầu"
-              value={s.register}
-              options={[
-                ["low", "Thấp"],
-                ["middle", "Trung"],
-                ["high", "Cao"],
-                ["random", "Ngẫu nhiên"],
-              ]}
-              onChange={register => update({ register })}
             />
             {bonus && (
               <Field
@@ -393,11 +381,10 @@ export default function PitchIntervalPage() {
               <Field
                 label="Cách phát"
                 value={s.playback}
-                options={items(
-                  s.level === 1 || s.relative
-                    ? ["melody", "both"]
-                    : ["melody", "harmony", "both"]
-                )}
+                options={[
+                  ["melody", "Giai điệu"],
+                  ["harmony", "Hòa thanh", s.level === 1 || s.relative],
+                ]}
                 onChange={v => update({ playback: v as Settings["playback"] })}
               />
             )}
@@ -460,7 +447,7 @@ export default function PitchIntervalPage() {
       {practice && (
         <section className="chord-panel">
           <small>
-            {names[q.mode]} · {bonus ? "Bonus" : "Level " + s.level} · Câu{" "}
+            {names[q.mode]} {bonus ? "" : "· Level " + s.level} · Câu{" "}
             {index + 1}/{questions.length}
           </small>
           <h2>
@@ -549,7 +536,7 @@ export default function PitchIntervalPage() {
         <section className="chord-panel chord-results">
           <h2>Kết quả luyện tập</h2>
           <p>
-            {names[result.mode]} · {bonus ? "Bonus" : "Level " + result.level}
+            {names[result.mode]} {bonus ? "" : "· Level " + result.level}
           </p>
           <div className="chord-scoreboard">
             <div className="chord-accuracy">
@@ -601,7 +588,7 @@ export default function PitchIntervalPage() {
       {mode && !practice && (
         <details className="chord-panel">
           <summary>
-            Lịch sử · {names[mode]} · {bonus ? "Bonus" : "Level " + s.level}
+            Lịch sử · {names[mode]} {bonus ? "" : "· Level " + s.level}
           </summary>
           {history
             .filter(
@@ -701,7 +688,7 @@ export default function PitchIntervalPage() {
                       disabled={busy}
                       onClick={() => play([first, second], v)}
                     >
-                      Nghe {v}
+                      Nghe {v === "melody" ? "giai điệu" : "hòa thanh"}
                     </button>
                   ))}
                 </div>
