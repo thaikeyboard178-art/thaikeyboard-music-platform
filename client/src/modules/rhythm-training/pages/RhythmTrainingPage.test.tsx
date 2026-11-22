@@ -148,9 +148,8 @@ async function openTapSetup() {
 
 async function openExercise(mode: "Chơi thử" | "Chấm điểm" = "Chơi thử") {
   await openTapSetup();
-  await userEvent.click(
-    screen.getByRole("button", { name: new RegExp(`^${mode}`) })
-  );
+  if (mode === "Chấm điểm") await userEvent.click(screen.getByRole("button", { name: "Chấm điểm" }));
+  await userEvent.click(screen.getByRole("button", { name: mode === "Chấm điểm" ? "Bắt đầu chấm điểm" : /^Chơi thử/ }));
   await waitFor(() =>
     expect(
       screen.getByTestId("screen-practice").getAttribute("hidden")
@@ -369,9 +368,6 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const play = screen.getByRole("button", {
       name: /^Chơi thử/,
     }) as HTMLButtonElement;
-    const grade = screen.getByRole("button", {
-      name: /^Chấm điểm/,
-    }) as HTMLButtonElement;
     const preview = screen.getByRole("button", {
       name: "Nghe thử metronome",
     }) as HTMLButtonElement;
@@ -380,7 +376,6 @@ describe("Rhythm learner page: three screens and real controller integration", (
       if (value) await user.type(input, value);
       expect(input.getAttribute("aria-invalid")).toBe("true");
       expect(play.disabled).toBe(true);
-      expect(grade.disabled).toBe(true);
       expect(preview.disabled).toBe(true);
       expect(screen.getByRole("alert").textContent).toContain("30 đến 300 BPM");
     }
@@ -389,7 +384,6 @@ describe("Rhythm learner page: three screens and real controller integration", (
       await user.type(input, value);
       expect(input.getAttribute("aria-invalid")).toBe("false");
       expect(play.disabled).toBe(false);
-      expect(grade.disabled).toBe(false);
       expect(preview.disabled).toBe(false);
     }
     await user.click(play);

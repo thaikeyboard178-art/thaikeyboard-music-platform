@@ -1,3 +1,4 @@
+import { XPSummary } from "@/features/scoring/XPSummary";
 import React, { useState } from "react";
 import {
   adminUrl,
@@ -30,6 +31,7 @@ export function OverviewView({
         Múi giờ Việt Nam (UTC+7). Các mốc 7 và 30 ngày tính cả hôm nay. Thành
         viên hoạt động là người có ít nhất một phiên được lưu trong kỳ.
       </p>
+      {data.xp && <XPSummary data={data.xp} admin />}
       <h2>Thành viên</h2>
       <Metrics
         items={[

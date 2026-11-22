@@ -1,3 +1,5 @@
+import { xpSummary, historyXP } from "./xpRead.js";
+import { SCORING_VERSION } from "../shared/scoring/v1.js";
 import { canClaimAdmin, provisionFirstAdmin } from "./provision.js";
 // Identity headers here are supplied by the Sites dispatch boundary. Never take
 // identity or role from a client payload, query string, or browser cookie.
@@ -28,7 +30,7 @@ const sessionFields = [
   "details",
 ];
 const summaryFields = `id,module,mode,level,started_at AS startedAt,completed_at AS completedAt,
-  status,total,answered,correct,skipped,score,scoring_version AS scoringVersion`;
+  status,total,answered,correct,skipped,score,scoring_version AS scoringVersion,${historyXP()}`;
 export class RequestError extends Error {
   constructor(status, message) {
     super(message);
@@ -125,6 +127,7 @@ function validateSession(s) {
     !sessionFields.every(k => Object.hasOwn(s, k)) ||
     !label(s.id, 160) ||
     !idPattern.test(s.id) ||
+    s.id.startsWith("xp-") ||
     !modules.has(s.module) ||
     !label(s.mode, 100) ||
     (s.level !== null && !label(s.level, 100)) ||
@@ -143,6 +146,8 @@ function validateSession(s) {
         s.score > 100 ||
         s.answered === 0)) ||
     !label(s.scoringVersion, 120) ||
+    s.scoringVersion === SCORING_VERSION ||
+    s.configuration?.learningMode === "scored" ||
     !object(s.configuration) ||
     (!object(s.details) && !Array.isArray(s.details))
   )
@@ -295,6 +300,7 @@ async function progress(db, owner) {
   ]);
   return json({
     ...overview.results[0],
+    xp: await xpSummary(db, owner),
     groups: groups.results.map(({ configuration, ...group }) => ({
       ...group,
       latestConfiguration: JSON.parse(configuration),

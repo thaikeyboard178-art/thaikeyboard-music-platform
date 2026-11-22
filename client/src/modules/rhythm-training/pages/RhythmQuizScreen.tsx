@@ -1,3 +1,4 @@
+import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toTrainingResult } from "@/features/training/session";
@@ -200,7 +201,7 @@ export default function RhythmQuizScreen({
       total: current.runQuestionIds.length, answered: current.questionsAnswered,
       correct: current.correctAnswers, skipped: current.skippedQuestionIds.length,
       score: current.questionsAnswered ? current.accuracy : null, scoringVersion: "rhythm-quiz-accuracy-v1",
-      configuration: { track: selectedTrack, questionCount: current.runQuestionIds.length, autoNext },
+      configuration: { learningMode: "practice", track: selectedTrack, questionCount: current.runQuestionIds.length, autoNext },
       details: {
         points: current.totalScore, pointsDeducted: current.pointsDeducted,
         answers: questions.filter(q => seen.has(q.id)).map(q => ({
@@ -248,7 +249,7 @@ export default function RhythmQuizScreen({
           </div>
 
           {screen === "select" && (
-            <section aria-labelledby="rhythm-quiz-title">
+            <LearningSetup exam="rhythm-quiz" resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}><section aria-labelledby="rhythm-quiz-title">
               <h1 id="rhythm-quiz-title" className="rhythm-quiz-heading">
                 Trắc nghiệm kiến thức nhịp điệu
               </h1>
@@ -378,9 +379,10 @@ export default function RhythmQuizScreen({
               <p className="rhythm-quiz-note">
                 Chọn một cấp độ hoặc Hỗn hợp — All Levels để bắt đầu lượt Quiz.
               </p>
-            </section>
+            </section></LearningSetup>
           )}
 
+          {screen === "quiz" && session && currentQuestion && <ModeStatus mode="practice" />}
           {screen === "quiz" && session && currentQuestion && (
             <section
               aria-labelledby="rhythm-quiz-question"
@@ -563,6 +565,7 @@ export default function RhythmQuizScreen({
             </section>
           )}
 
+          {screen === "summary" && <XPResultView />}
           {screen === "summary" && result && session && (
             <section
               className="rhythm-quiz-summary"

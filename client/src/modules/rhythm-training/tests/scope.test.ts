@@ -49,6 +49,8 @@ describe("Phase1 core isolation with explicitly approved Phase5 UI integration",
                   "@/app/TrainingModuleFrame",
                   "@/features/member/resume",
                   "@/features/member/savePractice",
+                  "@/features/scoring/LearningMode",
+                  "@shared/scoring/v1.js",
                   "@testing-library/react",
                   "@testing-library/user-event",
                 ].includes(specifier))

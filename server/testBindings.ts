@@ -22,6 +22,9 @@ export function testBindings() {
           async first() {
             return statement.get(...params);
           },
+          async run() {
+            return { meta: { changes: statement.run(...params).changes } };
+          },
           async all() {
             if (statement.columns().length)
               return {

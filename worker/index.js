@@ -1,3 +1,4 @@
+import { handleScored } from "./scored.js";
 import { adminPageStatus, handleAdmin } from "./admin.js";
 import { handleMember } from "./member.js";
 import assets from "sites:client-assets";
@@ -16,6 +17,7 @@ function decodeBase64(content) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/api/scored/")) return handleScored(request, env);
 
     if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) return handleAdmin(request, env);
     if (pathname === "/api/member" || pathname.startsWith("/api/member/")) {

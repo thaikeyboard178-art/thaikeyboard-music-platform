@@ -1,3 +1,4 @@
+import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { accountState, useAccount } from "@/features/member/account";
 import { takeResume } from "@/features/member/resume";
@@ -101,6 +102,7 @@ export default function PitchIntervalPage() {
       bonus: { ...defaults },
     });
   const memberRun = useRef<{ id: string; startedAt: number; owner: Promise<string | null> } | null>(null);
+  const [scoredResume, setScoredResume] = useState<{exam: unknown; level: number}>();
   useEffect(() => {
     const saved = takeResume("pitch-interval");
     if (!saved) return;
@@ -108,6 +110,11 @@ export default function PitchIntervalPage() {
       : saved.mode === "ear" || saved.mode === "ear-relative" ? "ear"
       : saved.mode === "perfect-pitch" || saved.mode === "relative-pitch" ? "bonus" : null;
     if (!practiceMode) return;
+    if (saved.configuration.learningMode === "scored") {
+      setScoredResume({ exam: saved.configuration.exam, level: Number(saved.level) });
+      setMode(practiceMode);
+      return;
+    }
     const cfg = saved.configuration as Partial<Settings>;
     if (!Number.isInteger(cfg.level) || cfg.level! < (practiceMode === "visual" ? 2 : 1) || cfg.level! > 6 ||
         ![5,10,20].includes(cfg.count!) || cfg.register !== "middle" ||
@@ -265,7 +272,7 @@ export default function PitchIntervalPage() {
       status: attempts.length === questions.length ? "completed" : "ended-early",
       total: entry.total, answered: entry.answered, correct: entry.correct, skipped: entry.skipped,
       score: accuracy(entry),
-      scoringVersion: "pitch-accuracy-v1", configuration: s, details: { presented: entry.presented, answers: entry.details },
+      scoringVersion: "pitch-accuracy-v1", configuration: { ...s, ...(!bonus && { learningMode: "practice" }) }, details: { presented: entry.presented, answers: entry.details },
     }, run.owner);
     setResult(entry);
     void run.owner.then(owner => {
@@ -299,66 +306,7 @@ export default function PitchIntervalPage() {
   const referenceValid = second.midi >= 24 && second.midi <= 108;
   const accuracy = (r: Entry) => r.answered ? Math.round((100 * r.correct) / r.answered) : null;
   const percent = (r: Entry) => r.answered ? accuracy(r) + "%" : "Chưa trả lời";
-  return (
-    <TrainingModuleFrame
-      moduleId="pitch-interval"
-      title="Luyện cao độ và quãng nhạc"
-      description="So sánh hai cao độ và nhận diện khoảng cách giữa chúng."
-      className="interval-app chord-app"
-      mainClassName="chord-main"
-      stage={result ? "result" : practice ? "practice" : "setup"}
-      actions={
-        practice && (
-          <button className="training-secondary" onClick={setup}>
-            Về thiết lập
-          </button>
-        )
-      }
-    >
-      {!practice && !result && (
-        <div className="chord-method-tabs">
-          {(["visual", "ear"] as const).map(m => (
-            <button
-              key={m}
-              className={mode === m ? "selected" : ""}
-              onClick={() => {
-                setup();
-                setMode(m);
-              }}
-            >
-              {names[m]}
-            </button>
-          ))}
-          <button
-            className={bonus ? "selected" : ""}
-            onClick={() => {
-              setup();
-              setMode("bonus");
-            }}
-          >
-            {names.bonus}
-          </button>
-          <button
-            onClick={() => {
-              silence();
-              setReference(true);
-            }}
-          >
-            Tra cứu quãng
-          </button>
-        </div>
-      )}
-      {!mode && (
-        <aside className="module-introduction">
-          <h2>
-            Hai nốt cách nhau <em>bao xa?</em>
-          </h2>
-          <p>
-            Chọn Visual để đọc quãng trên khuông hoặc piano. Chọn Ear để nghe hai nốt, so sánh cao độ và luyện gọi tên quãng.
-          </p>
-        </aside>
-      )}
-      {mode && !practice && !result && (
+  const setupForm = mode ? (
         <section className="chord-panel">
           <h2>{names[mode]}</h2>
           <div className="chord-field-grid">
@@ -494,9 +442,70 @@ export default function PitchIntervalPage() {
             Bắt đầu luyện
           </button>
         </section>
+  ) : null;
+  return (
+    <TrainingModuleFrame
+      moduleId="pitch-interval"
+      title="Luyện cao độ và quãng nhạc"
+      description="So sánh hai cao độ và nhận diện khoảng cách giữa chúng."
+      className="interval-app chord-app"
+      mainClassName="chord-main"
+      stage={result ? "result" : practice ? "practice" : "setup"}
+      actions={
+        practice && (
+          <button className="training-secondary" onClick={setup}>
+            Về thiết lập
+          </button>
+        )
+      }
+    >
+      {!practice && !result && (
+        <div className="chord-method-tabs">
+          {(["visual", "ear"] as const).map(m => (
+            <button
+              key={m}
+              className={mode === m ? "selected" : ""}
+              onClick={() => {
+                setup();
+                setMode(m);
+              }}
+            >
+              {names[m]}
+            </button>
+          ))}
+          <button
+            className={bonus ? "selected" : ""}
+            onClick={() => {
+              setup();
+              setMode("bonus");
+            }}
+          >
+            {names.bonus}
+          </button>
+          <button
+            onClick={() => {
+              silence();
+              setReference(true);
+            }}
+          >
+            Tra cứu quãng
+          </button>
+        </div>
       )}
+      {!mode && (
+        <aside className="module-introduction">
+          <h2>
+            Hai nốt cách nhau <em>bao xa?</em>
+          </h2>
+          <p>
+            Chọn Visual để đọc quãng trên khuông hoặc piano. Chọn Ear để nghe hai nốt, so sánh cao độ và luyện gọi tên quãng.
+          </p>
+        </aside>
+      )}
+      {mode && !practice && !result && (bonus ? setupForm : <LearningSetup resume={scoredResume} key={mode} exam={mode === "visual" ? "pitch-visual" : "pitch-ear"}>{setupForm}</LearningSetup>)}
       {practice && (
         <section className="chord-panel">
+          {!bonus && <ModeStatus mode="practice" />}
           <small>
             {bonus ? pitchModeLabel : names[q.mode]} {bonus ? "" : "· Level " + displayLevel(mode!, s.level)} · Câu{" "}
             {index + 1}/{questions.length}
@@ -587,6 +596,7 @@ export default function PitchIntervalPage() {
       {result && (
         <section className="chord-panel chord-results">
           <h2>Kết quả luyện tập</h2>
+          {!bonus && <XPResultView />}
           <p>
             {bonus ? pitchModeLabel : names[result.mode]} {result.level === null ? "" : "· Level " + displayLevel(result.mode, result.level)}
           </p>

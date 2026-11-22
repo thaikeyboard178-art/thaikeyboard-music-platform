@@ -1,3 +1,4 @@
+import type { SessionXP, XPReport } from "@/features/scoring/XPSummary";
 import { useEffect, useState } from "react";
 import { getActiveTrainingModules } from "@/app/moduleRegistry";
 import type { PracticeRecord } from "../member/savePractice";
@@ -55,6 +56,7 @@ export type ModuleStats = {
   endedEarly: number;
 };
 export type Overview = {
+  xp?: XPReport;
   members: {
     total: number;
     new7: number;
@@ -97,6 +99,7 @@ export type Group = {
   bestScore: number | null;
 };
 export type MemberDetail = {
+  xp?: XPReport;
   member: AdminMember & { activeDays: number };
   groups: Group[];
 };
@@ -111,7 +114,7 @@ export type SessionRow = Pick<
   | "startedAt"
   | "completedAt"
 > & { userId: string; name: string };
-export type SessionDetail = PracticeRecord & SessionRow;
+export type SessionDetail = PracticeRecord & SessionRow & SessionXP;
 export type AuditRow = {
   id: string;
   actor: string;

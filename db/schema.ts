@@ -83,3 +83,23 @@ export const adminAudit = sqliteTable(
     check("audit_outcome", sql`${t.outcome} IN ('success', 'failure')`),
   ]
 );
+
+export const scoredSessions = sqliteTable(
+  "scored_sessions",
+  {
+    id: text("id").notNull().primaryKey(),
+    userId: text("user_id").references(() => profiles.id),
+    exam: text("exam").notNull(),
+    level: integer("level").notNull(),
+    startedAt: integer("started_at").notNull(),
+    deck: text("deck").notNull(),
+    answers: text("answers").notNull().default("[]"),
+    revision: integer("revision").notNull().default(0),
+    finalizedAt: integer("finalized_at"),
+    settlement: text("settlement"),
+  },
+  t => [
+    check("scored_level", sql`${t.level} BETWEEN 1 AND 6`),
+    index("scored_by_member").on(t.userId, t.finalizedAt),
+  ]
+);

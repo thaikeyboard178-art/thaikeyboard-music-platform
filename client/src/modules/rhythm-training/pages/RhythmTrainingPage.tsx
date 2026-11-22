@@ -1,3 +1,5 @@
+import { ModePicker, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
+import { scoreSession } from "@shared/scoring/v1.js";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { takeResume } from "@/features/member/resume";
 import React, {
@@ -156,6 +158,7 @@ export default function RhythmTrainingPage() {
   const getSnapshot = useCallback(() => controller.getSnapshot(), [controller]);
   const view = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
+  const [tapMode, setTapMode] = useState<"practice" | "graded">("practice");
   const [track, setTrack] = useState<RhythmTrack>(3);
   const [selectedMeter, setSelectedMeter] = useState(() =>
     meterKey(defaultTapMeter(3))
@@ -202,7 +205,7 @@ export default function RhythmTrainingPage() {
     const saved = takeResume("rhythm-training");
     if (!saved) return;
     if (saved.mode === "rhythm-quiz") {
-      setQuizResume(saved.configuration);
+      setQuizResume({ ...saved.configuration, level: saved.level });
       selectQuiz();
       return;
     }
@@ -223,6 +226,7 @@ export default function RhythmTrainingPage() {
     setTempo(cfg.pulseBpm!);
     setTempoInput(String(cfg.pulseBpm));
     preferredMode.current = saved.mode === "tap-practice" ? "practice" : "graded";
+    setTapMode(preferredMode.current);
     selectTap();
   }, []);
   const latestAutoReceipt = useRef<TapAttemptResult | null>(null);
@@ -397,7 +401,7 @@ export default function RhythmTrainingPage() {
         status: receipt.status === "completed" ? "completed" : "ended-early",
         total: 2, answered: null, correct: null, skipped: null,
         score: summary.roundsPlayed ? receipt.accuracyPercent : null, scoringVersion: "tap-onset-two-rounds-v1",
-        configuration: { ...cfg, meter: view.exercise?.pattern.meter ?? cfg.meter, pulseBpm: view.exercise?.pattern.tempo.pulseBpm ?? cfg.pulseBpm },
+        configuration: { ...cfg, learningMode: receipt.mode === "practice" ? "practice" : "tap-preview", meter: view.exercise?.pattern.meter ?? cfg.meter, pulseBpm: view.exercise?.pattern.tempo.pulseBpm ?? cfg.pulseBpm },
         details: { exerciseId: receipt.exerciseId, ...summary, awardedPoints: view.points, officialSessionTotal: view.session?.totalScore ?? null,
           reason: receipt.reason, rounds: receipt.rounds?.map(r => ({
             round: r.roundNumber, status: r.status, accuracy: r.accuracyPercent, missed: r.missedTargetCount, extra: r.extraTapCount,
@@ -954,6 +958,8 @@ export default function RhythmTrainingPage() {
             </div>
           </div>
 
+          <ModePicker mode={tapMode === "graded" ? "scored" : "practice"} change={m => setTapMode(m === "scored" ? "graded" : "practice")} />
+          {tapMode === "graded" && <p>XP tạm tính từ Accuracy. Phiên Tap chưa cộng XP tài khoản.</p>}
           <div className="rhythm-tracks" aria-label="Cấp độ Tap Rhythm">
             {getRhythmCurriculum().map(item => {
               const allowed = getTapSections(item.track).length > 0;
@@ -1125,23 +1131,13 @@ export default function RhythmTrainingPage() {
             </button>
             <button
               type="button"
-              className="rhythm-secondary rhythm-setup-practice"
-              onClick={() => void openExercise("practice")}
-              disabled={
-                locked || !tempoInputValid || getTapSections(track).length === 0
-              }
-            >
-              Chơi thử <Play size={16} />
-            </button>
-            <button
-              type="button"
               className="rhythm-primary"
-              onClick={() => void openExercise("graded")}
+              onClick={() => void openExercise(tapMode)}
               disabled={
                 locked || !tempoInputValid || getTapSections(track).length === 0
               }
             >
-              Chấm điểm <Play size={16} />
+              {tapMode === "practice" ? "Chơi thử" : "Bắt đầu chấm điểm"} <Play size={16} />
             </button>
           </div>
           {previewError && (
@@ -1183,6 +1179,7 @@ export default function RhythmTrainingPage() {
           aria-labelledby="rhythm-practice-title"
           hidden={screen !== "practice"}
         >
+          <ModeStatus mode={view.selectedMode === "graded" ? "scored" : "practice"} preview />
           <div className="rhythm-screen-heading">
             <div>
               <span className="module-kicker">MÀN HÌNH 2 · THỰC HÀNH</span>
@@ -1732,6 +1729,14 @@ export default function RhythmTrainingPage() {
                   </span>
                 </div>
               </div>
+                {selectedReceipt.mode === "practice" ? <XPResultView /> : <XPResultView
+                completed={selectedReceipt.status === "completed" && summarizeTapResult(selectedReceipt).roundsPlayed === 2}
+                result={scoreSession({
+                  level: Number(view.configuration?.track), mode: "scored", verified: false,
+                  completed: selectedReceipt.status === "completed" && summarizeTapResult(selectedReceipt).roundsPlayed === 2,
+                  rawAccuracy: summarizeTapResult(selectedReceipt).roundsPlayed ? selectedReceipt.accuracyPercent : null,
+                })}
+              />}
               {showOfficialSessionScore && cumulativeTotalScore !== null && (
                 <SessionScore score={cumulativeTotalScore} />
               )}

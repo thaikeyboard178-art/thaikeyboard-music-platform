@@ -9,6 +9,7 @@ const hour = 3_600_000,
 const now = Date.parse("2026-11-22T00:12:00+07:00");
 let sql: SQLite;
 const db = {
+  async batch(queries: {all: () => Promise<unknown>}[]) { return Promise.all(queries.map(q => q.all())); },
   prepare(query: string) {
     const s = sql.prepare(query);
     return {
@@ -70,7 +71,7 @@ beforeEach(() => {
   sql = new DatabaseSync(":memory:");
   for (const file of [
     "0000_member_foundation.sql",
-    "0001_admin_management.sql",
+    "0001_admin_management.sql", "0002_scored_sessions.sql",
   ])
     sql.exec(
       readFileSync(new URL("../drizzle/" + file, import.meta.url), "utf8")

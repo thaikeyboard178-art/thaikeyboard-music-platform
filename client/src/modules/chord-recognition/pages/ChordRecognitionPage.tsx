@@ -1,3 +1,4 @@
+import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { accountState, useAccount } from "@/features/member/account";
 import { takeResume } from "@/features/member/resume";
@@ -23,9 +24,15 @@ export default function ChordRecognitionPage() {
   const [configs, setConfigs] = useState<Record<ChordMethod, ChordConfiguration>>({ visual: defaultChordConfiguration("visual"), ear: defaultChordConfiguration("ear") });
   const [sessions, setSessions] = useState<Record<ChordMethod, ChordSession | null>>({ visual: null, ear: null });
   const memberOwners = useRef<Partial<Record<ChordMethod, Promise<string | null>>>>({});
+  const [scoredResume, setScoredResume] = useState<{exam: unknown; level: number}>();
   useEffect(() => {
     const saved = takeResume("chord-recognition");
     if (!saved) return;
+    if (saved.configuration.learningMode === "scored") {
+      setScoredResume({ exam: saved.configuration.exam, level: Number(saved.level) });
+      if (saved.mode === "visual" || saved.mode === "ear") { setMethod(saved.mode); setHasChosen(true); }
+      return;
+    }
     try {
       const config = saved.configuration as unknown as ChordConfiguration;
       validateChordConfiguration(config);
@@ -81,7 +88,7 @@ export default function ChordRecognitionPage() {
         status: result.status === "stopped" ? "ended-early" : "completed",
         total: next.config.questionCount ?? result.presented, answered: result.answered,
         correct: result.correct, skipped: result.skipped, score: result.accuracy,
-        scoringVersion: "chord-accuracy-v1", configuration: next.config,
+        scoringVersion: "chord-accuracy-v1", configuration: { ...next.config, learningMode: "practice" },
         details: { presented: result.presented, recentAnswers: result.details.slice(-100).map(({ question, answerId, status }) => ({
           id: question.id, example: question.chord.symbol, answer: question.correctAnswer.label,
           choice: question.choices.find(choice => choice.id === answerId)?.label ?? null, status,
@@ -172,7 +179,7 @@ export default function ChordRecognitionPage() {
         <button role="tab" id="chord-tab-reference" aria-controls="chord-reference-panel" aria-selected={referenceOpen} className={referenceOpen ? "selected" : ""} onClick={() => { stopAudio(); setHasChosen(true); setReferenceOpen(true); }}><BookOpen size={20}/><span><strong>Tra cứu hợp âm</strong><small>Cấu tạo và cách chơi</small></span></button></div>
       {!hasChosen && <aside className="module-introduction"><h2>Từ hình nốt đến <em>âm thanh hợp âm.</em></h2><p>Trong Visual Recognition, hãy nhìn các nốt trên khuông hoặc bàn phím để gọi tên hợp âm. Với Ear Training, hãy lắng nghe màu sắc của hợp âm rồi chọn đáp án.</p><p>Muốn khám phá một hợp âm trước khi luyện? Mở bảng tra cứu để xem các nốt cấu thành, nghe thử và tìm cách chơi trên piano.</p></aside>}
       <div role="tabpanel" hidden={!hasChosen || referenceOpen} id="chord-method-panel" aria-labelledby={`chord-tab-${method}`}>
-        {!session ? <ChordSetup config={config} onChange={c => setConfigs(all => ({ ...all, [method]: c }))} onStart={() => start()} error={error} /> : result ? <ChordResults result={result} saved={guest ? savedIds.has(session.id) : null} onReplay={() => start(true)} onNew={() => start()} onSetup={returnToSetup} /> : <><ChordQuestionView session={session} onAnswer={answer} onNext={() => advance(false)} onSkip={() => advance(true)} onStop={() => { stopAudio(); store(stopChordSession(sessionsRef.current[method]!)); }} onPlay={playQuestion} onStopAudio={stopAudio} plays={plays} busy={busy} playback={playback} setPlayback={setPlayback} />{error && <p role="alert" className="chord-error">{error}</p>}</>}
+        {!session ? <LearningSetup resume={scoredResume} key={method} exam={method === "visual" ? "chord-visual" : "chord-ear"}><ChordSetup config={config} onChange={c => setConfigs(all => ({ ...all, [method]: c }))} onStart={() => start()} error={error} /></LearningSetup> : result ? <><XPResultView /><ChordResults result={result} saved={guest ? savedIds.has(session.id) : null} onReplay={() => start(true)} onNew={() => start()} onSetup={returnToSetup} /></> : <><ModeStatus mode="practice" /><ChordQuestionView session={session} onAnswer={answer} onNext={() => advance(false)} onSkip={() => advance(true)} onStop={() => { stopAudio(); store(stopChordSession(sessionsRef.current[method]!)); }} onPlay={playQuestion} onStopAudio={stopAudio} plays={plays} busy={busy} playback={playback} setPlayback={setPlayback} />{error && <p role="alert" className="chord-error">{error}</p>}</>}
       </div>
       <div role="tabpanel" aria-labelledby="chord-tab-reference" id="chord-reference-panel" hidden={!referenceOpen}><ChordReference onPlay={p => { void runAudio(p, { mode: "harmony", direction: "ascending", spacingMs: 350 }); }} onStop={stopAudio} /></div>
       {guest && <details hidden={!hasChosen || referenceOpen} className="chord-panel chord-history"><summary>Kết quả đã lưu · {method === "visual" ? "Visual" : "Ear"} · Level {config.level} ({history.length})</summary><p className="chord-muted">Chỉ lưu trên trình duyệt này. Không gộp kết quả giữa phương thức hoặc Level.</p>{history.length ? history.map(r => <div className="chord-history-row" key={r.sessionId}><span>{new Date(r.completedAt).toLocaleString("vi-VN")}</span><strong>{r.accuracy === null ? "Chưa có độ chính xác" : `${r.accuracy}%`}</strong><span>{r.correct}/{r.answered} đúng · {r.skipped} bỏ qua</span></div>) : <p className="chord-muted">Chưa có kết quả cho phương thức và Level này.</p>}</details>}

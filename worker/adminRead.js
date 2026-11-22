@@ -1,3 +1,4 @@
+import { historyXP, xpSummary } from "./xpRead.js";
 import { RequestError } from "./member.js";
 // All entry points are invoked after server-side administrator authorization.
 const moduleIds = [
@@ -156,6 +157,7 @@ async function overview(db, calendarRange) {
     members: { ...members, ...active },
     sessions,
     trend,
+    xp: await xpSummary(db),
     modules: moduleIds.map(
       module =>
         found.find(row => row.module === module) || {
@@ -243,10 +245,10 @@ async function memberDetail(db, params) {
     SELECT module,mode,level,scoringVersion,lastAt,latestScore,count,bestScore FROM recent WHERE rn=1 ORDER BY lastAt DESC LIMIT 500`,
     id
   );
-  return { member, groups };
+  return { member, groups, xp: await xpSummary(db, id) };
 }
 const sessionFields = `s.id,s.user_id AS userId,p.display_name AS name,s.module,s.mode,s.level,s.status,s.score,
-  s.started_at AS startedAt,s.completed_at AS completedAt`;
+  s.started_at AS startedAt,s.completed_at AS completedAt,${historyXP("s.")}`;
 const sessionSource =
   " FROM practice_sessions s JOIN member_profiles p ON p.id=s.user_id";
 async function sessions(db, params) {

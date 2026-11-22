@@ -1,3 +1,4 @@
+import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { accountState } from "@/features/member/account";
 import { takeResume } from "@/features/member/resume";
@@ -86,9 +87,14 @@ export default function NoteReadingPage() {
     recentAnswers.current.push({ index: exercise.index, note: name(exercise.note), answer: answer && name(answer), correct });
     if (recentAnswers.current.length > 100) recentAnswers.current.shift();
   }
+  const [scoredResume, setScoredResume] = useState<{exam: unknown; level: number}>();
   useEffect(() => {
     const saved = takeResume("note-reading");
     if (!saved) return;
+    if (saved.configuration.learningMode === "scored") {
+      setScoredResume({ exam: saved.configuration.exam, level: Number(saved.level) });
+      return;
+    }
     const parsed = noteReadingModule.configSchema.safeParse(saved.configuration);
     if (parsed.success) {
       const { challengeDate, ledgerRange, autoAdvance, ...rest } = parsed.data;
@@ -270,7 +276,7 @@ export default function NoteReadingPage() {
       status: session.plannedQuestions !== null && result.totalQuestions < session.plannedQuestions ? "ended-early" : "completed",
       total: session.plannedQuestions ?? result.totalQuestions, answered: result.totalQuestions,
       correct: result.correctAnswers, skipped: 0, score: result.totalQuestions ? result.accuracy : null,
-      scoringVersion: "note-accuracy-v1", configuration: { ...setup, challengeDate: challengeDateRef.current },
+      scoringVersion: "note-accuracy-v1", configuration: { ...setup, learningMode: "practice", challengeDate: challengeDateRef.current },
       details: { points: result.totalScore, averageResponseTimeMs: result.averageResponseTimeMs, recentAnswers: [...recentAnswers.current] },
     }, memberOwner.current);
   }, [session?.completedAt, session?.sessionId, session?.questionsAnswered, session?.correctAnswers]);
@@ -316,14 +322,16 @@ export default function NoteReadingPage() {
     >
         {!session ? (
           <>
-            <ExerciseSetup value={setup} onChange={setSetup} onStart={startSession} />
+            <LearningSetup resume={scoredResume} exam="note-reading"><ExerciseSetup value={setup} onChange={setSetup} onStart={startSession} /></LearningSetup>
           </>
         ) : complete ? (
           <>
+            <XPResultView />
             <ExerciseResult session={session} onRetry={retrySession} onSetup={returnToSetup} />
           </>
         ) : currentExercise && currentNote ? (
           <>
+            <ModeStatus mode="practice" />
             <section className="exercise-workspace" aria-label="Bài luyện đọc nốt">
               <div className="exercise-main">
                 <div className="exercise-toolbar"><div className="exercise-context"><span className="context-mark">01</span><span><strong>{session.mode === "daily" ? "Thử thách hôm nay" : session.mode === "speed" ? "Luyện tốc độ" : session.mode === "challenge" ? "Thử thách" : "Luyện tự do"}</strong><small>{description}</small></span></div><div className="exercise-toolbar-right"><span className="answer-help">{setup.answerMethod === "multiple-choice" ? "PHÍM 1—7 ĐỂ TRẢ LỜI" : "CHỌN ĐÚNG NỐT & QUÃNG TÁM"}</span></div></div>

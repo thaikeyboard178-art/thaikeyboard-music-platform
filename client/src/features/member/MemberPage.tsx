@@ -1,3 +1,5 @@
+import { XPSummary, SavedXP, learningLabel, type XPReport, type SessionXP } from "@/features/scoring/XPSummary";
+import { exams } from "@shared/scoring/v1.js";
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
@@ -40,7 +42,7 @@ const when = (ts: number) =>
   });
 const grade = (score: number | null) =>
   score == null ? "Chưa có điểm" : score + "%";
-type Row = Omit<PracticeRecord, "configuration" | "details">;
+type Row = Omit<PracticeRecord, "configuration" | "details"> & SessionXP;
 type Group = {
   module: string;
   mode: string;
@@ -53,6 +55,7 @@ type Group = {
   latestConfiguration: Record<string, unknown>;
 };
 type Progress = {
+  xp?: XPReport;
   totalSessions: number;
   totalAnswered: number;
   activeDays: number;
@@ -124,6 +127,7 @@ function ProgressView({ data, full }: { data: Progress; full: boolean }) {
   const [selection, choose] = useState(modules[0].id);
   return (
     <>
+      {data.xp && <XPSummary data={data.xp} />}
       {!full && (
         <div className="member-stats">
           {[
@@ -226,6 +230,7 @@ function SessionDetail({ row, owner }: { row: Row; owner: string }) {
         {s.correct != null && " · " + s.correct + " đúng"}
         {s.skipped != null && " · " + s.skipped + " bỏ qua"}
       </p>
+      {row.learningMode === "scored" && <SavedXP details={s.details} />}
       <PracticeDetail session={s} />
     </div>
   );
@@ -351,8 +356,9 @@ function HistoryList({
             <span>
               <strong>{moduleName(r.module)}</strong>
               <small>
-                {modeName(r.mode)} {r.level && "· Level " + r.level} ·{" "}
-                {when(r.completedAt)}
+                {r.exam ? exams[r.exam]?.label : modeName(r.mode)} {r.level && "· Level " + r.level} ·{" "}
+                {when(r.completedAt)} · {learningLabel(r.learningMode)}
+                {r.earnedXP != null && ` · ${r.earnedXP} XP · Điểm phiên ${Number(r.sessionScore?.toFixed(2))}`}
               </small>
             </span>
             <span>

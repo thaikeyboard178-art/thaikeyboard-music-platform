@@ -1,0 +1,234 @@
+import { xpSummary } from "./xpRead.js";
+import {
+  assertWriteContext,
+  identity,
+  json,
+  readBody,
+  RequestError,
+} from "./member.js";
+import {
+  exams,
+  EXAM_LENGTH,
+  scoreSession,
+  SCORING_VERSION,
+} from "../shared/scoring/v1.js";
+import { examDeck, publicQuestion } from "./examDeck.js";
+
+const uuid = /^[\da-f-]{36}$/i;
+const invalid = () => new RequestError(400, "Dữ liệu bài thi không hợp lệ.");
+const conflict = () =>
+  new RequestError(409, "Phiên đã chuyển câu. Hãy thử lại.");
+const expired = () => new RequestError(410, "Phiên thi đã hết hạn.");
+
+async function load(db, owner, id) {
+  const row = await db
+    .prepare("SELECT * FROM scored_sessions WHERE id=? AND user_id IS ?")
+    .bind(id, owner)
+    .first();
+  if (!row) throw new RequestError(404, "Không tìm thấy phiên thi.");
+  return row;
+}
+
+async function show(db, row) {
+  if (!row.settlement)
+    return json({
+      id: row.id,
+      exam: row.exam,
+      level: row.level,
+      revision: row.revision,
+      question: publicQuestion(JSON.parse(row.deck)[row.revision]),
+      total: EXAM_LENGTH,
+    });
+  const result = JSON.parse(row.settlement);
+  const total = row.user_id
+    ? await db
+        .prepare(
+          `SELECT COALESCE(SUM(json_extract(settlement,'$.earnedXP')),0) AS xp
+    FROM scored_sessions WHERE user_id=?`
+        )
+        .bind(row.user_id)
+        .first()
+    : null;
+  return json({
+    id: row.id,
+    exam: row.exam,
+    level: row.level,
+    result,
+    cumulativeXP: total?.xp ?? null,
+  });
+}
+
+function settle(row, answers, now) {
+  const completed = answers.length === EXAM_LENGTH;
+  const correct = answers.filter(a => a.status === "correct").length;
+  const skipped = answers.filter(a => a.status === "skipped").length;
+  const answered = answers.length - skipped;
+  const score = scoreSession({
+    level: row.level,
+    mode: "scored",
+    completed,
+    verified: !!row.user_id,
+    total: EXAM_LENGTH,
+    correct,
+    skipped,
+  });
+  return {
+    ...score,
+    reason: completed && !row.user_id ? "guest" : score.reason,
+    completed,
+    correct,
+    skipped,
+    incorrect: answered - correct,
+    answered,
+    accuracy: answered ? (correct / answered) * 100 : null,
+    answers,
+    total: EXAM_LENGTH,
+    awardedAt: score.reason === "eligible" ? now : null,
+  };
+}
+
+async function update(db, row, body) {
+  if (row.settlement) return show(db, row);
+  if (Date.now() - row.started_at > 24 * 60 * 60 * 1000) throw expired();
+  if (!Number.isInteger(body.revision)) throw invalid();
+  if (body.revision < row.revision) return show(db, row);
+  if (body.revision !== row.revision) throw conflict();
+
+  const answers = JSON.parse(row.answers);
+  if (body.action === "answer") {
+    const q = JSON.parse(row.deck)[row.revision];
+    const selected = Number.isInteger(body.choice)
+      ? q.choices[body.choice]
+      : null;
+    if (body.choice !== null && !selected) throw invalid();
+    answers.push({
+      prompt: q.prompt,
+      answer: q.choices.find(c => c.id === q.correct)?.label,
+      choice: selected?.label ?? null,
+      status: !selected
+        ? "skipped"
+        : selected.id === q.correct
+          ? "correct"
+          : "incorrect",
+      explanation: q.explanation,
+    });
+  } else if (body.action !== "finish") throw invalid();
+
+  const now = Date.now();
+  const final = body.action === "finish" || answers.length === EXAM_LENGTH;
+  const settlement = final ? settle(row, answers, now) : null;
+  const statements = [
+    db
+      .prepare(
+        `UPDATE scored_sessions
+    SET answers=?, revision=?, finalized_at=?, settlement=?
+    WHERE id=? AND revision=? AND finalized_at IS NULL`
+      )
+      .bind(
+        JSON.stringify(answers),
+        answers.length,
+        final ? now : null,
+        settlement ? JSON.stringify(settlement) : null,
+        row.id,
+        row.revision
+      ),
+  ];
+  if (settlement && row.user_id) {
+    const exam = exams[row.exam];
+    // Copy only the persisted winning settlement. Concurrent finalization and
+    // retry use the same primary key and cannot award a second time.
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO practice_sessions
+      (user_id,id,module,mode,level,started_at,completed_at,status,total,answered,correct,skipped,score,scoring_version,configuration,details)
+      SELECT user_id,'xp-' || id,?,?,CAST(level AS TEXT),started_at,finalized_at,
+        CASE WHEN json_extract(settlement,'$.completed')=1 THEN 'completed' ELSE 'ended-early' END, ?,
+        json_extract(settlement,'$.answered'),json_extract(settlement,'$.correct'),json_extract(settlement,'$.skipped'),
+        json_extract(settlement,'$.accuracy'),?, ?, json_object('xp',json(settlement))
+      FROM scored_sessions WHERE id=? AND finalized_at IS NOT NULL ON CONFLICT(user_id,id) DO NOTHING`
+        )
+        .bind(
+          exam.module,
+          exam.mode,
+          EXAM_LENGTH,
+          SCORING_VERSION,
+          JSON.stringify({ learningMode: "scored", exam: row.exam }),
+          row.id
+        )
+    );
+  }
+  await db.batch(statements);
+  return show(db, await load(db, row.user_id, row.id));
+}
+
+export async function handleScored(request, env) {
+  try {
+    const user = identity(request);
+    const owner = user?.id ?? null;
+    const { pathname } = new URL(request.url);
+    if (request.method === "GET" && pathname === "/api/scored/summary") {
+      if (!owner) throw new RequestError(401, "Hãy đăng nhập để xem XP.");
+      return json(await xpSummary(env.DB, owner));
+    }
+    if (request.method !== "POST")
+      throw new RequestError(405, "Thao tác không được hỗ trợ.");
+    assertWriteContext(request, user ?? { id: "guest" });
+    const body = await readBody(request, 2048);
+    if (typeof body.id !== "string" || !uuid.test(body.id)) throw invalid();
+    if (pathname === "/api/scored/start") {
+      if (
+        !Object.hasOwn(exams, body.exam) ||
+        body.exam === "tap-rhythm" ||
+        !Number.isInteger(body.level) ||
+        body.level < 1 ||
+        body.level > exams[body.exam].levels
+      )
+        throw invalid();
+      const previous = await env.DB.prepare(
+        "SELECT * FROM scored_sessions WHERE id=?"
+      )
+        .bind(body.id)
+        .first();
+      if (previous) {
+        if (
+          previous.user_id !== owner ||
+          previous.exam !== body.exam ||
+          previous.level !== body.level
+        )
+          throw conflict();
+        return show(env.DB, previous);
+      }
+      const deck = examDeck(body.exam, body.level);
+      if (
+        deck.length !== EXAM_LENGTH ||
+        deck.some(q => q.choices.filter(c => c.id === q.correct).length !== 1)
+      )
+        throw new RequestError(503, "Chưa thể tạo đủ câu thi hợp lệ.");
+      await env.DB.prepare(
+        `INSERT INTO scored_sessions(id,user_id,exam,level,started_at,deck)
+        VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`
+      )
+        .bind(
+          body.id,
+          owner,
+          body.exam,
+          body.level,
+          Date.now(),
+          JSON.stringify(deck)
+        )
+        .run();
+      const current = await load(env.DB, owner, body.id);
+      if (current.exam !== body.exam || current.level !== body.level)
+        throw conflict();
+      return show(env.DB, current);
+    }
+    if (pathname === "/api/scored/submit")
+      return update(env.DB, await load(env.DB, owner, body.id), body);
+    throw new RequestError(404, "Không tìm thấy yêu cầu.");
+  } catch (error) {
+    return error instanceof RequestError
+      ? json({ error: error.message }, error.status)
+      : json({ error: "Chưa thể lưu bài thi. Hãy thử lại." }, 503);
+  }
+}
