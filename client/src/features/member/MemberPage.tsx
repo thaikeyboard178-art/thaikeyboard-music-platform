@@ -1,3 +1,4 @@
+import { MasteryPanel, type MasteryReport } from "@/features/mastery/MasteryPanel";
 import { XPSummary, SavedXP, learningLabel, type XPReport, type SessionXP } from "@/features/scoring/XPSummary";
 import { exams } from "@shared/scoring/v1.js";
 import React, { useEffect, useState } from "react";
@@ -499,6 +500,7 @@ function SignedIn({ user, section }: { user: Member; section: string }) {
     window.addEventListener("member-session-saved", f);
     return () => window.removeEventListener("member-session-saved", f);
   }, []);
+  const mastery = useData<MasteryReport>("/mastery", user.id, revision);
   const progress = useData<Progress>("/progress", user.id, revision);
   return (
     <>
@@ -513,6 +515,7 @@ function SignedIn({ user, section }: { user: Member; section: string }) {
           </Link>
         ))}
       </nav>
+      {(section === "overview" || section === "progress") && (mastery.data ? <MasteryPanel key={user.id} report={mastery.data} /> : <Loading {...mastery} />)}
       {section === "history" ? (
         <HistoryView owner={user.id} revision={revision} />
       ) : !progress.data ? (

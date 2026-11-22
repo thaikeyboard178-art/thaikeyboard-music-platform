@@ -1,3 +1,4 @@
+import type { MasteryReport } from "@/features/mastery/MasteryPanel";
 import type { SessionXP, XPReport } from "@/features/scoring/XPSummary";
 import { useEffect, useState } from "react";
 import { getActiveTrainingModules } from "@/app/moduleRegistry";
@@ -99,6 +100,7 @@ export type Group = {
   bestScore: number | null;
 };
 export type MemberDetail = {
+  mastery?: MasteryReport;
   xp?: XPReport;
   member: AdminMember & { activeDays: number };
   groups: Group[];

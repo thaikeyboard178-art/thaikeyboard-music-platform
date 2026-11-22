@@ -1,3 +1,4 @@
+import { readMastery } from "./mastery.js";
 import { historyXP, xpSummary } from "./xpRead.js";
 import { RequestError } from "./member.js";
 // All entry points are invoked after server-side administrator authorization.
@@ -245,7 +246,7 @@ async function memberDetail(db, params) {
     SELECT module,mode,level,scoringVersion,lastAt,latestScore,count,bestScore FROM recent WHERE rn=1 ORDER BY lastAt DESC LIMIT 500`,
     id
   );
-  return { member, groups, xp: await xpSummary(db, id) };
+  return { member, groups, xp: await xpSummary(db, id), mastery: await readMastery(db, id) };
 }
 const sessionFields = `s.id,s.user_id AS userId,p.display_name AS name,s.module,s.mode,s.level,s.status,s.score,
   s.started_at AS startedAt,s.completed_at AS completedAt,${historyXP("s.")}`;

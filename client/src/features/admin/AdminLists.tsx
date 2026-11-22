@@ -1,3 +1,4 @@
+import { MasteryPanel } from "@/features/mastery/MasteryPanel";
 import { XPSummary, SavedXP, learningLabel } from "@/features/scoring/XPSummary";
 import React, { useState } from "react";
 import { Link } from "wouter";
@@ -311,6 +312,7 @@ export function MemberView({ id, actor }: { id: string; actor: string }) {
         ]}
       />
       {data.xp && <XPSummary data={data.xp} admin />}
+      {data.mastery && <MasteryPanel key={id} report={data.mastery} />}
       <h2>Tiến độ theo kỹ năng</h2>
       <Table
         head={[

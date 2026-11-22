@@ -1,3 +1,4 @@
+import { readMastery } from "./mastery.js";
 import { xpSummary, historyXP } from "./xpRead.js";
 import { SCORING_VERSION } from "../shared/scoring/v1.js";
 import { canClaimAdmin, provisionFirstAdmin } from "./provision.js";
@@ -365,6 +366,8 @@ export async function handleMember(request, env) {
       if (request.method === "GET")
         return await history(db, user.id, searchParams);
     }
+    if (request.method === "GET" && pathname === "/api/member/mastery")
+      return json(await readMastery(db, user.id));
     if (request.method === "GET" && pathname === "/api/member/progress")
       return await progress(db, user.id);
     if (
