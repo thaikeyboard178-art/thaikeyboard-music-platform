@@ -131,8 +131,8 @@ describe("Rhythm Training V1 runtime curriculum", () => {
     }
   });
 
-  it("uses the three approved Level 6 meters and all four assessment kinds with quota pending", () => {
-    const unit = getCurriculumUnit(6);
+  it("uses the three approved Level 5 meters and all four assessment kinds with quota pending", () => {
+    const unit = getCurriculumUnit(5);
     expect(unit.allowedMeters).toEqual([
       { numerator: 3, denominator: 8 },
       { numerator: 6, denominator: 8 },
@@ -150,10 +150,10 @@ describe("Rhythm Training V1 runtime curriculum", () => {
   });
 
 
-  it("places dots/ties in Level 3, snap/sandwich without tuplets in Level 4, and 3:2 triplets in Level 5", () => {
+  it("places dots/ties in Level 3, snap/sandwich without tuplets in Level 4, and 3:2 triplets in Level 6", () => {
     const level3 = getCurriculumUnit(3);
     const level4 = getCurriculumUnit(4);
-    const level5 = getCurriculumUnit(5);
+    const level6 = getCurriculumUnit(6);
 
     expect(level3.knowledge).toEqual(
       expect.arrayContaining(["dotted-quarter", "dotted-half", "tie"])
@@ -164,7 +164,7 @@ describe("Rhythm Training V1 runtime curriculum", () => {
     expect(level4.allowedDurations).toContainEqual({ denominator: 8, dots: 1 });
     expect(level4.generationFocuses).not.toContain("quarter-triplets");
     expect(level4.generationFocuses).not.toContain("eighth-triplets");
-    expect(level5.knowledge).toEqual(
+    expect(level6.knowledge).toEqual(
       expect.arrayContaining([
         "quarter-note-triplet-3-to-2",
         "eighth-note-triplet-3-to-2",
@@ -172,7 +172,7 @@ describe("Rhythm Training V1 runtime curriculum", () => {
         "actual-duration-160-ticks",
       ])
     );
-    expect(level5.generationFocuses).toEqual(
+    expect(level6.generationFocuses).toEqual(
       expect.arrayContaining([
         "quarter-triplets",
         "eighth-triplets",

@@ -27,7 +27,7 @@ describe("complete curriculum generator matrix", () => {
           if (focus === "syncopation" && meter.denominator !== 4) continue;
           if (
             ["dots", "ties", "sixteenths"].includes(focus) &&
-            meter.denominator !== (track === 6 ? 8 : 4)
+            meter.denominator !== (track === 5 ? 8 : 4)
           )
             continue;
           for (const bars of [1, 2] as const) {
@@ -41,7 +41,7 @@ describe("complete curriculum generator matrix", () => {
                 pulseBpm: getDefaultPulseBpm(meter),
               };
               if (
-                track === 6 &&
+                track === 5 &&
                 meter.numerator === 3 &&
                 meter.denominator === 8 &&
                 (focus === "dots" || focus === "combined")
@@ -73,7 +73,7 @@ describe("complete curriculum generator matrix", () => {
                 continue;
               }
               if (
-                track === 5 &&
+                track === 6 &&
                 focus === "quarter-triplets" &&
                 meter.numerator === 2
               ) {

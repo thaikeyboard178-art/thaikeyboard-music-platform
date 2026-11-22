@@ -71,8 +71,8 @@ describe("Rhythm Quiz tiered visual question bank", () => {
         "approved-note-values",
       ])
     );
-    expect(concepts(5)).toEqual(new Set(["complex-rhythm-combinations"]));
-    expect(concepts(6)).toEqual(
+    expect(concepts(6)).toEqual(new Set(["complex-rhythm-combinations"]));
+    expect(concepts(5)).toEqual(
       new Set([
         "eighth-metronome-count",
         "grouping-in-threes",
@@ -114,31 +114,31 @@ describe("Rhythm Quiz tiered visual question bank", () => {
       ).toBe(`simple-pulses-${pulses}`);
     }
     expect(
-      bank(6).find(question => question.id === "l6-3-8-eighth-beats")
+      bank(5).find(question => question.id === "l6-3-8-eighth-beats")
         ?.correctOptionId
     ).toBe("eighth-count-3");
     expect(
-      bank(6).find(question => question.id === "l6-6-8-eighth-beats")
+      bank(5).find(question => question.id === "l6-6-8-eighth-beats")
         ?.correctOptionId
     ).toBe("eighth-count-6");
     expect(
-      bank(6).find(question => question.id === "l6-9-8-eighth-beats")
+      bank(5).find(question => question.id === "l6-9-8-eighth-beats")
         ?.correctOptionId
     ).toBe("eighth-count-9");
     expect(
-      bank(6).find(question => question.id === "l6-6-8-grouping")
+      bank(5).find(question => question.id === "l6-6-8-grouping")
         ?.correctOptionId
     ).toBe("groups-3-3");
     expect(
-      bank(6).find(question => question.id === "l6-9-8-grouping")
+      bank(5).find(question => question.id === "l6-9-8-grouping")
         ?.correctOptionId
     ).toBe("groups-3-3-3");
     expect(
-      bank(6).find(question => question.id === "l6-six-eight-medium")
+      bank(5).find(question => question.id === "l6-six-eight-medium")
         ?.correctOptionId
     ).toBe("medium-eighth-4");
     expect(
-      bank(6).find(question => question.id === "l6-nine-eight-medium")
+      bank(5).find(question => question.id === "l6-nine-eight-medium")
         ?.correctOptionId
     ).toBe("medium-eighths-4-7");
   });
@@ -209,7 +209,7 @@ describe("Rhythm Quiz tiered visual question bank", () => {
   });
 
   it("ships a separate quiz-specific incomplete 3/8 illustration, never as canonical pattern data", () => {
-    const question = bank(6).find(
+    const question = bank(5).find(
       item => item.id === "l6-3-8-incomplete-fill"
     )!;
     expect(question.notation?.kind).toBe("illustrative-3-8-partial");
@@ -397,7 +397,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
     ).toBeTruthy();
     expect(container.querySelector("svg .vf-stave")).toBeTruthy();
     expect(errors).not.toHaveBeenCalled();
-    const partial = bank(6).find(
+    const partial = bank(5).find(
       item => item.id === "l6-3-8-incomplete-fill"
     )!.notation!;
     rerender(<RhythmQuizNotation notation={partial!} onRenderError={errors} />);
@@ -713,12 +713,12 @@ describe("RhythmQuizScreen visual-only flow", () => {
 
   it("uses a short bank's exact available count instead of capping silently", () => {
     render(<RhythmQuizScreen />);
-    fireEvent.click(screen.getByRole("button", { name: /^Level 5/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Level 6/ }));
     expect(screen.getByRole("status").textContent).toContain(
-      `đúng ${bank(5).length} câu`
+      `đúng ${bank(6).length} câu`
     );
     expect(
-      screen.getByRole("button", { name: `${bank(5).length} câu hiện có` })
+      screen.getByRole("button", { name: `${bank(6).length} câu hiện có` })
     ).toBeTruthy();
     expect(
       (screen.getByRole("button", { name: "Bắt đầu Quiz" }) as HTMLButtonElement)

@@ -9,6 +9,7 @@ import {
   publicQuestion,
 } from "../worker/examDeck.js";
 import { testBindings } from "./testBindings";
+import { QUIZ_QUESTION_BANK } from "../client/src/modules/rhythm-training/quiz/questionBank";
 
 const fixtures = {
   level: 3,
@@ -198,6 +199,46 @@ describe("XP V1", () => {
         .get(invalidId)
     ).toEqual({ count: 0 });
   });
+  it.each([
+    { level: 5, xp: 100, expected: [10, 0] },
+    { level: 6, xp: 120, expected: [0, 4] },
+  ])("grades the new Rhythm Quiz Level $level at its own XP cap", async ({ level, xp, expected }) => {
+    const { sqlite, env } = testBindings();
+    sqlite.exec("INSERT INTO member_profiles(id,display_name,role,created_at,updated_at) VALUES ('member','Member','student',1,1)");
+    const id = crypto.randomUUID();
+    const request = (path: string, body: object) =>
+      handleScored(new Request("https://site.test/api/scored/" + path, {
+        method: "POST",
+        headers: {
+          "oai-authenticated-user-id": "member",
+          "oai-authenticated-user-email": "member@test.invalid",
+          "X-Member-Account": "member",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ id, ...body }),
+      }), env);
+    const start = await request("start", { exam: "rhythm-quiz", level });
+    expect(start.status).toBe(200);
+    const row = sqlite.prepare("SELECT deck FROM scored_sessions WHERE id=?").get(id)!;
+    const deck = JSON.parse(String(row.deck)) as { correct: string; prompt: string; choices: { id: string }[] }[];
+    expect(deck).toHaveLength(10);
+    const sourceCounts = (["5", "6"] as const).map(track => {
+      const prompts = new Set(QUIZ_QUESTION_BANK[track].map(q => q.prompt));
+      return deck.filter(q => prompts.has(q.prompt)).length;
+    });
+    expect(sourceCounts).toEqual(expected);
+    for (const [revision, question] of deck.entries()) {
+      const response = await request("submit", {
+        action: "answer", revision,
+        choice: question.choices.findIndex(option => option.id === question.correct),
+      });
+      expect(response.status).toBe(200);
+      if (revision === 9) {
+        expect(await response.json()).toMatchObject({ level, result: { earnedXP: xp } });
+      }
+    }
+  });
+
   it("grades from persisted answers, writes once on retry, and denies cross-account access", async () => {
     const { sqlite, env } = testBindings();
     sqlite.exec(`INSERT INTO member_profiles (id, display_name, role, created_at, updated_at)

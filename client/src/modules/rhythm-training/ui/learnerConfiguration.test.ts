@@ -30,7 +30,7 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
         "practice",
         "assessment",
       ]);
-    expect(getCurriculumUnit(6).assessmentAllocation).toBe(
+    expect(getCurriculumUnit(5).assessmentAllocation).toBe(
       "pending-technical-specification"
     );
   });
@@ -66,16 +66,16 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
     expect(groupingDescription({ numerator: 2, denominator: 2 })).toContain("mỗi phách là nốt trắng");
   });
   it("offers only existing tempo-band endpoints and excludes already invalid3/8 compound/combined focus", () => {
-    expect(getTapFocuses(6, { numerator: 3, denominator: 8 })).not.toContain(
+    expect(getTapFocuses(5, { numerator: 3, denominator: 8 })).not.toContain(
       "compound"
     );
-    expect(getTapFocuses(6, { numerator: 3, denominator: 8 })).not.toContain(
+    expect(getTapFocuses(5, { numerator: 3, denominator: 8 })).not.toContain(
       "combined"
     );
-    expect(getTapFocuses(6, { numerator: 6, denominator: 8 })).toContain(
+    expect(getTapFocuses(5, { numerator: 6, denominator: 8 })).toContain(
       "combined"
     );
-    expect(getTapTempoBand(6, { numerator: 6, denominator: 8 })).toEqual({
+    expect(getTapTempoBand(5, { numerator: 6, denominator: 8 })).toEqual({
       min: 30,
       max: 300,
       pulse: "eighth",
@@ -85,10 +85,10 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
     expect(TRACK_LABELS[3]).toContain("chấm dôi");
     expect(TRACK_LABELS[3]).toContain("nối");
     expect(TRACK_LABELS[4]).toContain("Móc kép");
-    expect(TRACK_LABELS[5]).toContain("phức tạp");
+    expect(TRACK_LABELS[6]).toContain("phức tạp");
     expect(LEARNER_TRACK_NOTES[3]).toContain("2/4, 3/4 và 4/4");
     expect(LEARNER_TRACK_NOTES[4]).toContain("móc kép");
-    expect(LEARNER_TRACK_NOTES[5]).toContain("đảo phách");
+    expect(LEARNER_TRACK_NOTES[6]).toContain("đảo phách");
     expect(getTapFocuses(3, { numerator: 4, denominator: 4 })).toEqual([
       "dots",
       "ties",
@@ -106,28 +106,28 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
       "syncopation"
     );
   });
-  it("offers real triplets only in Level 5 and excludes the impossible quarter-triplet plus rest in 2/4", () => {
+  it("offers real triplets only in Level 6 and excludes the impossible quarter-triplet plus rest in 2/4", () => {
     expect(getTapFocuses(4, { numerator: 4, denominator: 4 })).not.toContain(
       "quarter-triplets"
     );
-    expect(getTapFocuses(5, { numerator: 4, denominator: 4 })).toContain(
+    expect(getTapFocuses(6, { numerator: 4, denominator: 4 })).toContain(
       "quarter-triplets"
     );
-    expect(getTapFocuses(5, { numerator: 4, denominator: 4 })).toContain(
+    expect(getTapFocuses(6, { numerator: 4, denominator: 4 })).toContain(
       "eighth-triplets"
     );
     for (const focus of ["combined", "snap", "syncopation"] as const)
-      expect(getTapFocuses(5, { numerator: 4, denominator: 4 })).not.toContain(focus);
-    expect(getTapFocuses(5, { numerator: 3, denominator: 4 })).not.toContain("dots");
+      expect(getTapFocuses(6, { numerator: 4, denominator: 4 })).not.toContain(focus);
+    expect(getTapFocuses(6, { numerator: 3, denominator: 4 })).not.toContain("dots");
     for (const focus of ["ties", "sandwich"] as const)
-      expect(getTapFocuses(5, { numerator: 2, denominator: 4 })).not.toContain(focus);
-    expect(getTapFocuses(5, { numerator: 2, denominator: 4 })).not.toContain(
+      expect(getTapFocuses(6, { numerator: 2, denominator: 4 })).not.toContain(focus);
+    expect(getTapFocuses(6, { numerator: 2, denominator: 4 })).not.toContain(
       "quarter-triplets"
     );
-    expect(getTapFocuses(5, { numerator: 2, denominator: 4 })).toContain(
+    expect(getTapFocuses(6, { numerator: 2, denominator: 4 })).toContain(
       "eighth-triplets"
     );
-    expect(LEARNER_TRACK_NOTES[5]).toContain("2/4");
+    expect(LEARNER_TRACK_NOTES[6]).toContain("2/4");
     expect(getTapFocuses(3, { numerator: 2, denominator: 4 })).not.toContain(
       "combined"
     );
@@ -138,14 +138,14 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
       "combined"
     );
     expect(LEARNER_TRACK_NOTES[3]).toContain("dấu lặng");
-    expect(getTapFocuses(6, { numerator: 3, denominator: 8 })).toEqual([
+    expect(getTapFocuses(5, { numerator: 3, denominator: 8 })).toEqual([
       "basic",
       "ties",
     ]);
-    expect(getTapFocuses(6, { numerator: 6, denominator: 8 })).toContain(
+    expect(getTapFocuses(5, { numerator: 6, denominator: 8 })).toContain(
       "dots"
     );
-    expect(getTapFocuses(6, { numerator: 9, denominator: 8 })).toContain(
+    expect(getTapFocuses(5, { numerator: 9, denominator: 8 })).toContain(
       "combined"
     );
   });

@@ -28,6 +28,10 @@ export const profiles = sqliteTable(
   ]
 );
 
+export const dataUpdates = sqliteTable("data_updates", {
+  id: text("id").primaryKey().notNull(),
+});
+
 export const leaderboardCache = sqliteTable("leaderboard_cache", {
   cacheKey: text("cache_key").primaryKey(),
   updatedAt: integer("updated_at").notNull(),

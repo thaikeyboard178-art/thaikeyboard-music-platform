@@ -47,19 +47,19 @@ const meterCases = [
     pulseBpm: 72,
   },
   {
-    track: 6,
+    track: 5,
     meter: { numerator: 3, denominator: 8 },
     gridTicks: 240,
     pulseBpm: 60,
   },
   {
-    track: 6,
+    track: 5,
     meter: { numerator: 6, denominator: 8 },
     gridTicks: 240,
     pulseBpm: 60,
   },
   {
-    track: 6,
+    track: 5,
     meter: { numerator: 9, denominator: 8 },
     gridTicks: 240,
     pulseBpm: 60,
@@ -252,7 +252,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     expect(evaluation.accuracyPercent).toBe(0);
   });
 
-  it("uses actual adjacent attack gaps under approved T2 caps without extending Level 6 vocabulary", () => {
+  it("uses actual adjacent attack gaps under approved T2 caps without extending Level 5 vocabulary", () => {
     const pattern = {
       ...mixedRuntimePattern(SEVEN_METER_RUNTIME_FIXTURES[4]),
       tempo: { pulseBpm: 300 },
@@ -263,7 +263,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     expect(fine.passMs).toBeCloseTo(Math.min(50, 0.3 * gapMs));
     expect(fine.associationMs).toBeCloseTo(Math.min(80, 0.4 * gapMs));
     expect(fine.associationMs).toBeLessThan(80);
-    expect(() => createTapRhythmExercise({ track: 6, pattern })).toThrow();
+    expect(() => createTapRhythmExercise({ track: 5, pattern })).toThrow();
   });
 
   it("omits rests and cross-bar tie continuations while retaining genuine quarter-note attacks", () => {
@@ -375,20 +375,20 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     expect(fasterLevel4.targets.at(-1)!.passMs).toBe(50);
     expect(fasterLevel4.targets.at(-1)!.associationMs).toBe(80);
 
-    const level5 = generateTapRhythmExercise({
-      track: 5,
+    const level6 = generateTapRhythmExercise({
+      track: 6,
       seed: "level5-eighth-triplet-projection",
       meter: { numerator: 4, denominator: 4 },
       focus: "eighth-triplets",
     });
-    expect(level5.gridTicks).toBe(120);
+    expect(level6.gridTicks).toBe(120);
     expect(
-      patternSegments(level5.pattern).some(segment => segment.tupletGroup)
+      patternSegments(level6.pattern).some(segment => segment.tupletGroup)
     ).toBe(true);
-    expect(level5.targets.map(target => target.tick)).toEqual(
-      deriveRhythmTimeline(level5.pattern).soundingSpans.map(span => span.startTicks)
+    expect(level6.targets.map(target => target.tick)).toEqual(
+      deriveRhythmTimeline(level6.pattern).soundingSpans.map(span => span.startTicks)
     );
-    expect(level5.targets.every(target => target.passMs > 0)).toBe(true);
+    expect(level6.targets.every(target => target.passMs > 0)).toBe(true);
   });
 
   it("round-trips generated Level 3 dots, ties, and combined patterns through the Tap factory", () => {
@@ -613,7 +613,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
       ).toThrow(RangeError);
     }
     const level6Assessment = generateTapRhythmExercise({
-      track: 6,
+      track: 5,
       section: "assessment",
       seed: "tap-level6-individual-item",
       meter: { numerator: 9, denominator: 8 },

@@ -126,10 +126,10 @@ describe("Task 23 production rhythm generation", () => {
       barCounts.map(bars => ({ numerator, bars }))
     )
   )(
-    "generates real Level 5 quarter triplets in $numerator/4 with $bars bars",
+    "generates real Level 6 quarter triplets in $numerator/4 with $bars bars",
     ({ numerator, bars }) => {
       const pattern = expectCanonicalAudioAndTapPath({
-        level: 5,
+        level: 6,
         focus: "quarter-triplets",
         meter: { numerator, denominator: 4 },
         bars,
@@ -153,11 +153,11 @@ describe("Task 23 production rhythm generation", () => {
   );
 
   it.each(barCounts)(
-    "rejects mathematically impossible Level 5 quarter triplets in 2/4 with %s bars instead of omitting rests",
+    "rejects mathematically impossible Level 6 quarter triplets in 2/4 with %s bars instead of omitting rests",
     bars => {
       expect(() =>
         generateRhythmPattern({
-          level: 5,
+          level: 6,
           focus: "quarter-triplets",
           meter: { numerator: 2, denominator: 4 },
           bars,
@@ -170,10 +170,10 @@ describe("Task 23 production rhythm generation", () => {
   it.each(
     simpleMeters.flatMap(meter => barCounts.map(bars => ({ meter, bars })))
   )(
-    "generates actual 160-tick Level 5 eighth-triplet members in $meter.numerator/4 with $bars bars",
+    "generates actual 160-tick Level 6 eighth-triplet members in $meter.numerator/4 with $bars bars",
     ({ meter, bars }) => {
       const pattern = expectCanonicalAudioAndTapPath({
-        level: 5,
+        level: 6,
         focus: "eighth-triplets",
         meter,
         bars,
@@ -199,10 +199,10 @@ describe("Task 23 production rhythm generation", () => {
   it.each(
     simpleMeters.flatMap(meter => barCounts.map(bars => ({ meter, bars })))
   )(
-    "combines a Level 5 triplet with learned vocabulary in $meter.numerator/4 with $bars bars without exceeding two sources",
+    "combines a Level 6 triplet with learned vocabulary in $meter.numerator/4 with $bars bars without exceeding two sources",
     ({ meter, bars }) => {
       const pattern = expectCanonicalAudioAndTapPath({
-        level: 5,
+        level: 6,
         focus: "triplet-combined",
         meter,
         bars,
@@ -249,7 +249,7 @@ describe("Task 23 production rhythm generation", () => {
     expect(tieMetrics.sourceCount).toBeLessThanOrEqual(2);
   });
 
-  it("never emits a basic-only Level 5 exercise across supported focus and meter combinations", () => {
+  it("never emits a basic-only Level 6 exercise across supported focus and meter combinations", () => {
     const meters = [
       { numerator: 2, denominator: 4 },
       { numerator: 3, denominator: 4 },
@@ -269,7 +269,7 @@ describe("Task 23 production rhythm generation", () => {
           if (focus === "quarter-triplets" && meter.numerator === 2) {
             expect(() =>
               generateRhythmPattern({
-                level: 5,
+                level: 6,
                 focus,
                 meter,
                 bars,
@@ -279,7 +279,7 @@ describe("Task 23 production rhythm generation", () => {
             continue;
           }
           const pattern = generateRhythmPattern({
-            level: 5,
+            level: 6,
             focus,
             meter,
             bars,
@@ -305,7 +305,7 @@ describe("Task 23 production rhythm generation", () => {
     }
   });
 
-  it("rejects an externally supplied Level5 quarter-triplet bar without Level3/4 content", () => {
+  it("rejects an externally supplied Level6 quarter-triplet bar without Level3/4 content", () => {
     const group = {
       groupId: "triplet-1",
       actualNotes: 3 as const,
@@ -341,7 +341,7 @@ describe("Task 23 production rhythm generation", () => {
     };
     expect(() =>
       assertLevelConstraints(basicOnly, {
-        level: 5,
+        level: 6,
         focus: "quarter-triplets",
         meter: { numerator: 4, denominator: 4 },
         seed: "l5-basic-only-fixture",

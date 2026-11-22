@@ -108,9 +108,9 @@ describe("Canonical 3:2 tuplets through production timing and VexFlow", () => {
     [4, "snap"],
     [4, "sandwich"],
     [4, "integrated"],
-    [5, "quarter-triplets"],
-    [5, "eighth-triplets"],
-    [5, "triplet-combined"],
+    [6, "quarter-triplets"],
+    [6, "eighth-triplets"],
+    [6, "triplet-combined"],
   ] as const)(
     "executes the actual Tap factory and VexFlow/audio at Level %s focus %s",
     (track, focus) => {

@@ -190,7 +190,9 @@ export function examDeck(exam, level, configuration) {
     const bank = [];
     // Levels with a short bank keep every question from that Level and
     // fill the fixed-length exam using prerequisite Levels.
+    // Level 6 keeps its simple-meter prerequisites after the Level 5/6 swap.
     for (let track = level; track >= 1 && remaining; track--) {
+      if (level === 6 && track === 5) continue;
       const count = Math.min(remaining, getAvailableQuizQuestionCount(track));
       if (count) bank.push(...createQuizRun(track, undefined, count));
       remaining -= count;

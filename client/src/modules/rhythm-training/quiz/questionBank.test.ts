@@ -71,7 +71,7 @@ describe("Rhythm Quiz question bank", () => {
     );
   });
 
-  it("keeps Level 4 focused on sixteenth notes and Level 5 on complex combinations without padding short pools", () => {
+  it("keeps Level 4 focused on sixteenth notes and Level 6 on complex combinations without padding short pools", () => {
     const level4 = bankFor(4);
     expect(level4).toHaveLength(10);
     expect(
@@ -87,21 +87,21 @@ describe("Rhythm Quiz question bank", () => {
       )
     ).toBe(false);
 
-    const level5 = bankFor(5);
-    expect(level5).toHaveLength(4);
+    const level6 = bankFor(6);
+    expect(level6).toHaveLength(4);
     expect(
-      level5.every(
+      level6.every(
         question => question.concept === "complex-rhythm-combinations"
       )
     ).toBe(true);
-    expect(createQuizRun(5, "short-bank", level5.length)).toHaveLength(level5.length);
-    expect(() => createQuizRun(5, "short-bank", 10)).toThrow(
+    expect(createQuizRun(6, "short-bank", level6.length)).toHaveLength(level6.length);
+    expect(() => createQuizRun(6, "short-bank", 10)).toThrow(
       /unique questions are available/
     );
-    expect(new Set(questionIds(5, "short-bank")).size).toBe(level5.length);
+    expect(new Set(questionIds(6, "short-bank")).size).toBe(level6.length);
   });
 
-  it("retains the Level 1/2, Level 6 track boundaries", () => {
+  it("retains the Level 1/2, Level 5 track boundaries", () => {
     expect(new Set(bankFor(1).map(question => question.concept))).toEqual(
       new Set([
         "4-4-scaffold",
@@ -118,7 +118,7 @@ describe("Rhythm Quiz question bank", () => {
         "binary-subdivision",
       ])
     );
-    expect(new Set(bankFor(6).map(question => question.concept))).toEqual(
+    expect(new Set(bankFor(5).map(question => question.concept))).toEqual(
       new Set([
         "eighth-metronome-count",
         "grouping-in-threes",
@@ -211,8 +211,8 @@ describe("Rhythm Quiz question bank", () => {
     }
   });
 
-  it("spells the Level 5 beat-2 sustain over beat 3 as a tie without changing attack onsets", () => {
-    const question = bankFor(5).find(
+  it("spells the Level 6 beat-2 sustain over beat 3 as a tie without changing attack onsets", () => {
+    const question = bankFor(6).find(
       candidate => candidate.id === "l5-combo-sixteenths-dotted-eighth-quarter"
     )!;
     expect(question.notation?.kind).toBe("canonical");

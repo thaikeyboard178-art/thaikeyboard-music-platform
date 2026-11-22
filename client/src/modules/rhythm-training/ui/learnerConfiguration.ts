@@ -39,8 +39,8 @@ export const TRACK_LABELS: Readonly<Record<RhythmTrack, string>> = {
   2: "Móc đơn, chia đôi phách",
   3: "Nhịp đơn, chấm dôi và nối trường độ",
   4: "Móc kép và chia nhỏ phách",
-  5: "Tổ hợp tiết tấu phức tạp",
-  6: "Nhóm ba: 3/8, 6/8, 9/8",
+  5: "Nhóm ba: 3/8, 6/8, 9/8",
+  6: "Tổ hợp tiết tấu phức tạp",
 };
 
 export const LEARNER_TRACK_NOTES: Readonly<Record<RhythmTrack, string>> = {
@@ -48,8 +48,8 @@ export const LEARNER_TRACK_NOTES: Readonly<Record<RhythmTrack, string>> = {
   2: "Chia đôi phách nốt đen thành hai móc đơn, giữ nhịp qua dấu lặng.",
   3: "Luyện chấm dôi, dấu nối và trường độ trong nhịp đơn 2/4, 3/4 và 4/4. Với 2/4, chọn từng nội dung riêng để còn chỗ cho dấu lặng; kết hợp dùng 3/4 hoặc 4/4.",
   4: "Từ lưới móc kép đến móc giật, đòn gánh và các tổ hợp đảo phách; không chạm lại ở nốt nối tiếp.",
-  5: "Luyện liên 3 đen, liên 3 đơn rồi kết hợp trường độ và đảo phách đã học. Trong 2/4, chọn liên 3 đơn để còn chỗ cho dấu lặng; liên 3 đen dùng 3/4 hoặc 4/4.",
-  6: "3/8 có ba phách móc đơn độc lập; 6/8 và 9/8 có phách phức là nốt đen chấm dôi.",
+  5: "3/8 có ba phách móc đơn độc lập; 6/8 và 9/8 có phách phức là nốt đen chấm dôi.",
+  6: "Luyện liên 3 đen, liên 3 đơn rồi kết hợp trường độ và đảo phách đã học. Trong 2/4, chọn liên 3 đơn để còn chỗ cho dấu lặng; liên 3 đen dùng 3/4 hoặc 4/4.",
 };
 
 export function trackName(track: RhythmTrack): string {
@@ -90,7 +90,7 @@ export function getTapFocuses(
   const focuses = policyForLevel(track).supportedFocus;
   if (track === 2 || (track === 1 && meter.numerator === 4)) return [...focuses, "rests"];
   if (track === 4) return focuses.filter(focus => focus !== "combined");
-  if (track === 5)
+  if (track === 6)
     return focuses.filter(focus => {
       if (focus === "combined" || focus === "snap" || focus === "syncopation")
         return false;

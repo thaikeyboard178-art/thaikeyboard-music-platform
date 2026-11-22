@@ -2,6 +2,7 @@ import { handleScored } from "./scored.js";
 import { adminPageStatus, handleAdmin } from "./admin.js";
 import { handleMember } from "./member.js";
 import { handleLeaderboard } from "./leaderboard.js";
+import { migrateRhythmLevelOrder } from "./rhythmLevelMigration.js";
 import assets from "sites:client-assets";
 
 const notFound = () => new Response("Không tìm thấy trang.", { status: 404 });
@@ -15,9 +16,18 @@ function decodeBase64(content) {
   return bytes;
 }
 
+let rhythmLevelsMigrated = false;
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (env.DB && !rhythmLevelsMigrated && (
+      pathname === "/api/leaderboard" ||
+      /^\/api\/(scored|member|admin)(\/|$)/.test(pathname)
+    )) {
+      await migrateRhythmLevelOrder(env.DB);
+      rhythmLevelsMigrated = true;
+    }
     if (pathname === "/api/leaderboard") return handleLeaderboard(request, env);
     if (pathname.startsWith("/api/scored/")) return handleScored(request, env);
 

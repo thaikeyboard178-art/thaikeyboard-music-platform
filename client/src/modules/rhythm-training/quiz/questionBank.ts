@@ -170,7 +170,7 @@ function meterIdentityQuestions(
           option("meter-4-4", "4/4"),
           option("meter-5-4", "5/4"),
         ]
-      : track === 6
+      : track === 5
         ? [
             option("meter-3-8", "3/8"),
             option("meter-6-8", "6/8"),
@@ -996,9 +996,9 @@ const l5ComboPatterns = {
   ),
 } as const;
 
-const l5: QuizQuestion[] = [
+const complexCombinations: QuizQuestion[] = [
   makeQuestion(
-    5,
+    6,
     "l5-combo-dotted-eighth-half",
     "complex-rhythm-combinations",
     "Trong ví dụ 4/4, nốt đen chấm dôi, móc đơn và nốt trắng lấp tổng cộng bao nhiêu phách?",
@@ -1017,7 +1017,7 @@ const l5: QuizQuestion[] = [
     }
   ),
   makeQuestion(
-    5,
+    6,
     "l5-combo-sixteenths-dotted-eighth-quarter",
     "complex-rhythm-combinations",
     "Trong ví dụ, bốn móc kép, nốt đen nối với móc đơn và móc đơn kế tiếp chiếm tổng cộng bao nhiêu phách?",
@@ -1037,7 +1037,7 @@ const l5: QuizQuestion[] = [
     }
   ),
   makeQuestion(
-    5,
+    6,
     "l5-combo-tied-pair-sixteenths",
     "complex-rhythm-combinations",
     "Trong ví dụ, cặp nốt đen nối trường độ cùng bốn móc kép chiếm bao nhiêu phách?",
@@ -1056,7 +1056,7 @@ const l5: QuizQuestion[] = [
     }
   ),
   makeQuestion(
-    5,
+    6,
     "l5-combo-rest-dotted-sixteenths",
     "complex-rhythm-combinations",
     "Sau dấu lặng đen, nốt đen nối móc đơn, móc đơn kế tiếp và bốn móc kép chiếm thêm bao nhiêu phách?",
@@ -1090,11 +1090,11 @@ function mediumEighthBeats(meter: RhythmPattern["meter"]): number[] {
     .map(position => structure.subdivisionStarts.indexOf(position.tick) + 1);
 }
 
-const l6: QuizQuestion[] = [
+const groupingInThrees: QuizQuestion[] = [
   ...([threeEight, sixEight, nineEight] as const).map(meter => {
     const count = eighthCount(meter);
     return makeQuestion(
-      6,
+      5,
       `l6-${meter.numerator}-8-eighth-beats`,
       "eighth-metronome-count",
       `Trong nhịp ${meter.numerator}/8, một ô có bao nhiêu tiếng metronome theo móc đơn?`,
@@ -1111,7 +1111,7 @@ const l6: QuizQuestion[] = [
   ...([threeEight, sixEight, nineEight] as const).map(meter => {
     const groups = groupingText(meter);
     return makeQuestion(
-      6,
+      5,
       `l6-${meter.numerator}-8-grouping`,
       "grouping-in-threes",
       `Các móc đơn trong nhịp ${meter.numerator}/8 được nhóm như thế nào theo dữ liệu nhịp?`,
@@ -1126,7 +1126,7 @@ const l6: QuizQuestion[] = [
     );
   }),
   makeQuestion(
-    6,
+    5,
     "l6-six-eight-medium",
     "compound-group-accent",
     "Trong nhịp 6/8, phách móc đơn nào bắt đầu nhóm thứ hai và mang accent vừa?",
@@ -1139,7 +1139,7 @@ const l6: QuizQuestion[] = [
     "Vị trí medium được derive từ accent metadata: tiếng móc đơn thứ tư bắt đầu nhóm 3+3 thứ hai."
   ),
   makeQuestion(
-    6,
+    5,
     "l6-nine-eight-medium",
     "compound-group-accent",
     "Trong nhịp 9/8, các móc đơn nào bắt đầu nhóm thứ hai và thứ ba với accent vừa?",
@@ -1151,9 +1151,9 @@ const l6: QuizQuestion[] = [
     `medium-eighths-${mediumEighthBeats(nineEight).join("-")}`,
     "deriveMeterStructure đặt accent vừa ở đầu nhóm hai và ba: móc đơn thứ tư và thứ bảy."
   ),
-  meterIdentityQuestions(6, threeEight, "l6-3-8"),
+  meterIdentityQuestions(5, threeEight, "l6-3-8"),
   makeQuestion(
-    6,
+    5,
     "l6-3-8-incomplete-fill",
     "incomplete-bar-fill",
     "Ô nhịp minh họa 3/8 có một nốt đen. Cần thêm trường độ nào để đủ ô?",
@@ -1299,8 +1299,8 @@ const RAW_QUESTION_BANK: Readonly<Record<string, readonly QuizQuestion[]>> = {
   "2": l2,
   "3": [...l3, ...l3DottedAndTies],
   "4": l4,
-  "5": l5,
-  "6": l6,
+  "5": groupingInThrees,
+  "6": complexCombinations,
 };
 
 function validateAndFreezeBank(): Readonly<
@@ -1349,12 +1349,12 @@ export const QUIZ_TRACKS: readonly Readonly<{
     description: "Nốt chấm dôi, dấu nối và tổ hợp trường độ trong nhịp đơn",
   },
   { id: 4, title: "Level 4", description: "Móc kép và chia nhỏ phách" },
-  { id: 5, title: "Level 5", description: "Tổ hợp trường độ phức tạp" },
   {
-    id: 6,
-    title: "Level 6",
+    id: 5,
+    title: "Level 5",
     description: "Nhịp 3/8, 6/8, 9/8 · nhóm ba móc đơn",
   },
+  { id: 6, title: "Level 6", description: "Tổ hợp trường độ phức tạp" },
   {
     id: "mixed",
     title: "Hỗn hợp — All Levels",
@@ -1632,7 +1632,7 @@ export function validateQuizBank(input: unknown): QuizBank {
                 ? {}
                 : { showTimeSignature: value.showTimeSignature }),
             });
-          } else if (value.kind === "illustrative-3-8-partial" && track === 6)
+          } else if (value.kind === "illustrative-3-8-partial" && track === 5)
             notation = Object.freeze({
               kind: "illustrative-3-8-partial",
               caption: value.caption,

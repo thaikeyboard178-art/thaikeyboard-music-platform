@@ -102,6 +102,19 @@ function harness() {
 }
 
 describe("Tap verification", () => {
+  it.each([
+    { track: 5, meter: { numerator: 6, denominator: 8 }, focus: "basic", maxXP: 100 },
+    { track: 6, meter: { numerator: 4, denominator: 4 }, focus: "eighth-triplets", maxXP: 120 },
+  ])("uses the new Level $track material and XP", async ({ track, meter, focus, maxXP }) => {
+    const h = harness();
+    const run = await h.prepare({ ...baseConfig, track, meter, focus });
+    expect(run.exercise).toMatchObject({ track, pattern: { meter } });
+    run.advance();
+    expect(await (await run.end()).json()).toMatchObject({
+      result: { completed: true, accuracy: 100, earnedXP: maxXP },
+    });
+  });
+
   it("recomputes the runtime score and settles once even on concurrent submit and retry", async () => {
     const h = harness();
     // Dots across two bars guarantee multiple attacks. Dropping one then

@@ -209,7 +209,7 @@ export default function RhythmQuizScreen({
       total: current.runQuestionIds.length, answered: current.questionsAnswered,
       correct: current.correctAnswers, skipped: current.skippedQuestionIds.length,
       score: current.questionsAnswered ? current.accuracy : null, scoringVersion: "rhythm-quiz-accuracy-v1",
-      configuration: { learningMode: "practice", track: selectedTrack, questionCount: current.runQuestionIds.length, autoNext },
+      configuration: { rhythmLevelOrder: 2, learningMode: "practice", track: selectedTrack, questionCount: current.runQuestionIds.length, autoNext },
       details: {
         points: current.totalScore, pointsDeducted: current.pointsDeducted,
         answers: questions.filter(q => seen.has(q.id)).map(q => ({
@@ -285,7 +285,7 @@ export default function RhythmQuizScreen({
                       ...(availableQuestionCount > 0 && availableQuestionCount < 5 ? [{ value: availableQuestionCount, label: `${availableQuestionCount} câu hiện có`, disabled: false }] : []),
                     ]} />
                 </QuestionCount>
-                {actions.scored ? (selectedTrack === 5 && <p className="settings-hint">4 câu Level 5 và 6 câu từ các Level trước.</p>) : questionCountAvailable ? (
+                {actions.scored ? (selectedTrack === 6 && <p className="settings-hint">4 câu Level 6 và 6 câu bổ sung từ Level 4 trở xuống.</p>) : questionCountAvailable ? (
 <p className="rhythm-quiz-note" role="status">
                   Ngân hàng có {availableQuestionCount} câu khác nhau; lượt này
                   sẽ có đúng {selectedQuestionCount} câu.

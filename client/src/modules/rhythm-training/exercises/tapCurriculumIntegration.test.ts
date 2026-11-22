@@ -82,9 +82,9 @@ describe("Tap Rhythm curriculum production integration", () => {
       const requestedMeter =
         track === 1 || track === 2
           ? fourFour
-          : track === 3 || track === 4 || track === 5
+          : track === 3 || track === 4 || track === 6
             ? ({ numerator: 4, denominator: 4 } as const)
-            : track === 6
+            : track === 5
               ? groupingMeters[0]
               : ({ numerator: 2, denominator: 2 } as const);
       const exercise = generateTapRhythmExercise({
@@ -247,15 +247,15 @@ describe("Tap Rhythm curriculum production integration", () => {
     ).toBe(false);
   });
 
-  it("generates Level 5 triplet-plus-inherited sixteenth combinations within the one-pulse budget", () => {
+  it("generates Level 6 triplet-plus-inherited sixteenth combinations within the one-pulse budget", () => {
     const tripletCombined = generateTapRhythmExercise({
-      track: 5,
+      track: 6,
       seed: "tap-curriculum-level-5-triplet-combined",
       meter: fourFour,
       focus: "triplet-combined",
     });
     const sixteenths = generateTapRhythmExercise({
-      track: 5,
+      track: 6,
       seed: "tap-curriculum-level-5-sixteenths",
       meter: fourFour,
       focus: "sixteenths",
@@ -293,10 +293,10 @@ describe("Tap Rhythm curriculum production integration", () => {
     ).toBe(false);
   });
 
-  it("generates Level 6 only in 3/8, 6/8 and 9/8 without sixteenths or leaked meters", () => {
+  it("generates Level 5 only in 3/8, 6/8 and 9/8 without sixteenths or leaked meters", () => {
     for (const [index, meter] of groupingMeters.entries()) {
       const exercise = generateTapRhythmExercise({
-        track: 6,
+        track: 5,
         seed: `tap-curriculum-level-6-meter-${index}`,
         meter,
         focus: "basic",

@@ -448,7 +448,7 @@ export default function RhythmTrainingPage() {
         status: receipt.status === "completed" ? "completed" : "ended-early",
         total: 2, answered: null, correct: null, skipped: null,
         score: summary.roundsPlayed ? receipt.accuracyPercent : null, scoringVersion: "tap-onset-two-rounds-v1",
-        configuration: { ...cfg, learningMode: receipt.mode === "practice" ? "practice" : "tap-preview", meter: view.exercise?.pattern.meter ?? cfg.meter, pulseBpm: view.exercise?.pattern.tempo.pulseBpm ?? cfg.pulseBpm },
+        configuration: { ...cfg, rhythmLevelOrder: 2, learningMode: receipt.mode === "practice" ? "practice" : "tap-preview", meter: view.exercise?.pattern.meter ?? cfg.meter, pulseBpm: view.exercise?.pattern.tempo.pulseBpm ?? cfg.pulseBpm },
         details: { exerciseId: receipt.exerciseId, ...summary, awardedPoints: view.points, officialSessionTotal: view.session?.totalScore ?? null,
           reason: receipt.reason, rounds: receipt.rounds?.map(r => ({
             round: r.roundNumber, status: r.status, accuracy: r.accuracyPercent, missed: r.missedTargetCount, extra: r.extraTapCount,

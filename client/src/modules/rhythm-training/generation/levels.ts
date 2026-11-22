@@ -217,6 +217,35 @@ export const LEVEL_POLICIES: Readonly<Record<RhythmLevel, LevelPolicy>> =
     }),
     5: levelPolicy({
       level: 5,
+      allowedMeters: groupingMeters,
+      durations: durationList(half, quarter, eighth, dottedQuarter, dottedHalf),
+      restDurations: durationList(quarter, eighth, dottedQuarter, dottedHalf),
+      supportedFocus: focusList(
+        "basic",
+        "compound",
+        "dots",
+        "ties",
+        "combined"
+      ),
+      defaultFocus: "basic",
+      maxRestsPerBar: 2,
+      maxSyncopatedOnsetsPerBar: 0,
+      maxDifficultySources: 2,
+      allowDots: true,
+      allowTies: true,
+      allowCrossBarTies: true,
+      allowSixteenths: false,
+      allowSyncopation: false,
+      allowTuplets: false,
+      maxFinePulsesPerBar: 0,
+      tempo: {
+        simple: band(30, 300, "eighth"),
+        eighth: band(30, 300, "eighth"),
+        compound: band(30, 300, "eighth"),
+      },
+    }),
+    6: levelPolicy({
+      level: 6,
       allowedMeters: simpleMeters,
       durations: durationList(
         whole,
@@ -261,35 +290,6 @@ export const LEVEL_POLICIES: Readonly<Record<RhythmLevel, LevelPolicy>> =
       allowTuplets: true,
       maxFinePulsesPerBar: 1,
       tempo: { simple: band(50, 108, "quarter") },
-    }),
-    6: levelPolicy({
-      level: 6,
-      allowedMeters: groupingMeters,
-      durations: durationList(half, quarter, eighth, dottedQuarter, dottedHalf),
-      restDurations: durationList(quarter, eighth, dottedQuarter, dottedHalf),
-      supportedFocus: focusList(
-        "basic",
-        "compound",
-        "dots",
-        "ties",
-        "combined"
-      ),
-      defaultFocus: "basic",
-      maxRestsPerBar: 2,
-      maxSyncopatedOnsetsPerBar: 0,
-      maxDifficultySources: 2,
-      allowDots: true,
-      allowTies: true,
-      allowCrossBarTies: true,
-      allowSixteenths: false,
-      allowSyncopation: false,
-      allowTuplets: false,
-      maxFinePulsesPerBar: 0,
-      tempo: {
-        simple: band(30, 300, "eighth"),
-        eighth: band(30, 300, "eighth"),
-        compound: band(30, 300, "eighth"),
-      },
     }),
   });
 

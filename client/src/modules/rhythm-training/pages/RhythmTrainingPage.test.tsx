@@ -404,7 +404,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       (screen.getByRole("button", { name: /^Level 2 —/ }) as HTMLButtonElement)
         .disabled
     ).toBe(false);
-    expect(screen.getAllByRole("button", { name: /^Level 6 —/ })).toHaveLength(
+    expect(screen.getAllByRole("button", { name: /^Level 5 —/ })).toHaveLength(
       1
     );
     expect(screen.getByTestId("screen-setup").getAttribute("data-screen")).toBe(
@@ -481,7 +481,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
 
     expect(screen.queryByRole("button", { name: /Bonus/i })).toBeNull();
-    await user.click(screen.getByRole("button", { name: /^Level 6 —/ }));
+    await user.click(screen.getByRole("button", { name: /^Level 5 —/ }));
     expect(
       within(screen.getByRole("group", { name: "Nhịp" }))
         .getAllByRole("button")

@@ -40,9 +40,9 @@ describe("randomized Rhythm Quiz runs and session guards", () => {
   });
 
   it("keeps exact requested counts and refuses a short eligible bank without filler", () => {
-    const available = getAvailableQuizQuestionCount(5);
-    const first = createQuizRun(5, "short-and-reproducible", available);
-    const second = createQuizRun(5, "short-and-reproducible", available);
+    const available = getAvailableQuizQuestionCount(6);
+    const first = createQuizRun(6, "short-and-reproducible", available);
+    const second = createQuizRun(6, "short-and-reproducible", available);
     expect(
       first.map(question => [
         question.id,
@@ -55,14 +55,14 @@ describe("randomized Rhythm Quiz runs and session guards", () => {
       ])
     );
     expect(first).toHaveLength(available);
-    expect(first.every(question => question.track === 5)).toBe(true);
+    expect(first.every(question => question.track === 6)).toBe(true);
     expect(
       first.every(
         question => question.concept === "complex-rhythm-combinations"
       )
     ).toBe(true);
     expect(new Set(first.map(question => question.id)).size).toBe(first.length);
-    expect(() => createQuizRun(5, "short-and-reproducible", available + 1)).toThrow(
+    expect(() => createQuizRun(6, "short-and-reproducible", available + 1)).toThrow(
       /unique questions are available/
     );
   });

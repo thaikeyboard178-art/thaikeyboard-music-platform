@@ -175,7 +175,7 @@ describe("Phase2 actual notation regressions", () => {
   it("uses natural layout with uniform aspect-ratio scaling for dense narrow SVG, not glyph distortion", () => {
     const pattern = generateRhythmPattern({
       seed: "dense-width",
-      level: 5,
+      level: 6,
       meter: { numerator: 4, denominator: 4 },
       focus: "sixteenths",
       bars: 2,

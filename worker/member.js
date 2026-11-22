@@ -190,6 +190,18 @@ function detailStatement(db, owner, id) {
 }
 async function record(db, user, s) {
   validateSession(s);
+  if (s.module === "rhythm-training") {
+    const { rhythmLevelOrder, ...configuration } = s.configuration;
+    if (rhythmLevelOrder !== 2 && (s.level === "5" || s.level === "6")) {
+      // Practice saves queued by the previous client still use the old numbering.
+      const oldLevel = Number(s.level);
+      const level = 11 - oldLevel;
+      if (configuration.track === oldLevel) configuration.track = level;
+      s = { ...s, level: String(level), configuration };
+    } else {
+      s = { ...s, configuration };
+    }
+  }
   if (s.module === "rhythm-training" && (
     s.level === "bonus" || s.configuration.track === "bonus" ||
     (s.configuration.meter?.numerator === 2 && s.configuration.meter?.denominator === 2)

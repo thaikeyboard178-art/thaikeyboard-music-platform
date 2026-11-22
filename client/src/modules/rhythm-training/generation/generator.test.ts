@@ -42,7 +42,7 @@ describe("seeded level-constrained rhythm generation", () => {
   it("is stable for repeated deep-equal configs and changes the stream with a seed", () => {
     const input = {
       seed: "repeatable",
-      level: 5,
+      level: 6,
       meter: { numerator: 4, denominator: 4 },
       bars: 2,
     } as const;
@@ -192,11 +192,11 @@ describe("seeded level-constrained rhythm generation", () => {
     expect(patternMetrics(defaultPattern).hasFine).toBe(true);
   });
 
-  it("keeps Level 5 sixteenth-family notation inside one pulse per bar", () => {
+  it("keeps Level 6 sixteenth-family notation inside one pulse per bar", () => {
     for (let index = 0; index < 30; index += 1) {
       const pattern = generateRhythmPattern({
         seed: `fine-${index}`,
-        level: 5,
+        level: 6,
         focus: "sixteenths",
       });
       const metrics = patternMetrics(pattern);
@@ -207,7 +207,7 @@ describe("seeded level-constrained rhythm generation", () => {
     }
   });
 
-  it("executes all approved Level 6 meters with their distinct pulse semantics", () => {
+  it("executes all approved Level 5 meters with their distinct pulse semantics", () => {
     const cases = [
       {
         meter: { numerator: 3, denominator: 8 },
@@ -241,7 +241,7 @@ describe("seeded level-constrained rhythm generation", () => {
       for (let index = 0; index < 10; index += 1) {
         const pattern = generateRhythmPattern({
           seed: `level6-${entry.meter.numerator}-${index}`,
-          level: 6,
+          level: 5,
           meter: entry.meter,
           pulseBpm: 60,
         });
@@ -262,7 +262,7 @@ describe("seeded level-constrained rhythm generation", () => {
     }
   });
 
-  it("builds every Level 6 6/8 and 9/8 focus from complete independent 720-tick groups", () => {
+  it("builds every Level 5 6/8 and 9/8 focus from complete independent 720-tick groups", () => {
     for (const meter of [
       { numerator: 6, denominator: 8 },
       { numerator: 9, denominator: 8 },
@@ -273,7 +273,7 @@ describe("seeded level-constrained rhythm generation", () => {
         for (let seed = 0; seed < 8; seed += 1) {
           const pattern = generateRhythmPattern({
             seed: `groups/${meter.numerator}/${focus}/${seed}`,
-            level: 6,
+            level: 5,
             meter,
             focus,
             pulseBpm: 72,
@@ -317,7 +317,7 @@ describe("seeded level-constrained rhythm generation", () => {
           expect(() =>
             assertLevelConstraints(pattern, {
               seed: `groups/${meter.numerator}/${focus}/${seed}`,
-              level: 6,
+              level: 5,
               meter,
               focus,
               pulseBpm: 72,
@@ -355,7 +355,7 @@ describe("seeded level-constrained rhythm generation", () => {
       { seed: "x", level: 7 as never },
       { seed: "x", level: 8 as never },
       { seed: "x", level: 1 as const, meter: { numerator: 3, denominator: 4 } },
-      { seed: "x", level: 6 as const, meter: { numerator: 4, denominator: 4 } },
+      { seed: "x", level: 5 as const, meter: { numerator: 4, denominator: 4 } },
       { seed: "x", level: 1 as const, bars: 3 as never },
       { seed: "x", level: 1 as const, focus: "dots" as never },
       { seed: "x", level: 1 as const, pulseBpm: 29 },
@@ -423,9 +423,9 @@ describe("seeded level-constrained rhythm generation", () => {
       { level: 3 as const, meter: { numerator: 2, denominator: 4 }, bpm: 100 },
       { level: 3 as const, meter: { numerator: 3, denominator: 4 }, bpm: 100 },
       { level: 3 as const, meter: { numerator: 4, denominator: 4 }, bpm: 100 },
-      { level: 6 as const, meter: { numerator: 3, denominator: 8 }, bpm: 180 },
-      { level: 6 as const, meter: { numerator: 6, denominator: 8 }, bpm: 180 },
-      { level: 6 as const, meter: { numerator: 9, denominator: 8 }, bpm: 180 },
+      { level: 5 as const, meter: { numerator: 3, denominator: 8 }, bpm: 180 },
+      { level: 5 as const, meter: { numerator: 6, denominator: 8 }, bpm: 180 },
+      { level: 5 as const, meter: { numerator: 9, denominator: 8 }, bpm: 180 },
     ] as const;
     for (const [index, entry] of entries.entries()) {
       const input = {

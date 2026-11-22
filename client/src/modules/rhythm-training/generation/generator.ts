@@ -303,20 +303,20 @@ function featureSet(
       };
     }
   }
-  if (purpose === "tap" && policy.level === 5) {
+  if (purpose === "tap" && policy.level === 6) {
     if (focus === "combined") {
       fail(
-        "Tap Level 5 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2. Choose a single inherited source with a triplet instead."
+        "Tap Level 6 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2. Choose a single inherited source with a triplet instead."
       );
     }
     if (focus === "snap") {
       fail(
-        "Tap Level 5 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+        "Tap Level 6 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
       );
     }
     if (focus === "syncopation") {
       fail(
-        "Tap Level 5 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+        "Tap Level 6 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
       );
     }
     if (focus === "dots")
@@ -536,7 +536,7 @@ function featureSet(
     source => selected.has(source)
   );
   if (
-    policy.level === 5 &&
+    policy.level === 6 &&
     selected.has("tuplets") &&
     !selectedOlderSource &&
     policy.allowSixteenths
@@ -600,7 +600,7 @@ function chooseMeter(
   }
 
   let choices = policy.allowedMeters;
-  if (purpose === "tap" && policy.level === 5) {
+  if (purpose === "tap" && policy.level === 6) {
     const meterRestriction =
       focus === "dots"
         ? (meter: RhythmMeter) =>
@@ -621,18 +621,18 @@ function chooseMeter(
                 ? "2/4 has no room for the sandwich, required triplet, and one rest"
                 : "2/4 quarter-note triplets fill the measure and leave no room for the required rest";
         fail(
-          `Tap Level 5 ${focus} focus is infeasible in ${meterKey(requested)}: ${supported}.`
+          `Tap Level 6 ${focus} focus is infeasible in ${meterKey(requested)}: ${supported}.`
         );
       }
       choices = choices.filter(meterRestriction);
     }
   }
-  if (policy.level === 6 && (focus === "dots" || focus === "combined")) {
+  if (policy.level === 5 && (focus === "dots" || focus === "combined")) {
     if (requested?.numerator === 3 && requested.denominator === 8) {
       fail(
         focus === "dots"
-          ? "Level 6 dots focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
-          : "Level 6 combined focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
+          ? "Level 5 dots focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
+          : "Level 5 combined focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
       );
     }
     if (requested === undefined)
@@ -707,20 +707,20 @@ function resolveConfig(
   }
   if (
     config.purpose === "tap" &&
-    policy.level === 5 &&
+    policy.level === 6 &&
     (focus === "combined" || focus === "snap" || focus === "syncopation")
   ) {
     // featureSet supplies the focus-specific, source-count explanation.
     if (focus === "combined")
       fail(
-        "Tap Level 5 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2. Choose a single inherited source with a triplet instead."
+        "Tap Level 6 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2. Choose a single inherited source with a triplet instead."
       );
     if (focus === "snap")
       fail(
-        "Tap Level 5 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+        "Tap Level 6 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
       );
     fail(
-      "Tap Level 5 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+      "Tap Level 6 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
     );
   }
   const bars = config.bars ?? 1;
@@ -1249,7 +1249,7 @@ function requiredBarPrefix(
   if (resolved.features.tuplets === "quarter") {
     return [
       { kind: "note", duration: { denominator: 2, dots: 0 } },
-      ...(resolved.policy.level === 5 && resolved.features.sixteenths
+      ...(resolved.policy.level === 6 && resolved.features.sixteenths
         ? [
             {
               kind: "note" as const,
@@ -1262,7 +1262,7 @@ function requiredBarPrefix(
   if (resolved.features.tuplets === "eighth") {
     return [
       { kind: "note", duration: { denominator: 4, dots: 0 } },
-      ...(resolved.policy.level === 5 && resolved.features.sixteenths
+      ...(resolved.policy.level === 6 && resolved.features.sixteenths
         ? [
             {
               kind: "note" as const,
@@ -1581,14 +1581,14 @@ function assertFeatures(
     );
   }
   if (
-    policy.level === 5 &&
+    policy.level === 6 &&
     !flags.hasDotConcept &&
     !flags.hasTie &&
     !flags.hasFine &&
     !flags.hasSyncopation
   ) {
     fail(
-      `Every Level 5 exercise must include Level 3 or Level 4 vocabulary; basic-only patterns are not allowed (dot=${flags.hasDotConcept}, tie=${flags.hasTie}, sixteenth=${flags.hasFine}, syncopation=${flags.hasSyncopation}, tuplet=${flags.hasTuplets}; configured=${JSON.stringify(features)}).`
+      `Every Level 6 exercise must include Level 3 or Level 4 vocabulary; basic-only patterns are not allowed (dot=${flags.hasDotConcept}, tie=${flags.hasTie}, sixteenth=${flags.hasFine}, syncopation=${flags.hasSyncopation}, tuplet=${flags.hasTuplets}; configured=${JSON.stringify(features)}).`
     );
   }
 }
@@ -1624,7 +1624,7 @@ function auditVocabulary(
         );
       }
       if (segment.tupletGroup !== undefined && !resolved.policy.allowTuplets) {
-        fail("Tuplets are only available in Level 5.");
+        fail("Tuplets are only available in Level 6.");
       }
       if (segment.kind === "rest" && segment.accent === "strong") {
         fail("A rest cannot carry a strong accent.");
@@ -1684,12 +1684,12 @@ function assertTapSpecificConstraints(
     );
   }
   if (
-    resolved.policy.level === 5 &&
+    resolved.policy.level === 6 &&
     (!flags.hasTuplets ||
       (!flags.hasDotConcept && !flags.hasTie && !flags.hasFine))
   ) {
     fail(
-      "Tap Level 5 requires a complete 3:2 quarter/eighth tuplet and actual inherited Level 3/4 vocabulary."
+      "Tap Level 6 requires a complete 3:2 quarter/eighth tuplet and actual inherited Level 3/4 vocabulary."
     );
   }
   if (flags.sourceCount > resolved.policy.maxDifficultySources) {
@@ -1788,7 +1788,7 @@ export function assertLevelConstraints(
   }
   assertTapSpecificConstraints(canonical, flags, resolved);
   if (flags.hasTuplets && !resolved.policy.allowTuplets) {
-    fail("Tuplets are only available in Level 5.");
+    fail("Tuplets are only available in Level 6.");
   }
   if (
     enforcesPreIntroductionPulseSustain(resolved.policy) &&
@@ -1815,8 +1815,8 @@ export function assertLevelConstraints(
     )
   ) {
     fail(
-      resolved.policy.level === 5
-        ? "Level 5 permits sixteenth-family notation in only one pulse per bar."
+      resolved.policy.level === 6
+        ? "Level 6 permits sixteenth-family notation in only one pulse per bar."
         : "Pattern exceeds the sixteenth-family density for this level."
     );
   }
@@ -1829,8 +1829,8 @@ export function assertLevelConstraints(
       "Pattern exceeds the syncopated-onset budget for this curriculum track."
     );
   }
-  if (resolved.policy.level === 6 && canonical.meter.denominator !== 8) {
-    fail("Level 6 supports only its approved 3/8, 6/8 and 9/8 meters.");
+  if (resolved.policy.level === 5 && canonical.meter.denominator !== 8) {
+    fail("Level 5 supports only its approved 3/8, 6/8 and 9/8 meters.");
   }
   const flat = canonical.measures.flatMap(measure => measure.segments);
   for (let index = 0; index < flat.length - 1; index += 1) {

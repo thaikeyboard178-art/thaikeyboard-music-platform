@@ -120,8 +120,8 @@ function focusForPattern(
     // missing-dot-specific error after its broader policy checks all pass.
     return "dots";
   }
-  if (track === 5) return "integrated";
-  if (track === 6) {
+  if (track === 6) return "integrated";
+  if (track === 5) {
     if (features.hasDotConcept && features.hasTie) return "combined";
     if (features.hasDotConcept) return "dots";
     if (features.hasTie) return "ties";
@@ -166,7 +166,7 @@ function auditPatternForTrack(
 }
 
 function gridForTrack(track: RhythmTrack): 120 | 240 {
-  return track === 5 ? 120 : 240;
+  return track === 6 ? 120 : 240;
 }
 
 /**

@@ -48,21 +48,21 @@ const activeMeters: readonly Readonly<{
   },
   {
     name: "3/8",
-    track: 6,
+    track: 5,
     meter: { numerator: 3, denominator: 8 },
     focus: "basic",
     pulseBpm: 60,
   },
   {
     name: "6/8",
-    track: 6,
+    track: 5,
     meter: { numerator: 6, denominator: 8 },
     focus: "basic",
     pulseBpm: 60,
   },
   {
     name: "9/8",
-    track: 6,
+    track: 5,
     meter: { numerator: 9, denominator: 8 },
     focus: "basic",
     pulseBpm: 60,
@@ -220,7 +220,7 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
       pulseBpm: 72,
     },
     {
-      track: 6,
+      track: 5,
       seed: "mb-6-0",
       meter: { numerator: 6, denominator: 8 },
       focus: "ties",
@@ -260,7 +260,7 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
 
   it("omits generated rests and the four-bar tie continuation from targets and caps targets at the selected exercise length", () => {
     const exercise = generateTapRhythmExercise({
-      track: 6,
+      track: 5,
       seed: "mb-6-0",
       meter: { numerator: 6, denominator: 8 },
       bars: 4,
@@ -290,9 +290,9 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
     expect(timeline.totalTicks).toBe(timeline.meter.measureTicks * 4);
   });
 
-  it("keeps four-bar cross-bar tie suppression for Level 5", () => {
-    const level5 = generateRhythmPattern({
-      level: 5,
+  it("keeps four-bar cross-bar tie suppression for Level 6", () => {
+    const level6 = generateRhythmPattern({
+      level: 6,
       seed: "multibar-level5-no-crossbar",
       meter: { numerator: 4, denominator: 4 },
       bars: 4,
@@ -300,11 +300,11 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
       pulseBpm: 72,
     });
 
-    expect(level5.measures).toHaveLength(4);
-    expect(crossBarTiePairs(level5)).toEqual([]);
+    expect(level6.measures).toHaveLength(4);
+    expect(crossBarTiePairs(level6)).toEqual([]);
     expect(() =>
-      assertLevelConstraints(level5, {
-        level: 5,
+      assertLevelConstraints(level6, {
+        level: 6,
         seed: "multibar-level5-no-crossbar",
         meter: { numerator: 4, denominator: 4 },
         bars: 4,
