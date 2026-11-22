@@ -30,7 +30,7 @@ export function TrainingModuleFrame({ moduleId, title, description, stage, actio
     "Visual Training: đọc từ trái sang phải trên khuông hoặc so sánh phím A và B. Bắt đầu từ quãng 2 và quãng 3.",
     "Ear Training: Giai điệu phát lần lượt hai nốt. Hòa thanh phát hai nốt cùng lúc. Level 1 và bài tìm nốt từ âm tham chiếu dùng giai điệu để bạn nghe được thứ tự hai nốt.",
     "Cảm âm tương đối dùng khoảng cách giữa hai nốt. Với bài tìm nốt, ứng dụng cho biết tên âm tham chiếu trước khi bạn nghe.",
-    "Cao độ tuyệt đối phát một nốt riêng lẻ để bạn đoán tên. Chọn đáp án để xem phản hồi, bấm Câu tiếp theo hoặc kết thúc phiên để xem kết quả."
+    "Absolute Pitch phát một nốt riêng lẻ để bạn đoán tên. Chọn đáp án để xem phản hồi, bấm Câu tiếp theo hoặc kết thúc phiên để xem kết quả."
   ] : null;
   return (
     <div className={["training-app", "training-module", className].filter(Boolean).join(" ")}>

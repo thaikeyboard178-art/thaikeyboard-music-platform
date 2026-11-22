@@ -21,7 +21,7 @@ import "./pitch.css";
 const names = {
   visual: "Visual Training",
   ear: "Ear Training",
-  bonus: "Cao độ tuyệt đối",
+  bonus: "Absolute Pitch",
 };
 const levels = [
   "Cao, thấp, bằng nhau",
@@ -31,6 +31,10 @@ const levels = [
   "Quãng tổng hợp",
   "Quãng kép",
 ];
+function displayLevel(mode: Mode, curriculumLevel: number) {
+  return mode === "visual" ? curriculumLevel - 1 : curriculumLevel;
+}
+
 type Attempt = { choice: string | null; skipped: boolean };
 type Entry = {
   id: string;
@@ -290,7 +294,7 @@ export default function PitchIntervalPage() {
               setMode("bonus");
             }}
           >
-            Cao độ tuyệt đối
+            {names.bonus}
           </button>
           <button
             onClick={() => {
@@ -320,7 +324,7 @@ export default function PitchIntervalPage() {
               <Field
                 label="Level"
                 value={s.level}
-                options={levels.flatMap((v, i) => mode === "visual" && i === 0 ? [] : [[i + 1, (i + 1) + " · " + v] as const])}
+                options={levels.flatMap((v, i) => mode === "visual" && i === 0 ? [] : [[i + 1, displayLevel(mode, i + 1) + " · " + v] as const])}
                 onChange={v => update({ level: +v })}
               />
             )}
@@ -447,7 +451,7 @@ export default function PitchIntervalPage() {
       {practice && (
         <section className="chord-panel">
           <small>
-            {names[q.mode]} {bonus ? "" : "· Level " + s.level} · Câu{" "}
+            {names[q.mode]} {bonus ? "" : "· Level " + displayLevel(mode!, s.level)} · Câu{" "}
             {index + 1}/{questions.length}
           </small>
           <h2>
@@ -536,7 +540,7 @@ export default function PitchIntervalPage() {
         <section className="chord-panel chord-results">
           <h2>Kết quả luyện tập</h2>
           <p>
-            {names[result.mode]} {bonus ? "" : "· Level " + result.level}
+            {names[result.mode]} {result.level === null ? "" : "· Level " + displayLevel(result.mode, result.level)}
           </p>
           <div className="chord-scoreboard">
             <div className="chord-accuracy">
@@ -588,7 +592,7 @@ export default function PitchIntervalPage() {
       {mode && !practice && (
         <details className="chord-panel">
           <summary>
-            Lịch sử · {names[mode]} {bonus ? "" : "· Level " + s.level}
+            Lịch sử · {names[mode]} {bonus ? "" : "· Level " + displayLevel(mode!, s.level)}
           </summary>
           {history
             .filter(
