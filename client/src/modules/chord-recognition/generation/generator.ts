@@ -9,7 +9,7 @@ const QUALITY_CHOICE_COUNT = 4;
 
 type Candidate = Readonly<{ chord: CanonicalChord; answer: ChordAnswer }>;
 
-function validateConfig(config: ChordConfiguration): void {
+export function validateChordConfiguration(config: ChordConfiguration): void {
   if (!config || typeof config !== "object") throw new TypeError("Chord configuration is required");
   if (config.method !== "visual" && config.method !== "ear") throw new RangeError("Invalid chord method");
   if (!isChordLevel(config.level)) throw new RangeError("Invalid chord level");
@@ -107,7 +107,7 @@ function validateAnswerSet(question: ChordQuestion): void {
  * an arbitrary root from an inversion. Full-name distractors also remain on the correct root.
  */
 export function generateChordQuestions(config: ChordConfiguration, seed: number, count?: number): readonly ChordQuestion[] {
-  validateConfig(config);
+  validateChordConfiguration(config);
   if (!Number.isSafeInteger(seed)) throw new RangeError("Seed must be a safe integer");
   const requested = count ?? config.questionCount ?? 30;
   if (!Number.isSafeInteger(requested) || requested < 1 || requested > MAX_GENERATED_QUESTIONS) {

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import React from "react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import Home from "./Home";
 import { PROGRESS_KEY } from "@/features/training/progress";
+vi.mock("@/features/member/account", async load => ({ ...await load<typeof import("@/features/member/account")>(), useAccount: () => ({ status: "ready", user: null }) }));
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 it("places the labeled Mi4 landing illustration on the treble bottom staff line", () => {

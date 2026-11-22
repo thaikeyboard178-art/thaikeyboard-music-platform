@@ -1,4 +1,9 @@
 // @vitest-environment jsdom
+vi.mock("@/features/member/account", async (load) => {
+  const actual = await load<typeof import("@/features/member/account")>();
+  const guest = { status: "ready", user: null };
+  return { ...actual, accountState: () => guest, useAccount: () => guest };
+});
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";

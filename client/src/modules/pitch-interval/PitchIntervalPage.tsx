@@ -1,3 +1,6 @@
+import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
+import { accountState, useAccount } from "@/features/member/account";
+import { takeResume } from "@/features/member/resume";
 import React, { useEffect, useRef, useState } from "react";
 import { TrainingModuleFrame } from "@/app/TrainingModuleFrame";
 import { ChordAudioPlayer } from "../chord-recognition/audio/playback";
@@ -89,21 +92,43 @@ function Field({
   );
 }
 export default function PitchIntervalPage() {
+  const account = useAccount();
+  const guest = account.status === "ready" && !account.user;
   const [mode, setMode] = useState<Mode | null>(null),
     [configs, setConfigs] = useState({
       visual: { ...defaults, level: 2 },
       ear: { ...defaults },
       bonus: { ...defaults },
     });
+  const memberRun = useRef<{ id: string; startedAt: number; owner: Promise<string | null> } | null>(null);
+  useEffect(() => {
+    const saved = takeResume("pitch-interval");
+    if (!saved) return;
+    const practiceMode = saved.mode === "visual" ? "visual"
+      : saved.mode === "ear" || saved.mode === "ear-relative" ? "ear"
+      : saved.mode === "perfect-pitch" || saved.mode === "relative-pitch" ? "bonus" : null;
+    if (!practiceMode) return;
+    const cfg = saved.configuration as Partial<Settings>;
+    if (!Number.isInteger(cfg.level) || cfg.level! < (practiceMode === "visual" ? 2 : 1) || cfg.level! > 6 ||
+        ![5,10,20].includes(cfg.count!) || cfg.register !== "middle" ||
+        !["up","down","random"].includes(cfg.direction!) || !["staff","piano","both"].includes(cfg.display!) ||
+        !["treble","bass"].includes(cfg.clef!) || !["melody","harmony"].includes(cfg.playback!) ||
+        !Number.isFinite(cfg.spacing) || cfg.spacing! < 150 || cfg.spacing! > 1000 ||
+        ![0,1,3].includes(cfg.replay!) || [cfg.relative,cfg.directed,cfg.chromatic].some(value => typeof value !== "boolean") ||
+        (practiceMode === "ear" && cfg.playback === "harmony" && (cfg.relative || cfg.directed || cfg.level === 1))) return;
+    setConfigs(previous => ({ ...previous, [practiceMode]: { ...defaults, ...cfg } }));
+    setMode(practiceMode);
+  }, []);
   const s = configs[mode ?? "visual"],
     [questions, setQuestions] = useState<Question[]>([]),
     [index, setIndex] = useState(0),
     [records, setRecords] = useState<Attempt[]>([]);
   const [result, setResult] = useState<Entry | null>(null),
-    [history, setHistory] = useState(loadHistory),
+    [history, setHistory] = useState<Entry[]>([]),
     [plays, setPlays] = useState(0),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  useEffect(() => { setHistory(guest ? loadHistory() : []); }, [guest]);
   const [reference, setReference] = useState(false),
     dialog = useRef<HTMLDialogElement>(null);
   const [root, setRoot] = useState("C"),
@@ -160,6 +185,7 @@ export default function PitchIntervalPage() {
     try {
       const next = retry ? questions : generate(mode, s);
       setup();
+      memberRun.current = { id: crypto.randomUUID(), startedAt: Date.now(), owner: capturePracticeOwner() };
       setQuestions(next);
     } catch (e) {
       setError(String(e));
@@ -205,7 +231,9 @@ export default function PitchIntervalPage() {
     }
   }
   function finish(attempts = records) {
-    if (!mode || result) return;
+    if (!mode || result || !memberRun.current) return;
+    const run = memberRun.current;
+    memberRun.current = null;
     silence();
     const details = questions
       .slice(0, index + 1)
@@ -219,7 +247,7 @@ export default function PitchIntervalPage() {
         skipped: attempts[i]?.skipped ?? false,
       }));
     const entry: Entry = {
-      id: crypto.randomUUID(),
+      id: run.id,
       mode,
       level: bonus ? null : s.level,
       relativePitch: bonus && s.relative,
@@ -231,14 +259,26 @@ export default function PitchIntervalPage() {
       skipped: details.filter(d => d.skipped).length,
       details,
     };
+    void savePractice({
+      id: run.id, module: "pitch-interval", mode: bonus ? (s.relative ? "relative-pitch" : "perfect-pitch") : ear && s.relative ? "ear-relative" : mode,
+      level: bonus ? null : String(displayLevel(mode, s.level)), startedAt: run.startedAt, completedAt: entry.date,
+      status: attempts.length === questions.length ? "completed" : "ended-early",
+      total: entry.total, answered: entry.answered, correct: entry.correct, skipped: entry.skipped,
+      score: accuracy(entry),
+      scoringVersion: "pitch-accuracy-v1", configuration: s, details: { presented: entry.presented, answers: entry.details },
+    }, run.owner);
     setResult(entry);
-    const updated = [entry, ...loadHistory()];
-    setHistory(updated);
-    try {
-      localStorage.setItem(historyKey, JSON.stringify(updated));
-    } catch {
-      setError("Trình duyệt không lưu được lịch sử phiên này.");
-    }
+    void run.owner.then(owner => {
+      const current = accountState();
+      if (owner || current.status !== "ready" || current.user) return;
+      const updated = [entry, ...loadHistory()];
+      setHistory(updated);
+      try {
+        localStorage.setItem(historyKey, JSON.stringify(updated));
+      } catch {
+        setError("Trình duyệt không lưu được lịch sử phiên này.");
+      }
+    });
   }
   function advance(skip = false) {
     const updated = skip
@@ -257,10 +297,8 @@ export default function PitchIntervalPage() {
   );
   const second = transpose(first, interval, sign);
   const referenceValid = second.midi >= 24 && second.midi <= 108;
-  const percent = (r: Entry) =>
-    r.answered
-      ? Math.round((100 * r.correct) / r.answered) + "%"
-      : "Chưa trả lời";
+  const accuracy = (r: Entry) => r.answered ? Math.round((100 * r.correct) / r.answered) : null;
+  const percent = (r: Entry) => r.answered ? accuracy(r) + "%" : "Chưa trả lời";
   return (
     <TrainingModuleFrame
       moduleId="pitch-interval"
@@ -599,7 +637,7 @@ export default function PitchIntervalPage() {
           </div>
         </section>
       )}
-      {mode && !practice && (
+      {guest && mode && !practice && (
         <details className="chord-panel">
           <summary>
             Lịch sử · {bonus ? pitchModeLabel : names[mode]} {bonus ? "" : "· Level " + displayLevel(mode!, s.level)}

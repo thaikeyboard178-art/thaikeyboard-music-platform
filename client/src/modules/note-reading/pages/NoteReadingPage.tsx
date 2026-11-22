@@ -1,3 +1,6 @@
+import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
+import { accountState } from "@/features/member/account";
+import { takeResume } from "@/features/member/resume";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import React from "react";
 import { ArrowRight, Check, Clock3, RotateCcw, Sparkles, Trophy, X } from "lucide-react";
@@ -76,6 +79,22 @@ export default function NoteReadingPage() {
   const [elapsedMs, setElapsedMs] = useState(0);
   const [submittedAnswer, setSubmittedAnswer] = useState<NoteAnswer | null>(null);
   const sessionStartRef = useRef(0);
+  const memberOwner = useRef<Promise<string | null>>(Promise.resolve(null));
+  const recentAnswers = useRef<{ index: number; note: string; answer: string | null; correct: boolean }[]>([]);
+  function rememberAnswer(exercise: NoteExercise, answer: NoteAnswer | null, correct: boolean) {
+    const name = (note: NoteExercise["note"] | NoteAnswer) => note.letter + (note.accidental === "sharp" ? "♯" : note.accidental === "flat" ? "♭" : "") + note.octave;
+    recentAnswers.current.push({ index: exercise.index, note: name(exercise.note), answer: answer && name(answer), correct });
+    if (recentAnswers.current.length > 100) recentAnswers.current.shift();
+  }
+  useEffect(() => {
+    const saved = takeResume("note-reading");
+    if (!saved) return;
+    const parsed = noteReadingModule.configSchema.safeParse(saved.configuration);
+    if (parsed.success) {
+      const { challengeDate, ledgerRange, autoAdvance, ...rest } = parsed.data;
+      setSetup(previous => ({ ...previous, ...rest, ledgerRange: ledgerRange ?? previous.ledgerRange, autoAdvance: autoAdvance ?? previous.autoAdvance }));
+    }
+  }, []);
   const dailyExercisesRef = useRef<NoteExercise[]>([]);
   const savedSessionRef = useRef<string | null>(null);
   const challengeDateRef = useRef<string>("");
@@ -130,6 +149,8 @@ export default function NoteReadingPage() {
     cancelAutoAdvance();
     resultVisibleRef.current = false;
     setResultVisible(false);
+    memberOwner.current = capturePracticeOwner();
+    recentAnswers.current = [];
     updateSession(created);
     setSubmittedAnswer(null);
     sessionStartRef.current = performance.now();
@@ -143,6 +164,7 @@ export default function NoteReadingPage() {
     if (current.sessionId !== session?.sessionId || current.currentExercise.id !== currentExercise?.id) return;
     const isCorrect = noteReadingModule.validateAnswer(current.currentExercise, answer);
     const spent = Math.max(0, performance.now() - sessionStartRef.current);
+    rememberAnswer(current.currentExercise, answer, isCorrect);
     setSubmittedAnswer(answer);
     updateSession(submitSessionAnswer(current, isCorrect, spent, 10, Date.now()));
     setElapsedMs(spent);
@@ -224,6 +246,7 @@ export default function NoteReadingPage() {
       const elapsed = Math.max(0, value - sessionStartRef.current);
       setElapsedMs(elapsed);
       if (session.mode === "speed" && setup.speedLimitSeconds !== null && elapsed >= setup.speedLimitSeconds * 1000) {
+        rememberAnswer(current.currentExercise, null, false);
         updateSession(submitSessionAnswer(current, false, setup.speedLimitSeconds * 1000, 10, Date.now()));
       }
     };
@@ -237,7 +260,19 @@ export default function NoteReadingPage() {
     const result = toTrainingResult(session);
     if (!result) return;
     savedSessionRef.current = session.sessionId;
-    recordCompletedResult(result);
+    void memberOwner.current.then(owner => {
+      const current = accountState();
+      if (!owner && current.status === "ready" && !current.user) recordCompletedResult(result);
+    });
+    void savePractice({
+      id: result.sessionId, module: "note-reading", mode: result.mode, level: null,
+      startedAt: result.startedAt, completedAt: result.completedAt,
+      status: session.plannedQuestions !== null && result.totalQuestions < session.plannedQuestions ? "ended-early" : "completed",
+      total: session.plannedQuestions ?? result.totalQuestions, answered: result.totalQuestions,
+      correct: result.correctAnswers, skipped: 0, score: result.totalQuestions ? result.accuracy : null,
+      scoringVersion: "note-accuracy-v1", configuration: { ...setup, challengeDate: challengeDateRef.current },
+      details: { points: result.totalScore, averageResponseTimeMs: result.averageResponseTimeMs, recentAnswers: [...recentAnswers.current] },
+    }, memberOwner.current);
   }, [session?.completedAt, session?.sessionId, session?.questionsAnswered, session?.correctAnswers]);
 
   useEffect(() => {

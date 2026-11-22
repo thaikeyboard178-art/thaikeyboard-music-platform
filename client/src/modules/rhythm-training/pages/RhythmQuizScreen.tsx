@@ -1,3 +1,4 @@
+import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toTrainingResult } from "@/features/training/session";
 import { RhythmQuizNotation } from "../quiz/RhythmQuizNotation";
@@ -30,12 +31,14 @@ export const RHYTHM_QUIZ_AUTO_NEXT_DELAY_MS = 2000;
 
 type RhythmQuizScreenProps = {
   onBack: () => void;
+  resumeConfiguration?: Record<string, unknown> | null;
   screen?: RhythmQuizScreenState;
   onScreenChange?: (screen: RhythmQuizScreenState) => void;
 };
 
 export default function RhythmQuizScreen({
   onBack,
+  resumeConfiguration,
   screen: controlledScreen,
   onScreenChange,
 }: RhythmQuizScreenProps) {
@@ -59,6 +62,20 @@ export default function RhythmQuizScreen({
   const [runNumber, setRunNumber] = useState(0);
   const [technicalError, setTechnicalError] = useState<string | null>(null);
   const [skipDialogOpen, setSkipDialogOpen] = useState(false);
+  const memberOwner = useRef<Promise<string | null>>(Promise.resolve(null));
+  const memberId = useRef<string | null>(null);
+  const answers = useRef<Record<string, string>>({});
+  useEffect(() => {
+    if (!resumeConfiguration) return;
+    const track = QUIZ_TRACKS.find(item => item.id === resumeConfiguration.track)?.id;
+    const count = resumeConfiguration.questionCount;
+    if (track === undefined || typeof count !== "number" || !Number.isInteger(count) ||
+        !(RHYTHM_QUIZ_QUESTION_COUNTS.some(n => n === count) || count === getAvailableQuizQuestionCount(track)) ||
+        count <= 0 || count > getAvailableQuizQuestionCount(track)) return;
+    setSelectedTrack(track);
+    setSelectedQuestionCount(count);
+    if (typeof resumeConfiguration.autoNext === "boolean") setAutoNext(resumeConfiguration.autoNext);
+  }, [resumeConfiguration]);
   const questionStartedAt = useRef(Date.now());
   const skipLockRef = useRef(false);
   const advanceLockRef = useRef<string | null>(null);
@@ -75,6 +92,9 @@ export default function RhythmQuizScreen({
     ) => {
       const deck = createQuizRun(track, undefined, questionCount);
       setSelectedTrack(track);
+      memberOwner.current = capturePracticeOwner();
+      memberId.current = crypto.randomUUID();
+      answers.current = {};
       setQuestions(deck);
       setSession(createRhythmQuizSession(track, deck, nextRun));
       setSelectedOptionId(null);
@@ -100,6 +120,7 @@ export default function RhythmQuizScreen({
   const chooseAnswer = (optionId: string) => {
     if (!session || selectedOptionId !== null || session.hasAnsweredCurrent)
       return;
+    answers.current[session.currentExercise.id] = optionId;
     setSelectedOptionId(optionId);
     setSession(
       submitRhythmQuizAnswer(
@@ -170,6 +191,31 @@ export default function RhythmQuizScreen({
     else questionStartedAt.current = Date.now();
   };
 
+  function persistQuiz(current: RhythmQuizSession, status: "completed" | "ended-early") {
+    if (!memberId.current) return;
+    const id = memberId.current;
+    memberId.current = null;
+    const seen = new Set(current.seenQuestionIds);
+    void savePractice({
+      id, module: "rhythm-training", mode: "rhythm-quiz", level: String(selectedTrack),
+      startedAt: current.startedAt, completedAt: current.completedAt ?? Date.now(), status,
+      total: current.runQuestionIds.length, answered: current.questionsAnswered,
+      correct: current.correctAnswers, skipped: current.skippedQuestionIds.length,
+      score: current.questionsAnswered ? current.accuracy : null, scoringVersion: "rhythm-quiz-accuracy-v1",
+      configuration: { track: selectedTrack, questionCount: current.runQuestionIds.length, autoNext },
+      details: {
+        points: current.totalScore, pointsDeducted: current.pointsDeducted,
+        answers: questions.filter(q => seen.has(q.id)).map(q => ({
+          id: q.id, prompt: q.prompt, answer: q.options.find(o => o.id === q.correctOptionId)?.label,
+          choice: q.options.find(o => o.id === answers.current[q.id])?.label ?? null,
+          skipped: current.skippedQuestionIds.includes(q.id),
+        })),
+      },
+    }, memberOwner.current);
+  }
+  useEffect(() => {
+    if (session && session.completedAt !== null) persistQuiz(session, "completed");
+  }, [session]);
   const currentQuestion = session?.currentExercise ?? null;
   const result = session ? toTrainingResult(session) : null;
   const availableQuestionCount = getAvailableQuizQuestionCount(selectedTrack);
@@ -200,7 +246,11 @@ export default function RhythmQuizScreen({
               <button
                 type="button"
                 className="rhythm-quiz-back"
-                onClick={() => setScreen("select")}
+                onClick={() => {
+                  if (screen === "quiz" && session && session.completedAt === null &&
+                      (session.questionsAnswered || session.skippedQuestionIds.length)) persistQuiz(session, "ended-early");
+                  setScreen("select");
+                }}
               >
                 {screen === "quiz" ? "Về thiết lập" : "Thoát Quiz"}
               </button>

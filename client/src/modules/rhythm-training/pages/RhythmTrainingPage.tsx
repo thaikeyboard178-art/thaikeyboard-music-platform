@@ -1,3 +1,5 @@
+import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
+import { takeResume } from "@/features/member/resume";
 import React, {
   useCallback,
   useEffect,
@@ -42,7 +44,7 @@ import {
   trackName,
 } from "../ui/learnerConfiguration";
 import { RhythmNotation } from "../components/RhythmNotation";
-import { TapResultPanel } from "../components/TapResultPanel";
+import { TapResultPanel, summarizeTapResult } from "../components/TapResultPanel";
 import { TapResultNotation } from "../components/TapResultNotation";
 import { VisualMetronome } from "../components/VisualMetronome";
 import { deriveMeter, getDefaultPulseBpm } from "../rhythm/meters";
@@ -194,6 +196,35 @@ export default function RhythmTrainingPage() {
   const selectedActivityRef = useRef<"tap" | "quiz" | null>(selectedActivity);
   const quizScreenRef = useRef<RhythmQuizScreenState>(quizScreen);
   const phaseRef = useRef(view.phase);
+  const memberAttempt = useRef<{ id: string; startedAt: number; owner: Promise<string | null> } | null>(null);
+  const [quizResume, setQuizResume] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    const saved = takeResume("rhythm-training");
+    if (!saved) return;
+    if (saved.mode === "rhythm-quiz") {
+      setQuizResume(saved.configuration);
+      selectQuiz();
+      return;
+    }
+    if (saved.mode !== "tap-graded" && saved.mode !== "tap-practice") return;
+    const cfg = saved.configuration as Partial<TapUiConfiguration>;
+    const unit = getRhythmCurriculum().find(u => u.track === cfg.track);
+    const meter = unit?.allowedMeters.find(m => m.numerator === cfg.meter?.numerator && m.denominator === cfg.meter?.denominator);
+    if (!unit || !meter || ![1, 2, 4].some(n => n === cfg.bars) ||
+        !TAP_COUNT_IN_BARS.some(n => n === cfg.countInBars) ||
+        !getTapFocuses(unit.track, meter).some(f => f === cfg.focus)) return;
+    const band = getTapTempoBand(unit.track, meter);
+    if (!Number.isInteger(cfg.pulseBpm) || cfg.pulseBpm! < band.min || cfg.pulseBpm! > band.max) return;
+    setTrack(unit.track);
+    setSelectedMeter(meterKey(meter));
+    setBars(cfg.bars!);
+    setCountInBars(cfg.countInBars!);
+    setFocus(cfg.focus!);
+    setTempo(cfg.pulseBpm!);
+    setTempoInput(String(cfg.pulseBpm));
+    preferredMode.current = saved.mode === "tap-practice" ? "practice" : "graded";
+    selectTap();
+  }, []);
   const latestAutoReceipt = useRef<TapAttemptResult | null>(null);
   const bpmRetimingRef = useRef(false);
   const skipInFlightRef = useRef(false);
@@ -354,6 +385,26 @@ export default function RhythmTrainingPage() {
     if (!view.result || !isFinalReceipt(view.result, view.phase)) return;
     if (latestAutoReceipt.current === view.result) return;
     latestAutoReceipt.current = view.result;
+    const receipt = view.result;
+    const attempt = memberAttempt.current;
+    const cfg = view.configuration;
+    if (attempt && cfg && (receipt.status === "completed" || receipt.reason === "stopped")) {
+      memberAttempt.current = null;
+      const summary = summarizeTapResult(receipt);
+      void savePractice({
+        id: attempt.id, module: "rhythm-training", mode: "tap-" + receipt.mode, level: String(cfg.track),
+        startedAt: attempt.startedAt, completedAt: Date.now(),
+        status: receipt.status === "completed" ? "completed" : "ended-early",
+        total: 2, answered: null, correct: null, skipped: null,
+        score: summary.roundsPlayed ? receipt.accuracyPercent : null, scoringVersion: "tap-onset-two-rounds-v1",
+        configuration: { ...cfg, meter: view.exercise?.pattern.meter ?? cfg.meter, pulseBpm: view.exercise?.pattern.tempo.pulseBpm ?? cfg.pulseBpm },
+        details: { exerciseId: receipt.exerciseId, ...summary, awardedPoints: view.points, officialSessionTotal: view.session?.totalScore ?? null,
+          reason: receipt.reason, rounds: receipt.rounds?.map(r => ({
+            round: r.roundNumber, status: r.status, accuracy: r.accuracyPercent, missed: r.missedTargetCount, extra: r.extraTapCount,
+          })) ?? [],
+        },
+      }, attempt.owner);
+    }
     setReceiptChoice("latest");
     setScreen("result");
     screenRef.current = "result";
@@ -565,6 +616,7 @@ export default function RhythmTrainingPage() {
     if (!canStart) return;
     if (view.selectedMode === "graded") setGradedAttemptConsumed(true);
     tapRef.current?.focus({ preventScroll: true });
+    memberAttempt.current = { id: crypto.randomUUID(), startedAt: Date.now(), owner: capturePracticeOwner() };
     await controller.start();
     tapRef.current?.focus({ preventScroll: true });
   }
@@ -1127,6 +1179,7 @@ export default function RhythmTrainingPage() {
           hidden={screen !== "quiz"}
         >
           <RhythmQuizScreen
+            resumeConfiguration={quizResume}
             screen={quizScreen}
             onScreenChange={handleQuizScreenChange}
             onBack={() => transitionTo("chooser")}

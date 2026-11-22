@@ -1,6 +1,7 @@
 import React, { useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Home, Menu, X } from "lucide-react";
+import { MemberMenu } from "@/features/member/MemberMenu";
 import { getTrainingModules } from "./moduleRegistry";
 
 export function TrainingHeader({ currentModuleId }: { currentModuleId?: string }) {
@@ -20,6 +21,7 @@ export function TrainingHeader({ currentModuleId }: { currentModuleId?: string }
             <span key={module.id} className="nav-coming-soon" aria-disabled="true" title={`${module.englishName} — Coming Soon`}>{module.navLabel}<small>Coming Soon</small></span>
           ))}
         </nav>
+        <MemberMenu />
       </div>
     </header>
   );

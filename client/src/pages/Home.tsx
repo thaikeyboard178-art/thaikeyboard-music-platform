@@ -3,9 +3,11 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { getTrainingModules } from "@/app/moduleRegistry";
 import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
+import { useAccount } from "@/features/member/account";
 import { readPracticeProgress } from "@/features/training/progress";
 
 export default function Home() {
+  const account = useAccount();
   const progress = readPracticeProgress();
   const accuracy = progress.questionsAnswered ? Math.round(progress.correctAnswers / progress.questionsAnswered * 100) : 0;
   const modules = getTrainingModules();
@@ -36,7 +38,7 @@ export default function Home() {
 
         <section className="module-section" id="modules" aria-labelledby="modules-title">
           <h2 id="modules-title">Chọn một bài học</h2>
-          {progress.questionsAnswered > 0 && (
+          {account.status === "ready" && !account.user && progress.questionsAnswered > 0 && (
             <div className="platform-progress" aria-label="Tiến trình luyện tập tổng hợp">
               <span>TIẾN TRÌNH LUYỆN TẬP CỦA BẠN</span><strong>{progress.questionsAnswered} <small>câu đã luyện</small></strong><small>{progress.sessionsCompleted} lượt hoàn thành · {accuracy}% câu trả lời đúng</small>
             </div>
