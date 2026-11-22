@@ -13,7 +13,12 @@ import {
   scoreSession,
   SCORING_VERSION,
 } from "../shared/scoring/v1.js";
-import { examDeck, publicQuestion } from "./examDeck.js";
+import {
+  defaultExamConfiguration,
+  examDeck,
+  publicQuestion,
+  validateExamConfiguration,
+} from "./examDeck.js";
 
 const uuid = /^[\da-f-]{36}$/i;
 const invalid = () => new RequestError(400, "Dữ liệu bài thi không hợp lệ.");
@@ -31,13 +36,18 @@ async function load(db, owner, id) {
 }
 
 async function show(db, row) {
+  const questions = JSON.parse(row.deck);
+  const configuration = row.configuration
+    ? JSON.parse(row.configuration)
+    : defaultExamConfiguration(row.exam, row.level);
   if (!row.settlement)
     return json({
       id: row.id,
       exam: row.exam,
       level: row.level,
+      configuration,
       revision: row.revision,
-      question: publicQuestion(JSON.parse(row.deck)[row.revision]),
+      question: publicQuestion(questions[row.revision]),
       total: EXAM_LENGTH,
     });
   const result = JSON.parse(row.settlement);
@@ -54,6 +64,7 @@ async function show(db, row) {
     id: row.id,
     exam: row.exam,
     level: row.level,
+    configuration,
     result,
     cumulativeXP: total?.xp ?? null,
   });
@@ -96,9 +107,13 @@ async function update(db, row, body) {
   if (body.revision < row.revision) return show(db, row);
   if (body.revision !== row.revision) throw conflict();
 
+  const storedConfiguration = row.configuration
+    ? JSON.parse(row.configuration)
+    : defaultExamConfiguration(row.exam, row.level);
   const answers = JSON.parse(row.answers);
   if (body.action === "answer") {
-    const q = JSON.parse(row.deck)[row.revision];
+    const questions = JSON.parse(row.deck);
+    const q = questions[row.revision];
     const selected = Number.isInteger(body.choice)
       ? q.choices[body.choice]
       : null;
@@ -135,7 +150,8 @@ async function update(db, row, body) {
         row.revision
       ),
   ];
-  if (settlement) statements.push(db.prepare("DELETE FROM leaderboard_cache").bind());
+  if (settlement)
+    statements.push(db.prepare("DELETE FROM leaderboard_cache").bind());
   if (settlement && row.user_id) {
     const exam = exams[row.exam];
     // Copy only the persisted winning settlement. Concurrent finalization and
@@ -156,7 +172,11 @@ async function update(db, row, body) {
           exam.mode,
           EXAM_LENGTH,
           SCORING_VERSION,
-          JSON.stringify({ learningMode: "scored", exam: row.exam }),
+          JSON.stringify({
+            learningMode: "scored",
+            exam: row.exam,
+            settings: storedConfiguration,
+          }),
           row.id
         )
     );
@@ -192,29 +212,46 @@ export async function handleScored(request, env) {
         body.level > exams[body.exam].levels
       )
         throw invalid();
+      let configuration;
+      try {
+        configuration = validateExamConfiguration(
+          body.exam,
+          body.level,
+          body.configuration
+        );
+      } catch {
+        throw invalid();
+      }
       const previous = await env.DB.prepare(
         "SELECT * FROM scored_sessions WHERE id=?"
       )
         .bind(body.id)
         .first();
       if (previous) {
+        const previousConfiguration = previous.configuration
+          ? JSON.parse(previous.configuration)
+          : defaultExamConfiguration(body.exam, body.level);
         if (
           previous.user_id !== owner ||
           previous.exam !== body.exam ||
-          previous.level !== body.level
+          previous.level !== body.level ||
+          JSON.stringify(previousConfiguration) !==
+            JSON.stringify(configuration)
         )
           throw conflict();
         return show(env.DB, previous);
       }
-      const deck = examDeck(body.exam, body.level);
+      const questions = examDeck(body.exam, body.level, configuration);
       if (
-        deck.length !== EXAM_LENGTH ||
-        deck.some(q => q.choices.filter(c => c.id === q.correct).length !== 1)
+        questions.length !== EXAM_LENGTH ||
+        questions.some(
+          q => q.choices.filter(c => c.id === q.correct).length !== 1
+        )
       )
         throw new RequestError(503, "Chưa thể tạo đủ câu thi hợp lệ.");
       await env.DB.prepare(
-        `INSERT INTO scored_sessions(id,user_id,exam,level,started_at,deck)
-        VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`
+        `INSERT INTO scored_sessions(id,user_id,exam,level,started_at,deck,configuration)
+        VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`
       )
         .bind(
           body.id,
@@ -222,11 +259,20 @@ export async function handleScored(request, env) {
           body.exam,
           body.level,
           Date.now(),
-          JSON.stringify(deck)
+          JSON.stringify(questions),
+          JSON.stringify(configuration)
         )
         .run();
       const current = await load(env.DB, owner, body.id);
-      if (current.exam !== body.exam || current.level !== body.level)
+      if (
+        current.exam !== body.exam ||
+        current.level !== body.level ||
+        JSON.stringify(
+          current.configuration
+            ? JSON.parse(current.configuration)
+            : defaultExamConfiguration(body.exam, body.level)
+        ) !== JSON.stringify(configuration)
+      )
         throw conflict();
       return show(env.DB, current);
     }

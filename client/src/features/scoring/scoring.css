@@ -52,6 +52,32 @@
 .learning-exam select {
   margin-inline-start: 10px;
 }
+.scored-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px 14px;
+  margin: 12px 0;
+  max-width: 980px;
+}
+.scored-config-grid label {
+  min-width: 0;
+}
+.scored-config-grid select,
+.scored-config-grid input:not([type="checkbox"]):not([type="range"]) {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin: 5px 0 0;
+  border: 1px solid #d8d4cc;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  padding: 7px 10px;
+}
+.scored-config-grid input[type="range"] {
+  display: block;
+  width: 100%;
+}
 .learning-actions {
   margin-top: 12px;
 }

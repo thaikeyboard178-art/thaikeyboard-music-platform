@@ -29,6 +29,13 @@
       "when": 1795356356197,
       "tag": "0003_leaderboard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795396800000,
+      "tag": "0004_scored_session_configuration",
+      "breakpoints": true
     }
   ]
 }

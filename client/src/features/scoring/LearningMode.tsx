@@ -146,12 +146,17 @@ function LearningSetupForm({
   return (
     <>
       {!locked && <ModePicker mode={mode} change={change} />}
-      {mode === "practice" ? (
-        children
-      ) : (
-        <Suspense fallback={<p role="status">Đang mở thiết lập chấm điểm…</p>}>
-          <ScoredExam exam={exam} initialLevel={level} onActive={setLocked} />
-        </Suspense>
+      <div hidden={mode !== "practice"} aria-hidden={mode !== "practice"}>
+        {children}
+      </div>
+      {mode === "scored" && (
+        <div>
+          <Suspense
+            fallback={<p role="status">Đang mở thiết lập chấm điểm…</p>}
+          >
+            <ScoredExam exam={exam} initialLevel={level} onActive={setLocked} />
+          </Suspense>
+        </div>
       )}
     </>
   );

@@ -3,7 +3,11 @@ import { scoreSession } from "../shared/scoring/v1.js";
 // @ts-expect-error Production Worker modules are JavaScript.
 import { handleScored } from "../worker/scored.js";
 // @ts-expect-error Production Worker modules are JavaScript.
-import { examDeck, publicQuestion } from "../worker/examDeck.js";
+import {
+  defaultExamConfiguration,
+  examDeck,
+  publicQuestion,
+} from "../worker/examDeck.js";
 import { testBindings } from "./testBindings";
 
 const fixtures = {
@@ -91,13 +95,20 @@ describe("XP V1", () => {
     const { sqlite, env } = testBindings();
     sqlite.exec(`INSERT INTO member_profiles (id, display_name, role, created_at, updated_at)
       VALUES ('member','Member','student',1,1)`);
-    const request = (exam: string, level: number) => handleScored(
-      new Request("https://site.test/api/scored/start", {
-        method: "POST",
-        headers: { "oai-authenticated-user-id": "member", "oai-authenticated-user-email": "member@test.invalid", "X-Member-Account": "member", "Content-Type": "application/json" },
-        body: JSON.stringify({ id: crypto.randomUUID(), exam, level }),
-      }), env
-    );
+    const request = (exam: string, level: number) =>
+      handleScored(
+        new Request("https://site.test/api/scored/start", {
+          method: "POST",
+          headers: {
+            "oai-authenticated-user-id": "member",
+            "oai-authenticated-user-email": "member@test.invalid",
+            "X-Member-Account": "member",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ id: crypto.randomUUID(), exam, level }),
+        }),
+        env
+      );
     const high = await request("note-reading", 6);
     expect(high.status).toBe(200);
     expect(await high.json()).toMatchObject({ level: 6 });
@@ -105,7 +116,87 @@ describe("XP V1", () => {
     const pitchFive = await request("pitch-visual", 5);
     expect(pitchFive.status).toBe(200);
     expect(await pitchFive.json()).toMatchObject({ level: 5 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM scored_sessions WHERE level=6 AND exam='pitch-visual'").get()).toEqual({ count: 0 });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM scored_sessions WHERE level=6 AND exam='pitch-visual'"
+        )
+        .get()
+    ).toEqual({ count: 0 });
+  });
+  it("validates, stores, and locks the actual Scored configuration while keeping ten questions", async () => {
+    const { sqlite, env } = testBindings();
+    sqlite.exec(
+      "INSERT INTO member_profiles (id, display_name, role, created_at, updated_at) VALUES ('member','Member','student',1,1)"
+    );
+    const id = crypto.randomUUID();
+    const configuration = {
+      ...defaultExamConfiguration("chord-ear", 5),
+      register: 5,
+      answerMode: "full",
+      inversions: true,
+      playback: { mode: "melody", direction: "descending", spacingMs: 700 },
+      replayLimit: 1,
+    };
+    const send = (body: object) =>
+      handleScored(
+        new Request("https://site.test/api/scored/start", {
+          method: "POST",
+          headers: {
+            "oai-authenticated-user-id": "member",
+            "oai-authenticated-user-email": "member@test.invalid",
+            "X-Member-Account": "member",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ id, ...body }),
+        }),
+        env
+      );
+    const started = await send({ exam: "chord-ear", level: 5, configuration });
+    expect(started.status).toBe(200);
+    expect(await started.json()).toMatchObject({ configuration, total: 10 });
+    const row = sqlite
+      .prepare("SELECT deck,configuration FROM scored_sessions WHERE id=?")
+      .get(id) as { deck: string; configuration: string };
+    expect(JSON.parse(row.configuration)).toEqual(configuration);
+    expect(JSON.parse(row.deck)).toHaveLength(10);
+    expect(
+      (
+        await send({
+          exam: "chord-ear",
+          level: 5,
+          configuration: { ...configuration, register: 3 },
+        })
+      ).status
+    ).toBe(409);
+    const invalidId = crypto.randomUUID();
+    const invalid = await handleScored(
+      new Request("https://site.test/api/scored/start", {
+        method: "POST",
+        headers: {
+          "oai-authenticated-user-id": "member",
+          "oai-authenticated-user-email": "member@test.invalid",
+          "X-Member-Account": "member",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: invalidId,
+          exam: "pitch-ear",
+          level: 1,
+          configuration: {
+            ...defaultExamConfiguration("pitch-ear", 1),
+            playback: "harmony",
+          },
+        }),
+      }),
+      env
+    );
+    expect(invalid.status).toBe(400);
+    expect(
+      sqlite
+        .prepare("SELECT COUNT(*) AS count FROM scored_sessions WHERE id=?")
+        .get(invalidId)
+    ).toEqual({ count: 0 });
   });
   it("grades from persisted answers, writes once on retry, and denies cross-account access", async () => {
     const { sqlite, env } = testBindings();
