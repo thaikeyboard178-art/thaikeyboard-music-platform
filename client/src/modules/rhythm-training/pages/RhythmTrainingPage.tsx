@@ -1,3 +1,4 @@
+import { TapTimingTrace } from "../audio/tapTimingTrace";
 import { LevelSelector, SettingsChoice, StartButton } from "@/features/settings/Settings";
 import { armTap, finalizeTap, issueTap, tapSubmission, type TapSubmission, type TapTicket, type VerifiedTap } from "@/features/scoring/tapVerification";
 import { generateTapRhythmExercise, createTapRhythmExercise, type TapRhythmExercise } from "../exercises/tapRhythm";
@@ -152,6 +153,12 @@ function isFinalReceipt(
 
 export default function RhythmTrainingPage() {
   const tapRef = useRef<HTMLDivElement>(null);
+  const [timingTrace] = useState(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("tapTimingDebug") === "1"
+      ? new TapTimingTrace()
+      : undefined
+  );
   const preferredMode = useRef<TapMode>("practice");
   const tapTickets = useRef(new WeakMap<TapRhythmExercise, TapTicket>());
   const [verification, setVerification] = useState<{
@@ -161,6 +168,7 @@ export default function RhythmTrainingPage() {
   const [controller] = useState(
     () => new TapTrainingController({
       getInputTarget: () => tapRef.current,
+      timingTrace,
       async createExercise(configuration, seed, avoidCanonicalSignature) {
         if (preferredMode.current === "graded" && typeof configuration.track === "number") {
           const owner = await capturePracticeOwner();
@@ -872,6 +880,16 @@ export default function RhythmTrainingPage() {
       mainClassName="rhythm-main"
       actions={
         <div className="rhythm-heading-actions" data-testid="rhythm-heading-actions">
+          {timingTrace && (
+            <button
+              type="button"
+              className="training-secondary"
+              disabled={!view.result}
+              onClick={() => timingTrace.download()}
+            >
+              Tải log Tap Rhythm
+            </button>
+          )}
           <button
               ref={guideTriggerRef}
               type="button"
@@ -1519,7 +1537,7 @@ export default function RhythmTrainingPage() {
                   className={`rhythm-tap-surface ${["collecting", "draining"].includes(view.phase) ? "is-active" : ""} ${tapFlash ? "is-tapped" : ""}`}
                   data-testid="rhythm-tap-surface"
                   onPointerDown={event => {
-                    if (event.isPrimary) controller.acknowledgeTap();
+                    if (event.isPrimary && event.button === 0) controller.acknowledgeTap();
                   }}
                   onKeyDown={event => {
                     if (event.code === "Space" || event.key === " ") {

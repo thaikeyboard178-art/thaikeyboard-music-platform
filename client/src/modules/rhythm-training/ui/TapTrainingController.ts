@@ -1,3 +1,4 @@
+import type { TapTimingTrace } from "../audio/tapTimingTrace";
 import {
   advanceRhythmSession,
   createRhythmTrainingSession,
@@ -109,6 +110,7 @@ export type TapExerciseFactory = (
 export type TapEngineFactory = (options: TapEngineOptions) => TapRhythmEngine;
 export type TapTrainingControllerOptions = Readonly<{
   getInputTarget: () => EventTarget | null;
+  timingTrace?: TapTimingTrace;
   transport?: Partial<RhythmTransportOptions>;
   createExercise?: TapExerciseFactory;
   engineFactory?: TapEngineFactory;
@@ -282,6 +284,7 @@ function toGenerateInput(
  * taps and never contains a matcher or Formula B implementation.
  */
 export class TapTrainingController {
+  private readonly timingTrace?: TapTimingTrace;
   private readonly getInputTarget: () => EventTarget | null;
   private readonly transportOverrides: Partial<RhythmTransportOptions>;
   private readonly createExercise: TapExerciseFactory;
@@ -322,6 +325,7 @@ export class TapTrainingController {
 
   constructor(options: TapTrainingControllerOptions) {
     this.getInputTarget = options.getInputTarget;
+    this.timingTrace = options.timingTrace;
     this.transportOverrides = options.transport ?? {};
     this.usesInjectedAudio = options.transport !== undefined;
     this.createExercise =
@@ -916,6 +920,7 @@ export class TapTrainingController {
     engine = this.engineFactory({
       exercise,
       inputTarget,
+      timingTrace: this.timingTrace,
       transport: this.engineTransport(),
       disposeAudioContext: false,
       onResult: result => this.acceptEngineResult(epoch, result),

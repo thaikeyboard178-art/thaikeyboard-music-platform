@@ -13,6 +13,7 @@ import {
   type TapCountInBars,
 } from "./tapPlan";
 import { OutputClockBridge } from "./tapClock";
+import type { TapTimingTrace } from "./tapTimingTrace";
 import { NativeTapCapture, type CapturedTap } from "./tapInput";
 import type { TapMatchInput } from "../exercises/tapMatcher";
 import type { TapRhythmExercise } from "../exercises/tapRhythm";
@@ -45,6 +46,7 @@ export type TapEngineOptions = Readonly<{
   now?: () => number;
   timeOrigin?: () => number;
   inputTarget?: EventTarget;
+  timingTrace?: TapTimingTrace;
   blurSource?: EventTarget | null;
   onResult?: (result: TapAttemptResult) => void;
   /** Set false only when an owning controller will close its shared context. */
@@ -156,6 +158,7 @@ export class TapRhythmEngine {
       timeOrigin: options.timeOrigin ?? (() => performance.timeOrigin),
       getGeneration: () => this.token,
       onTap: tap => this.accept(tap),
+      onTouchStart: options.timingTrace?.observeTouchStart,
       onAbort: reason => this.abort(reason),
     });
     if (options.inputTarget)
@@ -195,7 +198,8 @@ export class TapRhythmEngine {
     const snapshot = this.snapshotValue;
     const context = this.context;
     if (!snapshot || !context || !this.active()) return null;
-    const nowAudio = context.currentTime;
+    const nowAudio = this.outputTimeAt(this.now());
+    if (nowAudio === null) return null;
     if (
       nowAudio >= snapshot.rounds[0].startAudioTime &&
       nowAudio < snapshot.rounds[0].endAudioTime
@@ -376,6 +380,9 @@ export class TapRhythmEngine {
     this.clearWake();
     const token = ++this.token;
     this.capture.reset(token);
+    this.options.timingTrace?.begin(
+      selectedMode, this.now(), this.options.exercise.pattern.tempo.pulseBpm, this.countInBars
+    );
     try {
       await this.transport.start(
         createTapAttemptPlan(this.options.exercise, this.countInBars)
@@ -391,6 +398,7 @@ export class TapRhythmEngine {
         return;
       }
       this.snapshotValue = this.createSnapshot(reference, token);
+      this.options.timingTrace?.schedule(this.snapshotValue, this.context);
       this.stateValue = "count-in";
       this.wake(token);
     } catch (error) {
@@ -604,6 +612,19 @@ export class TapRhythmEngine {
     });
   }
 
+  // Collection and drain boundaries must use the same output clock as an input
+  // event. The render clock can already be past a beat still queued for output.
+  private outputTimeAt(performanceMs: number): number | null {
+    try {
+      return this.bridge.performanceToAudioSeconds(
+        performanceMs,
+        this.bridge.sampleForEvent(performanceMs)
+      );
+    } catch {
+      return null;
+    }
+  }
+
   private wake(token: number): void {
     if (token !== this.token) return;
     this.timer = null;
@@ -648,7 +669,7 @@ export class TapRhythmEngine {
       this.abort("generation-mismatch");
       return;
     }
-    const nowAudio = this.context.currentTime;
+    const renderTime = this.context.currentTime;
     const snapshot = this.snapshotValue;
     if (!snapshot) return;
     try {
@@ -656,31 +677,30 @@ export class TapRhythmEngine {
     } catch (error) {
       // A newly resumed graph can emit zero pairs before its first output frame.
       // This warm-up never admits taps; by collection opening it must be usable.
-      if (nowAudio >= snapshot.collectionStartAudioTime || this.bridge.latest) {
+      if (renderTime >= snapshot.collectionStartAudioTime || this.bridge.latest) {
         this.abort(this.errorReason(error));
         return;
       }
       this.bridge.reset();
     }
-    if (nowAudio >= snapshot.collectionStartAudioTime) {
-      try {
-        this.bridge.sampleForEvent(this.now());
-      } catch (error) {
-        // During warm-up, a stale sample can remain usable for event-time
-        // reconstruction; accept() will require a fresh-enough sample for taps.
-        // Abort only when no clock observation exists to reconstruct audio time.
-        if (this.bridge.latest === null) {
-          this.abort(this.errorReason(error));
-          return;
-        }
+    const nowAudio = this.outputTimeAt(this.now());
+    if (nowAudio === null) {
+      if (
+        (renderTime >= snapshot.collectionStartAudioTime && !this.bridge.latest) ||
+        renderTime >= Math.max(snapshot.drainEndAudioTime, snapshot.planEndAudioTime)
+      ) {
+        this.abort("output-clock-unavailable");
+        return;
       }
+      this.scheduleWake(token);
+      return;
     }
     if (nowAudio >= snapshot.exerciseStartAudioTime) {
       this.stateValue =
         nowAudio > snapshot.collectionEndAudioTime ? "draining" : "collecting";
     }
     this.finalizeClosedRounds(nowAudio);
-    if (nowAudio >= snapshot.drainEndAudioTime) {
+    if (nowAudio >= Math.max(snapshot.drainEndAudioTime, snapshot.planEndAudioTime)) {
       if (this.transport.state === "completed") this.finish();
       else this.scheduleWake(token);
       return;
@@ -718,7 +738,6 @@ export class TapRhythmEngine {
       return;
     const snapshot = this.snapshotValue;
     if (!snapshot) return;
-    if (this.context.currentTime > snapshot.drainEndAudioTime) return;
     try {
       this.sampleClock();
       const sample = this.bridge.sampleForEvent(tap.performanceMs);
@@ -726,6 +745,8 @@ export class TapRhythmEngine {
         tap.performanceMs,
         sample
       );
+      const arrivalAudio = this.outputTimeAt(tap.arrivalMs);
+      if (arrivalAudio === null) throw new Error("output-clock-unavailable");
       const round = snapshot.rounds.find((candidate, index) => {
         const afterStart = tapAudio >= candidate.collectionStartAudioTime;
         const next = snapshot.rounds[index + 1];
@@ -739,15 +760,16 @@ export class TapRhythmEngine {
         return (
           afterStart &&
           beforeEnd &&
-          this.context!.currentTime < candidate.drainEndAudioTime
+          arrivalAudio < candidate.drainEndAudioTime
         );
       });
-      if (
-        !round ||
-        this.skippedRoundNumbers.has(round.roundNumber) ||
-        this.roundResultsValue[round.roundNumber - 1] !== null
-      )
-        return;
+      const recordingRound = round &&
+        !this.skippedRoundNumbers.has(round.roundNumber) &&
+        this.roundResultsValue[round.roundNumber - 1] === null
+        ? round
+        : null;
+      this.options.timingTrace?.capture(tap, tapAudio, sample, recordingRound);
+      if (!recordingRound) return;
       const live = this.transport.getReferenceTiming();
       if (
         this.transport.state === "aborted" ||
@@ -756,11 +778,11 @@ export class TapRhythmEngine {
         this.abort(this.transport.abortReason ?? "generation-mismatch");
         return;
       }
-      const roundIndex = round.roundNumber - 1;
+      const roundIndex = recordingRound.roundNumber - 1;
       this.roundTaps[roundIndex].push(
         Object.freeze({
           sequence: tap.sequence,
-          offsetMs: (tapAudio - round.anchorAudioTime) * 1000,
+          offsetMs: (tapAudio - recordingRound.anchorAudioTime) * 1000,
         })
       );
       this.roundRaw[roundIndex].push(
@@ -778,6 +800,7 @@ export class TapRhythmEngine {
 
   private emit(result: TapAttemptResult): void {
     this.resultValue = result;
+    this.options.timingTrace?.finish(result);
     this.options.onResult?.(result);
   }
   private finish(): void {
