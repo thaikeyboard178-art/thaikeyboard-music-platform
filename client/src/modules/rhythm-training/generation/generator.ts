@@ -802,6 +802,14 @@ function buildBar(
     resolved.purpose,
     resolved.meter
   );
+  // The dotted-note lesson must fit within each half of a 4/4 bar
+  // so the score can keep its 2+2 grouping without adding ties.
+  const dottedStudyInFourFour =
+    resolved.purpose === "tap" &&
+    resolved.policy.level === 3 &&
+    resolved.focus === "dots" &&
+    resolved.meter.numerator === 4 &&
+    resolved.meter.denominator === 4;
   const permittedRestDurations = new Set(
     resolved.policy.restDurations.map(durationKey)
   );
@@ -899,7 +907,7 @@ function buildBar(
         if (
           useSimpleGrouping &&
           crossesTapGroupBoundary(offset, row.ticks, resolved.meter) &&
-          (kind === "rest" || (kind === "note" && !resolved.policy.allowTies))
+          (kind === "rest" || dottedStudyInFourFour || !resolved.policy.allowTies)
         )
           continue;
         if (

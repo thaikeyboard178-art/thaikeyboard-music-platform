@@ -325,6 +325,13 @@ export default function RhythmTrainingPage() {
     focus,
     pulseBpm: tempo,
   };
+  // Keep Level 3 dotted notes written as single notes in 2/4 and 3/4.
+  // In 4/4 the generator fits the notes within each two-beat group.
+  const tapGroups = !(
+    view.configuration?.track === 3 &&
+    view.configuration.focus === "dots" &&
+    view.exercise?.pattern.meter.numerator !== 4
+  );
   const finalLatestReceipt = isFinalReceipt(view.result, view.phase)
     ? view.result
     : null;
@@ -1485,11 +1492,13 @@ export default function RhythmTrainingPage() {
                     result={null}
                     liveRounds={view.roundResults}
                     currentRound={view.currentRound}
+                    tapGroups={tapGroups}
                     isLive
                   />
                 ) : (
                   <RhythmNotation
                     pattern={view.exercise.pattern}
+                    tapGroups={tapGroups}
                     onReady={setNotationReady}
                   />
                 )}
@@ -1740,6 +1749,7 @@ export default function RhythmTrainingPage() {
               <TapResultNotation
                 exercise={view.exercise}
                 result={selectedReceipt}
+                tapGroups={tapGroups}
               />
               <TapResultPanel
                 result={selectedReceipt}

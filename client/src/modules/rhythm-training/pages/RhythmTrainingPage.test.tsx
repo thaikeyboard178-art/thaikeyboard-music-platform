@@ -21,9 +21,11 @@ const scenario = vi.hoisted(() => ({ mode: "normal" }));
 vi.mock("../components/RhythmNotation", () => ({
   RhythmNotation: ({
     pattern,
+    tapGroups,
     onReady,
   }: {
     pattern: { id: string };
+    tapGroups?: boolean;
     onReady?: (ready: boolean) => void;
   }) => {
     React.useEffect(() => {
@@ -33,6 +35,7 @@ vi.mock("../components/RhythmNotation", () => ({
       <div
         data-testid="notation-jsdom-placeholder"
         data-pattern-id={pattern.id}
+        data-tap-groups={String(tapGroups)}
       >
         {scenario.mode === "notation-error"
           ? "Chưa thể hiển thị ký âm"
@@ -493,6 +496,19 @@ describe("Rhythm learner page: three screens and real controller integration", (
       })
     ).toBeNull();
     expect(screen.queryByLabelText("Phần học")).toBeNull();
+  });
+
+  it("shows Level 3 dotted notes without splitting them into ties in 3/4", async () => {
+    const user = userEvent.setup();
+    showPage();
+    await user.click(screen.getByRole("button", { name: /Tap Rhythm/ }));
+    await user.click(screen.getByRole("button", { name: /^Level 3 —/ }));
+    await user.click(screen.getByRole("button", { name: "3/4" }));
+    await user.click(screen.getByRole("button", { name: "Dấu chấm dôi" }));
+    await user.click(screen.getByRole("button", { name: /^Chơi thử/ }));
+    const notation = await screen.findByTestId("notation-jsdom-placeholder");
+    expect(notation.getAttribute("data-pattern-id")).toMatch(/-dots$/);
+    expect(notation.getAttribute("data-tap-groups")).toBe("false");
   });
 
   it("opens the independent visual-only Rhythm Quiz from the chooser and returns without entering Tap practice", async () => {
