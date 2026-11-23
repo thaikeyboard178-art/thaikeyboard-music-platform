@@ -72,8 +72,8 @@ describe("real Chord learner workflow", () => {
     expect(screen.getByText("Câu 3 / 10")).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Dừng phiên" }));
     expect(readChordHistory()[0]).toMatchObject({ presented: 3, answered: 1, skipped: 1, status: "stopped" });
-    await user.click(screen.getByText("Chi tiết 3 câu"));
-    expect(screen.getByText("Chưa trả lời", { selector: ".chord-detail-row span" })).not.toBeNull();
+    await user.click(screen.getByText("Bảng điểm chi tiết"));
+    expect(screen.getByText("Chưa trả lời", { selector: ".answer-status" })).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Luyện lại" }));
     expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Dừng phiên" }));

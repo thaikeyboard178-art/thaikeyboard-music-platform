@@ -1,3 +1,4 @@
+import { QuestionDetails } from "@/features/training/ResultDetails";
 import React, { useEffect, useRef, useState } from "react";
 import {
   EXAM_LENGTH,
@@ -512,28 +513,7 @@ export default function ScoredExam({
                 completed={r.completed}
                 cumulativeXP={run.cumulativeXP}
               />
-              <details>
-                <summary>Chi tiết từng câu</summary>
-                <ol>
-                  {r.answers.map((a, index) => (
-                    <li key={index}>
-                      <strong>
-                        {a.status === "correct"
-                          ? "Đúng"
-                          : a.status === "skipped"
-                            ? "Bỏ qua"
-                            : "Sai"}
-                      </strong>{" "}
-                      · {a.prompt}
-                      <div>
-                        {a.choice && <>Bạn chọn {a.choice}. </>}Đáp án{" "}
-                        {a.answer}.
-                      </div>
-                      {a.explanation && <p>{a.explanation}</p>}
-                    </li>
-                  ))}
-                </ol>
-              </details>
+              <QuestionDetails rows={r.answers.map(a => ({...a, status: a.status === "correct" || a.status === "incorrect" || a.status === "skipped" ? a.status : "unknown"}))} />
               <button type="button" onClick={reset}>
                 Về thiết lập
               </button>

@@ -1,3 +1,4 @@
+import { QuestionDetails, answerStatus } from "@/features/training/ResultDetails";
 import { LevelSelector, QuestionCount, SettingsChoice, SettingsLayout, SettingsSlider, StartButton, type SetupActions } from "@/features/settings/Settings";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
@@ -625,19 +626,9 @@ export default function PitchIntervalPage() {
               ))}
             </dl>
           </div>
-          <details>
-            <summary>Chi tiết từng câu</summary>
-            {result.details.map((d, i) => (
-              <p key={i}>
-                {i + 1}. {d.example} · Đáp án {d.answer} ·{" "}
-                {d.choice
-                  ? "Đã chọn " + d.choice
-                  : d.skipped
-                    ? "Bỏ qua"
-                    : "Chưa trả lời"}
-              </p>
-            ))}
-          </details>
+          <QuestionDetails rows={result.details.map(d => ({
+            prompt: d.example, choice: d.choice, answer: d.answer, status: answerStatus(d.choice, d.answer, d.skipped),
+          }))} />
           <div className="chord-actions">
             <button className="chord-primary" onClick={() => start(true)}>
               Luyện lại

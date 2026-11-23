@@ -1,3 +1,4 @@
+import { QuestionDetails } from "@/features/training/ResultDetails";
 import { LevelSelector, QuestionCount, SettingsButtonGroup, SettingsLayout, SettingsToggle, StartButton } from "@/features/settings/Settings";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
@@ -552,6 +553,12 @@ export default function RhythmQuizScreen({
                   <span>Quiz run · chỉ số giao diện</span>
                 </div>
               </div>
+              <QuestionDetails rows={questions.filter(q => session.seenQuestionIds.includes(q.id)).map(q => {
+                const choiceId = answers.current[q.id];
+                return {prompt: q.prompt, explanation: q.explanation, answer: q.options.find(o => o.id === q.correctOptionId)?.label,
+                  choice: q.options.find(o => o.id === choiceId)?.label,
+                  status: session.skippedQuestionIds.includes(q.id) ? "skipped" : choiceId === q.correctOptionId ? "correct" : "incorrect"};
+              })} />
               <div className="rhythm-quiz-action-row">
                 <button
                   type="button"

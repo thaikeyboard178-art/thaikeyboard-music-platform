@@ -1,3 +1,4 @@
+import { QuestionDetails } from "@/features/training/ResultDetails";
 import { exams } from "@shared/scoring/v1.js";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
@@ -51,7 +52,8 @@ function makeExercise(configuration: SetupValues, index: number, previous?: Note
   });
 }
 
-function ExerciseResult({ session, onRetry, onSetup }: { session: TrainingSession<NoteExercise>; onRetry: () => void; onSetup: () => void }) {
+type NoteReview = { index: number; note: string; answer: string | null; correct: boolean };
+function ExerciseResult({ session, answers, onRetry, onSetup }: { answers: NoteReview[]; session: TrainingSession<NoteExercise>; onRetry: () => void; onSetup: () => void }) {
   const result = toTrainingResult(session);
   if (!result) return null;
   return (
@@ -61,6 +63,7 @@ function ExerciseResult({ session, onRetry, onSetup }: { session: TrainingSessio
       <h2 id="result-title" tabIndex={-1}>Kết quả luyện tập</h2>
       <p className="result-subtitle">Mỗi nốt bạn đọc hôm nay giúp lần sau tự tin hơn.</p>
       <ResultSummary result={result} />
+      <QuestionDetails rows={answers.map(r => ({number:r.index, answer:r.note, choice:r.answer ?? "Hết giờ", status:r.correct ? "correct" : "incorrect"}))} />
       <div className="result-actions">
         <button type="button" className="start-session-button" onClick={onRetry}><RotateCcw size={17} /> Luyện lại</button>
         <button type="button" className="secondary-action" onClick={onSetup}>Về thiết lập</button>
@@ -82,11 +85,10 @@ export default function NoteReadingPage() {
   const [submittedAnswer, setSubmittedAnswer] = useState<NoteAnswer | null>(null);
   const sessionStartRef = useRef(0);
   const memberOwner = useRef<Promise<string | null>>(Promise.resolve(null));
-  const recentAnswers = useRef<{ index: number; note: string; answer: string | null; correct: boolean }[]>([]);
+  const recentAnswers = useRef<NoteReview[]>([]);
   function rememberAnswer(exercise: NoteExercise, answer: NoteAnswer | null, correct: boolean) {
     const name = (note: NoteExercise["note"] | NoteAnswer) => note.letter + (note.accidental === "sharp" ? "♯" : note.accidental === "flat" ? "♭" : "") + note.octave;
     recentAnswers.current.push({ index: exercise.index, note: name(exercise.note), answer: answer && name(answer), correct });
-    if (recentAnswers.current.length > 100) recentAnswers.current.shift();
   }
   const [examLevel, setExamLevel] = useState(1);
   const [scoredResume, setScoredResume] = useState<{exam: unknown; level: number}>();
@@ -292,7 +294,7 @@ export default function NoteReadingPage() {
       total: session.plannedQuestions ?? result.totalQuestions, answered: result.totalQuestions,
       correct: result.correctAnswers, skipped: 0, score: result.totalQuestions ? result.accuracy : null,
       scoringVersion: "note-accuracy-v1", configuration: { ...setup, learningMode: "practice", challengeDate: challengeDateRef.current },
-      details: { points: result.totalScore, averageResponseTimeMs: result.averageResponseTimeMs, recentAnswers: [...recentAnswers.current] },
+      details: { points: result.totalScore, averageResponseTimeMs: result.averageResponseTimeMs, recentAnswers: recentAnswers.current.slice(-100) },
     }, memberOwner.current);
   }, [session?.completedAt, session?.sessionId, session?.questionsAnswered, session?.correctAnswers]);
 
@@ -345,7 +347,7 @@ export default function NoteReadingPage() {
         ) : complete ? (
           <>
             <XPResultView />
-            <ExerciseResult session={session} onRetry={retrySession} onSetup={returnToSetup} />
+            <ExerciseResult answers={recentAnswers.current} session={session} onRetry={retrySession} onSetup={returnToSetup} />
           </>
         ) : currentExercise && currentNote ? (
           <>

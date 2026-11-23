@@ -1,0 +1,126 @@
+.result-detail > summary {
+  padding: 3px 0;
+  color: #33464c;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.result-detail > summary:focus-visible,
+.result-detail-scroll:focus-visible {
+  outline: 3px solid rgb(202 68 47 / 48%);
+  outline-offset: 3px;
+}
+.result-detail-scroll {
+  max-width: 100%;
+  margin-top: 9px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #c6bcb0 transparent;
+  scrollbar-width: thin;
+}
+.result-detail-scroll table {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  background: #fff;
+  color: #33464c;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+}
+.result-detail-scroll table th,
+.result-detail-scroll table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e5e5df;
+  vertical-align: middle;
+}
+.result-detail-scroll table thead th {
+  border-bottom: 2px solid #d9ddd8;
+  background: #f6f5f0;
+  color: #44545a;
+  font-size: 11px;
+  font-weight: 800;
+}
+.result-detail-scroll table tbody th[scope="row"] {
+  color: #33464c;
+  font-weight: 700;
+}
+.result-detail-scroll table tbody tr:last-child th,
+.result-detail-scroll table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.result-detail {
+  margin: 14px 0;
+  min-width: 0;
+  max-width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #e4e4dd;
+  border-radius: 9px;
+  background: #fcfbf8;
+  text-align: left;
+}
+.rhythm-relative-feedback > .result-detail {
+  background: transparent;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.result-detail-scroll .question-detail-table {
+  min-width: 360px;
+  font-size: 14px;
+}
+.question-detail-table th:first-child {
+  width: 34%;
+}
+.question-detail-table td,
+.detail-stimulus {
+  overflow-wrap: anywhere;
+}
+.detail-stimulus {
+  display: block;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.answer-status {
+  display: inline-block;
+  font-weight: 650;
+}
+.status-correct {
+  color: #216342;
+}
+.status-incorrect {
+  color: #a43725;
+}
+.status-skipped,
+.status-unanswered,
+.status-unknown {
+  color: #635a4e;
+}
+.detail-explanation {
+  font-weight: 400;
+  margin-top: 5px;
+}
+.detail-explanation summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.detail-explanation p {
+  margin: 4px 0;
+}
+@media (max-width: 500px) {
+  .result-detail {
+    padding: 9px 6px;
+  }
+  .result-detail-scroll .question-detail-table {
+    min-width: 0;
+    table-layout: fixed;
+    font-size: 13px;
+  }
+  .result-detail-scroll .question-detail-table :is(th, td) {
+    padding: 7px 4px;
+  }
+  .question-detail-table th:first-child {
+    width: 33%;
+  }
+}

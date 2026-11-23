@@ -1,3 +1,9 @@
+import {
+  DetailTable,
+  QuestionDetails,
+  answerStatus,
+  type DetailStatus,
+} from "../training/ResultDetails";
 import React from "react";
 import type { PracticeRecord } from "./savePractice";
 
@@ -16,12 +22,42 @@ export function PracticeDetail({ session }: { session: PracticeRecord }) {
           Số vòng đã chơi {text(d.roundsPlayed)}/2 · Onset bỏ sót{" "}
           {text(d.missedTargetCount)}/{text(d.playedTargetCount)}
         </p>
-        {rounds.map((r, i) => (
-          <p key={i}>
-            Round {i + 1} ·{" "}
-            {r.accuracy == null ? "Chưa chơi" : text(r.accuracy) + "%"}
-          </p>
-        ))}
+        {rounds.length > 0 && (
+          <DetailTable label="Kết quả từng vòng">
+            <table
+              className="question-detail-table"
+              aria-label="Kết quả từng vòng"
+            >
+              <thead>
+                <tr>
+                  {["Vòng", "Độ chính xác", "Đầu nốt thiếu", "Chạm thừa"].map(
+                    h => (
+                      <th scope="col" key={h}>
+                        {h}
+                      </th>
+                    )
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {rounds.map((r, i) => (
+                  <tr key={i}>
+                    <th scope="row">Vòng {r.round ?? i + 1}</th>
+                    <td>
+                      {r.status === "skipped"
+                        ? "Bỏ qua"
+                        : r.accuracy == null
+                          ? "Chưa chơi"
+                          : text(r.accuracy) + "%"}
+                    </td>
+                    <td>{text(r.missed)}</td>
+                    <td>{text(r.extra)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </DetailTable>
+        )}
         <p>
           Điểm tham chiếu {text(d.scoreOutOfTen)}/10 · Sớm{" "}
           {text(d.earlyTapCount)} · Muộn {text(d.lateTapCount)} · Chạm thừa{" "}
@@ -30,30 +66,38 @@ export function PracticeDetail({ session }: { session: PracticeRecord }) {
       </>
     );
   }
-  const answers = Array.isArray(d.answers)
-    ? d.answers
-    : Array.isArray(d.recentAnswers)
-      ? d.recentAnswers
-      : [];
-  if (!answers.length) return null;
+  const xpAnswers = (d.xp as { answers?: unknown } | undefined)?.answers;
+  const answers = [d.answers, d.recentAnswers, xpAnswers].find(Array.isArray);
+  if (!answers?.length) return null;
   return (
-    <details>
-      <summary>{answers.length} câu có chi tiết</summary>
-      <ol>
-        {answers.map((r, i) => (
-          <li key={i}>
-            <strong>{text(r.prompt ?? r.example ?? r.note ?? r.answer)}</strong>
-            <span>
-              {" "}
-              ·{" "}
-              {r.skipped || r.status === "skipped"
-                ? "Bỏ qua"
-                : "Đã chọn " + text(r.note ? r.answer : r.choice)}
-            </span>
-            {r.answer && !r.note && <span> · Đáp án {text(r.answer)}</span>}
-          </li>
-        ))}
-      </ol>
-    </details>
+    <QuestionDetails
+      rows={answers.map((r, i) => {
+        const isNote = typeof r.note === "string";
+        const answer = isNote ? r.note : r.answer;
+        const choice = isNote ? r.answer : r.choice;
+        let status: DetailStatus;
+        if (
+          ["correct", "incorrect", "skipped", "unanswered"].includes(r.status)
+        )
+          status = r.status;
+        else if (typeof r.correct === "boolean")
+          status = r.correct ? "correct" : "incorrect";
+        else status = answerStatus(choice, answer, r.skipped);
+        const offset =
+          d.recentAnswers === answers && typeof d.presented === "number"
+            ? Math.max(0, d.presented - answers.length)
+            : 0;
+        return {
+          number:
+            isNote && Number.isInteger(r.index) ? r.index : offset + i + 1,
+          prompt: r.prompt ?? r.example,
+          answer,
+          choice:
+            isNote && !choice && status === "incorrect" ? "Hết giờ" : choice,
+          status,
+          explanation: r.explanation,
+        };
+      })}
+    />
   );
 }
