@@ -72,6 +72,22 @@ function candidateFor(root: string, quality: QualityId, inversion: number, confi
 function makeChoices(correct: Candidate, config: ChordConfiguration, random: () => number): readonly ChordAnswer[] {
   const permitted = eligibleQualities(config.level);
   const correctSet = pitchSetSignature(correct.chord);
+  if (config.method === "ear") {
+    // Level 1 only tests major/minor. Borrow one triad as a foil so all
+    // three choices remain plausible from the number of sounding notes.
+    const pool = config.level === 1 ? eligibleQualities(2) : permitted;
+    const peers = pool.filter(quality =>
+      quality.id !== correct.chord.quality &&
+      quality.intervals.length === correct.chord.pitches.length
+    );
+    const inLevel = shuffle(peers.filter(q => q.level <= config.level), random);
+    const extra = shuffle(peers.filter(q => q.level > config.level), random);
+    const alternatives = [...inLevel, ...extra].slice(0, 2).map(quality =>
+      answerFor(createChord(correct.chord.root.name, quality.id, { octave: 4 }), config.answerMode)
+    );
+    if (alternatives.length !== 2) throw new Error(`Missing same-size Ear Training choices for ${correct.chord.quality}`);
+    return Object.freeze(shuffle([correct.answer, ...alternatives], random));
+  }
   if (config.answerMode === "quality") {
     const alternatives = permitted.filter((quality) => {
       if (quality.id === correct.chord.quality) return false;

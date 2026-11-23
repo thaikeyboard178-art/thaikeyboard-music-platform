@@ -125,3 +125,8 @@
   .chord-main h2 { font-size: 20px; }
   .chord-main .module-footer { align-items: flex-start; flex-direction: column; }
 }
+
+.chord-ear-stage ~ .chord-answer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 520px) {
+  .chord-ear-stage ~ .chord-answer-grid { grid-template-columns: 1fr; }
+}
