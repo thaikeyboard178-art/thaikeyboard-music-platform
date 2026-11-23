@@ -103,10 +103,8 @@ function expectTapRequirements(
   }
   if (track === 6) {
     expect(metrics.hasTuplets).toBe(true);
-    expect(metrics.hasDotConcept || metrics.hasTie || metrics.hasFine).toBe(
-      true
-    );
-    expect(metrics.sourceCount).toBeLessThanOrEqual(2);
+    expect(metrics.hasDotConcept || metrics.hasTie || metrics.hasFine || metrics.hasSyncopation).toBe(true);
+    expect(metrics.sourceCount).toBeLessThanOrEqual(metrics.hasSnap ? 3 : 2);
   }
 }
 
@@ -182,6 +180,29 @@ describe("Tap-specific generator corrections", () => {
           })
         ).not.toThrow();
       }
+    }
+  });
+
+  it("reviews learned rhythms alongside both triplet types in 3/4 and 4/4", () => {
+    for (const numerator of [3, 4] as const) {
+      const observed = new Set<string>();
+      for (const bars of [1, 2, 4] as const) {
+        for (let index = 0; index < 30; index++) {
+          const { pattern } = generateTapRhythmExercise({
+            track: 6, meter: { numerator, denominator: 4 }, bars,
+            focus: "integrated", seed: `review-${index}`,
+          });
+          const metrics = patternMetrics(pattern);
+          expect(metrics.hasTuplets).toBe(true);
+          for (const [key, value] of Object.entries(metrics)) {
+            if (value === true) observed.add(key);
+          }
+        }
+      }
+      for (const skill of [
+        "hasDotConcept", "hasTie", "hasFine", "hasSnap", "hasSandwich",
+        "hasSyncopation", "hasQuarterTriplets", "hasEighthTriplets",
+      ]) expect(observed.has(skill), skill).toBe(true);
     }
   });
 

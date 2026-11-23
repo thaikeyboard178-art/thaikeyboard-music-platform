@@ -53,6 +53,7 @@ type Features = Readonly<{
   sixteenths: boolean;
   syncopation: boolean;
   tuplets: TupletKind | null;
+  review?: "dots" | "ties" | "sixteenths" | "snap" | "sandwich" | "syncopation";
 }>;
 type RawSegment = {
   kind: "note" | "rest";
@@ -359,6 +360,19 @@ function featureSet(
         syncopation: false,
         tuplets: "eighth",
       };
+    if (focus === "integrated" && meter.numerator !== 2) {
+      const reviews = ["dots", "ties", "sixteenths", "snap", "sandwich", "syncopation"] as const;
+      const review = reviews[Math.floor(random() * reviews.length)];
+      const fine = review === "sixteenths" || review === "snap" || review === "sandwich";
+      return {
+        review,
+        dots: review === "dots" || review === "snap",
+        ties: review === "ties",
+        sixteenths: fine,
+        syncopation: review === "syncopation",
+        tuplets: fine && random() < 0.5 ? "quarter" : "eighth",
+      };
+    }
     if (focus === "integrated" || focus === "triplet-combined") {
       const tupletKind: TupletKind =
         meter.numerator === 2 && meter.denominator === 4
@@ -1206,6 +1220,31 @@ function requiredBarPrefix(
   if (resolved.purpose === "tap" && resolved.policy.level === 2) {
     return [{ kind: "note", duration: { denominator: 8, dots: 0 } }];
   }
+  // Reserve an aligned slot for the triplet, leaving the learned motif intact.
+  if (resolved.features.review) {
+    const tripletSlot: RawSegment = {
+      kind: "note",
+      duration: { denominator: resolved.features.tuplets === "quarter" ? 2 : 4, dots: 0 },
+    };
+    const note = (denominator: WrittenDuration["denominator"], dots: 0 | 1 = 0): RawSegment =>
+      ({ kind: "note", duration: { denominator, dots } });
+    switch (resolved.features.review) {
+      case "dots":
+        return resolved.meter.numerator === 4
+          ? [tripletSlot, note(4), note(4, 1), note(8)]
+          : [tripletSlot, note(4, 1), note(8)];
+      case "ties":
+        return [tripletSlot];
+      case "sixteenths":
+        return [tripletSlot, note(16)];
+      case "snap":
+        return [tripletSlot, note(8, 1), note(16)];
+      case "sandwich":
+        return [tripletSlot, note(16), note(8), note(16)];
+      case "syncopation":
+        return [tripletSlot, note(8), note(4), note(8)];
+    }
+  }
   if (resolved.focus === "snap") {
     return [
       { kind: "note", duration: { denominator: 8, dots: 1 } },
@@ -1457,6 +1496,18 @@ function patternFlags(pattern: RhythmPattern) {
   };
 }
 
+function difficultySourceCount(
+  flags: ReturnType<typeof patternFlags>,
+  resolved: ResolvedConfig,
+  count: number
+): number {
+  // Móc giật is one learned motif spelled with both a dot and a sixteenth.
+  const snapReview = resolved.purpose === "tap" && resolved.policy.level === 6 &&
+    resolved.focus === "integrated" && flags.hasSnap && flags.hasTuplets &&
+    !flags.hasTie && !flags.hasSyncopation;
+  return count - Number(snapReview);
+}
+
 function assertFeatures(
   flags: ReturnType<typeof patternFlags>,
   resolved: ResolvedConfig
@@ -1583,7 +1634,7 @@ function assertFeatures(
         focus === "triplet-combined"),
     flags.hasTuplets && (focus === "integrated" || features.tuplets !== null),
   ].filter(Boolean).length;
-  if (configuredSourceCount > policy.maxDifficultySources) {
+  if (difficultySourceCount(flags, resolved, configuredSourceCount) > policy.maxDifficultySources) {
     fail(
       `This curriculum track allows at most ${policy.maxDifficultySources} interacting difficulty sources.`
     );
@@ -1694,15 +1745,16 @@ function assertTapSpecificConstraints(
   if (
     resolved.policy.level === 6 &&
     (!flags.hasTuplets ||
-      (!flags.hasDotConcept && !flags.hasTie && !flags.hasFine))
+      (!flags.hasDotConcept && !flags.hasTie && !flags.hasFine && !flags.hasSyncopation))
   ) {
     fail(
       "Tap Level 6 requires a complete 3:2 quarter/eighth tuplet and actual inherited Level 3/4 vocabulary."
     );
   }
-  if (flags.sourceCount > resolved.policy.maxDifficultySources) {
+  const sourceCount = difficultySourceCount(flags, resolved, flags.sourceCount);
+  if (sourceCount > resolved.policy.maxDifficultySources) {
     fail(
-      `Tap Level ${String(resolved.policy.level)} pattern uses ${flags.sourceCount} actual difficulty sources; the maximum is ${resolved.policy.maxDifficultySources}.`
+      `Tap Level ${String(resolved.policy.level)} pattern uses ${sourceCount} actual difficulty sources; the maximum is ${resolved.policy.maxDifficultySources}.`
     );
   }
   const starts = simpleNotationGroupStarts(pattern.meter);

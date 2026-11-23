@@ -6,6 +6,9 @@ import {
   defaultTapMeter,
   getTapFocuses,
   getTapSections,
+  getTapMeters,
+  defaultTapFocus,
+  FOCUS_LABELS,
   getTapTempoBand,
   groupingDescription,
   LEARNER_TRACK_NOTES,
@@ -85,7 +88,7 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
     expect(TRACK_LABELS[3]).toContain("chấm dôi");
     expect(TRACK_LABELS[3]).toContain("nối");
     expect(TRACK_LABELS[4]).toContain("Móc kép");
-    expect(TRACK_LABELS[6]).toContain("phức tạp");
+    expect(TRACK_LABELS[6]).toContain("Liên ba");
     expect(LEARNER_TRACK_NOTES[3]).toContain("2/4, 3/4 và 4/4");
     expect(LEARNER_TRACK_NOTES[4]).toContain("móc kép");
     expect(LEARNER_TRACK_NOTES[6]).toContain("đảo phách");
@@ -106,28 +109,17 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
       "syncopation"
     );
   });
-  it("offers real triplets only in Level 6 and excludes the impossible quarter-triplet plus rest in 2/4", () => {
-    expect(getTapFocuses(4, { numerator: 4, denominator: 4 })).not.toContain(
-      "quarter-triplets"
-    );
-    expect(getTapFocuses(6, { numerator: 4, denominator: 4 })).toContain(
-      "quarter-triplets"
-    );
-    expect(getTapFocuses(6, { numerator: 4, denominator: 4 })).toContain(
-      "eighth-triplets"
-    );
-    for (const focus of ["combined", "snap", "syncopation"] as const)
-      expect(getTapFocuses(6, { numerator: 4, denominator: 4 })).not.toContain(focus);
-    expect(getTapFocuses(6, { numerator: 3, denominator: 4 })).not.toContain("dots");
-    for (const focus of ["ties", "sandwich"] as const)
-      expect(getTapFocuses(6, { numerator: 2, denominator: 4 })).not.toContain(focus);
-    expect(getTapFocuses(6, { numerator: 2, denominator: 4 })).not.toContain(
-      "quarter-triplets"
-    );
-    expect(getTapFocuses(6, { numerator: 2, denominator: 4 })).toContain(
-      "eighth-triplets"
-    );
-    expect(LEARNER_TRACK_NOTES[6]).toContain("2/4");
+  it("offers the three ordered Level 6 studies in 3/4 and 4/4", () => {
+    expect(getTapMeters(6).map(meterKey)).toEqual(["3/4", "4/4"]);
+    for (const meter of getTapMeters(6)) {
+      expect(getTapFocuses(6, meter)).toEqual([
+        "eighth-triplets", "quarter-triplets", "integrated",
+      ]);
+    }
+    expect(defaultTapFocus(6)).toBe("eighth-triplets");
+    expect(getTapFocuses(6, { numerator: 2, denominator: 4 })).toEqual([]);
+    expect(FOCUS_LABELS.ties).toBe("Dấu nối - tie");
+    expect(LEARNER_TRACK_NOTES[6]).toMatch(/liên 3 đơn và liên 3 đen/);
     expect(getTapFocuses(3, { numerator: 2, denominator: 4 })).not.toContain(
       "combined"
     );
@@ -151,7 +143,7 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
   });
   it("executes the real generator for every exposed track/meter/focus/bar endpoint combination", () => {
     for (const track of [3, 4, 5, 6] as const)
-      for (const meter of getCurriculumUnit(track).allowedMeters)
+      for (const meter of getTapMeters(track))
         for (const focus of getTapFocuses(track, meter))
           for (const bars of [1, 2] as const)
             for (const pulseBpm of [

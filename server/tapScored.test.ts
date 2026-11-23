@@ -105,6 +105,8 @@ describe("Tap verification", () => {
   it.each([
     { track: 5, meter: { numerator: 6, denominator: 8 }, focus: "basic", maxXP: 100 },
     { track: 6, meter: { numerator: 4, denominator: 4 }, focus: "eighth-triplets", maxXP: 120 },
+    { track: 6, meter: { numerator: 3, denominator: 4 }, focus: "quarter-triplets", maxXP: 120 },
+    { track: 6, meter: { numerator: 4, denominator: 4 }, focus: "integrated", maxXP: 120 },
   ])("uses the new Level $track material and XP", async ({ track, meter, focus, maxXP }) => {
     const h = harness();
     const run = await h.prepare({ ...baseConfig, track, meter, focus });
@@ -113,6 +115,19 @@ describe("Tap verification", () => {
     expect(await (await run.end()).json()).toMatchObject({
       result: { completed: true, accuracy: 100, earnedXP: maxXP },
     });
+  });
+
+  it.each([
+    { meter: { numerator: 2, denominator: 4 }, focus: "eighth-triplets" },
+    { meter: { numerator: 4, denominator: 4 }, focus: "triplet-combined" },
+  ])("rejects retired Level 6 setup $focus in $meter.numerator/4", async configuration => {
+    const h = harness();
+    const response = await h.scored("tap/issue", {
+      id: crypto.randomUUID(),
+      configuration: { ...baseConfig, ...configuration, track: 6 },
+      avoid: null,
+    });
+    expect(response.status).toBe(400);
   });
 
   it("recomputes the runtime score and settles once even on concurrent submit and retry", async () => {

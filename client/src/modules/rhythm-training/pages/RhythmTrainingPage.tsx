@@ -23,7 +23,6 @@ import {
 import { TrainingModuleFrame, type TrainingStage } from "@/app/TrainingModuleFrame";
 import {
   getRhythmCurriculum,
-  getCurriculumUnit,
 } from "../curriculum/curriculum";
 import { generateRhythmPattern } from "../generation/generator";
 import { policyForLevel, type RhythmFocus } from "../generation/levels";
@@ -36,6 +35,8 @@ import {
 } from "../ui/TapTrainingController";
 import {
   defaultTapMeter,
+  defaultTapFocus,
+  getTapMeters,
   FOCUS_LABELS,
   getTapFocuses,
   getTapSections,
@@ -242,17 +243,22 @@ export default function RhythmTrainingPage() {
     if (saved.mode !== "tap-graded" && saved.mode !== "tap-practice") return;
     const cfg = saved.configuration as Partial<TapUiConfiguration>;
     const unit = getRhythmCurriculum().find(u => u.track === cfg.track);
-    const meter = unit?.allowedMeters.find(m => m.numerator === cfg.meter?.numerator && m.denominator === cfg.meter?.denominator);
-    if (!unit || !meter || ![1, 2, 4].some(n => n === cfg.bars) ||
-        !TAP_COUNT_IN_BARS.some(n => n === cfg.countInBars) ||
-        !getTapFocuses(unit.track, meter).some(f => f === cfg.focus)) return;
+    if (!unit) return;
+    const meter = getTapMeters(unit.track).find(
+      m => m.numerator === cfg.meter?.numerator && m.denominator === cfg.meter?.denominator
+    ) ?? (unit.track === 6 ? defaultTapMeter(6) : undefined);
+    if (!meter) return;
+    const savedFocus = getTapFocuses(unit.track, meter).find(f => f === cfg.focus);
+    const focus = savedFocus ?? (unit.track === 6 ? "integrated" : undefined);
+    if (!focus || ![1, 2, 4].some(n => n === cfg.bars) ||
+        !TAP_COUNT_IN_BARS.some(n => n === cfg.countInBars)) return;
     const band = getTapTempoBand(unit.track, meter);
     if (!Number.isInteger(cfg.pulseBpm) || cfg.pulseBpm! < band.min || cfg.pulseBpm! > band.max) return;
     setTrack(unit.track);
     setSelectedMeter(meterKey(meter));
     setBars(cfg.bars!);
     setCountInBars(cfg.countInBars!);
-    setFocus(cfg.focus!);
+    setFocus(focus);
     setTempo(cfg.pulseBpm!);
     setTempoInput(String(cfg.pulseBpm));
     preferredMode.current = saved.mode === "tap-practice" ? "practice" : "graded";
@@ -279,10 +285,8 @@ export default function RhythmTrainingPage() {
   quizScreenRef.current = quizScreen;
   phaseRef.current = view.phase;
 
-  const unit = getCurriculumUnit(track);
-  const meter =
-    unit.allowedMeters.find(item => meterKey(item) === selectedMeter) ??
-    unit.allowedMeters[0];
+  const tapMeters = getTapMeters(track);
+  const meter = tapMeters.find(item => meterKey(item) === selectedMeter) ?? tapMeters[0];
   const band = getTapTempoBand(track, meter);
   const pulseName = pulseUnitLabel(meter);
   const focuses = getTapFocuses(track, meter);
@@ -325,12 +329,13 @@ export default function RhythmTrainingPage() {
     focus,
     pulseBpm: tempo,
   };
-  // Keep Level 3 dotted notes written as single notes in 2/4 and 3/4.
-  // In 4/4 the generator fits the notes within each two-beat group.
+  // Preserve written dotted notes in these studies. In 4/4 their
+  // dotted-note phrases fit within the existing two-beat groups.
   const tapGroups = !(
-    view.configuration?.track === 3 &&
-    view.configuration.focus === "dots" &&
-    view.exercise?.pattern.meter.numerator !== 4
+    view.exercise?.pattern.meter.denominator === 4 &&
+    view.exercise.pattern.meter.numerator !== 4 &&
+    ((view.configuration?.track === 3 && view.configuration.focus === "dots") ||
+      (view.configuration?.track === 6 && view.configuration.focus === "integrated"))
   );
   const finalLatestReceipt = isFinalReceipt(view.result, view.phase)
     ? view.result
@@ -571,21 +576,21 @@ export default function RhythmTrainingPage() {
     const nextMeter = defaultTapMeter(next);
     setTrack(next);
     setSelectedMeter(meterKey(nextMeter));
-    setFocus(policyForLevel(next).defaultFocus);
+    setFocus(defaultTapFocus(next));
     const nextTempo = defaultTempo(next, nextMeter);
     setTempo(nextTempo);
     setTempoInput(String(nextTempo));
   }
 
   function selectMeter(key: string) {
-    const next = unit.allowedMeters.find(item => meterKey(item) === key);
+    const next = tapMeters.find(item => meterKey(item) === key);
     if (!next || locked) return;
     setSelectedMeter(key);
     const nextTempo = defaultTempo(track, next);
     setTempo(nextTempo);
     setTempoInput(String(nextTempo));
     if (!getTapFocuses(track, next).includes(focus))
-      setFocus(policyForLevel(track).defaultFocus);
+      setFocus(defaultTapFocus(track));
   }
 
   function setTempoWithinBand(nextTempo: number) {
@@ -1041,7 +1046,7 @@ export default function RhythmTrainingPage() {
             <SettingsChoice label="Nội dung luyện" value={focus} disabled={locked} onChange={setFocus}
               options={focuses.map(value => ({ value, label: FOCUS_LABELS[value] }))} />
             <SettingsChoice label="Nhịp" value={selectedMeter} disabled={locked} onChange={selectMeter}
-              options={unit.allowedMeters.map(item => ({ value: meterKey(item), label: meterKey(item) }))} />
+              options={tapMeters.map(item => ({ value: meterKey(item), label: meterKey(item) }))} />
             <SettingsChoice label="Độ dài" value={bars} disabled={locked} onChange={setBars}
               options={[1, 2, 4].map(value => ({ value: value as 1 | 2 | 4, label: `${value} ô nhịp` }))} />
           </div>

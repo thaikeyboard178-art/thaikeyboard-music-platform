@@ -11,9 +11,9 @@ import {
   ticksToSeconds,
 } from "../client/src/modules/rhythm-training/rhythm/meters.ts";
 import { policyForLevel } from "../client/src/modules/rhythm-training/generation/levels.ts";
-import { getRhythmCurriculum } from "../client/src/modules/rhythm-training/curriculum/curriculum.ts";
 import {
   getTapFocuses,
+  getTapMeters,
   getTapSections,
   getTapTempoBand,
 } from "../client/src/modules/rhythm-training/ui/learnerConfiguration.ts";
@@ -45,8 +45,7 @@ function tapConfig(c) {
     ![1, 2, 4].includes(c.bars)
   )
     throw bad();
-  const unit = getRhythmCurriculum().find(item => item.track === c.track);
-  const meter = unit?.allowedMeters.find(
+  const meter = getTapMeters(c.track).find(
     m =>
       m.numerator === c.meter.numerator && m.denominator === c.meter.denominator
   );
@@ -56,7 +55,7 @@ function tapConfig(c) {
     // Setup can retain the Level default even when the meter-specific
     // selector omits it. The unchanged generator still validates the pattern.
     (!getTapFocuses(c.track, meter).includes(c.focus) &&
-      c.focus !== policyForLevel(c.track).defaultFocus)
+      (c.track === 6 || c.focus !== policyForLevel(c.track).defaultFocus))
   )
     throw bad();
   const { min, max } = getTapTempoBand(c.track, meter);

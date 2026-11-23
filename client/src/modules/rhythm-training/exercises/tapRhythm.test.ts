@@ -22,8 +22,7 @@ import {
   type TapRoundResult,
 } from "./tapRoundScoring";
 import { deriveMeter } from "../rhythm/meters";
-import { getCurriculumUnit } from "../curriculum/curriculum";
-import { getTapFocuses, getTapSections } from "../ui/learnerConfiguration";
+import { getTapFocuses, getTapMeters, getTapSections } from "../ui/learnerConfiguration";
 import { notationSignature } from "../rhythm/signatures";
 import { projectRhythmNotation } from "../notation/projection";
 
@@ -719,7 +718,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
         : availableSections[0];
       if (!section) throw new Error(`Track ${track} has no Tap section.`);
 
-      for (const meter of getCurriculumUnit(track).allowedMeters) {
+      for (const meter of getTapMeters(track)) {
         const focuses = getTapFocuses(track, meter);
         expect(focuses.length).toBeGreaterThan(0);
 
