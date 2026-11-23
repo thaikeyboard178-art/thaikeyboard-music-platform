@@ -19,15 +19,14 @@ it("shares Note Reading settings in both directions without changing the Practic
     "@/modules/note-reading/pages/NoteReadingPage"
   );
   render(<NoteReadingPage />);
-  fireEvent.click(screen.getByRole("button", { name: /Khóa Fa/ }));
-  fireEvent.click(screen.getByRole("button", { name: /Luyện tốc độ/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Level 2" }));
   fireEvent.click(screen.getByRole("button", { name: "5 giây" }));
-  fireEvent.click(screen.getByRole("button", { name: "30" }));
+  fireEvent.click(screen.getByRole("button", { name: "50 câu" }));
   fireEvent.click(screen.getByRole("button", { name: "Chấm điểm" }));
   const setup = screen.getByRole("region", { name: "Thiết lập đọc nốt" });
   expect(
     within(setup)
-      .getByRole("button", { name: "Khóa Fa" })
+      .getByRole("button", { name: "Level 2" })
       .getAttribute("aria-pressed")
   ).toBe("true");
   expect(
@@ -35,17 +34,17 @@ it("shares Note Reading settings in both directions without changing the Practic
       .getByRole("button", { name: "5 giây" })
       .getAttribute("aria-pressed")
   ).toBe("true");
-  fireEvent.click(within(setup).getByRole("button", { name: "8 giây" }));
+  fireEvent.click(within(setup).getByRole("button", { name: "10 giây" }));
   fireEvent.click(
     within(setup).getByRole("switch", { name: "Tự động chuyển câu tiếp theo" })
   );
   expect(within(setup).getByText("10 câu · Cố định")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Luyện tập" }));
   expect(
-    screen.getByRole("button", { name: "8 giây" }).getAttribute("aria-pressed")
+    screen.getByRole("button", { name: "10 giây" }).getAttribute("aria-pressed")
   ).toBe("true");
   expect(
-    screen.getByRole("button", { name: "30" }).getAttribute("aria-pressed")
+    screen.getByRole("button", { name: "50 câu" }).getAttribute("aria-pressed")
   ).toBe("true");
   expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
 });

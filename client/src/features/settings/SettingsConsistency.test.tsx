@@ -36,8 +36,8 @@ const cases = [
     exam: "note-reading",
     Page: NoteReadingPage,
     levels: 6,
-    field: "Khóa nhạc",
-    choice: "Khóa Fa",
+    field: "Cách trả lời",
+    choice: "Piano ảo",
   },
   {
     exam: "rhythm-quiz",

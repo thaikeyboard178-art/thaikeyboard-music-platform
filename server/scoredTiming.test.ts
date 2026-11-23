@@ -12,11 +12,7 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
   );
   const id = crypto.randomUUID();
   const configuration = {
-    clef: "bass",
-    ledgerAbove: 2,
-    ledgerBelow: 0,
     answerMethod: "multiple-choice",
-    exerciseMode: "speed",
     speedLimitSeconds: 3,
     autoAdvance: false,
   };
@@ -39,13 +35,13 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
     const start = await send("start", {
       exam: "note-reading",
       level: 6,
-      configuration,
+      configuration: { ...configuration, speedLimitSeconds: null },
     });
     expect(await start.json()).toMatchObject({
-      configuration,
+      configuration: { ...configuration, curriculumVersion: 2 },
       total: 10,
       remainingMs: 3000,
-      question: { note: { clef: "bass" } },
+      question: { note: { position: expect.any(Number) } },
     });
     const deck = JSON.parse(
       String(
@@ -98,7 +94,7 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
       .prepare("SELECT configuration FROM practice_sessions WHERE user_id=?")
       .get("member");
     expect(JSON.parse(String(history?.configuration)).settings).toEqual(
-      configuration
+      { ...configuration, curriculumVersion: 2 }
     );
   } finally {
     now.mockRestore();

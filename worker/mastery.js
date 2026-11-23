@@ -1,3 +1,4 @@
+import { NOTE_CURRICULUM_VERSION } from "../client/src/modules/note-reading/curriculum.ts";
 import { exams, SCORING_VERSION } from "../shared/scoring/v1.js";
 
 export const MASTERY_VERSION = 1;
@@ -90,6 +91,7 @@ export async function readMastery(db, owner) {
       WHERE user_id=? AND finalized_at IS NOT NULL
         AND exam IN ('note-reading','rhythm-quiz','chord-visual','chord-ear','pitch-visual','pitch-ear','tap-rhythm')
         AND level BETWEEN 1 AND CASE WHEN exam='pitch-visual' THEN 5 ELSE 6 END
+        AND (exam!='note-reading' OR json_extract(configuration,'$.curriculumVersion')=?)
         AND json_extract(settlement,'$.completed')=1
         AND json_extract(settlement,'$.reason')='eligible'
         AND json_extract(settlement,'$.scoringVersion')=?
@@ -102,7 +104,7 @@ export async function readMastery(db, owner) {
     SELECT exam,level,date,evidence,count FROM ranked WHERE position<=20 ORDER BY exam,level,position
   `
     )
-    .bind(owner, SCORING_VERSION)
+    .bind(owner, NOTE_CURRICULUM_VERSION, SCORING_VERSION)
     .all();
 
   return {

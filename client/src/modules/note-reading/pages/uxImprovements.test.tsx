@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, configure, render, screen, within } from "@testing-library/react";
+import { act, cleanup, configure, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NoteReadingPage from "./NoteReadingPage";
 import { NOTE_SOLFEGE, noteAtDiatonicPosition } from "../notation/musicTheory";
-import { PREFERENCES_KEY } from "../services/preferences";
 import type { AnswerMethod, Clef } from "../types";
 
 // React Testing Library's default async wrapper checks Jest, not Vitest timers.
@@ -30,11 +29,11 @@ async function answer(learner: ReturnType<typeof user>, method: AnswerMethod, co
     await learner.click(screen.getByRole("button", { name: `${NOTE_SOLFEGE[letter]} (${letter})` }));
   }
 }
-async function start(method: AnswerMethod = "multiple-choice", enabled = true, mode = "Luyện tự do") {
+async function start(method: AnswerMethod = "multiple-choice", enabled = true, count: number | null = null) {
   const learner = user();
   render(<NoteReadingPage />);
   if (!enabled) await learner.click(screen.getByRole("switch", { name: "Tự động chuyển câu tiếp theo" }));
-  await learner.click(screen.getByRole("button", { name: new RegExp(`^${mode}(?! hôm nay)`) }));
+  if (count) await learner.click(screen.getByRole("button", { name: `${count} câu` }));
   if (method === "piano") await learner.click(screen.getByRole("button", { name: /Piano ảo/ }));
   await learner.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
   return learner;
@@ -173,10 +172,10 @@ describe("auto-advance flow", () => {
     expect(screen.getByText("Câu 1")).not.toBeNull();
   });
 
-  for (const [mode, method] of [["Thử thách", "multiple-choice"], ["Thử thách hôm nay", "multiple-choice"], ["Thử thách", "piano"], ["Thử thách hôm nay", "piano"]] as const) {
+  for (const method of ["multiple-choice", "piano"] as const) {
     for (const enabled of [true, false]) {
-      it(`${mode} ${method} final feedback is never skipped, auto=${enabled}`, async () => {
-        const learner = await start(method, enabled, mode);
+      it(`${method} final feedback is never skipped, auto=${enabled}`, async () => {
+        const learner = await start(method, enabled, 10);
         for (let index = 1; index <= 10; index++) {
           await answer(learner, method);
           if (index < 10) await learner.click(screen.getByRole("button", { name: /Câu tiếp theo/ }));
@@ -201,41 +200,14 @@ describe("auto-advance flow", () => {
   }
 });
 
-describe("ledger setup and persistence", () => {
-  it.each(["treble", "bass", "mixed"] as const)("passes custom4/0 through the full %s page into VexFlow and answer validation", async (clef) => {
-    vi.spyOn(Math, "random").mockReturnValue(0.999999);
-    const learner = user();
-    render(<NoteReadingPage />);
-    const label = clef === "treble" ? "Khóa Sol" : clef === "bass" ? "Khóa Fa" : "Xen kẽ";
-    await learner.click(screen.getByRole("button", { name: new RegExp(label) }));
-    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }));
-    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "Không có" }));
-    await learner.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
-    expect(document.querySelector<HTMLElement>(".notation-host")?.dataset.position).toBe("16");
-    expect(Number(document.querySelector(".vf-notehead text")?.getAttribute("y"))).toBe(38);
-    expect(currentNote().clef).toBe(clef === "mixed" ? "bass" : clef);
-    await answer(learner, "multiple-choice");
-    expect(screen.getByText("10 điểm")).not.toBeNull();
-  });
-
-  it("defaults1/1, accepts independent4/2, preserves choices and supports staff-only", async () => {
-    const learner = user();
-    const { unmount } = render(<NoteReadingPage />);
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "1 dòng" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "1 dòng" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
-    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }));
-    await learner.click(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "2 dòng" }));
-    await learner.click(screen.getByRole("switch"));
-    const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY)!);
-    expect(saved).toEqual({ autoAdvance: false, ledgerRange: { above: 4, below: 2 } });
-    unmount();
-    render(<NoteReadingPage />);
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "2 dòng" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
-    await learner.click(screen.getByRole("button", { name: /Chỉ trong khuông/ }));
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "Không có" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "Không có" }).getAttribute("aria-pressed")).toBe("true");
-  });
+it.each([[4, "treble"], [5, "bass"]] as const)("renders ledger notes for Level %s", async (level, clef) => {
+  const learner = user();
+  render(<NoteReadingPage />);
+  await learner.click(screen.getByRole("button", { name: `Level ${level}` }));
+  await learner.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
+  const note = currentNote();
+  expect(note.clef).toBe(clef);
+  expect(note.diatonicPosition < 0 || note.diatonicPosition > 8).toBe(true);
+  await answer(learner, "multiple-choice");
+  expect(screen.getByText("10 điểm")).toBeTruthy();
 });

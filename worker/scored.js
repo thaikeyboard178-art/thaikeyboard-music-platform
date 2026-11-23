@@ -1,3 +1,4 @@
+import { NOTE_CURRICULUM_VERSION } from "../client/src/modules/note-reading/curriculum.ts";
 import { noteAtDiatonicPosition } from "../client/src/modules/note-reading/notation/musicTheory.ts";
 import { handleTapScored } from "./tapScored.js";
 import { xpSummary } from "./xpRead.js";
@@ -45,8 +46,9 @@ function usesQuestionFeedback(row, configuration) {
 
 function questionDeadline(row, configuration, answers) {
   if (
-    configuration?.exerciseMode !== "speed" ||
-    configuration.speedLimitSeconds == null
+    !row.configuration ||
+    configuration?.speedLimitSeconds == null ||
+    (configuration.curriculumVersion !== NOTE_CURRICULUM_VERSION && configuration.exerciseMode !== "speed")
   )
     return null;
   const start =
@@ -344,7 +346,7 @@ export async function handleScored(request, env) {
           body.level,
           Date.now(),
           JSON.stringify(questions),
-          body.configuration === undefined
+          body.configuration === undefined && body.exam !== "note-reading"
             ? null
             : JSON.stringify(configuration)
         )

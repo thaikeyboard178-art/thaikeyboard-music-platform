@@ -43,12 +43,13 @@ const when = (ts: number) =>
   });
 const grade = (score: number | null) =>
   score == null ? "Chưa có điểm" : score + "%";
-type Row = Omit<PracticeRecord, "configuration" | "details"> & SessionXP;
+type Row = Omit<PracticeRecord, "configuration" | "details"> & SessionXP & { curriculumVersion?: number | null };
 type Group = {
   module: string;
   mode: string;
   level: string | null;
   scoringVersion: string;
+  curriculumVersion?: number | null;
   count: number;
   latestScore: number | null;
   bestScore: number | null;
@@ -165,10 +166,10 @@ function ProgressView({ data, full }: { data: Progress; full: boolean }) {
             .map(g => (
               <section
                 className="member-panel"
-                key={JSON.stringify([g.mode, g.level, g.scoringVersion])}
+                key={JSON.stringify([g.mode, g.level, g.scoringVersion, g.curriculumVersion])}
               >
                 <h3>
-                  {modeName(g.mode)} {g.level && "· Level " + g.level}
+                  {modeName(g.mode)} {g.level && "· Level " + g.level} {g.curriculumVersion === 1 && "· Giáo trình cũ"}
                 </h3>
                 <p>
                   {g.count} phiên · Gần nhất {grade(g.latestScore)} · Tốt nhất{" "}
@@ -192,7 +193,7 @@ function ProgressView({ data, full }: { data: Progress; full: boolean }) {
                 {g ? (
                   <>
                     <p>
-                      {modeName(g.mode)} {g.level && "· Level " + g.level} ·{" "}
+                      {modeName(g.mode)} {g.level && "· Level " + g.level} {g.curriculumVersion === 1 && "· Giáo trình cũ"} ·{" "}
                       {grade(g.latestScore)}
                     </p>
                     <ResumeButton group={g} />
@@ -359,6 +360,7 @@ function HistoryList({
               <small>
                 {r.exam ? exams[r.exam]?.label : modeName(r.mode)} {r.level && "· Level " + r.level} ·{" "}
                 {when(r.completedAt)} · {learningLabel(r.learningMode)}
+                {r.curriculumVersion === 1 && " · Giáo trình cũ"}
                 {r.earnedXP != null && ` · ${r.earnedXP} XP · Điểm phiên ${Number(r.sessionScore?.toFixed(2))}`}
               </small>
             </span>

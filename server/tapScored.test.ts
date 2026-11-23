@@ -356,6 +356,8 @@ describe("Tap verification", () => {
         correct: string;
       }[];
       for (const [revision, q] of deck.entries()) {
+        if (exam === "note-reading" && revision > 0)
+          expect((await h.scored("submit", { action: "next", id, revision })).status).toBe(200);
         const choice =
           revision === 7
             ? null
@@ -392,6 +394,8 @@ describe("Tap verification", () => {
         .status
     ).toBe(200);
     for (let revision = 0; revision < 10; revision += 1) {
+      if (revision > 0)
+        expect((await h.scored("submit", { action: "next", id, revision }, null)).status).toBe(200);
       const response = await h.scored(
         "submit",
         { action: "answer", id, revision, choice: 0 },

@@ -95,6 +95,8 @@ it("uses only verified evidence, partitions by user/exam/level, and preserves au
         })
       );
   }
+  insert("note-reading", 6);
+  const tag = () => sqlite.exec(`UPDATE scored_sessions SET configuration='{"curriculumVersion":2}' WHERE exam='note-reading' AND level<>6`);
   for (let i = 0; i < 22; i++) insert("note-reading", 1);
   for (let i = 0; i < 5; i++) insert("note-reading", 3);
   insert("note-reading", 1, { correct: 0, reason: "unverified" });
@@ -103,6 +105,7 @@ it("uses only verified evidence, partitions by user/exam/level, and preserves au
   insert("note-reading", 1, { correct: 0, scoringVersion: "legacy" });
   insert("note-reading", 1, { correct: 0 }, "b");
   insert("note-reading", 1, { correct: 0 }, null);
+  tag();
   insert("pitch-visual", 6);
   insert("absolute-pitch", 1);
   insert("chord-visual", 1, { correct: 7, skipped: 1 });

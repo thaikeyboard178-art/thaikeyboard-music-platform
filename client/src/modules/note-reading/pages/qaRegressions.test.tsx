@@ -16,20 +16,6 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); localStor
 Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { configurable: true, value: () => ({ measureText: (text: string) => ({ width: text.length * 8 }) }) });
 
 describe("QA session UI regressions", () => {
-  it("keeps the daily session date fixed across local midnight", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date(2026, 10, 10, 23, 59, 59));
-    const user = userEvent.setup();
-    render(<NoteReadingPage />);
-    await user.click(screen.getByRole("button", { name: /Thử thách hôm nay/ }));
-    await user.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
-    expect(screen.getByText(/2026-11-10/).textContent).toContain("2026-11-10");
-    vi.setSystemTime(new Date(2026, 10, 11, 0, 0, 1));
-    await user.keyboard("1");
-    expect(screen.getByText(/2026-11-10/).textContent).toContain("2026-11-10");
-    expect(screen.queryByText(/2026-11-11/)).toBeNull();
-  });
-
   it("does not bypass piano pitch and octave selection with multiple-choice number shortcuts", async () => {
     const user = userEvent.setup();
     render(<NoteReadingPage />);
@@ -76,39 +62,25 @@ describe("QA session UI regressions", () => {
     expect(document.querySelector(".timer-card strong")?.textContent).toBe("0.1s");
   });
 
-  it.each(["Thử thách", "Thử thách hôm nay"])("does not expose early completion for %s", async (mode) => {
-    const user = userEvent.setup();
-    render(<NoteReadingPage />);
-    await user.click(screen.getByRole("button", { name: new RegExp(`^${mode}(?! hôm nay)`) }));
-    await user.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
-    await user.keyboard("1");
-    expect(screen.queryByRole("button", { name: /Kết thúc lượt/ })).toBeNull();
-    expect(document.querySelector(".result-view")).toBeNull();
-  });
-
-  it("records only one zero-point speed timeout and restarts its timer on next", async () => {
+  it("locks Level 6 to three seconds and forces advance on timeout with auto-advance off", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
     const user = userEvent.setup();
     render(<NoteReadingPage />);
-    await user.click(screen.getByRole("button", { name: /Luyện tốc độ/ }));
-    await user.click(screen.getByRole("button", { name: "3 giây" }));
+    await user.click(screen.getByRole("button", { name: "Level 6" }));
+    expect(screen.getByText(/Cố định 3 giây/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "15 giây" })).toBeNull();
     await user.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
-    await act(async () => { vi.advanceTimersByTime(3200); });
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("1 / 10");
-    expect(screen.getByText("0 điểm")).not.toBeNull();
+    await act(async () => { vi.advanceTimersByTime(3000); });
     expect(screen.getByRole("status").textContent).toContain("Không trừ điểm");
-    await act(async () => { vi.advanceTimersByTime(2000); });
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("1 / 10");
-    await user.click(screen.getByRole("button", { name: /Câu tiếp/ }));
+    expect(await screen.findByText("Câu 2", {}, { timeout: 1800 })).toBeTruthy();
     expect(document.querySelector(".timer-card strong")?.textContent).toBe("3s");
-    expect(screen.queryByRole("status")).toBeNull();
   });
 
-  it("completes daily only after ten answers, stores aggregate progress and resets on retry", async () => {
+  it("completes a ten-question session only after ten answers, stores aggregate progress and resets on retry", async () => {
     localStorage.clear();
     const user = userEvent.setup();
     render(<NoteReadingPage />);
-    await user.click(screen.getByRole("button", { name: /Thử thách hôm nay/ }));
+    await user.click(screen.getByRole("button", { name: "10 câu" }));
     await user.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
     for (let index = 0; index < 10; index++) {
       await user.keyboard("1");

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import React from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import NoteReadingPage from "./NoteReadingPage";
 import { PREFERENCES_KEY } from "../services/preferences";
@@ -15,20 +15,15 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
 });
 
 describe("Note Reading browser interactions", () => {
-  it("lets a learner configure the bass clef, extended range, and timed speed mode", async () => {
+  it("lets a learner choose the Bass clef ledger Level and thinking time", async () => {
     const user = userEvent.setup();
     render(<NoteReadingPage />);
 
-    const bass = screen.getByRole("button", { name: /Khóa Fa/ });
+    const bass = screen.getByRole("button", { name: "Level 5" });
     await user.click(bass);
     expect(bass.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/Khóa Fa · Ngoài khuông/)).toBeTruthy();
 
-    await user.click(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }));
-    await user.click(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "4 dòng" }));
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "4 dòng" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía dưới" })).getByRole("button", { name: "4 dòng" }).getAttribute("aria-pressed")).toBe("true");
-
-    await user.click(screen.getByRole("button", { name: /Luyện tốc độ/ }));
     const fiveSeconds = screen.getByRole("button", { name: "5 giây" });
     await user.click(fiveSeconds);
     expect(fiveSeconds.getAttribute("aria-pressed")).toBe("true");

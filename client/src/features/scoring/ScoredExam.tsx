@@ -276,7 +276,7 @@ export default function ScoredExam({
   useEffect(() => {
     if (!run || busy || pending) return;
     const { id, revision } = run;
-    if (run.feedback && configuration.autoAdvance) {
+    if (run.feedback && (configuration.autoAdvance || (exam === "note-reading" && run.feedback.choice === "Hết giờ"))) {
       const next = setTimeout(
         () => void act({ action: "next", id, revision }),
         AUTO_ADVANCE_DELAY_MS

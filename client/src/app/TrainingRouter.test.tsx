@@ -15,7 +15,7 @@ describe("catalog-driven router integration", () => {
     render(<Router hook={location.hook}><TrainingRouter /></Router>);
     await user.click(within(screen.getByRole("article", { name: "Đọc nốt nhạc" })).getByRole("link", {}));
     expect(await screen.findByRole("heading", { name: "Đọc nốt nhạc" })).not.toBeNull();
-    expect(within(screen.getByRole("group", { name: "Dòng phụ phía trên" })).getByRole("button", { name: "1 dòng" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(screen.getByRole("group", { name: "Level" })).getByRole("button", { name: "Level 1" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("switch", { name: "Tự động chuyển câu tiếp theo" }).getAttribute("aria-checked")).toBe("true");
   });
   it("loads /note-reading directly and can return through shared navigation", async () => {

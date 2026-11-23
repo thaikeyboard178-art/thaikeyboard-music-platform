@@ -14,12 +14,12 @@ function learner(id: string, name: string, optIn = true) {
   sqlite.prepare(`INSERT INTO member_profiles(id,display_name,role,created_at,updated_at,leaderboard_opt_in,leaderboard_name)
     VALUES(?,?,'student',1,1,?,?)`).run(id, "private " + id, optIn ? 1 : 0, optIn ? name : null);
 }
-function session(user: string | null, exam: string, level: number, evidence: number, suffix: string, reason = "eligible") {
+function session(user: string | null, exam: string, level: number, evidence: number, suffix: string, reason = "eligible", curriculumVersion = 2) {
   const tap = exam === "tap-rhythm";
-  sqlite.prepare(`INSERT INTO scored_sessions(id,user_id,exam,level,started_at,finalized_at,deck,settlement)
-    VALUES(?,?,?,?,1,?,'[]',?)`).run(`${user ?? "guest"}-${exam}-${level}-${suffix}`, user, exam, level, serial++,
+  sqlite.prepare(`INSERT INTO scored_sessions(id,user_id,exam,level,started_at,finalized_at,deck,settlement,configuration)
+    VALUES(?,?,?,?,1,?,'[]',?,?)`).run(`${user ?? "guest"}-${exam}-${level}-${suffix}`, user, exam, level, serial++,
     JSON.stringify({ completed: true, reason, scoringVersion: "unified-xp-v1", accuracy: tap ? evidence : undefined,
-      total: 10, correct: tap ? undefined : Math.round(evidence / 10), skipped: 0, earnedXP: 9999 }));
+      total: 10, correct: tap ? undefined : Math.round(evidence / 10), skipped: 0, earnedXP: 9999 }), exam === "note-reading" ? JSON.stringify({curriculumVersion}) : null);
 }
 function qualify(user: string, tapAccuracy = 100) {
   for (const exam of exams) for (const level of [1, 2]) for (let n = 0; n < 5; n++) {
@@ -57,7 +57,7 @@ it("computes weighted Level scores, equal-weight module means and overall scores
   expect(result.tabs.overall.some((row: any) => row.name === "Không đồng ý")).toBe(false);
   expect(result.tabs.note.find((row: any) => row.name === "Học viên A").detail["note-reading"].masteredLevels).toEqual([1, 2]);
   expect(result.leaderboardVersion).toBe(2);
-  expect(sqlite.prepare("SELECT payload FROM leaderboard_cache WHERE cache_key='public-v2'").get()).toBeTruthy();
+  expect(sqlite.prepare("SELECT payload FROM leaderboard_cache WHERE cache_key='public-v2-note-curriculum-2'").get()).toBeTruthy();
 });
 
 it("requires every exam for module and all modules for overall; caps to ten and assigns tied ranks", async () => {
@@ -84,6 +84,8 @@ it("requires every exam for module and all modules for overall; caps to ten and 
 it("admits a learner with a mastered Level 2 even when Level 1 is unmastered", async () => {
   learner("level-two-only", "Chỉ có Level 2");
   for (let n = 0; n < 5; n++) session("level-two-only", "note-reading", 2, 100, String(n));
+  learner("legacy", "Giáo trình cũ");
+  for (let n = 0; n < 5; n++) session("legacy", "note-reading", 6, 100, String(n), "eligible", 1);
   const result = await boards();
   expect(result.tabs.note).toHaveLength(1);
   expect(result.tabs.note[0]).toMatchObject({ name: "Chỉ có Level 2", score: 200 / 21 });

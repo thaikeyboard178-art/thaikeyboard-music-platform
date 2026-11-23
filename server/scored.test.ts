@@ -273,6 +273,7 @@ describe("XP V1", () => {
       .get(id)!;
     const deck = JSON.parse(String(row.deck));
     for (let i = 0; i < deck.length; i++) {
+      if (i > 0) expect((await request("submit", { action: "next", revision: i })).status).toBe(200);
       const q = deck[i];
       const response = await request("submit", {
         action: "answer",

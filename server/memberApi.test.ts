@@ -114,7 +114,7 @@ it("retries safely, persists native results across requests, and isolates histor
   ).toBe(201);
   expect(
     (await (await call("a", "/sessions/sample-1")).json()).session
-  ).toEqual({ ...session, learningMode: "legacy", exam: null, earnedXP: null, sessionScore: null });
+  ).toEqual({ ...session, curriculumVersion: null, learningMode: "legacy", exam: null, earnedXP: null, sessionScore: null });
   expect(
     (await (await call("b", "/sessions/sample-1")).json()).session.score
   ).toBe(25);

@@ -30,8 +30,12 @@ const sessionFields = [
   "configuration",
   "details",
 ];
+const noteCurriculum = `CASE WHEN module='note-reading' THEN
+  COALESCE(json_extract(configuration,'$.curriculumVersion'),
+           json_extract(configuration,'$.settings.curriculumVersion'),1)
+  END`;
 const summaryFields = `id,module,mode,level,started_at AS startedAt,completed_at AS completedAt,
-  status,total,answered,correct,skipped,score,scoring_version AS scoringVersion,${historyXP()}`;
+  status,total,answered,correct,skipped,score,scoring_version AS scoringVersion,${noteCurriculum} AS curriculumVersion,${historyXP()}`;
 export class RequestError extends Error {
   constructor(status, message) {
     super(message);
@@ -316,11 +320,11 @@ async function progress(db, owner) {
       .prepare(
         `WITH ranked AS (
       SELECT module,mode,level,scoring_version AS scoringVersion,completed_at AS lastAt,score AS latestScore,
-      configuration, COUNT(*) OVER skill AS count,MAX(score) OVER skill AS bestScore,
-      ROW_NUMBER() OVER (PARTITION BY module,mode,level,scoring_version ORDER BY completed_at DESC,id DESC) AS rn
+      configuration,${noteCurriculum} AS curriculumVersion, COUNT(*) OVER skill AS count,MAX(score) OVER skill AS bestScore,
+      ROW_NUMBER() OVER (PARTITION BY module,mode,level,scoring_version,${noteCurriculum} ORDER BY completed_at DESC,id DESC) AS rn
       FROM practice_sessions WHERE user_id=?
-      WINDOW skill AS (PARTITION BY module,mode,level,scoring_version))
-      SELECT module,mode,level,scoringVersion,lastAt,latestScore,count,bestScore,configuration
+      WINDOW skill AS (PARTITION BY module,mode,level,scoring_version,${noteCurriculum}))
+      SELECT module,mode,level,scoringVersion,lastAt,latestScore,count,bestScore,configuration,curriculumVersion
       FROM ranked WHERE rn=1 ORDER BY lastAt DESC`
       )
       .bind(owner),

@@ -71,7 +71,7 @@ beforeEach(() => {
   sql = new DatabaseSync(":memory:");
   for (const file of [
     "0000_member_foundation.sql",
-    "0001_admin_management.sql", "0002_scored_sessions.sql",
+    "0001_admin_management.sql", "0002_scored_sessions.sql", "0004_scored_session_configuration.sql",
   ])
     sql.exec(
       readFileSync(new URL("../drizzle/" + file, import.meta.url), "utf8")

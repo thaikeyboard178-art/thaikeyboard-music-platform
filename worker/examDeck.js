@@ -1,8 +1,9 @@
 import { exams, EXAM_LENGTH } from "../shared/scoring/v1.js";
 import {
-  generateDailyExercises,
-  generateExercise,
-} from "../client/src/modules/note-reading/services/exercises.ts";
+  levelExercise,
+  NOTE_CURRICULUM_VERSION,
+  NOTE_TIMES,
+} from "../client/src/modules/note-reading/curriculum.ts";
 import {
   createQuizRun,
 } from "../client/src/modules/rhythm-training/quiz/questionBank.ts";
@@ -28,12 +29,9 @@ const oneOf = (value, choices) => choices.includes(value);
 export function defaultExamConfiguration(exam, level) {
   if (exam === "note-reading")
     return {
-      clef: level === 1 ? "treble" : level === 2 ? "bass" : "mixed",
-      ledgerAbove: Math.max(0, level - 3),
-      ledgerBelow: Math.max(0, level - 3),
+      curriculumVersion: NOTE_CURRICULUM_VERSION,
       answerMethod: "multiple-choice",
-      exerciseMode: "challenge",
-      speedLimitSeconds: null,
+      speedLimitSeconds: level === 6 ? 3 : null,
       autoAdvance: true,
     };
   if (exam === "rhythm-quiz")
@@ -56,28 +54,26 @@ export function validateExamConfiguration(exam, level, value) {
   const fallback = defaultExamConfiguration(exam, level);
   if (value === undefined) return fallback;
   if (exam === "note-reading") {
+    const keys = ["answerMethod", "speedLimitSeconds", "autoAdvance"];
+    const legacyKeys = ["clef", "ledgerAbove", "ledgerBelow", "answerMethod"];
+    const legacy = exact(value, legacyKeys) ||
+      exact(value, [...legacyKeys, "exerciseMode", "speedLimitSeconds", "autoAdvance"]);
     if (
-      (!exact(value, Object.keys(fallback)) &&
-        !exact(value, [
-          "clef",
-          "ledgerAbove",
-          "ledgerBelow",
-          "answerMethod",
-        ])) ||
-      !oneOf(value.clef, ["treble", "bass", "mixed"]) ||
-      ![value.ledgerAbove, value.ledgerBelow].every(
-        n => Number.isInteger(n) && n >= 0 && n <= 4
-      ) ||
+      (!exact(value, keys) && !legacy &&
+        !(exact(value, Object.keys(fallback)) &&
+          value.curriculumVersion === NOTE_CURRICULUM_VERSION)) ||
       !oneOf(value.answerMethod, ["multiple-choice", "piano"]) ||
-      !["free", "challenge", "speed", "daily"].includes(
-        value.exerciseMode ?? fallback.exerciseMode
-      ) ||
-      ![null, 3, 5, 8].includes(value.speedLimitSeconds ?? null) ||
-      (Object.hasOwn(value, "autoAdvance") &&
-        typeof value.autoAdvance !== "boolean")
+      ![...NOTE_TIMES, ...(legacy ? [8] : [])].includes(value.speedLimitSeconds ?? null) ||
+      (Object.hasOwn(value, "autoAdvance") && typeof value.autoAdvance !== "boolean")
     )
       throw new RangeError("Cấu hình Đọc nốt không hợp lệ.");
-    return { ...fallback, ...value };
+    const speedLimitSeconds = legacy && value.exerciseMode !== "speed" ? null : value.speedLimitSeconds;
+    return {
+      ...fallback,
+      answerMethod: value.answerMethod,
+      speedLimitSeconds: level === 6 ? 3 : speedLimitSeconds === 8 ? 10 : speedLimitSeconds ?? null,
+      autoAdvance: value.autoAdvance ?? fallback.autoAdvance,
+    };
   }
   if (exam === "rhythm-quiz") {
     if (
@@ -148,36 +144,9 @@ export function examDeck(exam, level, configuration) {
   const config = validateExamConfiguration(exam, level, configuration);
   if (exam === "note-reading") {
     let previous;
-    const ledgerRange = {
-      above: config.ledgerAbove,
-      below: config.ledgerBelow,
-    };
-    const range =
-      config.ledgerAbove || config.ledgerBelow ? "extended" : "staff";
-    const daily =
-      config.exerciseMode === "daily"
-        ? generateDailyExercises(
-            new Intl.DateTimeFormat("sv-SE", {
-              timeZone: "Asia/Ho_Chi_Minh",
-            }).format(new Date()),
-            config.clef,
-            range,
-            EXAM_LENGTH,
-            ledgerRange
-          )
-        : null;
+    const seed = Math.floor(Math.random() * 2 ** 32);
     return Array.from({ length: EXAM_LENGTH }, (_, i) => {
-      const { note } =
-        daily?.[i] ??
-        generateExercise({
-          clef: config.clef,
-          range:
-            config.ledgerAbove || config.ledgerBelow ? "extended" : "staff",
-          ledgerRange: { above: config.ledgerAbove, below: config.ledgerBelow },
-          index: i + 1,
-          exerciseId: "exam-" + i,
-          previous,
-        });
+      const { note } = levelExercise(level, i + 1, seed, previous);
       previous = note;
       return {
         correct: note.letter,
