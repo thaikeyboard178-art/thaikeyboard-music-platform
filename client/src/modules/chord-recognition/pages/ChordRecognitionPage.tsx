@@ -1,3 +1,4 @@
+import { loadPianoBuffer } from "@/modules/rhythm-training/audio/experienceAudio";
 import { useAutoAdvance } from "@/features/training/useAutoAdvance";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
@@ -59,7 +60,7 @@ export default function ChordRecognitionPage() {
   const busyRef = useRef(false);
   const [playback, setPlayback] = useState<PlaybackConfiguration>(configs.ear.playback);
   const player = useRef<ChordAudioPlayer | null>(null);
-  if (player.current === null) player.current = new ChordAudioPlayer();
+  if (player.current === null) player.current = new ChordAudioPlayer(undefined, loadPianoBuffer);
   const audioEpoch = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seedSequence = useRef(Date.now() >>> 0);

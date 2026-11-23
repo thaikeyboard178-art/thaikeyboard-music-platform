@@ -202,7 +202,7 @@ export default function ScoredExam({
       id: crypto.randomUUID(),
       exam,
       level,
-      configuration: settings.configuration,
+      configuration: { autoAdvance: settings.configuration.autoAdvance ?? true },
     });
   }
   function reset() {

@@ -1,3 +1,4 @@
+import { generateScoredTap, scoredTapConfiguration, SCORED_TAP_COUNT_IN } from "../exercises/scoredTap";
 import { TapTimingTrace } from "../audio/tapTimingTrace";
 import { LevelSelector, SettingsChoice, StartButton } from "@/features/settings/Settings";
 import { armTap, finalizeTap, issueTap, tapSubmission, type TapSubmission, type TapTicket, type VerifiedTap } from "@/features/scoring/tapVerification";
@@ -183,6 +184,8 @@ export default function RhythmTrainingPage() {
             }
           }
         }
+        if (preferredMode.current === "graded")
+          return generateScoredTap(configuration.track, String(seed), avoidCanonicalSignature);
         return generateTapRhythmExercise({ ...configuration, seed, avoidCanonicalSignature });
       },
     })
@@ -627,15 +630,14 @@ export default function RhythmTrainingPage() {
   async function openExercise(mode: TapMode) {
     if (
       locked ||
-      !tempoInputValid ||
+      (mode === "practice" && !tempoInputValid) ||
       openingRef.current ||
       getTapSections(track).length === 0
     )
       return;
-    const selectedConfiguration: TapUiConfiguration = Object.freeze({
-      ...configuration,
-      meter: Object.freeze({ ...meter }),
-    });
+    const selectedConfiguration: TapUiConfiguration = mode === "graded"
+      ? { ...scoredTapConfiguration(track), countInBars: SCORED_TAP_COUNT_IN }
+      : configuration;
     const request = ++preparationToken.current;
     const mountedAt = mountToken.current;
     openingRef.current = true;
@@ -659,13 +661,13 @@ export default function RhythmTrainingPage() {
 
   async function reopenExercise() {
     if (locked || openingRef.current) return;
-    const selectedConfiguration: TapUiConfiguration = Object.freeze({
-      ...configuration,
-      meter: Object.freeze({ ...meter }),
-    });
+
     const request = ++preparationToken.current;
     const mountedAt = mountToken.current;
     const mode = preferredMode.current;
+    const selectedConfiguration: TapUiConfiguration = mode === "graded"
+      ? { ...scoredTapConfiguration(track), countInBars: SCORED_TAP_COUNT_IN }
+      : configuration;
     openingRef.current = true;
     setGradedAttemptConsumed(false);
     setNotationReady(false);
@@ -1060,6 +1062,9 @@ export default function RhythmTrainingPage() {
               description: TRACK_LABELS[item.track],
               disabled: getTapSections(item.track).length === 0,
             }))} />
+          {tapMode === "graded" ? (
+            <p>{meterKey(scoredTapConfiguration(track).meter)} · {scoredTapConfiguration(track).pulseBpm} BPM · 2 ô nhịp · 2 vòng · count-in 2 ô</p>
+          ) : <>
           <div className="settings-fields">
             <SettingsChoice label="Nội dung luyện" value={focus} disabled={locked} onChange={setFocus}
               options={focuses.map(value => ({ value, label: tapFocusLabel(track, value) }))} />
@@ -1153,7 +1158,10 @@ export default function RhythmTrainingPage() {
             )}
           </section>
 
+          </>}
+
           <div className="rhythm-setup-actions">
+            {tapMode === "practice" && (
             <button
               type="button"
               className="rhythm-secondary"
@@ -1164,8 +1172,9 @@ export default function RhythmTrainingPage() {
               <Headphones size={16} />
               {previewing ? "Dừng nghe thử" : "Nghe thử metronome"}
             </button>
+            )}
             <StartButton actions={{ scored: tapMode === "graded", start: () => void openExercise(tapMode),
-              startDisabled: locked || !tempoInputValid || getTapSections(track).length === 0 }}>Chơi thử</StartButton>
+              startDisabled: locked || (tapMode === "practice" && !tempoInputValid) || getTapSections(track).length === 0 }}>Chơi thử</StartButton>
           </div>
           {previewError && (
             <p className="rhythm-error" role="alert">

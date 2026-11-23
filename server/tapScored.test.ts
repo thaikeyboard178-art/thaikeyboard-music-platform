@@ -17,17 +17,9 @@ import {
 } from "../client/src/modules/rhythm-training/rhythm/meters";
 import { testBindings } from "./testBindings";
 
-const baseConfig = {
-  track: 3,
-  section: "practice",
-  meter: { numerator: 2, denominator: 4 },
-  bars: 2,
-  focus: "eighth",
-  pulseBpm: 80,
-};
-// The real curriculum supplies this fixture's allowed focus.
-import { policyForLevel } from "../client/src/modules/rhythm-training/generation/levels";
-baseConfig.focus = policyForLevel(3).defaultFocus;
+import { scoredTapConfiguration } from "../client/src/modules/rhythm-training/exercises/scoredTap";
+
+const baseConfig = scoredTapConfiguration(3);
 const startTime = 1_800_000_000_000;
 afterEach(() => vi.restoreAllMocks());
 
@@ -102,14 +94,12 @@ function harness() {
 }
 
 describe("Tap verification", () => {
-  it.each([
-    { track: 5, meter: { numerator: 6, denominator: 8 }, focus: "basic", maxXP: 100 },
-    { track: 6, meter: { numerator: 4, denominator: 4 }, focus: "eighth-triplets", maxXP: 120 },
-    { track: 6, meter: { numerator: 3, denominator: 4 }, focus: "quarter-triplets", maxXP: 120 },
-    { track: 6, meter: { numerator: 4, denominator: 4 }, focus: "integrated", maxXP: 120 },
-  ])("uses the new Level $track material and XP", async ({ track, meter, focus, maxXP }) => {
+  it.each([1, 2, 3, 4, 5, 6] as const)("uses the fixed Level %i settings and XP", async track => {
     const h = harness();
-    const run = await h.prepare({ ...baseConfig, track, meter, focus });
+    const configuration = scoredTapConfiguration(track);
+    const { meter } = configuration;
+    const maxXP = track * 20;
+    const run = await h.prepare(configuration);
     expect(run.exercise).toMatchObject({ track, pattern: { meter } });
     run.advance();
     expect(await (await run.end()).json()).toMatchObject({
@@ -130,11 +120,30 @@ describe("Tap verification", () => {
     expect(response.status).toBe(400);
   });
 
+  it.each([1, 2, 3, 4, 5, 6] as const)("Worker charges one exact-note equivalent for an extra at L%i", async track => {
+    const h = harness();
+    const run = await h.prepare(scoredTapConfiguration(track));
+    const targets = run.exercise.targets.length;
+    const [first, second] = run.rounds;
+    const last = first.taps.at(-1)!;
+    run.advance();
+    const response = await run.end([
+      { ...first, taps: [...first.taps, { ...last, sequence: last.sequence + 1 }] },
+      { ...second, taps: second.taps.slice(1) },
+    ]);
+    expect(response.status).toBe(200);
+    const { result } = await response.json();
+    expect(result.completed).toBe(true);
+    expect(result.accuracy).toBeCloseTo(100 - 100 / targets);
+    expect(result.summary.extraTapCount).toBe(1);
+    expect(result.summary.missedTargetCount).toBe(1);
+  });
+
   it("recomputes the runtime score and settles once even on concurrent submit and retry", async () => {
     const h = harness();
     // Dots across two bars guarantee multiple attacks. Dropping one then
     // tests partial accuracy without leaving round two entirely unplayed.
-    const run = await h.prepare({ ...baseConfig, focus: "dots" });
+    const run = await h.prepare();
     expect(run.rounds[1].taps.length).toBeGreaterThan(1);
     const altered = [
       run.rounds[0],
@@ -211,7 +220,7 @@ describe("Tap verification", () => {
     expect((await h.scored("tap/finish", finish, null)).status).toBe(401);
     expect(
       (await h.scored("tap/arm", { ...run.run, countInBars: 1 })).status
-    ).toBe(409);
+    ).toBe(400);
     expect(
       (
         await h.scored("tap/issue", {
@@ -356,7 +365,7 @@ describe("Tap verification", () => {
         correct: string;
       }[];
       for (const [revision, q] of deck.entries()) {
-        if (exam === "note-reading" && revision > 0)
+        if (revision > 0)
           expect((await h.scored("submit", { action: "next", id, revision })).status).toBe(200);
         const choice =
           revision === 7

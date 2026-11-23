@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   createQuizRun,
+  createScoredQuizRun,
+  levelFourCoverage,
   DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT,
   getAvailableQuizQuestionCount,
   QUIZ_QUESTION_BANK,
@@ -8,6 +10,7 @@ import {
   type QuizTrack,
 } from "./questionBank";
 import { requireValidRhythmPattern } from "../rhythm/validate";
+import { cells, readQuizPhrase } from "./phraseNotation";
 import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
 
 const tracks: readonly Exclude<QuizTrack, "mixed">[] = [1, 2, 3, 4, 5, 6];
@@ -50,6 +53,77 @@ describe("Rhythm Quiz question bank", () => {
     }
   });
 
+  it("keeps 100 distinct Level 4 prompts and four valid questions for each new motif", () => {
+    const bank = bankFor(4);
+    expect(bank).toHaveLength(100);
+    expect(new Set(bank.map(q => q.prompt.trim().toLowerCase())).size).toBe(100);
+    for (const [skill, lengths] of [["snap", [360, 120]], ["sandwich", [120, 240, 120]]] as const) {
+      const questions = bank.filter(q => levelFourCoverage(q) === skill);
+      expect(questions).toHaveLength(4);
+      for (const question of questions) {
+        if (question.notation?.kind !== "canonical") throw Error(question.id);
+        const timeline = deriveRhythmTimeline(question.notation.pattern);
+        expect(timeline.totalTicks).toBe(1920);
+        const runs = [0, 480, 960, 1440].map(beat =>
+          timeline.segments.filter(s => s.absoluteStartTicks >= beat &&
+            s.absoluteStartTicks < beat + 480).map(s => s.durationTicks));
+        expect(runs).toContainEqual([...lengths]);
+      }
+    }
+  });
+
+  it("checks the math and uniqueness of all 90 generated Level 4 items", () => {
+    const signatures = new Set<string>();
+    const generated = bankFor(4).filter(q => q.id.startsWith("rq-"));
+    expect(generated).toHaveLength(90);
+    for (const question of generated) {
+      const phrase = readQuizPhrase(question.prompt)!;
+      const figures = phrase.codes.map(code => cells[code]);
+      const lengths = figures.map(figure => figure.lengths.reduce((a, b) => a + b, 0));
+      const total = lengths.reduce((a, b) => a + b, 0);
+      const rest = lengths.reduce((all, duration, i) => all + (figures[i].silent ? duration : 0), 0);
+      let beat = 0;
+      let pulseAttacks = 0;
+      for (const [i, duration] of lengths.entries()) {
+        if (!figures[i].silent && beat % 12 === 0) pulseAttacks++;
+        beat += duration;
+      }
+      const task = Number(question.id.split("-")[2]);
+      const amount = [
+        total / 3,
+        figures.filter(f => !f.silent).length,
+        rest / 3,
+        (total - lengths.at(-1)!) / 3,
+        (48 - total % 48) / 3,
+        (total - rest) / 3,
+        pulseAttacks,
+        (total - rest) / 3,
+      ][task];
+      const correct = question.options.find(option => option.id === question.correctOptionId);
+      expect(Number(correct!.label.split(" ")[0].replace(",", ".")), question.id).toBe(amount);
+      const signature = [task, (task === 3 || task === 6 ? phrase.codes : [...phrase.codes].sort()).join("")].join(":");
+      expect(signatures.has(signature), question.id).toBe(false);
+      signatures.add(signature);
+    }
+  });
+
+  it("fills all Level 4 Scored coverage slots before randomizing the 10-question deck", () => {
+    const variants = new Set<string>();
+    for (let seed = 0; seed < 128; seed++) {
+      const deck = createScoredQuizRun(4, `l4-coverage-${seed}`);
+      expect(deck).toHaveLength(10);
+      expect(new Set(deck.map(q => q.id)).size).toBe(10);
+      for (const skill of ["sixteenth", "sixteenth-rest", "snap", "sandwich"]) {
+        expect(deck.some(q => levelFourCoverage(q) === skill)).toBe(true);
+      }
+      for (const q of deck) {
+        expect(q.options.filter(option => option.id === q.correctOptionId)).toHaveLength(1);
+      }
+      variants.add(deck.map(q => q.id).join(","));
+    }
+    expect(variants.size).toBeGreaterThan(1);
+  });
+
   it("maps the old Level 3 and Level 4 material into new Level 3 without losing the simple-meter questions", () => {
     const level3 = bankFor(3);
     expect(level3.length).toBeGreaterThanOrEqual(100);
@@ -77,7 +151,7 @@ describe("Rhythm Quiz question bank", () => {
     expect(level4.length).toBeGreaterThanOrEqual(100);
     expect(
       level4.every(question =>
-        /móc kép|sixteenth/i.test(question.prompt + question.explanation)
+        /móc kép|sixteenth|đòn gánh|móc giật/i.test(question.prompt + question.explanation)
       )
     ).toBe(true);
     expect(

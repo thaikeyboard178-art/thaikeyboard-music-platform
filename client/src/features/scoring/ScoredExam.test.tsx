@@ -14,7 +14,7 @@ import ScoredExam from "./ScoredExam";
 beforeEach(() => sessionStorage.clear());
 afterEach(cleanup);
 
-it("shares Note Reading settings in both directions without changing the Practice question count", async () => {
+it("locks the Scored deadline and preserves Practice preferences", async () => {
   const { default: NoteReadingPage } = await import(
     "@/modules/note-reading/pages/NoteReadingPage"
   );
@@ -29,19 +29,15 @@ it("shares Note Reading settings in both directions without changing the Practic
       .getByRole("button", { name: "Level 2" })
       .getAttribute("aria-pressed")
   ).toBe("true");
-  expect(
-    within(setup)
-      .getByRole("button", { name: "5 giây" })
-      .getAttribute("aria-pressed")
-  ).toBe("true");
-  fireEvent.click(within(setup).getByRole("button", { name: "10 giây" }));
+  expect(within(setup).getByText("Trắc nghiệm · 10 giây mỗi câu")).toBeTruthy();
+  expect(within(setup).queryByRole("button", { name: "5 giây" })).toBeNull();
   fireEvent.click(
     within(setup).getByRole("switch", { name: "Tự động chuyển câu tiếp theo" })
   );
   expect(within(setup).getByText("10 câu · Cố định")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Luyện tập" }));
   expect(
-    screen.getByRole("button", { name: "10 giây" }).getAttribute("aria-pressed")
+    screen.getByRole("button", { name: "5 giây" }).getAttribute("aria-pressed")
   ).toBe("true");
   expect(
     screen.getByRole("button", { name: "50 câu" }).getAttribute("aria-pressed")

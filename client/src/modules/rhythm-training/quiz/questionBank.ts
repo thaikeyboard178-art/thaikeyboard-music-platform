@@ -786,33 +786,34 @@ const l5Sixteenths = canonicalPattern("l5-sixteenths-complete-bar", fourFour, [
     denominator: 4 as const,
   })),
 ]);
+type LevelFourSkill = "sixteenth" | "sixteenth-rest" | "snap" | "sandwich";
+
+function levelFourMotif(
+  id: string,
+  skill: "snap" | "sandwich",
+  beat: 1 | 2 | 3 | 4,
+  prompt: string,
+  answers: readonly [string, string, string, string],
+  explanation: string
+): QuizQuestion {
+  const motif = skill === "snap"
+    ? [{ denominator: 8, dots: 1 }, { denominator: 16 }] as const
+    : [{ denominator: 16 }, { denominator: 8 }, { denominator: 16 }] as const;
+  const pattern = canonicalPattern(
+    id, fourFour,
+    Array.from({ length: 4 }, (_, i) => i === beat - 1 ? motif : [{ denominator: 4 } as const])
+      .flat()
+      .map((duration, i) => ({ ...duration, id: `${id}-${i + 1}` }))
+  );
+  const options = answers.map((label, i) => option(`${id}-${i + 1}`, label));
+  return makeQuestion(4, id, skill, prompt, options, options[0].id, explanation, {
+    kind: "canonical",
+    pattern,
+    caption: `Ô nhịp 4/4. Quan sát nhóm nốt ở phách ${beat}.`,
+  });
+}
+
 const l4: QuizQuestion[] = [
-  makeQuestion(
-    4,
-    "l5-four-sixteenths-quarter",
-    "sixteenth-subdivision",
-    "Bốn nốt móc kép bằng trường độ của nốt nào?",
-    [
-      option("four-sixteenths-eighth", "Nốt móc đơn"),
-      option("four-sixteenths-quarter", "Nốt đen"),
-      option("four-sixteenths-half", "Nốt trắng"),
-    ],
-    "four-sixteenths-quarter",
-    "Bốn móc kép bằng một nốt đen."
-  ),
-  makeQuestion(
-    4,
-    "l5-one-sixteenth-quarter",
-    "sixteenth-subdivision",
-    "Một móc kép bằng phần nào của nốt đen?",
-    [
-      option("one-sixteenth-quarter-half", "1/2"),
-      option("one-sixteenth-quarter-fourth", "1/4"),
-      option("one-sixteenth-quarter-eighth", "1/8"),
-    ],
-    "one-sixteenth-quarter-fourth",
-    "Một nốt đen chia thành bốn móc kép bằng nhau."
-  ),
   makeQuestion(
     4,
     "l5-sixteenth-rest",
@@ -828,45 +829,6 @@ const l4: QuizQuestion[] = [
   ),
   makeQuestion(
     4,
-    "l5-half-eight-sixteenths",
-    "approved-note-values",
-    "Một nốt trắng bằng bao nhiêu móc kép?",
-    [
-      option("half-sixteenths-four", "4 móc kép"),
-      option("half-sixteenths-eight", "8 móc kép"),
-      option("half-sixteenths-sixteen", "16 móc kép"),
-    ],
-    "half-sixteenths-eight",
-    "Nốt trắng dài hai nốt đen; mỗi nốt đen bằng bốn móc kép, tổng cộng tám."
-  ),
-  makeQuestion(
-    4,
-    "l5-two-eighths-sixteenths",
-    "sixteenth-subdivision",
-    "Hai nốt móc đơn bằng bao nhiêu móc kép?",
-    [
-      option("two-eighths-two-sixteenths", "2 móc kép"),
-      option("two-eighths-four-sixteenths", "4 móc kép"),
-      option("two-eighths-eight-sixteenths", "8 móc kép"),
-    ],
-    "two-eighths-four-sixteenths",
-    "Mỗi móc đơn bằng hai móc kép; hai móc đơn bằng bốn móc kép."
-  ),
-  makeQuestion(
-    4,
-    "l5-sixteenth-quarter-fill",
-    "sixteenth-subdivision",
-    "Bốn móc kép có tổng trường độ bao nhiêu phách nốt đen?",
-    [
-      option("sixteenth-fill-half", "Nửa phách"),
-      option("sixteenth-fill-one", "1 phách"),
-      option("sixteenth-fill-two", "2 phách"),
-    ],
-    "sixteenth-fill-one",
-    "Bốn móc kép bằng một nốt đen, tức một phách."
-  ),
-  makeQuestion(
-    4,
     "l5-rest-duration",
     "sixteenth-rest",
     "Dấu lặng móc kép có chiếm thời gian dù không phát ra âm không?",
@@ -878,50 +840,39 @@ const l4: QuizQuestion[] = [
     "sixteenth-rest-time",
     "Dấu lặng giữ nguyên trường độ viết; chỉ có âm thanh là im lặng."
   ),
-  makeQuestion(
-    4,
-    "l5-whole-sixteenths",
-    "approved-note-values",
-    "Một nốt tròn bằng bao nhiêu móc kép?",
-    [
-      option("whole-sixteenths-eight", "8 móc kép"),
-      option("whole-sixteenths-sixteen", "16 móc kép"),
-      option("whole-sixteenths-thirty-two", "32 móc kép"),
-    ],
-    "whole-sixteenths-sixteen",
-    "Nốt tròn bằng bốn nốt đen; mỗi nốt đen bằng bốn móc kép: 4 × 4 = 16."
-  ),
-  makeQuestion(
-    4,
-    "l5-sixteenth-staff",
-    "sixteenth-subdivision",
-    "Bốn móc kép đầu tiên trên khuông nhạc có trường độ bằng nốt nào?",
-    [
-      option("staff-sixteenths-eighth", "Nốt móc đơn"),
-      option("staff-sixteenths-quarter", "Nốt đen"),
-      option("staff-sixteenths-half", "Nốt trắng"),
-    ],
-    "staff-sixteenths-quarter",
-    "Bốn móc kép lấp đúng trường độ một nốt đen.",
-    {
-      kind: "canonical",
-      pattern: l5Sixteenths,
-      caption: "Bốn móc kép đầu và ba nốt đen trong một ô 4/4 hoàn chỉnh.",
-    }
-  ),
-  makeQuestion(
-    4,
-    "l5-quarter-approved-value",
-    "approved-note-values",
-    "Một nốt đen bằng bao nhiêu móc kép?",
-    [
-      option("quarter-sixteenths-two", "2 móc kép"),
-      option("quarter-sixteenths-four", "4 móc kép"),
-      option("quarter-sixteenths-eight", "8 móc kép"),
-    ],
-    "quarter-sixteenths-four",
-    "Một nốt đen chia thành bốn móc kép bằng nhau."
-  ),
+  levelFourMotif("l4-snap-second-entry", "snap", 1,
+    "Tính từ đầu phách 1, sau bao nhiêu đơn vị móc kép thì gõ nốt thứ hai của cụm móc giật?",
+    ["3", "1", "2", "4"],
+    "Móc đơn chấm dôi dài 3 móc kép. Nốt móc kép tiếp theo bắt đầu ngay sau 3 đơn vị."),
+  levelFourMotif("l4-snap-first-length", "snap", 2,
+    "Nốt đầu của cụm móc giật ở phách 2 chiếm bao nhiêu phần của phách đen?",
+    ["3/4", "1/4", "1/2", "1"],
+    "Móc đơn dài nửa phách. Dấu chấm dôi thêm một nửa trường độ đó, tức 1/4 phách."),
+  levelFourMotif("l4-snap-remove-dot", "snap", 3,
+    "Nếu bỏ dấu chấm dôi ở phách 3 nhưng giữ nguyên nốt móc kép, phải bù thêm bao nhiêu để lấp đầy phách?",
+    ["Một móc kép", "Một móc đơn", "Một nốt đen", "Không cần bù"],
+    "Bỏ chấm dôi làm mất nửa giá trị móc đơn, bằng đúng một móc kép."),
+  levelFourMotif("l4-snap-length-ratio", "snap", 4,
+    "Trong cụm ở phách 4, trường độ nốt đầu gấp mấy lần nốt móc kép cuối?",
+    ["3 lần", "2 lần", "4 lần", "1 lần"],
+    "Hai nốt dài lần lượt 3 và 1 đơn vị móc kép, nên tỉ lệ là 3:1."),
+  levelFourMotif("l4-sandwich-attack-grid", "sandwich", 1,
+    "Chia phách 1 thành bốn ô móc kép và đánh số 1–4. Cụm đòn gánh bắt đầu âm ở những ô nào?",
+    ["1, 2 và 4", "1, 2 và 3", "1, 3 và 4", "2, 3 và 4"],
+    "Móc kép đầu chiếm ô 1. Móc đơn chiếm ô 2 và 3. Móc kép cuối bắt đầu ở ô 4."),
+  levelFourMotif("l4-sandwich-edge-total", "sandwich", 2,
+    "Ở phách 2, tổng trường độ của hai nốt ngoài trong cụm đòn gánh bằng hình nốt nào?",
+    ["Một móc đơn", "Một móc kép", "Một móc đơn chấm dôi", "Một nốt đen"],
+    "Hai nốt ngoài đều là móc kép. Cộng lại được hai đơn vị móc kép, bằng một móc đơn."),
+  levelFourMotif("l4-sandwich-middle-split", "sandwich", 3,
+    "Tách nốt giữa của cụm đòn gánh ở phách 3 thành hai móc kép đánh rời. Kết quả thay đổi thế nào?",
+    ["Thêm một lần gõ, tổng trường độ giữ nguyên", "Giữ số lần gõ, tổng trường độ tăng",
+     "Thêm hai lần gõ, tổng trường độ giữ nguyên", "Bớt một lần gõ, tổng trường độ giảm"],
+    "Một onset của móc đơn trở thành hai onset. Hai móc kép vẫn dài bằng đúng một móc đơn."),
+  levelFourMotif("l4-sandwich-gap-pair", "sandwich", 4,
+    "Trong cụm đòn gánh ở phách 4, hai khoảng giữa ba lần bắt đầu âm dài lần lượt bao nhiêu đơn vị móc kép?",
+    ["1 rồi 2", "2 rồi 1", "1 rồi 1", "2 rồi 2"],
+    "Khoảng từ nốt đầu đến nốt giữa bằng trường độ móc kép đầu. Khoảng tiếp theo bằng trường độ móc đơn giữa."),
 ];
 
 const l5ComboPatterns = {
@@ -1477,12 +1428,73 @@ function selectMixedQuestions(
   return selected;
 }
 
+const LEVEL_FOUR_COVERAGE: Readonly<Partial<Record<string, LevelFourSkill>>> = {
+  "rq-4-7-4-ezz": "sixteenth",
+  "rq-4-7-4-szzsq": "sixteenth",
+  "rq-4-7-4-zeeq": "sixteenth",
+  "rq-4-7-4-rrsze": "sixteenth",
+  "l5-sixteenth-rest": "sixteenth-rest",
+  "l5-rest-duration": "sixteenth-rest",
+  "l4-snap-second-entry": "snap",
+  "l4-snap-first-length": "snap",
+  "l4-snap-remove-dot": "snap",
+  "l4-snap-length-ratio": "snap",
+  "l4-sandwich-attack-grid": "sandwich",
+  "l4-sandwich-edge-total": "sandwich",
+  "l4-sandwich-middle-split": "sandwich",
+  "l4-sandwich-gap-pair": "sandwich",
+};
+
+export function levelFourCoverage(question: QuizQuestion): LevelFourSkill | undefined {
+  return question.track === 4 ? LEVEL_FOUR_COVERAGE[question.id] : undefined;
+}
+
+const scoredQuizGroups = {
+  1: ["quarter-note", "half-note", "whole-note", "quarter-rest"],
+  2: ["quarter-eighth-equivalence", "eighth-rest", "binary-subdivision"],
+  3: ["dot-arithmetic", "tie-continuation"],
+  4: ["sixteenth", "sixteenth-rest", "snap", "sandwich"],
+  5: ["l6-3-8-grouping", "l6-6-8-grouping", "l6-9-8-grouping"],
+  6: ["triplet-duration", "onset", "rest-or-tie"],
+} as const;
+
+export function scoredQuizCoverage(question: QuizQuestion): string | undefined {
+  if (question.track === 4) return levelFourCoverage(question);
+  if (question.track === 5)
+    return scoredQuizGroups[5].find(skill => skill === question.id);
+  if (question.track === 6) {
+    // Generated IDs preserve both the operation and the written rhythmic cells.
+    const authored = /^rq-6-(\d)-4-([a-zA-Z]+)$/.exec(question.id);
+    if (!authored) return undefined;
+    const [, task, cells] = authored;
+    if ((task === "0" || task === "4") && /[ab]/.test(cells)) return "triplet-duration";
+    if (task === "1" || task === "3" || task === "6") return "onset";
+    if ((task === "2" || task === "5") && /[zr]/.test(cells)) return "rest-or-tie";
+    return undefined;
+  }
+  return question.concept;
+}
+
+export function createScoredQuizRun(track: RhythmTrack, seed?: string): readonly QuizQuestion[] {
+  return makeQuizRun(track, seed, 10, QUIZ_QUESTION_BANK, true);
+}
+
 /** Return an exact-length curriculum-eligible deck; explicit seeds remain reproducible. */
 export function createQuizRun(
   track: QuizTrack,
   seed?: string,
   questionCount: number = DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT,
   banks: QuizBank = QUIZ_QUESTION_BANK
+): readonly QuizQuestion[] {
+  return makeQuizRun(track, seed, questionCount, banks, false);
+}
+
+function makeQuizRun(
+  track: QuizTrack,
+  seed: string | undefined,
+  questionCount: number,
+  banks: QuizBank,
+  scored: boolean
 ): readonly QuizQuestion[] {
   if (seed !== undefined && !seed.trim())
     throw new RangeError("An explicit quiz seed must not be empty.");
@@ -1504,10 +1516,21 @@ export function createQuizRun(
     );
   const runSeed =
     seed ?? `rhythm-quiz-${String(track)}:${freshCryptographicSeed()}`;
-  const selected =
+  const random = seededRandom(`${runSeed}:deck`);
+  const shuffled = shuffle(bank, random);
+  let selected =
     track === "mixed"
       ? selectMixedQuestions(runSeed, questionCount, banks)
-      : shuffle(bank, seededRandom(`${runSeed}:deck`)).slice(0, questionCount);
+      : shuffled.slice(0, questionCount);
+  if (scored && track !== "mixed") {
+    const required = scoredQuizGroups[track]
+      .map(skill => shuffled.find(question => scoredQuizCoverage(question) === skill));
+    if (questionCount < required.length || !required.every(question => question !== undefined))
+      throw new Error(`Rhythm Quiz Level ${track} Scored coverage is incomplete.`);
+    const mandatory = required;
+    const remaining = shuffled.filter(question => !mandatory.includes(question));
+    selected = shuffle([...mandatory, ...remaining.slice(0, questionCount - mandatory.length)], random);
+  }
   if (new Set(selected.map(question => question.id)).size !== selected.length)
     throw new Error("A Rhythm Quiz run cannot contain duplicate question IDs.");
   return Object.freeze(

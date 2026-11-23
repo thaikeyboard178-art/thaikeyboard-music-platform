@@ -20,6 +20,8 @@ import {
   examDeck,
   publicQuestion,
   validateExamConfiguration,
+  standardExamConfiguration,
+  ASSESSMENT_VERSION,
 } from "./examDeck.js";
 
 const uuid = /^[\da-f-]{36}$/i;
@@ -291,40 +293,29 @@ export async function handleScored(request, env) {
         body.level > exams[body.exam].levels
       )
         throw invalid();
-      let configuration;
-      try {
-        configuration = validateExamConfiguration(
-          body.exam,
-          body.level,
-          body.configuration
-        );
-      } catch {
-        throw invalid();
-      }
       const previous = await env.DB.prepare(
         "SELECT * FROM scored_sessions WHERE id=?"
-      )
-        .bind(body.id)
-        .first();
+      ).bind(body.id).first();
+      if (previous && (previous.user_id !== owner || previous.exam !== body.exam ||
+        previous.level !== body.level)) throw conflict();
+      const issued = previous?.configuration ? JSON.parse(previous.configuration) : undefined;
+      let configuration;
+      try {
+        if (previous && issued?.assessmentVersion !== ASSESSMENT_VERSION) {
+          if (body.configuration !== undefined) {
+            const requested = validateExamConfiguration(body.exam, body.level, body.configuration);
+            const saved = validateExamConfiguration(body.exam, body.level, issued);
+            if (JSON.stringify(requested) !== JSON.stringify(saved)) throw conflict();
+          }
+          return show(env.DB, previous);
+        }
+        configuration = standardExamConfiguration(body.exam, body.level, body.configuration);
+      } catch (error) {
+        if (error instanceof RequestError) throw error;
+        throw invalid();
+      }
       if (previous) {
-        if (
-          previous.user_id !== owner ||
-          previous.exam !== body.exam ||
-          previous.level !== body.level
-        )
-          throw conflict();
-        const previousConfiguration = validateExamConfiguration(
-          body.exam,
-          body.level,
-          previous.configuration
-            ? JSON.parse(previous.configuration)
-            : undefined
-        );
-        if (
-          JSON.stringify(previousConfiguration) !==
-          JSON.stringify(configuration)
-        )
-          throw conflict();
+        if (JSON.stringify(issued) !== JSON.stringify(configuration)) throw conflict();
         return show(env.DB, previous);
       }
       const questions = examDeck(body.exam, body.level, configuration);
@@ -346,9 +337,7 @@ export async function handleScored(request, env) {
           body.level,
           Date.now(),
           JSON.stringify(questions),
-          body.configuration === undefined && body.exam !== "note-reading"
-            ? null
-            : JSON.stringify(configuration)
+          JSON.stringify(configuration)
         )
         .run();
       const current = await load(env.DB, owner, body.id);

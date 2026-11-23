@@ -1,6 +1,11 @@
 import { RequestError, json } from "./member.js";
 import { scoreSession, SCORING_VERSION } from "../shared/scoring/v1.js";
-import { generateTapRhythmExercise } from "../client/src/modules/rhythm-training/exercises/tapRhythm.ts";
+import {
+  generateScoredTap,
+  scoredTapConfiguration,
+  SCORED_TAP_COUNT_IN,
+  SCORED_TAP_ASSESSMENT_VERSION,
+} from "../client/src/modules/rhythm-training/exercises/scoredTap.ts";
 import { calculateTapTwoRoundScore } from "../client/src/modules/rhythm-training/exercises/tapRoundScoring.ts";
 import {
   createTapAttemptPlan,
@@ -89,12 +94,10 @@ async function issue(db, owner, body) {
     throw bad();
   let row = await get(db, body.id);
   if (!row) {
+    if (JSON.stringify(configuration) !== JSON.stringify(scoredTapConfiguration(configuration.track)))
+      throw bad();
     const seed = crypto.randomUUID();
-    const exercise = generateTapRhythmExercise({
-      ...configuration,
-      seed,
-      avoidCanonicalSignature: avoid ?? undefined,
-    });
+    const exercise = generateScoredTap(configuration.track, seed, avoid ?? undefined);
     await db
       .prepare(
         `INSERT INTO scored_sessions(id,user_id,exam,level,started_at,deck)
@@ -106,7 +109,7 @@ async function issue(db, owner, body) {
         exam,
         configuration.track,
         Date.now(),
-        JSON.stringify({ configuration, exercise, seed, avoid })
+        JSON.stringify({ configuration, exercise, seed, avoid, assessmentVersion: SCORED_TAP_ASSESSMENT_VERSION })
       )
       .run();
     row = await get(db, body.id);
@@ -124,7 +127,8 @@ async function issue(db, owner, body) {
 async function arm(db, row, ticket, body) {
   if (
     !only(body, ["id", "exerciseId", "countInBars"]) ||
-    !TAP_COUNT_IN_BARS.includes(body.countInBars)
+    !TAP_COUNT_IN_BARS.includes(body.countInBars) ||
+    (ticket.assessmentVersion === SCORED_TAP_ASSESSMENT_VERSION && body.countInBars !== SCORED_TAP_COUNT_IN)
   )
     throw bad();
   if (ticket.exercise.id !== body.exerciseId) throw conflict();
@@ -141,7 +145,7 @@ async function arm(db, row, ticket, body) {
   return json({ id: row.id });
 }
 
-function compute(exercise, countInBars, captures) {
+function compute(exercise, countInBars, captures, assessmentVersion) {
   if (!Array.isArray(captures) || captures.length !== 2) throw bad();
   const plan = createTapAttemptPlan(exercise, countInBars);
   const targets = exercise.targets;
@@ -187,7 +191,7 @@ function compute(exercise, countInBars, captures) {
   const pulseMs =
     ticksToSeconds(deriveMeter(meter).pulseTicks, meter, tempo.pulseBpm) * 1000;
   return {
-    score: calculateTapTwoRoundScore(targets, inputs, pulseMs),
+    score: calculateTapTwoRoundScore(targets, inputs, pulseMs, assessmentVersion === SCORED_TAP_ASSESSMENT_VERSION),
     durationMs: plan.durationSeconds * 1000,
   };
 }
@@ -223,7 +227,7 @@ async function finish(db, row, ticket, body) {
     verificationReason = "incomplete";
   } else {
     try {
-      verification = compute(ticket.exercise, countInBars, body.rounds);
+      verification = compute(ticket.exercise, countInBars, body.rounds, ticket.assessmentVersion);
     } catch (error) {
       if (!(error instanceof RequestError)) throw error;
       verificationReason = "invalid-tap";
@@ -281,6 +285,7 @@ async function finish(db, row, ticket, body) {
 
   const configuration = {
     ...ticket.configuration,
+    ...(ticket.assessmentVersion === undefined ? {} : { assessmentVersion: ticket.assessmentVersion }),
     countInBars,
     learningMode: "scored",
     exam,

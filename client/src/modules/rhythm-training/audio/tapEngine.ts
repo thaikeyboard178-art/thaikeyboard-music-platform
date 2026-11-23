@@ -727,7 +727,8 @@ export class TapRhythmEngine {
             skipped: this.skippedRoundNumbers.has(round.roundNumber),
             taps: this.roundTaps[index],
           },
-          this.canonicalPulseDurationMs()
+          this.canonicalPulseDurationMs(),
+          this.options.exercise.assessmentVersion === 1 && this.mode === "graded"
         )
       );
     }
@@ -820,7 +821,8 @@ export class TapRhythmEngine {
       score = calculateTapTwoRoundScore(
         this.options.exercise.targets,
         rounds,
-        canonicalPulseMs
+        canonicalPulseMs,
+        this.options.exercise.assessmentVersion === 1 && this.mode === "graded"
       );
     } catch (error) {
       this.abort(this.errorReason(error));

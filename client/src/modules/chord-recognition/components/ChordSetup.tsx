@@ -86,6 +86,11 @@ export function ChordSetup({
           description: level.description,
         }))}
       />
+      {actions.scored
+        ? <p className="settings-hint">{config.method === "visual"
+          ? "Khuông nhạc · âm vực giữa · thế gốc"
+          : "Piano · âm vực giữa · rải từ thấp lên cao rồi phát đồng thời · 1 lần nghe lại"}</p>
+        : <>
       <div className="settings-fields">
         <SettingsButtonGroup
           label="Kiểu đáp án"
@@ -150,6 +155,7 @@ export function ChordSetup({
           </p>
         </>
       )}
+        </>}
       <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={config.autoAdvance ?? true}
         onChange={autoAdvance => onChange({ ...config, autoAdvance })} />
       <QuestionCount scored={actions.scored}>

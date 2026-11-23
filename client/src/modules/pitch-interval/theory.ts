@@ -112,7 +112,11 @@ export function shuffle<T>(values: readonly T[]): T[] {
   }
   return a;
 }
-export function generate(mode: Mode, s: Settings) {
+export function generate(
+  mode: Mode,
+  s: Settings,
+  plan?: readonly { interval: number; sign: number }[]
+) {
   const bonus = mode === "bonus",
     relative = mode === "ear" && s.relative;
   if (
@@ -149,8 +153,9 @@ export function generate(mode: Mode, s: Settings) {
   let bag: number[] = [];
   for (let i = 0; i < s.count; i++) {
     if (!bag.length) bag = shuffle(indexes);
-    const index = bonus ? 0 : bag.pop()!;
-    const signs = bonus
+    const slot = plan?.[i];
+    const index = slot?.interval ?? (bonus ? 0 : bag.pop()!);
+    const signs = slot ? [slot.sign] : bonus
       ? [1]
       : s.direction === "random" || s.level === 1
         ? [1, -1]

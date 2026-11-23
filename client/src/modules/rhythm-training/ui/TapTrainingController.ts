@@ -369,6 +369,7 @@ export class TapTrainingController {
     const { exercise, session, phase } = this.snapshot;
     const idleReplay = this.snapshot.replayOnly && !this.practiceAttemptStarted;
     return (
+      (this.snapshot.selectedMode !== "graded" || this.snapshot.exercise?.assessmentVersion !== 1 || idleReplay) &&
       !this.disposed &&
       !this.snapshot.busy &&
       !this.previewBusy &&
@@ -386,6 +387,7 @@ export class TapTrainingController {
   get canAdjustCountIn(): boolean {
     const idleReplay = this.snapshot.replayOnly && !this.practiceAttemptStarted;
     return (
+      (this.snapshot.selectedMode !== "graded" || this.snapshot.exercise?.assessmentVersion !== 1 || idleReplay) &&
       !this.disposed &&
       !this.snapshot.busy &&
       !this.previewBusy &&

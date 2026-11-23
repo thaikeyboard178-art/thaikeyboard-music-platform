@@ -70,7 +70,8 @@ describe("Rhythm Quiz tiered visual question bank", () => {
       new Set([
         "sixteenth-subdivision",
         "sixteenth-rest",
-        "approved-note-values",
+        "snap",
+        "sandwich",
       ])
     );
     expect(concepts(6)).toEqual(new Set(["complex-rhythm-combinations"]));

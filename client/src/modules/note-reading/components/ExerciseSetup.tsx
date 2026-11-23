@@ -60,6 +60,9 @@ export function ExerciseSetup({
           }))}
         />
       </QuestionCount>
+      {actions.scored ? (
+        <p className="settings-hint">Trắc nghiệm · {level === 6 ? 3 : 10} giây mỗi câu</p>
+      ) : <>
       {level === 6 ? (
         <p className="settings-hint">Thời gian suy nghĩ · Cố định 3 giây mỗi câu</p>
       ) : (
@@ -82,6 +85,7 @@ export function ExerciseSetup({
           { value: "piano", label: "Piano ảo" },
         ]}
       />
+      </>}
       <SettingsToggle
         label="Tự động chuyển câu tiếp theo"
         checked={value.autoAdvance}

@@ -338,6 +338,11 @@ export default function PitchIntervalPage() {
                 onChange={level => update({ level })} />
             )}
           </div>
+          {actions.scored ? (
+            <p className="settings-hint">{mode === "visual"
+              ? "Khóa Sol · âm vực giữa"
+              : "Piano · âm vực giữa · khoảng cách nốt 800 ms · 1 lần nghe lại"}</p>
+          ) : (
           <div className="settings-fields">
             {bonus && (
               <SetupChoice label="Chế độ" value={+s.relative}
@@ -444,6 +449,7 @@ export default function PitchIntervalPage() {
               />
             )}
           </div>
+          )}
           <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={s.autoAdvance ?? true}
             onChange={autoAdvance => update({ autoAdvance })} />
           <QuestionCount scored={actions.scored}>

@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 // @ts-expect-error Production Worker module is JavaScript.
 import { handleScored } from "../worker/scored.js";
 // @ts-expect-error Production Worker module is JavaScript.
-import { defaultExamConfiguration } from "../worker/examDeck.js";
+import { standardExamConfiguration } from "../worker/examDeck.js";
 import { testBindings } from "./testBindings";
 
 it("enforces the Note Reading deadline, starts the next timer on advance and keeps the 10-question XP formula", async () => {
@@ -35,10 +35,10 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
     const start = await send("start", {
       exam: "note-reading",
       level: 6,
-      configuration: { ...configuration, speedLimitSeconds: null },
+      configuration: { autoAdvance: false },
     });
     expect(await start.json()).toMatchObject({
-      configuration: { ...configuration, curriculumVersion: 2 },
+      configuration: { ...configuration, curriculumVersion: 2, assessmentVersion: 1 },
       total: 10,
       remainingMs: 3000,
       question: { note: { position: expect.any(Number) } },
@@ -94,7 +94,7 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
       .prepare("SELECT configuration FROM practice_sessions WHERE user_id=?")
       .get("member");
     expect(JSON.parse(String(history?.configuration)).settings).toEqual(
-      { ...configuration, curriculumVersion: 2 }
+      { ...configuration, curriculumVersion: 2, assessmentVersion: 1 }
     );
   } finally {
     now.mockRestore();
@@ -115,12 +115,35 @@ it.each(["chord-visual", "chord-ear", "pitch-visual", "pitch-ear"])("honors the 
         expect(response.status).toBe(200);
         return response.json();
       };
-      const configuration = {...defaultExamConfiguration(exam,1),autoAdvance};
-      expect(await send("start",{exam,level:1,configuration})).toMatchObject({configuration});
+      const configuration = standardExamConfiguration(exam, 1, {autoAdvance});
+      expect(await send("start",{exam,level:1,configuration:{autoAdvance}})).toMatchObject({configuration});
       const feedback = await send("submit",{action:"answer",revision:0,choice:0});
       expect(feedback).toHaveProperty("feedback.answer");
       expect(feedback).not.toHaveProperty("question");
       expect(await send("submit",{action:"next",revision:1})).toHaveProperty("question");
     }
+  } finally { sqlite.close(); }
+});
+
+it("resumes a pre-standardization session with the original configuration and deck", async () => {
+  const { env, sqlite } = testBindings();
+  const id = crypto.randomUUID();
+  const startedAt = Date.now();
+  const configuration = { curriculumVersion: 2, answerMethod: "piano", speedLimitSeconds: 5, autoAdvance: false };
+  const deck = Array.from({ length: 10 }, () => ({
+    correct: "C", choices: [{id: "C", label: "Đô"}], prompt: "Old question",
+    note: { clef: "treble", position: 0 },
+  }));
+  try {
+    sqlite.prepare(
+      "INSERT INTO scored_sessions(id, exam, level, started_at, deck, configuration) VALUES(?,?,?,?,?,?)"
+    ).run(id, "note-reading", 1, startedAt, JSON.stringify(deck), JSON.stringify(configuration));
+    const response = await handleScored(new Request("https://site.test/api/scored/start", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-Member-Account": "guest" },
+      body: JSON.stringify({ id, exam: "note-reading", level: 1 }),
+    }), env);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ configuration, question: { prompt: "Old question" } });
+    expect(sqlite.prepare("SELECT deck FROM scored_sessions WHERE id=?").get(id)?.deck).toBe(JSON.stringify(deck));
   } finally { sqlite.close(); }
 });

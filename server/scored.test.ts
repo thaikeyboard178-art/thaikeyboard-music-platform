@@ -5,6 +5,7 @@ import { handleScored } from "../worker/scored.js";
 // @ts-expect-error Production Worker modules are JavaScript.
 import {
   defaultExamConfiguration,
+  standardExamConfiguration,
   examDeck,
   publicQuestion,
 } from "../worker/examDeck.js";
@@ -131,14 +132,7 @@ describe("XP V1", () => {
       "INSERT INTO member_profiles (id, display_name, role, created_at, updated_at) VALUES ('member','Member','student',1,1)"
     );
     const id = crypto.randomUUID();
-    const configuration = {
-      ...defaultExamConfiguration("chord-ear", 5),
-      register: 5,
-      answerMode: "full",
-      inversions: true,
-      playback: { mode: "melody", direction: "descending", spacingMs: 700 },
-      replayLimit: 1,
-    };
+    const configuration = standardExamConfiguration("chord-ear", 5);
     const send = (body: object) =>
       handleScored(
         new Request("https://site.test/api/scored/start", {
@@ -153,7 +147,7 @@ describe("XP V1", () => {
         }),
         env
       );
-    const started = await send({ exam: "chord-ear", level: 5, configuration });
+    const started = await send({ exam: "chord-ear", level: 5 });
     expect(started.status).toBe(200);
     expect(await started.json()).toMatchObject({ configuration, total: 10 });
     const row = sqlite
@@ -169,7 +163,7 @@ describe("XP V1", () => {
           configuration: { ...configuration, register: 3 },
         })
       ).status
-    ).toBe(409);
+    ).toBe(400);
     const invalidId = crypto.randomUUID();
     const invalid = await handleScored(
       new Request("https://site.test/api/scored/start", {
@@ -228,6 +222,7 @@ describe("XP V1", () => {
     });
     expect(sourceCounts).toEqual(expected);
     for (const [revision, question] of deck.entries()) {
+      if (revision > 0) expect((await request("submit", { action: "next", revision })).status).toBe(200);
       const response = await request("submit", {
         action: "answer", revision,
         choice: question.choices.findIndex(option => option.id === question.correct),

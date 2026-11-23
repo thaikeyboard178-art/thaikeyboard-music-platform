@@ -84,7 +84,7 @@ const cases = [
 ] as const;
 
 it.each(cases)(
-  "keeps the same controls in both modes and starts the correct Scored exam for $exam",
+  "locks difficulty controls and starts the correct Scored exam for $exam",
   async item => {
     const { exam, Page, levels, field } = item;
     const fetchMock = vi
@@ -125,7 +125,7 @@ it.each(cases)(
     );
     expect(within(levelGroup).getAllByRole("button")).toHaveLength(levels);
     expect(last.getAttribute("aria-pressed")).toBe("true");
-    expect(option.getAttribute("aria-pressed")).toBe("true");
+    if ("choice" in item) expect(screen.queryByRole("group", { name: field })).toBeNull();
     expect(screen.getByText("10 câu · Cố định")).toBeTruthy();
     fireEvent.click(
       within(modeGroup).getByRole("button", { name: "Luyện tập" })
@@ -146,11 +146,8 @@ it.each(cases)(
       ([route]) => route === "/api/scored/start"
     )!;
     const payload = JSON.parse(init.body);
-    expect(payload).toMatchObject({ exam, level: levels, action: "start", configuration: { autoAdvance: false } });
-    if (exam !== "note-reading")
-      expect(
-        payload.configuration.questionCount ?? payload.configuration.count
-      ).toBe(10);
+    expect(payload).toMatchObject({ exam, level: levels, action: "start" });
+    expect(payload.configuration).toEqual({ autoAdvance: false });
   }
 );
 

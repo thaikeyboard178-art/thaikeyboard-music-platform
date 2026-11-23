@@ -31,6 +31,7 @@ export type TapRhythmExercise = Readonly<{
   section: CurriculumSection;
   pattern: RhythmPattern;
   gridTicks: 120 | 240;
+  assessmentVersion?: number;
   targets: readonly TapTarget[];
 }>;
 
@@ -39,6 +40,7 @@ export type CreateTapRhythmExerciseInput = Readonly<{
   section?: CurriculumSection;
   pattern: unknown;
   id?: string;
+  assessmentVersion?: number;
 }>;
 
 export type GenerateTapRhythmExerciseInput = Readonly<{
@@ -263,6 +265,7 @@ export function createTapRhythmExercise(
     section,
     pattern,
     gridTicks,
+    ...(input.assessmentVersion === undefined ? {} : { assessmentVersion: input.assessmentVersion }),
     targets,
   });
 }
@@ -412,7 +415,8 @@ export function evaluateTapRhythmAnswer(
         skipped: round.status === "skipped",
         taps: round.taps,
       })),
-      canonicalPulseMs
+      canonicalPulseMs,
+      exercise.assessmentVersion === 1 && answer.mode === "graded"
     );
     if (
       score.overallAccuracyPercent === null ||

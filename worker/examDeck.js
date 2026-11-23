@@ -5,13 +5,15 @@ import {
   NOTE_TIMES,
 } from "../client/src/modules/note-reading/curriculum.ts";
 import {
-  createQuizRun,
+  createScoredQuizRun,
 } from "../client/src/modules/rhythm-training/quiz/questionBank.ts";
 import { defaultChordConfiguration } from "../client/src/modules/chord-recognition/configuration.ts";
 import { generateChordQuestions } from "../client/src/modules/chord-recognition/generation/generator.ts";
 import {
   defaults,
   generate,
+  pools,
+  shuffle,
 } from "../client/src/modules/pitch-interval/theory.ts";
 
 const letters = ["C", "D", "E", "F", "G", "A", "B"];
@@ -140,14 +142,90 @@ export function validateExamConfiguration(exam, level, value) {
   return { ...p };
 }
 
+export const ASSESSMENT_VERSION = 1;
+
+export function standardExamConfiguration(exam, level, value) {
+  if (value !== undefined &&
+      (!exact(value, ["autoAdvance"]) || typeof value.autoAdvance !== "boolean"))
+    throw new RangeError("Scored uses a fixed configuration.");
+  const base = defaultExamConfiguration(exam, level);
+  if (exam === "note-reading") base.speedLimitSeconds = level === 6 ? 3 : 10;
+  if (exam.startsWith("chord-")) {
+    base.display = "staff";
+    base.replayLimit = 1;
+  }
+  if (exam.startsWith("pitch-")) {
+    base.display = "staff";
+    base.replay = 1;
+    if (exam === "pitch-ear") base.spacing = 800;
+  }
+  return { ...base, autoAdvance: value?.autoAdvance ?? true, assessmentVersion: ASSESSMENT_VERSION };
+}
+
+function noteGroups(level, note) {
+  const position = note.diatonicPosition;
+  const inStaff = position >= 0 && position <= 8;
+  if (level === 6) return inStaff ? note.clef + "-staff" : note.clef + "-outside";
+  if (level <= 3) return note.clef + "-" + (position % 2 === 0 ? "line" : "space");
+  return (position < 0 ? "below" : "above") + "-" + (position % 2 === 0 ? "line" : "space");
+}
+
+function standardNotes(level) {
+  const expectedGroups = level === 3 || level >= 4 ? 4 : 2;
+  for (let attempt = 0; attempt < 128; attempt++) {
+    let previous;
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    const notes = Array.from({length: EXAM_LENGTH}, (_, i) => {
+      previous = levelExercise(level, i + 1, seed, previous).note;
+      return previous;
+    });
+    if (new Set(notes.map(note => noteGroups(level, note))).size === expectedGroups) return notes;
+  }
+  throw new RangeError("Unable to generate the required note groups.");
+}
+
+function pitchPlan(exam, config) {
+  const { level } = config;
+  const ear = exam === "pitch-ear";
+  let intervals;
+  if (ear && level === 1) {
+    const nonUnison = pools[1].filter(i => i !== 0);
+    const up = shuffle(nonUnison).slice(0, 4).map(interval => ({interval, sign: 1}));
+    const down = shuffle(nonUnison).slice(0, 3).map(interval => ({interval, sign: -1}));
+    return shuffle([...up, ...down, ...Array.from({length: 3}, () => ({interval: 0, sign: 1}))]);
+  }
+  if (level === 5) {
+    const families = [[0], [1,2,3,4], [5,6,7,8], [9,10,11,12], [13]];
+    intervals = families.flatMap(group => {
+      const eligible = ear ? group.filter(i => i !== 7) : group;
+      const bag = shuffle(eligible);
+      return [bag[0], bag[1] ?? bag[0]];
+    });
+  } else {
+    const eligible = pools[level].filter(i => !(ear && level === 3 && i === 7));
+    const reordered = shuffle(eligible);
+    intervals = Array.from({length: EXAM_LENGTH}, (_, i) => reordered[i % reordered.length]);
+  }
+  let directed = Math.random() < 0.5 ? 1 : -1;
+  return shuffle(intervals.map(interval => {
+    if (interval === 0) return {interval, sign: 1};
+    const sign = directed;
+    directed = -directed;
+    return {interval, sign};
+  }));
+}
+
 export function examDeck(exam, level, configuration) {
-  const config = validateExamConfiguration(exam, level, configuration);
+  const standard = configuration?.assessmentVersion === ASSESSMENT_VERSION;
+  const config = standard ? configuration : validateExamConfiguration(exam, level, configuration);
   if (exam === "note-reading") {
     let previous;
     const seed = Math.floor(Math.random() * 2 ** 32);
-    return Array.from({ length: EXAM_LENGTH }, (_, i) => {
-      const { note } = levelExercise(level, i + 1, seed, previous);
-      previous = note;
+    const notes = standard ? standardNotes(level) : Array.from({ length: EXAM_LENGTH }, (_, i) => {
+      previous = levelExercise(level, i + 1, seed, previous).note;
+      return previous;
+    });
+    return notes.map(note => {
       return {
         correct: note.letter,
         choices: noteChoices,
@@ -160,7 +238,7 @@ export function examDeck(exam, level, configuration) {
     });
   }
   if (exam === "rhythm-quiz") {
-    const bank = createQuizRun(level, undefined, EXAM_LENGTH);
+    const bank = createScoredQuizRun(level);
     return bank.map(q => ({
       correct: q.correctOptionId,
       choices: q.options,
@@ -183,9 +261,7 @@ export function examDeck(exam, level, configuration) {
         : { chord: q.chord.pitches, display: config.display }),
     }));
   }
-  return generate(mode, {
-    ...config,
-  }).map(q => ({
+  return generate(mode, config, standard ? pitchPlan(exam, config) : undefined).map(q => ({
     correct: q.answer,
     choices: q.choices.map(label => ({ id: label, label })),
     prompt:
