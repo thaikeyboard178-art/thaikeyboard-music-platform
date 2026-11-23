@@ -1,3 +1,4 @@
+import { phraseQuestions } from "./phraseQuestions";
 import type { RhythmPattern, RhythmTrack } from "../types";
 import {
   deriveMeter,
@@ -1309,7 +1310,7 @@ function validateAndFreezeBank(): Readonly<
   const questionIds = new Set<string>();
   const result: Record<string, readonly QuizQuestion[]> = {};
   for (const [track, source] of Object.entries(RAW_QUESTION_BANK)) {
-    const bank = source.map(addFourthOption);
+    const bank = [...source, ...phraseQuestions(Number(track) as RhythmTrack)].map(addFourthOption);
     for (const question of bank) {
       if (questionIds.has(question.id))
         throw new Error(`Duplicate Rhythm Quiz question ID: ${question.id}`);

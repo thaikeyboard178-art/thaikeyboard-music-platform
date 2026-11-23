@@ -201,7 +201,7 @@ describe("XP V1", () => {
   });
   it.each([
     { level: 5, xp: 100, expected: [10, 0] },
-    { level: 6, xp: 120, expected: [0, 4] },
+    { level: 6, xp: 120, expected: [0, 10] },
   ])("grades the new Rhythm Quiz Level $level at its own XP cap", async ({ level, xp, expected }) => {
     const { sqlite, env } = testBindings();
     sqlite.exec("INSERT INTO member_profiles(id,display_name,role,created_at,updated_at) VALUES ('member','Member','student',1,1)");

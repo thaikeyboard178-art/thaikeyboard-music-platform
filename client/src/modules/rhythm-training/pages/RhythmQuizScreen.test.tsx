@@ -711,14 +711,14 @@ describe("RhythmQuizScreen visual-only flow", () => {
     ).toBeNull();
   });
 
-  it("uses a short bank's exact available count instead of capping silently", () => {
+  it("offers the full 50-question practice run at Level 6", () => {
     render(<RhythmQuizScreen />);
     fireEvent.click(screen.getByRole("button", { name: /^Level 6/ }));
     expect(screen.getByRole("status").textContent).toContain(
-      `đúng ${bank(6).length} câu`
+      `Ngân hàng có ${bank(6).length} câu`
     );
     expect(
-      screen.getByRole("button", { name: `${bank(6).length} câu hiện có` })
+      screen.getByRole("button", { name: "50 câu" })
     ).toBeTruthy();
     expect(
       (screen.getByRole("button", { name: "Bắt đầu Quiz" }) as HTMLButtonElement)

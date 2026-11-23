@@ -285,7 +285,7 @@ export default function RhythmQuizScreen({
                       ...(availableQuestionCount > 0 && availableQuestionCount < 5 ? [{ value: availableQuestionCount, label: `${availableQuestionCount} câu hiện có`, disabled: false }] : []),
                     ]} />
                 </QuestionCount>
-                {actions.scored ? (selectedTrack === 6 && <p className="settings-hint">4 câu Level 6 và 6 câu bổ sung từ Level 4 trở xuống.</p>) : questionCountAvailable ? (
+                {actions.scored ? null : questionCountAvailable ? (
 <p className="rhythm-quiz-note" role="status">
                   Ngân hàng có {availableQuestionCount} câu khác nhau; lượt này
                   sẽ có đúng {selectedQuestionCount} câu.

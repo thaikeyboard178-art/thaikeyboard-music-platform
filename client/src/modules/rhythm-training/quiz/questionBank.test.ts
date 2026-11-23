@@ -29,6 +29,7 @@ describe("Rhythm Quiz question bank", () => {
     expect(new Set(allQuestionIds).size).toBe(allQuestionIds.length);
 
     for (const track of tracks) {
+      expect(bankFor(track).length).toBeGreaterThanOrEqual(100);
       for (const question of bankFor(track)) {
         expect(String(question.track)).toBe(String(track));
         expect(question.options).toHaveLength(4);
@@ -51,7 +52,7 @@ describe("Rhythm Quiz question bank", () => {
 
   it("maps the old Level 3 and Level 4 material into new Level 3 without losing the simple-meter questions", () => {
     const level3 = bankFor(3);
-    expect(level3).toHaveLength(20);
+    expect(level3.length).toBeGreaterThanOrEqual(100);
     expect(new Set(level3.map(question => question.concept))).toEqual(
       new Set([
         "simple-meter-pulses",
@@ -73,7 +74,7 @@ describe("Rhythm Quiz question bank", () => {
 
   it("keeps Level 4 focused on sixteenth notes and Level 6 on complex combinations without padding short pools", () => {
     const level4 = bankFor(4);
-    expect(level4).toHaveLength(10);
+    expect(level4.length).toBeGreaterThanOrEqual(100);
     expect(
       level4.every(question =>
         /móc kép|sixteenth/i.test(question.prompt + question.explanation)
@@ -88,17 +89,17 @@ describe("Rhythm Quiz question bank", () => {
     ).toBe(false);
 
     const level6 = bankFor(6);
-    expect(level6).toHaveLength(4);
+    expect(level6.length).toBeGreaterThanOrEqual(100);
     expect(
       level6.every(
         question => question.concept === "complex-rhythm-combinations"
       )
     ).toBe(true);
     expect(createQuizRun(6, "short-bank", level6.length)).toHaveLength(level6.length);
-    expect(() => createQuizRun(6, "short-bank", 10)).toThrow(
+    expect(() => createQuizRun(6, "short-bank", level6.length + 1)).toThrow(
       /unique questions are available/
     );
-    expect(new Set(questionIds(6, "short-bank")).size).toBe(level6.length);
+    expect(new Set(questionIds(6, "short-bank")).size).toBe(10);
   });
 
   it("retains the Level 1/2, Level 5 track boundaries", () => {
@@ -131,6 +132,7 @@ describe("Rhythm Quiz question bank", () => {
 
   it("preserves complete, validator-approved canonical notation stimuli", () => {
     for (const track of tracks) {
+      expect(bankFor(track).length).toBeGreaterThanOrEqual(100);
       for (const question of bankFor(track)) {
         const notation = question.notation;
         if (notation?.kind !== "canonical") continue;
@@ -186,6 +188,7 @@ describe("Rhythm Quiz question bank", () => {
 
   it("keeps meter-identification stimuli uniquely inferable without signature data leaking", () => {
     for (const track of tracks) {
+      expect(bankFor(track).length).toBeGreaterThanOrEqual(100);
       for (const question of bankFor(track)) {
         if (question.concept !== "meter-identification") continue;
         expect(question.notation?.kind).toBe("canonical");

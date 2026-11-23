@@ -5,7 +5,6 @@ import {
 } from "../client/src/modules/note-reading/services/exercises.ts";
 import {
   createQuizRun,
-  getAvailableQuizQuestionCount,
 } from "../client/src/modules/rhythm-training/quiz/questionBank.ts";
 import { defaultChordConfiguration } from "../client/src/modules/chord-recognition/configuration.ts";
 import { generateChordQuestions } from "../client/src/modules/chord-recognition/generation/generator.ts";
@@ -186,19 +185,7 @@ export function examDeck(exam, level, configuration) {
     });
   }
   if (exam === "rhythm-quiz") {
-    let remaining = EXAM_LENGTH;
-    const bank = [];
-    // Levels with a short bank keep every question from that Level and
-    // fill the fixed-length exam using prerequisite Levels.
-    // Level 6 keeps its simple-meter prerequisites after the Level 5/6 swap.
-    for (let track = level; track >= 1 && remaining; track--) {
-      if (level === 6 && track === 5) continue;
-      const count = Math.min(remaining, getAvailableQuizQuestionCount(track));
-      if (count) bank.push(...createQuizRun(track, undefined, count));
-      remaining -= count;
-    }
-    if (new Set(bank.map(q => q.id)).size !== bank.length)
-      throw Error("Rhythm Quiz contains duplicate questions.");
+    const bank = createQuizRun(level, undefined, EXAM_LENGTH);
     return bank.map(q => ({
       correct: q.correctOptionId,
       choices: q.options,
