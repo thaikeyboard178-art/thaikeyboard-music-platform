@@ -3,7 +3,9 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import RhythmQuizScreen from "./RhythmQuizScreen";
-import { RhythmQuizNotation } from "../quiz/RhythmQuizNotation";
+import { RhythmQuizNotation, RhythmQuizPrompt, RhythmQuizPhraseStaff } from "../quiz/RhythmQuizNotation";
+import { drawQuizPhrase } from "../quiz/drawQuizPhrase";
+import { readQuizPhrase } from "../quiz/phraseNotation";
 import type { RhythmPattern } from "../types";
 import {
   createQuizRun,
@@ -331,6 +333,32 @@ describe("shared in-memory Rhythm Quiz session", () => {
 });
 
 describe("RhythmQuizScreen visual-only flow", () => {
+  it("engraves every bank phrase at a phone width, including ties and groups of three", () => {
+    const host = document.createElement("div");
+    let rendered = 0;
+    for (const q of Object.values(QUIZ_QUESTION_BANK).flat()) {
+      if (!q.id.startsWith("rq-")) continue;
+      const phrase = readQuizPhrase(q.prompt)!;
+      drawQuizPhrase(host, phrase, 272);
+      expect(host.querySelectorAll(".vf-tuplet").length).toBe(phrase.codes.filter(c => c === "a" || c === "b").length);
+      expect(host.querySelectorAll(".vf-stavetie").length).toBe(phrase.codes.filter(c => c === "T" || c === "t").length);
+      expect(host.querySelectorAll(".vf-stavenote").length).toBeGreaterThan(0);
+      rendered++;
+    }
+    expect(rendered).toBe(536);
+  }, 30000);
+
+  it("draws both triplets in the dotted Level 6 example with a short instruction", () => {
+    const prompt = "Nhịp 4/4, đọc từ đầu ô nhịp: (liên ba nốt đen) → móc đơn chấm dôi → móc đơn chấm dôi → đen chấm dôi → (liên ba móc đơn). Nếu metronome gõ theo nốt đen, có bao nhiêu lần bắt đầu âm trùng với tiếng click?";
+    const onError = vi.fn();
+    const { container } = render(<><h1><RhythmQuizPrompt prompt={prompt} /></h1><RhythmQuizPhraseStaff prompt={prompt} onRenderError={onError} /></>);
+    expect(onError).not.toHaveBeenCalled();
+    expect(container.querySelector("h1")?.textContent).toBe(prompt.split(". ")[1]);
+    expect(container.querySelectorAll("svg .vf-tuplet")).toHaveLength(2);
+    expect(container.querySelectorAll("svg .vf-stavenote")).toHaveLength(9);
+    expect(container.querySelector("svg")?.textContent).toContain("Ô 2");
+  });
+
   it("works without AudioContext and exposes no Listen, Tap, Lesson, or audio control", () => {
     vi.stubGlobal("AudioContext", undefined);
     const { container } = render(<RhythmQuizScreen />);
@@ -440,8 +468,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     const seenQuestionIds = new Set<string>();
     for (let index = 0; index < plannedCount; index += 1) {
       const prompt =
-        container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-      const question = bank(1).find(candidate => candidate.prompt === prompt);
+        container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+      const question = bank(1).find(candidate => candidate.id === prompt);
       expect(question).toBeTruthy();
       expect(seenQuestionIds.has(question!.id)).toBe(false);
       seenQuestionIds.add(question!.id);
@@ -503,8 +531,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Làm lại lượt này" }));
     const secondPrompt =
-      container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    expect(bank(1).some(candidate => candidate.prompt === secondPrompt)).toBe(
+      container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    expect(bank(1).some(candidate => candidate.id === secondPrompt)).toBe(
       true
     );
     expect(screen.getByText(/Quiz run 2/)).toBeTruthy();
@@ -523,8 +551,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
     const prompt =
-      document.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    const question = bank(1).find(candidate => candidate.prompt === prompt)!;
+      document.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    const question = bank(1).find(candidate => candidate.id === prompt)!;
     const answerButtons = Array.from(
       document.querySelectorAll<HTMLButtonElement>(".rhythm-quiz-option")
     );
@@ -560,8 +588,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     const seen = new Set<string>();
     for (let index = 0; index < plannedCount; index += 1) {
       const prompt =
-        container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-      const question = bank(1).find(candidate => candidate.prompt === prompt)!;
+        container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+      const question = bank(1).find(candidate => candidate.id === prompt)!;
       expect(seen.has(question.id)).toBe(false);
       seen.add(question.id);
       const incorrectOptionId = question.options.find(
@@ -622,8 +650,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "5 câu" }));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
     vi.useFakeTimers();
-    const prompt = container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    const question = bank(1).find(candidate => candidate.prompt === prompt)!;
+    const prompt = container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    const question = bank(1).find(candidate => candidate.id === prompt)!;
     fireEvent.click(
       container.querySelector<HTMLButtonElement>(
         `.rhythm-quiz-option[data-option-id="${question.correctOptionId}"]`
@@ -686,8 +714,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bỏ qua câu hỏi" }));
     fireEvent.click(screen.getByRole("button", { name: /Xác nhận bỏ qua/ }));
     expect(screen.getByText("Câu 2 / 5")).toBeTruthy();
-    const secondPrompt = document.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    const secondQuestion = bank(1).find(question => question.prompt === secondPrompt)!;
+    const secondPrompt = document.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    const secondQuestion = bank(1).find(question => question.id === secondPrompt)!;
     fireEvent.click(
       document.querySelector<HTMLButtonElement>(
         `.rhythm-quiz-option[data-option-id="${secondQuestion.correctOptionId}"]`

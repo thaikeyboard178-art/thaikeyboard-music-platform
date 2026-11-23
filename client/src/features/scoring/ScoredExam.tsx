@@ -10,7 +10,7 @@ import { VexFlowStaff } from "@/modules/note-reading/notation/VexFlowStaff";
 import { noteAtDiatonicPosition } from "@/modules/note-reading/notation/musicTheory";
 import type { Clef } from "@/modules/note-reading/types";
 import type { NoteAnswer } from "@/modules/note-reading/types";
-import { RhythmQuizNotation } from "@/modules/rhythm-training/quiz/RhythmQuizNotation";
+import { RhythmQuizNotation, RhythmQuizPrompt, RhythmQuizPhraseStaff } from "@/modules/rhythm-training/quiz/RhythmQuizNotation";
 import type { QuizNotation } from "@/modules/rhythm-training/quiz/questionBank";
 import { ChordStaff } from "@/modules/chord-recognition/notation/ChordStaff";
 import { ChordAudioPlayer } from "@/modules/chord-recognition/audio/playback";
@@ -340,7 +340,7 @@ export default function ScoredExam({
               <p>
                 Level {run.level} · Câu {run.revision + 1}/{EXAM_LENGTH}
               </p>
-              <h3>{q.prompt}</h3>
+              <h3><RhythmQuizPrompt prompt={q.prompt} /></h3>
               {run.remainingMs != null && seconds != null && (
                 <p>Còn {seconds} giây</p>
               )}
@@ -368,6 +368,7 @@ export default function ScoredExam({
                   onAnswer={(note: NoteAnswer) => answer(0, note.pitchValue)}
                 />
               )}
+              {!q.notation && <RhythmQuizPhraseStaff prompt={q.prompt} onRenderError={setNotationError} />}
               {q.notation && (
                 <RhythmQuizNotation
                   notation={q.notation}

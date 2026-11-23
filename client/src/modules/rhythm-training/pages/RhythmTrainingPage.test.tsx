@@ -310,8 +310,8 @@ describe("Rhythm learner page: three screens and real controller integration", (
     const plannedCount = Math.min(10, available.length);
     for (let index = 0; index < plannedCount; index += 1) {
       const prompt =
-        quiz.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-      const question = available.find(item => item.prompt === prompt);
+        quiz.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+      const question = available.find(item => item.id === prompt);
       expect(question).toBeTruthy();
       expect(seen.has(question!.id)).toBe(false);
       seen.add(question!.id);

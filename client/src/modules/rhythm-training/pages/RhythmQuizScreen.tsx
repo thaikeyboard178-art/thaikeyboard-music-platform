@@ -3,7 +3,7 @@ import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/Lear
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toTrainingResult } from "@/features/training/session";
-import { RhythmQuizNotation } from "../quiz/RhythmQuizNotation";
+import { RhythmQuizNotation, RhythmQuizPrompt, RhythmQuizPhraseStaff } from "../quiz/RhythmQuizNotation";
 import {
   createQuizRun,
   DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT,
@@ -344,8 +344,9 @@ export default function RhythmQuizScreen({
                 />
               </div>
               <h1 id="rhythm-quiz-question" className="rhythm-quiz-question">
-                {currentQuestion.prompt}
+                <RhythmQuizPrompt prompt={currentQuestion.prompt} />
               </h1>
+              {!currentQuestion.notation && <RhythmQuizPhraseStaff prompt={currentQuestion.prompt} onRenderError={onNotationFailure} />}
               {currentQuestion.notation && (
                 <RhythmQuizNotation
                   notation={currentQuestion.notation}
