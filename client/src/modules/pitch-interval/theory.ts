@@ -50,6 +50,7 @@ export const pools = [
 ];
 export type Mode = "visual" | "ear" | "bonus";
 export type Settings = {
+  autoAdvance?: boolean;
   level: number;
   count: number;
   register: string;

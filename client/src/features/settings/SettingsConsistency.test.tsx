@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -110,6 +111,9 @@ it.each(cases)(
           )
         : last;
     fireEvent.click(option);
+    const toggle = screen.getByRole("switch", { name: "Tự động chuyển câu tiếp theo" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
     const modeGroup = screen.getByRole("group", { name: "Chế độ học" });
     expect(
       within(modeGroup)
@@ -142,7 +146,7 @@ it.each(cases)(
       ([route]) => route === "/api/scored/start"
     )!;
     const payload = JSON.parse(init.body);
-    expect(payload).toMatchObject({ exam, level: levels, action: "start" });
+    expect(payload).toMatchObject({ exam, level: levels, action: "start", configuration: { autoAdvance: false } });
     if (exam !== "note-reading")
       expect(
         payload.configuration.questionCount ?? payload.configuration.count
@@ -178,3 +182,31 @@ it("keeps Tap Level, meter and count-in selected in both modes", () => {
       expect(control.getAttribute("aria-pressed")).toBe("true");
   }
 });
+
+it.each(cases.filter(item => item.exam.startsWith("chord-") || item.exam.startsWith("pitch-")))(
+  "holds feedback until 900 ms or a manual click in $exam Practice",
+  item => {
+    if (!("entry" in item)) throw Error("Missing setup entry");
+    vi.useFakeTimers();
+    try {
+      for (const auto of [true,false]) {
+        const { Page } = item;
+        const view = render(<Page />);
+        fireEvent.click(screen.getByRole(item.role, {name:item.entry}));
+        if (!auto) fireEvent.click(screen.getByRole("switch", {name:"Tự động chuyển câu tiếp theo"}));
+        fireEvent.click(screen.getByRole("button", {name:"Bắt đầu luyện"}));
+        const answer = view.container.querySelector<HTMLButtonElement>(".chord-answer-grid button")!;
+        fireEvent.click(answer);
+        const next = () => screen.queryByRole("button", {name:"Câu tiếp theo"});
+        expect(next()).toBeTruthy();
+        act(() => vi.advanceTimersByTime(899));
+        expect(next()).toBeTruthy();
+        act(() => vi.advanceTimersByTime(auto ? 1 : 3000));
+        if (!auto) fireEvent.click(next()!);
+        expect(next()).toBeNull();
+        expect(view.container.textContent).toMatch(/Câu 2\s*\/\s*10/);
+        view.unmount();
+      }
+    } finally { vi.useRealTimers(); }
+  }
+);

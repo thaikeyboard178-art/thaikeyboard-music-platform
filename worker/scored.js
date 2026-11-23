@@ -38,7 +38,7 @@ async function load(db, owner, id) {
 
 function usesQuestionFeedback(row, configuration) {
   return (
-    ["note-reading", "rhythm-quiz"].includes(row.exam) &&
+    row.exam !== "tap-rhythm" &&
     typeof configuration?.autoAdvance === "boolean"
   );
 }

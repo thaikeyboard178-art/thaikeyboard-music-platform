@@ -1,3 +1,4 @@
+import { useAutoAdvance } from "@/features/training/useAutoAdvance";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { accountState, useAccount } from "@/features/member/account";
@@ -141,6 +142,16 @@ export default function ChordRecognitionPage() {
       if (next !== current) { stopAudio(); store(next); }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Không thể chuyển câu."); }
   }
+  useAutoAdvance({
+    sessionId: session?.id, exerciseId: questionId ?? undefined,
+    active: session?.status === "active" && !referenceOpen,
+    answered: !!session?.records[session.index]?.answerId,
+    enabled: session?.config.autoAdvance ?? true,
+    onAdvance: (id, exerciseId) => {
+      const current = sessionsRef.current[method];
+      if (current?.id === id && current.records[current.index]?.question.id === exerciseId) advance(false);
+    },
+  });
   async function runAudio(pitches: readonly ChordPitch[], settings: PlaybackConfiguration, onStarted?: () => void) {
     stopAudio();
     const epoch = audioEpoch.current;
@@ -185,7 +196,7 @@ export default function ChordRecognitionPage() {
       {!hasChosen && <aside className="module-introduction"><h2>Từ hình nốt đến <em>âm thanh hợp âm.</em></h2><p>Trong Visual Recognition, hãy nhìn các nốt trên khuông hoặc bàn phím để gọi tên hợp âm. Với Ear Training, hãy lắng nghe màu sắc của hợp âm rồi chọn đáp án.</p><p>Muốn khám phá một hợp âm trước khi luyện? Mở bảng tra cứu để xem các nốt cấu thành, nghe thử và tìm cách chơi trên piano.</p></aside>}
       <div role="tabpanel" hidden={!hasChosen || referenceOpen} id="chord-method-panel" aria-labelledby={`chord-tab-${method}`}>
         {!session ? <LearningSetup resume={scoredResume} key={method} exam={method === "visual" ? "chord-visual" : "chord-ear"}
-          settings={{ level: config.level, configuration: { ...config, questionCount: 10 } }} onPracticeStart={() => start()}>
+          settings={{ level: config.level, configuration: { ...config, autoAdvance: config.autoAdvance ?? true, questionCount: 10 } }} onPracticeStart={() => start()}>
           {actions => <ChordSetup config={config} onChange={c => setConfigs(all => ({ ...all, [method]: c }))} actions={actions} error={error} />}
         </LearningSetup> : result ? <><XPResultView /><ChordResults result={result} saved={guest ? savedIds.has(session.id) : null} onReplay={() => start(true)} onNew={() => start()} onSetup={returnToSetup} /></> : <><ModeStatus mode="practice" /><ChordQuestionView session={session} onAnswer={answer} onNext={() => advance(false)} onSkip={() => advance(true)} onStop={() => { stopAudio(); store(stopChordSession(sessionsRef.current[method]!)); }} onPlay={playQuestion} onStopAudio={stopAudio} plays={plays} busy={busy} playback={playback} setPlayback={setPlayback} />{error && <p role="alert" className="chord-error">{error}</p>}</>}
       </div>

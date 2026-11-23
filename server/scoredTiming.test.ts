@@ -1,6 +1,8 @@
 import { expect, it, vi } from "vitest";
 // @ts-expect-error Production Worker module is JavaScript.
 import { handleScored } from "../worker/scored.js";
+// @ts-expect-error Production Worker module is JavaScript.
+import { defaultExamConfiguration } from "../worker/examDeck.js";
 import { testBindings } from "./testBindings";
 
 it("enforces the Note Reading deadline, starts the next timer on advance and keeps the 10-question XP formula", async () => {
@@ -102,4 +104,27 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
     now.mockRestore();
     sqlite.close();
   }
+});
+
+it.each(["chord-visual", "chord-ear", "pitch-visual", "pitch-ear"])("honors the feedback transition for %s, including manual advance", async exam => {
+  const { env, sqlite } = testBindings();
+  try {
+    for (const autoAdvance of [false, true]) {
+      const id = crypto.randomUUID();
+      const send = async (path: string, body: object) => {
+        const response = await handleScored(new Request("https://site.test/api/scored/"+path, {
+          method:"POST", headers:{"Content-Type":"application/json","X-Member-Account":"guest"},
+          body:JSON.stringify({id,...body})
+        }),env);
+        expect(response.status).toBe(200);
+        return response.json();
+      };
+      const configuration = {...defaultExamConfiguration(exam,1),autoAdvance};
+      expect(await send("start",{exam,level:1,configuration})).toMatchObject({configuration});
+      const feedback = await send("submit",{action:"answer",revision:0,choice:0});
+      expect(feedback).toHaveProperty("feedback.answer");
+      expect(feedback).not.toHaveProperty("question");
+      expect(await send("submit",{action:"next",revision:1})).toHaveProperty("question");
+    }
+  } finally { sqlite.close(); }
 });

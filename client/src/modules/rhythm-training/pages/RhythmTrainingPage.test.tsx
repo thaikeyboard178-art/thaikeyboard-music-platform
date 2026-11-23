@@ -287,7 +287,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     ).toBe("setup");
     expect(within(quiz).queryByLabelText(/BPM|metronome|Tap/i)).toBeNull();
     const autoNextSwitch = within(quiz).getByRole("switch", {
-      name: "Tự động chuyển câu hỏi (Auto Next)",
+      name: "Tự động chuyển câu tiếp theo",
     });
     expect(autoNextSwitch.getAttribute("aria-checked")).toBe("true");
     await user.click(autoNextSwitch);

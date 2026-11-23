@@ -1,5 +1,6 @@
+import { useAutoAdvance } from "@/features/training/useAutoAdvance";
 import { QuestionDetails, answerStatus } from "@/features/training/ResultDetails";
-import { LevelSelector, QuestionCount, SettingsChoice, SettingsLayout, SettingsSlider, StartButton, type SetupActions } from "@/features/settings/Settings";
+import { LevelSelector, QuestionCount, SettingsChoice, SettingsLayout, SettingsSlider, SettingsToggle, StartButton, type SetupActions } from "@/features/settings/Settings";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import { accountState, useAccount } from "@/features/member/account";
@@ -310,6 +311,13 @@ export default function PitchIntervalPage() {
     if (index + 1 === questions.length) finish(updated);
     else setIndex(index + 1);
   }
+  useAutoAdvance({
+    sessionId: memberRun.current?.id, exerciseId: q?.id, active: practice && !reference,
+    answered: !!record, enabled: s.autoAdvance ?? true,
+    onAdvance: (id, exerciseId) => {
+      if (memberRun.current?.id === id && q?.id === exerciseId && record) advance();
+    },
+  });
   const items = (values: string[]) => values.map(v => [v, v] as const);
   const first = pitch(
     octave * 7 + letters.indexOf(root[0] as (typeof letters)[number]),
@@ -436,6 +444,8 @@ export default function PitchIntervalPage() {
               />
             )}
           </div>
+          <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={s.autoAdvance ?? true}
+            onChange={autoAdvance => update({ autoAdvance })} />
           <QuestionCount scored={actions.scored}>
             <SetupChoice label="Số câu" value={s.count}
               options={[5, 10, 20].map(v => [v, String(v)])} onChange={v => update({ count: +v })} />
@@ -505,7 +515,7 @@ export default function PitchIntervalPage() {
       {mode && !practice && !result && (bonus
         ? setupForm({ scored: false, start: () => start(), startDisabled: false })
         : <LearningSetup resume={scoredResume} key={mode} exam={mode === "visual" ? "pitch-visual" : "pitch-ear"}
-            settings={{ level: displayLevel(mode, s.level), configuration: { ...s, count: 10 } }} onPracticeStart={() => start()}>
+            settings={{ level: displayLevel(mode, s.level), configuration: { ...s, autoAdvance: s.autoAdvance ?? true, count: 10 } }} onPracticeStart={() => start()}>
             {setupForm}
           </LearningSetup>)}
       {practice && (

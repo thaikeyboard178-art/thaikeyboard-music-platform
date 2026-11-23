@@ -19,7 +19,7 @@ import { ledgerRangeLabel, midiPitch, NOTE_LETTERS, NOTE_SOLFEGE } from "../nota
 import { VexFlowStaff } from "../notation/VexFlowStaff";
 import { generateDailyExercises, generateExercise } from "../services/exercises";
 import { legacyRangeAlias, readPracticePreferences, savePracticePreferences } from "../services/preferences";
-import { useAutoAdvance } from "../services/useAutoAdvance";
+import { useAutoAdvance } from "@/features/training/useAutoAdvance";
 import { noteReadingModule } from "../module";
 import type { NoteAnswer, NoteExercise } from "../types";
 

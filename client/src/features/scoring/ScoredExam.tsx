@@ -1,3 +1,4 @@
+import { AUTO_ADVANCE_DELAY_MS } from "@/features/training/useAutoAdvance";
 import { QuestionDetails } from "@/features/training/ResultDetails";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -278,7 +279,7 @@ export default function ScoredExam({
     if (run.feedback && configuration.autoAdvance) {
       const next = setTimeout(
         () => void act({ action: "next", id, revision }),
-        900
+        AUTO_ADVANCE_DELAY_MS
       );
       return () => clearTimeout(next);
     }

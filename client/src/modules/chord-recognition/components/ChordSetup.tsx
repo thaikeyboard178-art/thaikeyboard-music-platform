@@ -150,6 +150,8 @@ export function ChordSetup({
           </p>
         </>
       )}
+      <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={config.autoAdvance ?? true}
+        onChange={autoAdvance => onChange({ ...config, autoAdvance })} />
       <QuestionCount scored={actions.scored}>
         <SettingsButtonGroup
           label="Số câu hỏi"

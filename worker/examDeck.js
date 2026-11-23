@@ -90,11 +90,17 @@ export function validateExamConfiguration(exam, level, value) {
       throw new RangeError("Cấu hình Rhythm Quiz không hợp lệ.");
     return { ...fallback, ...value };
   }
+  // Older clients advance immediately and do not send a feedback preference.
+  const configKeys = Object.keys(fallback);
+  if (value && Object.hasOwn(value, "autoAdvance")) {
+    if (typeof value.autoAdvance !== "boolean") throw new RangeError("Thiết lập tự động chuyển câu không hợp lệ.");
+    configKeys.push("autoAdvance");
+  }
   if (exam.startsWith("chord-")) {
     const c = value;
     const playbackKeys = ["mode", "direction", "spacingMs"];
     if (
-      !exact(c, Object.keys(fallback)) ||
+      !exact(c, configKeys) ||
       !exact(c.playback, playbackKeys) ||
       c.method !== exams[exam].mode ||
       c.level !== level ||
@@ -115,9 +121,9 @@ export function validateExamConfiguration(exam, level, value) {
   }
   const p = value;
   const expectedLevel = exams[exam].mode === "visual" ? level + 1 : level;
-  const keys = Object.keys(fallback);
+
   if (
-    !exact(p, keys) ||
+    !exact(p, configKeys) ||
     p.level !== expectedLevel ||
     p.count !== EXAM_LENGTH ||
     !oneOf(p.register, ["low", "middle", "high", "random"]) ||

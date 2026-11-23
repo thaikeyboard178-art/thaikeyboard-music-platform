@@ -30,7 +30,7 @@ export type RhythmQuizScreenState =
   | "technical-error";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
-export const RHYTHM_QUIZ_AUTO_NEXT_DELAY_MS = 2000;
+import { AUTO_ADVANCE_DELAY_MS } from "@/features/training/useAutoAdvance";
 
 type RhythmQuizScreenProps = {
   resumeConfiguration?: Record<string, unknown> | null;
@@ -173,7 +173,7 @@ export default function RhythmQuizScreen({
     if (!autoNext || screen !== "quiz" || !session?.hasAnsweredCurrent) return;
     const timer = window.setTimeout(
       advance,
-      RHYTHM_QUIZ_AUTO_NEXT_DELAY_MS
+      AUTO_ADVANCE_DELAY_MS
     );
     return () => window.clearTimeout(timer);
   }, [autoNext, advance, screen, session]);
@@ -278,7 +278,7 @@ export default function RhythmQuizScreen({
                     });
                   }} />
                 {actions.scored && typeof selectedTrack !== "number" && <p>Chọn Level 1–6 để chấm điểm. Hỗn hợp dành cho Luyện tập.</p>}
-                <SettingsToggle label="Tự động chuyển câu hỏi (Auto Next)" checked={autoNext} onChange={setAutoNext} />
+                <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={autoNext} onChange={setAutoNext} />
                 <QuestionCount scored={actions.scored}>
                   <SettingsButtonGroup label="Số câu trong Quiz" value={selectedQuestionCount} onChange={setSelectedQuestionCount}
                     options={[
@@ -465,8 +465,8 @@ export default function RhythmQuizScreen({
                   {autoNext && (
                     <small className="rhythm-quiz-auto-next-hint">
                       {session.completedAt !== null
-                        ? "Tổng kết sẽ tự mở sau 2 giây."
-                        : "Câu tiếp theo sẽ tự mở sau 2 giây."}
+                        ? "Tổng kết sẽ tự mở sau 0,9 giây."
+                        : "Câu tiếp theo sẽ tự mở sau 0,9 giây."}
                     </small>
                   )}
                 </div>
