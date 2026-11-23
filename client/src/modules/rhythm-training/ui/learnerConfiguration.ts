@@ -18,7 +18,7 @@ export const SECTION_LABELS: Readonly<Record<CurriculumSection, string>> = {
 };
 
 export const FOCUS_LABELS: Readonly<Record<RhythmFocus, string>> = {
-  rests: "Dấu lặng",
+  rests: "Kết hợp dấu lặng",
   basic: "Nốt và dấu lặng cơ bản",
   dots: "Dấu chấm dôi",
   ties: "Dấu nối - tie",
@@ -33,6 +33,12 @@ export const FOCUS_LABELS: Readonly<Record<RhythmFocus, string>> = {
   "eighth-triplets": "Liên 3 đơn",
   "triplet-combined": "Liên ba kết hợp trường độ đã học",
 };
+
+export function tapFocusLabel(track: RhythmTrack, focus: RhythmFocus): string {
+  return focus === "basic" && (track === 1 || track === 2)
+    ? "Nốt nhạc cơ bản"
+    : FOCUS_LABELS[focus];
+}
 
 export const TRACK_LABELS: Readonly<Record<RhythmTrack, string>> = {
   1: "Nốt và dấu lặng cơ bản",

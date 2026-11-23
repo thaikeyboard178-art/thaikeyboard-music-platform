@@ -6,9 +6,10 @@ import {
   assertLevelConstraints,
   generateRhythmPattern,
 } from "../generation/generator";
+import { selectTapLevelSixPattern } from "../generation/tapLevelSixBank";
 import type { RhythmFocus } from "../generation/levels";
 import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
-import { deriveMeter, ticksToSeconds } from "../rhythm/meters";
+import { deriveMeter, getDefaultPulseBpm, ticksToSeconds } from "../rhythm/meters";
 import { notationSignature } from "../rhythm/signatures";
 import { requireValidRhythmPattern } from "../rhythm/validate";
 import type { RhythmMeter, RhythmPattern, RhythmTrack } from "../types";
@@ -284,6 +285,17 @@ export function generateTapRhythmExercise(
   const section = input.section ?? "practice";
   requireExerciseKindAllowed(input.track, section, "tap-rhythm");
   const seed = normalizedSeed(input.seed);
+  if (input.track === 6 && input.meter !== undefined) {
+    const bankPattern = selectTapLevelSixPattern({
+      focus: input.focus ?? "integrated",
+      meter: input.meter,
+      bars: input.bars ?? 1,
+      pulseBpm: input.pulseBpm ?? getDefaultPulseBpm(input.meter),
+      seed,
+      previous: input.avoidCanonicalSignature,
+    });
+    if (bankPattern) return createTapRhythmExercise({ track: input.track, section, pattern: bankPattern });
+  }
   const baseConfig = {
     level: input.track,
     seed,

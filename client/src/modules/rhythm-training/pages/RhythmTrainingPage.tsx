@@ -37,7 +37,7 @@ import {
   defaultTapMeter,
   defaultTapFocus,
   getTapMeters,
-  FOCUS_LABELS,
+  tapFocusLabel,
   getTapFocuses,
   getTapSections,
   getTapTempoBand,
@@ -1044,7 +1044,7 @@ export default function RhythmTrainingPage() {
             }))} />
           <div className="settings-fields">
             <SettingsChoice label="Nội dung luyện" value={focus} disabled={locked} onChange={setFocus}
-              options={focuses.map(value => ({ value, label: FOCUS_LABELS[value] }))} />
+              options={focuses.map(value => ({ value, label: tapFocusLabel(track, value) }))} />
             <SettingsChoice label="Nhịp" value={selectedMeter} disabled={locked} onChange={selectMeter}
               options={tapMeters.map(item => ({ value: meterKey(item), label: meterKey(item) }))} />
             <SettingsChoice label="Độ dài" value={bars} disabled={locked} onChange={setBars}
@@ -1829,7 +1829,7 @@ function ExerciseMetadata({ view }: { view: TapUiState }) {
   return (
     <dl className="rhythm-exercise-facts">
       <div><dt>Level</dt><dd>{trackName(exercise.track)}</dd></div>
-      {view.configuration?.focus && <div><dt>Nội dung</dt><dd>{FOCUS_LABELS[view.configuration.focus]}</dd></div>}
+      {view.configuration?.focus && <div><dt>Nội dung</dt><dd>{tapFocusLabel(view.configuration.track, view.configuration.focus)}</dd></div>}
       <div><dt>Nhịp</dt><dd>{meterKey(exercise.pattern.meter)}</dd></div>
       <div><dt>Độ dài</dt><dd>{exercise.pattern.measures.length} ô nhịp</dd></div>
       <div><dt>Tempo</dt><dd>{exercise.pattern.tempo.pulseBpm} BPM</dd></div>
