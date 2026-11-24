@@ -1093,3 +1093,18 @@ describe("approved Tap controller session lifecycle", () => {
     expect(h.engines).toHaveLength(0);
   });
 });
+
+it.each([undefined,1,2,3])("pins official Tap settings independently of assessmentVersion %s",async version=>{
+  const exercise = Object.freeze({...generateTapRhythmExercise({...CONFIG,seed:"issued-version"}),assessmentVersion:version});
+  const h = harness({createExercise:()=>exercise});
+  let armed = false;
+  await h.controller.prepare({...CONFIG,countInBars:2},async issued=>{
+    expect(issued).toBe(exercise);
+    armed = true;
+  });
+  expect(h.controller.setCountInBars(4)).toBe(false);
+  expect(await h.controller.setPracticeBpm(120)).toBe(false);
+  await h.controller.start("graded");
+  expect(armed).toBe(true);
+  expect(h.controller.getSnapshot().exercise).toBe(exercise);
+});

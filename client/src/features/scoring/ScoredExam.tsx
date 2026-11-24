@@ -178,7 +178,7 @@ export default function ScoredExam({
       );
       const data = await response.json();
       if (!response.ok) throw Error(data.error ?? "Chưa lưu được bài thi.");
-      try{if(data.result)sessionStorage.removeItem(key);else if(data.configuration?.assessmentVersion===2)sessionStorage.setItem(key,data.id);}catch{}
+      try{if(data.result)sessionStorage.removeItem(key);else if(data.configuration?.assessmentVersion >= 2)sessionStorage.setItem(key,data.id);}catch{}
       setRun(data);
       if (data.configuration) {
         setConfiguration(data.configuration);
@@ -396,7 +396,7 @@ export default function ScoredExam({
                 />
               )}
               {q.note && configuration.answerMethod === "piano" && (
-                <VirtualPiano nameOnly={configuration.assessmentVersion===2}
+                <VirtualPiano nameOnly={configuration.assessmentVersion >= 2}
                   target={noteAtDiatonicPosition(
                     q.note.clef,
                     q.note.position,

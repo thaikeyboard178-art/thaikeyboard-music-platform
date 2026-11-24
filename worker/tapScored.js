@@ -109,7 +109,7 @@ async function issue(db, owner, body) {
         exam,
         configuration.track,
         Date.now(),
-        JSON.stringify({ configuration, exercise, seed, avoid, assessmentVersion: SCORED_TAP_ASSESSMENT_VERSION })
+        JSON.stringify({ configuration, exercise, seed, avoid, countInBars: SCORED_TAP_COUNT_IN, assessmentVersion: SCORED_TAP_ASSESSMENT_VERSION })
       )
       .run();
     row = await get(db, body.id);
@@ -121,14 +121,14 @@ async function issue(db, owner, body) {
     ticket.avoid !== avoid
   )
     throw conflict();
-  return json({ id: row.id, exercise: ticket.exercise });
+  return json({ id: row.id, exercise: ticket.exercise, countInBars: ticket.countInBars ?? SCORED_TAP_COUNT_IN });
 }
 
 async function arm(db, row, ticket, body) {
   if (
     !only(body, ["id", "exerciseId", "countInBars"]) ||
     !TAP_COUNT_IN_BARS.includes(body.countInBars) ||
-    (ticket.assessmentVersion >= 1 && body.countInBars !== SCORED_TAP_COUNT_IN)
+    (ticket.assessmentVersion >= 1 && body.countInBars !== (ticket.countInBars ?? SCORED_TAP_COUNT_IN))
   )
     throw bad();
   if (ticket.exercise.id !== body.exerciseId) throw conflict();
@@ -142,7 +142,7 @@ async function arm(db, row, ticket, body) {
   const current = await get(db, row.id);
   if (JSON.parse(current.answers).countInBars !== body.countInBars)
     throw conflict();
-  return json({ id: row.id });
+  return json({ id: row.id, active: current.revision === 1 && current.finalized_at === null });
 }
 
 function compute(exercise, countInBars, captures, assessmentVersion) {

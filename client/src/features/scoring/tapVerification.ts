@@ -43,11 +43,12 @@ export async function issueTap(
   avoid?: string
 ): Promise<TapTicket> {
   const { track, section, meter, bars, focus, pulseBpm } = configuration;
-  const data = await post<{ id: string; exercise: TapRhythmExercise }>(
+  const id = crypto.randomUUID();
+  const data = await post<{ id: string; exercise: TapRhythmExercise; countInBars: number }>(
     "issue",
     owner,
     {
-      id: crypto.randomUUID(),
+      id,
       configuration: {
         track,
         section,
@@ -59,15 +60,22 @@ export async function issueTap(
       avoid: avoid ?? null,
     }
   );
+  if (data?.id !== id || data.countInBars !== configuration.countInBars ||
+      data.exercise.track !== track || data.exercise.section !== section ||
+      data.exercise.pattern.meter.numerator !== meter?.numerator ||
+      data.exercise.pattern.meter.denominator !== meter?.denominator ||
+      data.exercise.pattern.measures.length !== bars || data.exercise.pattern.tempo.pulseBpm !== pulseBpm)
+    throw Error("Cấu hình trên phiếu thi khác với cấu hình đã chọn.");
   return { ...data, owner };
 }
 
-export function armTap(ticket: TapTicket, countInBars: number) {
-  return post("arm", ticket.owner, {
+export async function armTap(ticket: TapTicket, countInBars: number) {
+  const confirmation = await post<{ id: string; active: boolean }>("arm", ticket.owner, {
     id: ticket.id,
     exerciseId: ticket.exercise.id,
     countInBars,
   });
+  if (confirmation?.id !== ticket.id || !confirmation.active) throw Error("Máy chủ chưa xác nhận phiếu thi.");
 }
 
 export function tapSubmission(
@@ -90,11 +98,11 @@ export function tapSubmission(
 }
 
 export async function finalizeTap(
-  { ticket, countInBars, rounds }: TapSubmission,
+  { ticket, rounds }: TapSubmission,
   armed: Promise<unknown> | null
 ) {
   if (armed) await armed;
-  else await armTap(ticket, countInBars);
+  // Retrying a lost finish response submits the existing receipt for the same ticket.
   const result = await post<VerifiedTap>("finish", ticket.owner, {
     id: ticket.id,
     exerciseId: ticket.exercise.id,

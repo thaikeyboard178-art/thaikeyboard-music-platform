@@ -78,7 +78,7 @@ async function show(db, row) {
       question:
         feedback && feedback.nextStartedAt == null
           ? undefined
-          : publicQuestion(questions[row.revision], configuration.assessmentVersion === 2),
+          : publicQuestion(questions[row.revision], configuration.assessmentVersion >= 2),
       feedback:
         feedback && feedback.nextStartedAt == null ? feedback : undefined,
       remainingMs: (() => {
@@ -200,7 +200,7 @@ async function update(db, row, body) {
       status: timedOut
         ? "incorrect"
         : pianoAnswer
-          ? (storedConfiguration.assessmentVersion === 2 ? body.pitch % 12 === expectedPitch % 12 : body.pitch === expectedPitch)
+          ? (storedConfiguration.assessmentVersion >= 2 ? body.pitch % 12 === expectedPitch % 12 : body.pitch === expectedPitch)
             ? "correct"
             : "incorrect"
           : !selected
@@ -301,7 +301,7 @@ export async function handleScored(request, env) {
       const issued = previous?.configuration ? JSON.parse(previous.configuration) : undefined;
       let configuration;
       try {
-        if (previous && issued?.assessmentVersion === 1) return show(env.DB, previous);
+        if (previous && issued?.assessmentVersion >= 1 && issued.assessmentVersion !== ASSESSMENT_VERSION) return show(env.DB, previous);
         if (previous && issued?.assessmentVersion !== ASSESSMENT_VERSION) {
           if (body.configuration !== undefined) {
             const requested = validateExamConfiguration(body.exam, body.level, body.configuration);
@@ -365,7 +365,7 @@ export async function handleScored(request, env) {
       // Compare and swap the existing JSON deck. Concurrent grants cannot overwrite one another.
       for (let attempt=0; attempt<3; attempt++) {
         const row=await load(env.DB,owner,body.id);
-        if (!["pitch-ear","chord-ear"].includes(row.exam) || JSON.parse(row.configuration)?.assessmentVersion!==2 ||
+        if (!["pitch-ear","chord-ear"].includes(row.exam) || !(JSON.parse(row.configuration)?.assessmentVersion >= 2) ||
             row.settlement || row.revision!==body.revision || Date.now()-row.started_at>86400000) throw conflict();
         const feedback=JSON.parse(row.answers).at(-1);
         if (feedback && feedback.nextStartedAt==null) throw conflict();

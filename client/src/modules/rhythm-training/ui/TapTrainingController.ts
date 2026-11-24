@@ -293,6 +293,10 @@ export class TapTrainingController {
   private readonly usesInjectedAudio: boolean;
   private readonly listeners = new Set<() => void>();
   private snapshot: TapUiState = initialState();
+  private scoredSession?: {
+    configuration: TapUiConfiguration;
+    authorizeStart: (exercise: TapRhythmExercise, countInBars: number) => Promise<void>;
+  };
   private configuration: TapUiConfiguration | null = null;
   private lastPatternSignature: string | null = null;
   private engine: TapRhythmEngine | null = null;
@@ -364,12 +368,16 @@ export class TapTrainingController {
       : !this.practiceAttemptStarted;
   }
 
+  get scoredConfigurationLocked(): boolean {
+    return this.scoredSession !== undefined && !this.snapshot.replayOnly;
+  }
+
   /** Tempo edits are allowed before Play, including an idle practice-only replay. */
   get canAdjustPracticeBpm(): boolean {
     const { exercise, session, phase } = this.snapshot;
     const idleReplay = this.snapshot.replayOnly && !this.practiceAttemptStarted;
     return (
-      (this.snapshot.selectedMode !== "graded" || this.snapshot.exercise?.assessmentVersion !== 1 || idleReplay) &&
+      !this.scoredConfigurationLocked &&
       !this.disposed &&
       !this.snapshot.busy &&
       !this.previewBusy &&
@@ -387,7 +395,7 @@ export class TapTrainingController {
   get canAdjustCountIn(): boolean {
     const idleReplay = this.snapshot.replayOnly && !this.practiceAttemptStarted;
     return (
-      (this.snapshot.selectedMode !== "graded" || this.snapshot.exercise?.assessmentVersion !== 1 || idleReplay) &&
+      !this.scoredConfigurationLocked &&
       !this.disposed &&
       !this.snapshot.busy &&
       !this.previewBusy &&
@@ -472,6 +480,7 @@ export class TapTrainingController {
 
   /** Select the mode for Start; selection is locked during playback/finalization. */
   chooseMode(mode: TapMode): boolean {
+    if (this.scoredConfigurationLocked && mode !== "graded") return false;
     if (
       this.disposed ||
       this.snapshot.busy ||
@@ -483,6 +492,7 @@ export class TapTrainingController {
     const selectedMode: TapMode =
       this.snapshot.exercise?.section === "lessons" ? "practice" : mode;
     if (selectedMode === "graded" && this.gradedAttemptUsed) {
+      if (this.scoredConfigurationLocked) return false;
       this.modeExplicitlySelected = true;
       this.publish({ selectedMode: "practice" });
       return false;
@@ -573,6 +583,7 @@ export class TapTrainingController {
 
   /** Play exactly one canonical measure of metronome-only preview. */
   async previewMetronome(configuration: TapUiConfiguration): Promise<void> {
+    if (this.scoredConfigurationLocked) return;
     this.stopPreview();
     if (
       this.disposed ||
@@ -999,7 +1010,10 @@ export class TapTrainingController {
   }
 
   /** Start a fresh run with one canonical exercise and one unlimited FREE session. */
-  async prepare(configuration: TapUiConfiguration): Promise<void> {
+  async prepare(
+    configuration: TapUiConfiguration,
+    authorizeScoredStart?: (exercise: TapRhythmExercise, countInBars: number) => Promise<void>
+  ): Promise<void> {
     this.stopPreview();
     if (
       this.disposed ||
@@ -1009,7 +1023,9 @@ export class TapTrainingController {
     )
       return;
     const token = ++this.operationToken;
-    await this.loadExercise(copyConfiguration(configuration), token);
+    const pinned = copyConfiguration(configuration);
+    this.scoredSession = authorizeScoredStart ? { configuration: pinned, authorizeStart: authorizeScoredStart } : undefined;
+    await this.loadExercise(pinned, token);
   }
 
   private async loadExercise(
@@ -1085,7 +1101,7 @@ export class TapTrainingController {
       this.publish({
         phase: "error",
         busy: false,
-        error: preparationErrorMessage(),
+        error: this.scoredConfigurationLocked ? "Không thể nhận đề Chấm điểm. Hãy kiểm tra kết nối và thử lại." : preparationErrorMessage(),
       });
     }
   }
@@ -1126,6 +1142,19 @@ export class TapTrainingController {
 
     // Resume is invoked synchronously while the caller still has user activation.
     const audioReady = this.beginAudioGesture();
+    if (this.scoredConfigurationLocked && this.scoredSession) {
+      // Unlock audio in the gesture, but never schedule transport before the ticket is armed.
+      void audioReady?.catch(() => {});
+      this.publish({ phase: "starting", busy: true, error: null });
+      try {
+        await this.scoredSession.authorizeStart(this.snapshot.exercise!, this.scoredSession.configuration.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS);
+      } catch {
+        if (!this.disposed && token === this.operationToken)
+          this.publish({ phase: "ready", busy: false, error: "Máy chủ chưa xác nhận bắt đầu. Hãy kiểm tra kết nối và nhấn Bắt đầu để thử lại cùng đề." });
+        return;
+      }
+      if (this.disposed || token !== this.operationToken) return;
+    }
     this.attemptStartedAt = Date.now();
     this.hasStartedAttempt = true;
     this.modeLocked = true;
@@ -1351,7 +1380,7 @@ export class TapTrainingController {
     this.stopPreview();
     const exercise = this.snapshot.exercise;
     const session = this.snapshot.session;
-    const configuration = this.configuration;
+    const configuration = this.scoredSession?.configuration ?? this.configuration;
     const emptyExerciseReady =
       this.snapshot.phase === "empty" &&
       this.engine === null &&
@@ -1395,6 +1424,7 @@ export class TapTrainingController {
         avoidCanonicalSignature
       );
       if (this.disposed || token !== this.operationToken) return;
+      this.configuration = configuration;
       this.lastPatternSignature = notationSignature(nextExercise.pattern);
       const nextSession = freezeSession(
         advanceRhythmSession(session, nextExercise)
@@ -1408,6 +1438,7 @@ export class TapTrainingController {
       this.publish({
         phase: nextExercise.targets.length === 0 ? "empty" : "ready",
         exercise: nextExercise,
+        configuration,
         session: nextSession,
         result: null,
         previousCompletedResult,
@@ -1448,7 +1479,7 @@ export class TapTrainingController {
 
     const exercise = this.snapshot.exercise!;
     const session = this.snapshot.session!;
-    const configuration = this.configuration;
+    const configuration = this.scoredSession?.configuration ?? this.configuration;
     if (!configuration) return false;
     const kind: "graded" | "practice" =
       this.snapshot.replayOnly ||
@@ -1485,6 +1516,7 @@ export class TapTrainingController {
         avoidCanonicalSignature
       );
       if (this.disposed || token !== this.operationToken) return false;
+      this.configuration = configuration;
       this.lastPatternSignature = notationSignature(nextExercise.pattern);
 
       const skipped = skipRhythmExercise(session, exercise, nextExercise, kind);
@@ -1505,6 +1537,7 @@ export class TapTrainingController {
       this.publish({
         phase: nextExercise.targets.length === 0 ? "empty" : "ready",
         exercise: nextExercise,
+        configuration,
         session: freezeSession(skipped.session),
         result: null,
         previousCompletedResult,
@@ -1543,7 +1576,9 @@ export class TapTrainingController {
     if (this.disposed) return;
     this.stopPreview();
     ++this.operationToken;
-    this.setBusy(false);
+    if (this.snapshot.phase === "starting" && this.snapshot.busy && !this.hasStartedAttempt)
+      this.publish({ phase: "ready", busy: false });
+    else this.setBusy(false);
     const engine = this.engine;
     if (!engine) return;
     if (ACTIVE_ENGINE_STATES.includes(engine.state)) engine.stop();

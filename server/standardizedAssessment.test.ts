@@ -151,3 +151,52 @@ it("cycles the fourth comparison slot on successive issued Pitch Ear L1 decks",a
     }
   }finally{sqlite.close();}
 });
+
+it.each(cases.filter(([exam]) => exam !== "tap-rhythm"))(
+  "keeps issued %s L%i questions and settings through resume and advance",
+  async (exam, level) => {
+    const {env,sqlite} = testBindings();
+    const id = crypto.randomUUID();
+    async function request(path: string, body: object = {}) {
+      const res = await handleScored(new Request("https://site.test/api/scored/" + path, {
+        method: "POST", headers: {"Content-Type":"application/json","X-Member-Account":"guest"},
+        body: JSON.stringify({id,...body}),
+      }),env);
+      expect(res.status).toBe(200);
+      return res.json();
+    }
+    try {
+      const issued = await request("start",{exam,level});
+      const saved = () => sqlite.prepare("SELECT configuration, deck FROM scored_sessions WHERE id=?").get(id);
+      const original = saved();
+      const resumed = await request("resume");
+      expect(resumed.question).toEqual(issued.question);
+      await request("submit",{revision:0,action:"answer",choice:0});
+      const next = await request("submit",{revision:1,action:"next"});
+      expect(next.configuration).toEqual(issued.configuration);
+      expect(next.revision).toBe(1);
+      expect((await request("resume")).question).toEqual(next.question);
+      expect(saved()).toEqual(original);
+    } finally {sqlite.close();}
+  }
+);
+
+it("keeps official listening grants across resume for a later assessment version",async()=>{
+  const {env,sqlite} = testBindings();
+  const id = crypto.randomUUID();
+  const call = (path:string,body:object={}) => handleScored(new Request("https://site.test/api/scored/"+path,{
+    method:"POST",headers:{"Content-Type":"application/json","X-Member-Account":"guest"},
+    body:JSON.stringify({id,...body}),
+  }),env);
+  try {
+    await call("start",{exam:"pitch-ear",level:2});
+    sqlite.prepare("UPDATE scored_sessions SET configuration=json_set(configuration,'$.assessmentVersion',3) WHERE id=?").run(id);
+    for (let i=0;i<2;i++) {
+      const resumed=await (await call("resume")).json();
+      expect(resumed.question.listening).toBe(true);
+      expect(resumed.question.audio).toBeUndefined();
+      expect((await call("listen",{revision:0,requestId:crypto.randomUUID()})).status).toBe(200);
+    }
+    expect((await call("listen",{revision:0,requestId:crypto.randomUUID()})).status).toBe(409);
+  } finally {sqlite.close();}
+});

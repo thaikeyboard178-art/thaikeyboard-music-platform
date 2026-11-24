@@ -161,6 +161,7 @@ export default function RhythmTrainingPage() {
       : undefined
   );
   const preferredMode = useRef<TapMode>("practice");
+  const guestPreviews = useRef(new WeakSet<TapRhythmExercise>());
   const tapTickets = useRef(new WeakMap<TapRhythmExercise, TapTicket>());
   const [verification, setVerification] = useState<{
     receipt: TapAttemptResult; submission: TapSubmission; pending: boolean;
@@ -174,18 +175,15 @@ export default function RhythmTrainingPage() {
         if (preferredMode.current === "graded" && typeof configuration.track === "number") {
           const owner = await capturePracticeOwner();
           if (owner) {
-            try {
-              const ticket = await issueTap(owner, configuration, avoidCanonicalSignature);
-              const exercise = createTapRhythmExercise(ticket.exercise);
-              tapTickets.current.set(exercise, ticket);
-              return exercise;
-            } catch {
-              // The original local Tap flow remains available with provisional XP.
-            }
+            const ticket = await issueTap(owner, configuration, avoidCanonicalSignature);
+            const exercise = createTapRhythmExercise(ticket.exercise);
+            tapTickets.current.set(exercise, ticket);
+            return exercise;
           }
+          const preview = generateScoredTap(configuration.track, String(seed), avoidCanonicalSignature);
+          guestPreviews.current.add(preview);
+          return preview;
         }
-        if (preferredMode.current === "graded")
-          return generateScoredTap(configuration.track, String(seed), avoidCanonicalSignature);
         return generateTapRhythmExercise({ ...configuration, seed, avoidCanonicalSignature });
       },
     })
@@ -635,6 +633,15 @@ export default function RhythmTrainingPage() {
       setTempo(nextTempo);
   }
 
+  async function authorizeScoredStart(exercise: TapRhythmExercise, countInBars: number) {
+    if (guestPreviews.current.has(exercise)) return;
+    const attempt = memberAttempt.current;
+    const ticket = tapTickets.current.get(exercise);
+    if (!attempt || !ticket || attempt.ticket !== ticket) throw Error("Phiếu thi không khớp.");
+    attempt.armed = armTap(ticket, countInBars);
+    await attempt.armed;
+  }
+
   async function openExercise(mode: TapMode) {
     if (
       locked ||
@@ -654,7 +661,7 @@ export default function RhythmTrainingPage() {
     setNotationReady(false);
     transitionTo("practice");
     try {
-      await controller.prepare(selectedConfiguration);
+      await controller.prepare(selectedConfiguration, mode === "graded" ? authorizeScoredStart : undefined);
       if (
         !mountedRef.current ||
         mountToken.current !== mountedAt ||
@@ -680,7 +687,7 @@ export default function RhythmTrainingPage() {
     setGradedAttemptConsumed(false);
     setNotationReady(false);
     try {
-      await controller.prepare(selectedConfiguration);
+      await controller.prepare(selectedConfiguration, mode === "graded" ? authorizeScoredStart : undefined);
       if (
         !mountedRef.current ||
         mountToken.current !== mountedAt ||
@@ -700,13 +707,12 @@ export default function RhythmTrainingPage() {
     const ticket = view.exercise && view.selectedMode === "graded" && !view.replayOnly
       ? tapTickets.current.get(view.exercise) : undefined;
     const countInBars = view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS;
-    const armed = ticket ? armTap(ticket, countInBars) : undefined;
-    // Keep AudioContext startup in the original user gesture. If the network
-    // fails, the same ticket can be submitted again without changing its start.
-    void armed?.catch(() => {});
     startingTap.current = true;
-    memberAttempt.current = { id: crypto.randomUUID(), startedAt: Date.now(), owner: capturePracticeOwner(), ticket, armed, countInBars };
-    try { await controller.start(); } finally { startingTap.current = false; }
+    memberAttempt.current = { id: crypto.randomUUID(), startedAt: Date.now(), owner: capturePracticeOwner(), ticket, countInBars };
+    try {
+      await controller.start();
+      if (controller.getSnapshot().phase === "ready") memberAttempt.current = null;
+    } finally { startingTap.current = false; }
     tapRef.current?.focus({ preventScroll: true });
   }
 
@@ -720,7 +726,7 @@ export default function RhythmTrainingPage() {
 
   async function nextExercise() {
     if (locked || openingRef.current) return;
-    const mode = view.result?.mode ?? view.selectedMode;
+    const mode = preferredMode.current;
     const request = ++preparationToken.current;
     const mountedAt = mountToken.current;
     openingRef.current = true;
@@ -1242,7 +1248,8 @@ export default function RhythmTrainingPage() {
               Đang tạo bài và mở ký âm…
             </div>
           )}
-          {view.error && (
+          {view.error && view.phase === "ready" && <p role="alert">{view.error}</p>}
+          {view.error && view.phase !== "ready" && (
             <div className="rhythm-error-card" role="alert">
               <strong>
                 {view.phase === "aborted"
@@ -1377,7 +1384,7 @@ export default function RhythmTrainingPage() {
                       <span>BPM</span>
                     </output>
                   </div>
-                  <div className="rhythm-tempo-row">
+                  {!controller.scoredConfigurationLocked && <div className="rhythm-tempo-row">
                     <button
                       type="button"
                       className="rhythm-stepper"
@@ -1440,8 +1447,8 @@ export default function RhythmTrainingPage() {
                         }
                       />
                     </label>
-                  </div>
-                  {!practiceTempoInputValid && (
+                  </div>}
+                  {!controller.scoredConfigurationLocked && !practiceTempoInputValid && (
                     <p className="rhythm-error" role="alert">
                       BPM trong Practice phải là số nguyên từ 30 đến 300. Giá trị
                       không hợp lệ sẽ không được tự điều chỉnh.
@@ -1449,7 +1456,7 @@ export default function RhythmTrainingPage() {
                   )}
                 </section>
                 <div className="rhythm-metronome-center" data-testid="rhythm-metronome-center-column">
-                <CountInControl
+                {controller.scoredConfigurationLocked ? <p>Count-in · {activeCountInBars} ô nhịp</p> : <CountInControl
                   value={view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS}
                   disabled={!controller.canAdjustCountIn || locked || bpmRetiming}
                   label="Count-in trong Practice"
@@ -1457,7 +1464,7 @@ export default function RhythmTrainingPage() {
                   onChange={value => {
                     if (controller.setCountInBars(value)) setCountInBars(value);
                   }}
-                />
+                />}
                 <div
                   className={`rhythm-status phase-${view.phase}`}
                   role="status"
@@ -1496,7 +1503,7 @@ export default function RhythmTrainingPage() {
                   }
                   readPlayback={() => controller.getAudioPlayback()}
                 />
-                <button
+                {!controller.scoredConfigurationLocked && <button
                   type="button"
                   className="rhythm-primary rhythm-metronome-preview-button"
                   data-testid="practice-metronome-preview"
@@ -1509,7 +1516,7 @@ export default function RhythmTrainingPage() {
                 >
                   <Headphones size={18} />
                   {previewing ? "Dừng metronome" : "Nghe metronome"}
-                </button>
+                </button>}
                 {previewError && (
                   <p className="rhythm-error rhythm-preview-error" role="alert">
                     {previewError}
