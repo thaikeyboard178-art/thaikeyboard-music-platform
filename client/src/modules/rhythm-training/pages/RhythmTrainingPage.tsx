@@ -255,6 +255,13 @@ export default function RhythmTrainingPage() {
     const cfg = saved.configuration as Partial<TapUiConfiguration>;
     const unit = getRhythmCurriculum().find(u => u.track === cfg.track);
     if (!unit) return;
+    if(saved.mode==="tap-graded"){
+      setScoredTrack(unit.track);
+      preferredMode.current="graded";
+      setTapMode("graded");
+      selectTap();
+      return;
+    }
     const meter = getTapMeters(unit.track).find(
       m => m.numerator === cfg.meter?.numerator && m.denominator === cfg.meter?.denominator
     ) ?? (unit.track === 6 ? defaultTapMeter(6) : undefined);
@@ -272,7 +279,7 @@ export default function RhythmTrainingPage() {
     setFocus(focus);
     setTempo(cfg.pulseBpm!);
     setTempoInput(String(cfg.pulseBpm));
-    preferredMode.current = saved.mode === "tap-practice" ? "practice" : "graded";
+    preferredMode.current = "practice";
     setTapMode(preferredMode.current);
     selectTap();
   }, []);
@@ -582,6 +589,7 @@ export default function RhythmTrainingPage() {
     transitionTo("quiz");
   }
 
+  const [scoredTrack,setScoredTrack]=useState<RhythmTrack>(1);
   function selectTrack(next: RhythmTrack) {
     if (locked || getTapSections(next).length === 0) return;
     const nextMeter = defaultTapMeter(next);
@@ -636,7 +644,7 @@ export default function RhythmTrainingPage() {
     )
       return;
     const selectedConfiguration: TapUiConfiguration = mode === "graded"
-      ? { ...scoredTapConfiguration(track), countInBars: SCORED_TAP_COUNT_IN }
+      ? { ...scoredTapConfiguration(scoredTrack), countInBars: SCORED_TAP_COUNT_IN }
       : configuration;
     const request = ++preparationToken.current;
     const mountedAt = mountToken.current;
@@ -666,7 +674,7 @@ export default function RhythmTrainingPage() {
     const mountedAt = mountToken.current;
     const mode = preferredMode.current;
     const selectedConfiguration: TapUiConfiguration = mode === "graded"
-      ? { ...scoredTapConfiguration(track), countInBars: SCORED_TAP_COUNT_IN }
+      ? { ...scoredTapConfiguration(scoredTrack), countInBars: SCORED_TAP_COUNT_IN }
       : configuration;
     openingRef.current = true;
     setGradedAttemptConsumed(false);
@@ -1045,7 +1053,7 @@ export default function RhythmTrainingPage() {
             <div className="rhythm-setup-heading-copy">
               <span className="module-kicker">MÀN HÌNH 1 · THIẾT LẬP</span>
               <h2 id="rhythm-setup-title">Thiết lập Tap Rhythm</h2>
-              <p>Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo.</p>
+              <p>{tapMode==="graded"?"Chọn Level để thi theo điều kiện cố định.":"Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo."}</p>
               <span className="rhythm-note">
                 Level 1–6
               </span>
@@ -1054,7 +1062,7 @@ export default function RhythmTrainingPage() {
 
           <ModePicker mode={tapMode === "graded" ? "scored" : "practice"} change={m => setTapMode(m === "scored" ? "graded" : "practice")} />
           {tapMode === "graded" && <p>Cần đăng nhập và chơi đủ hai vòng để máy chủ xác minh XP.</p>}
-          <LevelSelector label="Level" value={track} disabled={locked} onChange={selectTrack}
+          <LevelSelector label="Level" value={tapMode==="graded"?scoredTrack:track} disabled={locked} onChange={tapMode==="graded"?setScoredTrack:selectTrack}
             options={getRhythmCurriculum().map(item => ({
               value: item.track,
               label: trackName(item.track),
@@ -1063,7 +1071,7 @@ export default function RhythmTrainingPage() {
               disabled: getTapSections(item.track).length === 0,
             }))} />
           {tapMode === "graded" ? (
-            <p>{meterKey(scoredTapConfiguration(track).meter)} · {scoredTapConfiguration(track).pulseBpm} BPM · 2 ô nhịp · 2 vòng · count-in 2 ô</p>
+            <p>{meterKey(scoredTapConfiguration(scoredTrack).meter)} · {scoredTapConfiguration(scoredTrack).pulseBpm} BPM · 2 ô nhịp · 2 vòng · count-in 2 ô</p>
           ) : <>
           <div className="settings-fields">
             <SettingsChoice label="Nội dung luyện" value={focus} disabled={locked} onChange={setFocus}

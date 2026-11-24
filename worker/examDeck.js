@@ -142,20 +142,21 @@ export function validateExamConfiguration(exam, level, value) {
   return { ...p };
 }
 
-export const ASSESSMENT_VERSION = 1;
+export const ASSESSMENT_VERSION = 2;
 
 export function standardExamConfiguration(exam, level, value) {
   if (value !== undefined &&
-      (!exact(value, ["autoAdvance"]) || typeof value.autoAdvance !== "boolean"))
+      (!(exact(value, ["autoAdvance"]) || (exam === "note-reading" && exact(value, ["autoAdvance","answerMethod"]) && oneOf(value.answerMethod, ["multiple-choice","piano"]))) || typeof value.autoAdvance !== "boolean"))
     throw new RangeError("Scored uses a fixed configuration.");
   const base = defaultExamConfiguration(exam, level);
-  if (exam === "note-reading") base.speedLimitSeconds = level === 6 ? 3 : 10;
+  if (exam === "note-reading") base.answerMethod = value?.answerMethod ?? "multiple-choice";
   if (exam.startsWith("chord-")) {
-    base.display = "staff";
+    base.display = exam.endsWith("visual") ? "both" : "staff";
     base.replayLimit = 1;
+    base.playback.spacingMs = 600;
   }
   if (exam.startsWith("pitch-")) {
-    base.display = "staff";
+    base.display = exam.endsWith("visual") ? "both" : "staff";
     base.replay = 1;
     if (exam === "pitch-ear") base.spacing = 800;
   }
@@ -184,15 +185,16 @@ function standardNotes(level) {
   throw new RangeError("Unable to generate the required note groups.");
 }
 
-function pitchPlan(exam, config) {
+function pitchPlan(exam, config, comparisonExtra) {
   const { level } = config;
   const ear = exam === "pitch-ear";
   let intervals;
   if (ear && level === 1) {
     const nonUnison = pools[1].filter(i => i !== 0);
-    const up = shuffle(nonUnison).slice(0, 4).map(interval => ({interval, sign: 1}));
-    const down = shuffle(nonUnison).slice(0, 3).map(interval => ({interval, sign: -1}));
-    return shuffle([...up, ...down, ...Array.from({length: 3}, () => ({interval: 0, sign: 1}))]);
+    const extra = comparisonExtra ?? Math.floor(Math.random()*3);
+    const up = shuffle(nonUnison).slice(0, 3+Number(extra===0)).map(interval => ({interval, sign: 1}));
+    const down = shuffle(nonUnison).slice(0, 3+Number(extra===1)).map(interval => ({interval, sign: -1}));
+    return shuffle([...up, ...down, ...Array.from({length: 3+Number(extra===2)}, () => ({interval: 0, sign: 1}))]);
   }
   if (level === 5) {
     const families = [[0], [1,2,3,4], [5,6,7,8], [9,10,11,12], [13]];
@@ -215,7 +217,7 @@ function pitchPlan(exam, config) {
   }));
 }
 
-export function examDeck(exam, level, configuration) {
+export function examDeck(exam, level, configuration, comparisonExtra) {
   const standard = configuration?.assessmentVersion === ASSESSMENT_VERSION;
   const config = standard ? configuration : validateExamConfiguration(exam, level, configuration);
   if (exam === "note-reading") {
@@ -225,10 +227,10 @@ export function examDeck(exam, level, configuration) {
       previous = levelExercise(level, i + 1, seed, previous).note;
       return previous;
     });
-    return notes.map(note => {
+    return (standard ? shuffle(notes) : notes).map(note => {
       return {
         correct: note.letter,
-        choices: noteChoices,
+        choices: standard ? shuffle([...noteChoices]) : noteChoices,
         prompt: "Nốt nào đang ở trên khuông nhạc?",
         note: {
           clef: note.clef,
@@ -249,10 +251,13 @@ export function examDeck(exam, level, configuration) {
   }
   const mode = exams[exam].mode;
   if (exam.startsWith("chord-")) {
-    return generateChordQuestions(
+    const chords = generateChordQuestions(
       config,
-      crypto.getRandomValues(new Uint32Array(1))[0]
-    ).map(q => ({
+      crypto.getRandomValues(new Uint32Array(1))[0],
+      undefined,
+      standard ? letters : undefined
+    );
+    return (standard ? shuffle([...chords]) : chords).map(q => ({
       correct: q.correctAnswer.id,
       choices: q.choices,
       prompt: "Đây là loại hợp âm gì?",
@@ -261,7 +266,7 @@ export function examDeck(exam, level, configuration) {
         : { chord: q.chord.pitches, display: config.display }),
     }));
   }
-  return generate(mode, config, standard ? pitchPlan(exam, config) : undefined).map(q => ({
+  return generate(mode, config, standard ? pitchPlan(exam, config, comparisonExtra) : undefined).map(q => ({
     correct: q.answer,
     choices: q.choices.map(label => ({ id: label, label })),
     prompt:
@@ -294,6 +299,6 @@ export function examDeck(exam, level, configuration) {
 
 // Option identifiers can be semantic in the question bank. Use neutral indices
 // on the wire so answer metadata and future items stay on the server.
-export function publicQuestion({ choices, correct, explanation, ...stimulus }) {
-  return { ...stimulus, choices: choices.map(c => c.label) };
+export function publicQuestion({ choices, correct, explanation, grants, audio, ...stimulus }, protectedAudio=false) {
+  return { ...stimulus, ...(audio ? protectedAudio ? { listening:true, plays:grants?.length ?? 0 } : {audio} : {}), choices: choices.map(c => c.label) };
 }

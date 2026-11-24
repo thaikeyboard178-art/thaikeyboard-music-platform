@@ -34,8 +34,6 @@ export default function ChordRecognitionPage() {
       setScoredResume({ exam: saved.configuration.exam, level: Number(saved.level) });
       if (saved.mode === "visual" || saved.mode === "ear") {
         const method: ChordMethod = saved.mode;
-        const restored = { ...defaultChordConfiguration(method), ...(saved.configuration.settings as Partial<ChordConfiguration>), method, level: Number(saved.level) as ChordConfiguration["level"] };
-        try { validateChordConfiguration(restored); setConfigs(previous => ({ ...previous, [method]: restored })); } catch { /* Legacy configuration can be absent. */ }
         setMethod(method); setHasChosen(true);
       }
       return;

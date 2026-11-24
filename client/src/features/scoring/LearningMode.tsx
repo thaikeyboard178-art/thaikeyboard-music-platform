@@ -4,7 +4,7 @@ import "./scoring.css";
 
 import ScoredExam from "./ScoredExam";
 import {
-  SettingsButtonGroup,
+  SettingsButtonGroup, LevelSelector, SettingsLayout, SettingsToggle, StartButton,
   type SetupActions,
 } from "@/features/settings/Settings";
 export type LearningMode = "practice" | "scored";
@@ -139,7 +139,7 @@ export function LearningSetup({
       key={resumeScored ? resume.level : "new"}
       exam={exam}
       initialMode={resumeScored ? "scored" : "practice"}
-      settings={settings}
+      settings={resumeScored ? {...settings,level:resume!.level} : settings}
       onPracticeStart={onPracticeStart}
     >
       {children}
@@ -161,16 +161,34 @@ function LearningSetupForm({
   children: (actions: SetupActions) => ReactNode;
 }) {
   const [mode, change] = useState(initialMode);
+  const [level,setLevel]=useState(initialMode==="scored"?settings.level:1);
+  const [answerMethod,setMethod]=useState("multiple-choice");
+  const [autoAdvance,setAuto]=useState(true);
+  const groups=exam==="note-reading"?["Sol trong khuông","Fa trong khuông","Sol và Fa","Sol ngoài khuông","Fa ngoài khuông","Sol/Fa trong và ngoài khuông"]:
+    exam==="rhythm-quiz"?["Trường độ cơ bản và lặng đen","Móc đơn và chia đôi phách","Chấm dôi và dấu nối","Móc kép, lặng móc kép, móc giật, đòn gánh","Nhóm nhịp 3/8, 6/8, 9/8","Liên ba, onset và dấu lặng"]:
+    exam.startsWith("chord")?["Trưởng và thứ","Giảm và tăng","Sus2 và sus4","Hợp âm bảy","Bán giảm, giảm bảy và thứ–trưởng bảy","Hợp âm 9, 11 và 13"]:
+    [...(exam==="pitch-ear"?["Cao, thấp, bằng"]:[]),"Quãng 2 và 3","Quãng 4, tritone và 5","Quãng 6, 7 và 8","Tổng hợp quãng đơn","Quãng kép"];
+  const condition=exam==="note-reading"?(level===6?"3 giây/câu":"Không giới hạn thời gian"):
+    exam==="chord-ear"?"Piano · thế gốc · rải lên rồi hòa thanh · 600 ms · nghe tối đa 2 lượt":
+    exam==="pitch-ear"?"Piano · giai điệu · 800 ms · nghe tối đa 2 lượt":
+    exam==="chord-visual"?"Khuông và Piano · thế gốc · octave 4":
+    exam==="pitch-visual"?"Khuông Sol và Piano · âm vực giữa":"4 phương án/câu";
   return (
-    <ScoredExam exam={exam} settings={settings}>
+    <ScoredExam exam={exam} settings={{ level, configuration:{answerMethod,autoAdvance} }}>
       {(start, blocked) => (
         <div className="settings-shell">
           <ModePicker mode={mode} change={change} disabled={blocked} />
-          {children({
-            scored: mode === "scored",
-            start: mode === "scored" ? start : onPracticeStart,
+          {mode==="scored" ? <SettingsLayout label="Thiết lập chấm điểm">
+            <LevelSelector label="Level" value={level} onChange={setLevel} options={groups.map((description,i)=>({value:i+1,label:"Level "+(i+1),description}))}/>
+            <p>{groups[level-1]} · 10 câu · {condition}</p>
+            {exam==="note-reading" && <SettingsButtonGroup label="Cách trả lời" value={answerMethod} onChange={setMethod} options={[{value:"multiple-choice",label:"Trắc nghiệm"},{value:"piano",label:"Piano ảo"}]}/>}
+            <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={autoAdvance} onChange={setAuto}/>
+            <StartButton actions={{scored:true,start,startDisabled:blocked}}/>
+          </SettingsLayout> : children({
+            scored: false,
+            start: onPracticeStart,
             startDisabled:
-              blocked || (mode === "scored" && settings.level === 0),
+              blocked,
           })}
         </div>
       )}

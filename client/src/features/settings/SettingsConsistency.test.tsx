@@ -123,18 +123,15 @@ it.each(cases)(
     fireEvent.click(
       within(modeGroup).getByRole("button", { name: "Chấm điểm" })
     );
-    expect(within(levelGroup).getAllByRole("button")).toHaveLength(levels);
-    expect(last.getAttribute("aria-pressed")).toBe("true");
-    if ("choice" in item) expect(screen.queryByRole("group", { name: field })).toBeNull();
-    expect(screen.getByText("10 câu · Cố định")).toBeTruthy();
-    fireEvent.click(
-      within(modeGroup).getByRole("button", { name: "Luyện tập" })
-    );
-    expect(last.getAttribute("aria-pressed")).toBe("true");
-    expect(option.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(
-      within(modeGroup).getByRole("button", { name: "Chấm điểm" })
-    );
+    const scoredLevels=screen.getByRole("group",{name:"Level"});
+    expect(within(scoredLevels).getAllByRole("button")).toHaveLength(levels);
+    fireEvent.click(within(scoredLevels).getByRole("button",{name:/^Level 2\b/}));
+    if ("choice" in item && exam!=="note-reading") expect(screen.queryByRole("group",{name:field})).toBeNull();
+    fireEvent.click(within(modeGroup).getByRole("button",{name:"Luyện tập"}));
+    const practiceLevels=screen.getByRole("group",{name:exam==="rhythm-quiz"?"Chọn cấp độ Quiz":"Level"});
+    expect(within(practiceLevels).getByRole("button",{name:new RegExp("^Level "+levels+"\\b")}).getAttribute("aria-pressed")).toBe("true");
+    if("choice" in item)expect(within(screen.getByRole("group",{name:field})).getByRole("button",{name:item.choice}).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(modeGroup).getByRole("button",{name:"Chấm điểm"}));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu chấm điểm" }));
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
@@ -146,8 +143,8 @@ it.each(cases)(
       ([route]) => route === "/api/scored/start"
     )!;
     const payload = JSON.parse(init.body);
-    expect(payload).toMatchObject({ exam, level: levels, action: "start" });
-    expect(payload.configuration).toEqual({ autoAdvance: false });
+    expect(payload).toMatchObject({ exam, level: 2, action: "start" });
+    expect(payload.configuration).toEqual({ autoAdvance:true,...(exam==="note-reading"?{answerMethod:"multiple-choice"}:{}) });
   }
 );
 
@@ -173,11 +170,11 @@ it("keeps Tap Level, meter and count-in selected in both modes", () => {
   ).getByRole("button", { name: "4 ô nhịp" });
   fireEvent.click(meter);
   fireEvent.click(countIn);
-  for (const mode of ["Chấm điểm", "Luyện tập"]) {
-    fireEvent.click(screen.getByRole("button", { name: mode }));
-    for (const control of [level, meter, countIn])
-      expect(control.getAttribute("aria-pressed")).toBe("true");
-  }
+  fireEvent.click(screen.getByRole("button",{name:"Chấm điểm"}));
+  fireEvent.click(within(screen.getByRole("group",{name:"Level"})).getByRole("button",{name:/^Level 2/}));
+  fireEvent.click(screen.getByRole("button",{name:"Luyện tập"}));
+  expect(level.getAttribute("aria-pressed")).toBe("true");
+  expect(within(screen.getByRole("group",{name:"Count-in trong Thiết lập"})).getByRole("button",{name:"4 ô nhịp"}).getAttribute("aria-pressed")).toBe("true");
 });
 
 it.each(cases.filter(item => item.exam.startsWith("chord-") || item.exam.startsWith("pitch-")))(

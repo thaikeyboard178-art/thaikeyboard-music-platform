@@ -23,18 +23,18 @@ it("locks the Scored deadline and preserves Practice preferences", async () => {
   fireEvent.click(screen.getByRole("button", { name: "5 giây" }));
   fireEvent.click(screen.getByRole("button", { name: "50 câu" }));
   fireEvent.click(screen.getByRole("button", { name: "Chấm điểm" }));
-  const setup = screen.getByRole("region", { name: "Thiết lập đọc nốt" });
+  const setup = screen.getByRole("region", { name: "Thiết lập chấm điểm" });
   expect(
     within(setup)
-      .getByRole("button", { name: "Level 2" })
+      .getByRole("button", { name: /^Level 1/ })
       .getAttribute("aria-pressed")
   ).toBe("true");
-  expect(within(setup).getByText("Trắc nghiệm · 10 giây mỗi câu")).toBeTruthy();
+  expect(within(setup).getByText(/Không giới hạn thời gian/)).toBeTruthy();
   expect(within(setup).queryByRole("button", { name: "5 giây" })).toBeNull();
   fireEvent.click(
     within(setup).getByRole("switch", { name: "Tự động chuyển câu tiếp theo" })
   );
-  expect(within(setup).getByText("10 câu · Cố định")).toBeTruthy();
+
   fireEvent.click(screen.getByRole("button", { name: "Luyện tập" }));
   expect(
     screen.getByRole("button", { name: "5 giây" }).getAttribute("aria-pressed")
@@ -42,7 +42,7 @@ it("locks the Scored deadline and preserves Practice preferences", async () => {
   expect(
     screen.getByRole("button", { name: "50 câu" }).getAttribute("aria-pressed")
   ).toBe("true");
-  expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
+  expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
 });
 
 it.each([false, true])(

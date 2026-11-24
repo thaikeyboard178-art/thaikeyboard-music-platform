@@ -1461,14 +1461,23 @@ const scoredQuizGroups = {
 export function scoredQuizCoverage(question: QuizQuestion): string | undefined {
   if (question.track === 4) return levelFourCoverage(question);
   if (question.track === 5)
-    return scoredQuizGroups[5].find(skill => skill === question.id);
+    {
+      // The bar-completion operation requires knowing the capacity of the named meter.
+      const match = /^rq-5-4-(3|6|9)-/.exec(question.id);
+      if (match) return `l6-${match[1]}-8-grouping`;
+      if (!question.id.startsWith("rq-") && ["grouping-in-threes","compound-group-accent","eighth-metronome-count","incomplete-bar-fill"].includes(question.concept)) {
+        const meter = /\b(3|6|9)\/8\b/i.exec(question.prompt);
+        if (meter) return `l6-${meter[1]}-8-grouping`;
+      }
+      return undefined;
+    }
   if (question.track === 6) {
     // Generated IDs preserve both the operation and the written rhythmic cells.
     const authored = /^rq-6-(\d)-4-([a-zA-Z]+)$/.exec(question.id);
     if (!authored) return undefined;
     const [, task, cells] = authored;
     if ((task === "0" || task === "4") && /[ab]/.test(cells)) return "triplet-duration";
-    if (task === "1" || task === "3" || task === "6") return "onset";
+    if (task === "3" || task === "6") return "onset";
     if ((task === "2" || task === "5") && /[zr]/.test(cells)) return "rest-or-tie";
     return undefined;
   }

@@ -416,7 +416,7 @@ export function evaluateTapRhythmAnswer(
         taps: round.taps,
       })),
       canonicalPulseMs,
-      exercise.assessmentVersion === 1 && answer.mode === "graded"
+      exercise.assessmentVersion !== undefined && exercise.assessmentVersion >= 1 && answer.mode === "graded"
     );
     if (
       score.overallAccuracyPercent === null ||

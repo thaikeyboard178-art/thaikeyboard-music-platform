@@ -1,3 +1,6 @@
+import {testBindings} from "./testBindings";
+// @ts-expect-error Worker JavaScript handler
+import {handleScored} from "../worker/scored.js";
 import { expect, it } from "vitest";
 // @ts-expect-error Production Worker module is JavaScript.
 import { examDeck, standardExamConfiguration } from "../worker/examDeck.js";
@@ -33,7 +36,7 @@ it.each(cases)("issues valid %s L%i assessment material", (exam, level) => {
       const track = level as RhythmTrack;
       const config = scoredTapConfiguration(track);
       const exercise = generateScoredTap(track, `assessment-${sample}`);
-      expect(exercise.assessmentVersion).toBe(1);
+      expect(exercise.assessmentVersion).toBe(2);
       expect(exercise.pattern.measures).toHaveLength(2);
       expect(exercise.pattern.meter).toEqual(config.meter);
       expect(exercise.pattern.tempo.pulseBpm).toBe(config.pulseBpm);
@@ -66,7 +69,7 @@ it.each(cases)("issues valid %s L%i assessment material", (exam, level) => {
       }
     }
     if (exam === "note-reading") {
-      expect(config.speedLimitSeconds).toBe(level === 6 ? 3 : 10);
+      expect(config.speedLimitSeconds).toBe(level === 6 ? 3 : null);
       if (level === 3) expect(deck.filter((q: {note: {clef: string}}) => q.note.clef === "treble")).toHaveLength(5);
     }
     if (exam === "rhythm-quiz") {
@@ -84,4 +87,67 @@ it.each(cases)("issues valid %s L%i assessment material", (exam, level) => {
       if (exam === "pitch-ear") expect(deck.every((q: {spacing: number}) => q.spacing === 800)).toBe(true);
     }
   }
+});
+
+it("has genuinely interchangeable meter-dependent tasks for each L5 quota",()=>{
+  const bank=QUIZ_QUESTION_BANK[5];
+  expect(bank).toHaveLength(100);
+  for (const meter of [3,6,9]){
+    const eligible=bank.filter(q=>scoredQuizCoverage(q)===`l6-${meter}-8-grouping`);
+    expect(eligible.length).toBeGreaterThan(1);
+    expect(eligible.some(q=>q.id.startsWith("rq-5-4-"))).toBe(true);
+  }
+});
+
+it("distinguishes every permitted root-position Ear quality from same-size foils",async()=>{
+  const {eligibleQualities}=await import("../client/src/modules/chord-recognition/curriculum/levels");
+  const {createChord}=await import("../client/src/modules/chord-recognition/theory/chords");
+  for(const root of ["C","D","E","F","G","A","B"]){
+    const shapes=eligibleQualities(6).map(q=>createChord(root,q.id,{octave:4}).pitches.map(p=>p.midi).join(","));
+    expect(new Set(shapes).size).toBe(shapes.length);
+  }
+});
+
+it.each(["chord-ear","pitch-ear"])("persists two official grants per question for %s",async exam=>{
+  const {env,sqlite}=testBindings();const id=crypto.randomUUID();
+  const send=(path:string,body:object)=>handleScored(new Request("https://site.test/api/scored/"+path,{method:"POST",headers:{"Content-Type":"application/json","X-Member-Account":"guest"},body:JSON.stringify({id,...body})}),env);
+  try{
+    const issued=await (await send("start",{exam,level:2})).json();
+    expect(issued.question.listening).toBe(true);expect(issued.question.audio).toBeUndefined();
+    const cmd={revision:0,requestId:crypto.randomUUID()};
+    expect(await (await send("listen",cmd)).json()).toMatchObject({plays:1,audio:expect.any(Array)});
+    expect(await (await send("listen",cmd)).json()).toMatchObject({plays:1});
+    expect(await (await send("resume",{})).json()).toMatchObject({question:{plays:1}});
+    const tabs=await Promise.all([1,2].map(()=>send("listen",{revision:0,requestId:crypto.randomUUID()})));
+    expect(tabs.map(r=>r.status).sort()).toEqual([200,409]);
+    expect((await send("submit",{action:"answer",choice:0,revision:0})).status).toBe(200);
+    await send("submit",{action:"next",revision:1});
+    expect((await send("listen",cmd)).status).toBe(409);
+    expect(await (await send("listen",{revision:1,requestId:crypto.randomUUID()})).json()).toMatchObject({plays:1});
+  }finally{sqlite.close();}
+});
+
+it.each([12,-12,0,1])("grades piano by natural pitch class with offset %i",async offset=>{
+  const {env,sqlite}=testBindings();const id=crypto.randomUUID();
+  const send=(path:string,body:object)=>handleScored(new Request("https://site.test/api/scored/"+path,{method:"POST",headers:{"Content-Type":"application/json","X-Member-Account":"guest"},body:JSON.stringify({id,...body})}),env);
+  try{
+    const start=await(await send("start",{exam:"note-reading",level:1,configuration:{answerMethod:"piano",autoAdvance:false}})).json();
+    const {noteAtDiatonicPosition}=await import("../client/src/modules/note-reading/notation/musicTheory");
+    const pitch=noteAtDiatonicPosition(start.question.note.clef,start.question.note.position).pitchValue;
+    const reply=await(await send("submit",{revision:0,action:"answer",choice:0,pitch:pitch+offset})).json();
+    expect(reply.feedback.status).toBe(offset===1?"incorrect":"correct");
+  }finally{sqlite.close();}
+});
+
+it("cycles the fourth comparison slot on successive issued Pitch Ear L1 decks",async()=>{
+  const {sqlite,env}=testBindings();
+  try{
+    for(const expected of ["Cao hơn","Thấp hơn","Bằng nhau","Cao hơn"]){
+      const id=crypto.randomUUID();
+      const response=await handleScored(new Request("https://site.test/api/scored/start",{method:"POST",headers:{"Content-Type":"application/json","X-Member-Account":"guest"},body:JSON.stringify({id,exam:"pitch-ear",level:1})}),env);
+      expect(response.status).toBe(200);
+      const deck=JSON.parse(String(sqlite.prepare("SELECT deck FROM scored_sessions WHERE id=?").get(id)?.deck));
+      expect(deck.filter((q:{correct:string})=>q.correct===expected)).toHaveLength(4);
+    }
+  }finally{sqlite.close();}
 });

@@ -1,12 +1,13 @@
+import { deriveMeter } from "../rhythm/meters";
 import type { RhythmSegment, RhythmTrack } from "../types";
 import type { RhythmFocus } from "../generation/levels";
 import { patternMetrics } from "../generation/generator";
 import { notationSignature } from "../rhythm/signatures";
 import { createTapRhythmExercise, generateTapRhythmExercise } from "./tapRhythm";
 
-const bpms = [72, 77, 87, 77, 180, 77] as const;
+const bpms = [70, 80, 80, 70, 180, 80] as const;
 const focuses: readonly RhythmFocus[] = ["rests", "basic", "combined", "integrated", "compound", "integrated"];
-export const SCORED_TAP_ASSESSMENT_VERSION = 1;
+export const SCORED_TAP_ASSESSMENT_VERSION = 2;
 export const SCORED_TAP_COUNT_IN = 2;
 
 export function scoredTapConfiguration(track: RhythmTrack) {
@@ -91,6 +92,17 @@ export function generateScoredTap(
   }
   for (let attempt = 0; attempt < 32; attempt++) {
     const exercise = generateTapRhythmExercise({ ...config, seed: `${seed}-${attempt}`, avoidCanonicalSignature });
+    const cells = exercise.pattern.measures.flatMap(bar=>bar.segments);
+    if (track===1 && !(cells.some(s=>s.kind==="rest" && s.duration.denominator===4) && cells.some(s=>s.kind==="note"))) continue;
+    if (track===2 && !["note","rest"].every(kind=>cells.some(s=>s.kind===kind && s.duration.denominator===8))) continue;
+    if (track === 5) {
+      const meter = exercise.pattern.meter;
+      if (meter.numerator !== 6 || meter.denominator !== 8 || deriveMeter(meter).groups.join("+") !== "3+3") continue;
+      // Both halves of each compound bar must contain a playable attack.
+      const groupMs = 3000 * 60 / config.pulseBpm;
+      if (![0,1,2,3].every(group => exercise.targets.some(t =>
+        t.offsetMs >= group * groupMs - 0.001 && t.offsetMs < (group+1)*groupMs - 0.001))) continue;
+    }
     if (track !== 3 || (exercise.pattern.measures.some(bar =>
       bar.segments.some(segment => segment.kind === "note" && segment.duration.dots === 1)) &&
       patternMetrics(exercise.pattern).hasTie))

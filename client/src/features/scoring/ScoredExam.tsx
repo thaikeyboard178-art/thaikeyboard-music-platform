@@ -42,7 +42,7 @@ type Question = {
   };
   chord?: ChordPitch[];
   pair?: [ChordPitch, ChordPitch];
-  audio?: number[];
+  audio?: number[]; listening?:boolean; plays?:number;
   reference?: string;
   playback?: {
     mode: "melody" | "harmony" | "both";
@@ -126,6 +126,7 @@ export default function ScoredExam({
     undefined
   );
   function silence() {
+    requestId.current=undefined;
     ++audioGeneration.current;
     audioBusy.current = false;
     clearTimeout(audioTimer.current);
@@ -150,6 +151,20 @@ export default function ScoredExam({
           throw Error("Chưa xác định được tài khoản. Hãy thử lại.");
         owner.current = account.user?.id ?? "guest";
       }
+      const key = "mt04-active:"+owner.current+":"+exam+":"+level;
+      if(command.action==="start"){
+        try{
+          const previous=sessionStorage.getItem(key);
+          if(previous){
+            const resumed=await fetch("/api/scored/resume",{method:"POST",headers:{"Content-Type":"application/json","X-Member-Account":owner.current},body:JSON.stringify({id:previous})});
+            if(resumed.ok){
+              const data=await resumed.json();
+              if(!data.result && data.exam===exam && data.level===level){setRun(data);setConfiguration(data.configuration);setPlays(data.question?.plays??0);setPending(undefined);return;}
+            }else if(![404,410].includes(resumed.status))throw Error("Chưa thể mở lại phiên.");
+            sessionStorage.removeItem(key);
+          }
+        }catch(cause){if(!(cause instanceof DOMException))throw cause;}
+      }
       const response = await fetch(
         "/api/scored/" + (command.action === "start" ? "start" : "submit"),
         {
@@ -163,6 +178,7 @@ export default function ScoredExam({
       );
       const data = await response.json();
       if (!response.ok) throw Error(data.error ?? "Chưa lưu được bài thi.");
+      try{if(data.result)sessionStorage.removeItem(key);else if(data.configuration?.assessmentVersion===2)sessionStorage.setItem(key,data.id);}catch{}
       setRun(data);
       if (data.configuration) {
         setConfiguration(data.configuration);
@@ -180,7 +196,7 @@ export default function ScoredExam({
       }
       setPending(undefined);
       if (!run || data.revision !== run.revision) {
-        setPlays(0);
+        setPlays(data.question?.plays ?? 0);
         setNotationError("");
         setAudioError("");
       }
@@ -202,7 +218,7 @@ export default function ScoredExam({
       id: crypto.randomUUID(),
       exam,
       level,
-      configuration: { autoAdvance: settings.configuration.autoAdvance ?? true },
+      configuration: { ...(exam==="note-reading"?{answerMethod:settings.configuration.answerMethod??"multiple-choice"}:{}), autoAdvance: settings.configuration.autoAdvance ?? true },
     });
   }
   function reset() {
@@ -224,6 +240,7 @@ export default function ScoredExam({
         pitch,
       });
   }
+  const requestId=useRef<string|undefined>(undefined);
   async function play(midi: number[]) {
     const replayLimit =
       exam === "chord-ear" ? configuration.replayLimit : configuration.replay;
@@ -236,6 +253,17 @@ export default function ScoredExam({
     const generation = ++audioGeneration.current;
     setAudioError("");
     try {
+      let granted:number|undefined;
+      if(q?.listening && run){
+        requestId.current ??= crypto.randomUUID();
+        const response=await fetch("/api/scored/listen",{method:"POST",headers:{"Content-Type":"application/json","X-Member-Account":owner.current??"guest"},body:JSON.stringify({id:run.id,revision:run.revision,requestId:requestId.current})});
+        const data=await response.json();
+        if(generation!==audioGeneration.current)return;
+        if(!response.ok){if(response.status===409)setPlays(2);throw Error(data.error);}
+        midi=data.audio;granted=data.plays;
+        requestId.current=undefined;
+        setPlays(data.plays);
+      }
       player.current ??= new ChordAudioPlayer(undefined, loadPianoBuffer);
       const pitches = midi.map(value => ({ midi: value }) as ChordPitch);
       const playback = q?.playback ?? {
@@ -258,7 +286,7 @@ export default function ScoredExam({
         spacingMs: playback.spacingMs,
       });
       if (audioGeneration.current !== generation) return;
-      setPlays(count => count + 1);
+      if(granted===undefined)setPlays(count => count + 1);
       audioTimer.current = setTimeout(
         () => {
           audioBusy.current = false;
@@ -272,6 +300,17 @@ export default function ScoredExam({
     }
   }
   const q = run?.question;
+  useEffect(()=>{
+    if (!q?.note || configuration.answerMethod!=="multiple-choice" || pending || busy || confirm) return;
+    function keydown(event:KeyboardEvent){
+      if(event.repeat || !/^[1-7]$/.test(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+      if(event.target instanceof HTMLElement && (event.target.isContentEditable || ["INPUT","TEXTAREA","SELECT"].includes(event.target.tagName)))return;
+      const label=["Đô","Rê","Mi","Fa","Sol","La","Si"][Number(event.key)-1];
+      const index=q!.choices.indexOf(label);
+      if(index>=0){event.preventDefault();answer(index);}
+    }
+    window.addEventListener("keydown",keydown);return ()=>window.removeEventListener("keydown",keydown);
+  },[q,pending,busy,confirm,configuration.answerMethod]);
   const [seconds, setSeconds] = useState<number | null>(null);
   useEffect(() => {
     if (!run || busy || pending) return;
@@ -357,7 +396,7 @@ export default function ScoredExam({
                 />
               )}
               {q.note && configuration.answerMethod === "piano" && (
-                <VirtualPiano
+                <VirtualPiano nameOnly={configuration.assessmentVersion===2}
                   target={noteAtDiatonicPosition(
                     q.note.clef,
                     q.note.position,
@@ -391,7 +430,7 @@ export default function ScoredExam({
                   clef={q.clef ?? "treble"}
                 />
               )}
-              {q.audio && (
+              {(q.audio || q.listening) && (
                 <p>
                   <button
                     type="button"
@@ -405,7 +444,7 @@ export default function ScoredExam({
                             plays >= configuration.replay + 1
                           : false)
                     }
-                    onClick={() => void play(q.audio!)}
+                    onClick={() => void play(q.audio ?? [])}
                   >
                     {exam === "chord-ear"
                       ? "Phát hợp âm bí ẩn"
@@ -434,7 +473,7 @@ export default function ScoredExam({
                         disabled ||
                         !!confirm ||
                         !!notationError ||
-                        (!!q.audio && plays === 0)
+                        ((!!q.audio || q.listening) && plays === 0)
                       }
                       onClick={() => answer(i)}
                     >

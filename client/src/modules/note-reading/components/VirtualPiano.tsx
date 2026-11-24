@@ -18,7 +18,7 @@ type PianoKey = {
 
 type VirtualPianoProps = {
   target: NoteEvent;
-  disabled: boolean;
+  disabled: boolean; nameOnly?:boolean;
   revealWhenDisabled?: boolean;
   lastAnswer: NoteAnswer | null;
   lastAnswerCorrect: boolean | null;
@@ -63,7 +63,7 @@ function keysForOctaves(startOctave: number): PianoKey[] {
   return keys;
 }
 
-export function VirtualPiano({ target, disabled, revealWhenDisabled = true, lastAnswer, lastAnswerCorrect, onAnswer }: VirtualPianoProps) {
+export function VirtualPiano({ nameOnly=false,target, disabled, revealWhenDisabled = true, lastAnswer, lastAnswerCorrect, onAnswer }: VirtualPianoProps) {
   const [startOctave, setStartOctave] = useState(() => Math.max(OCTAVE_MIN, Math.min(OCTAVE_MAX_START, target.octave - 1)));
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const audioRef = useRef<BrowserAudioEngine | null>(null);
@@ -115,7 +115,7 @@ export function VirtualPiano({ target, disabled, revealWhenDisabled = true, last
           </div>
         </div>
       </div>
-      <p className="piano-help">Chọn phím có đúng tên nốt và quãng tám. Phím đen là nốt thăng, dùng để làm quen cao độ.</p>
+      <p className="piano-help">{nameOnly?"Chọn phím đúng tên nốt ở bất kỳ quãng tám nào.":"Chọn phím có đúng tên nốt và quãng tám."} Phím đen là nốt thăng, dùng để làm quen cao độ.</p>
     </section>
   );
 }

@@ -120,12 +120,6 @@ export default function PitchIntervalPage() {
     if (!practiceMode) return;
     if (saved.configuration.learningMode === "scored") {
       setScoredResume({ exam: saved.configuration.exam, level: Number(saved.level) });
-      if (practiceMode !== "bonus") {
-        const cfg = saved.configuration.settings as Partial<Settings> | undefined;
-        const level = Number(saved.level) + (practiceMode === "visual" ? 1 : 0);
-        if (Number.isInteger(level) && level >= (practiceMode === "visual" ? 2 : 1) && level <= 6)
-          setConfigs(previous => ({ ...previous, [practiceMode]: { ...previous[practiceMode], ...cfg, level } }));
-      }
       setMode(practiceMode);
       return;
     }

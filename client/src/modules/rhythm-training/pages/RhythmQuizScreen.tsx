@@ -68,13 +68,7 @@ export default function RhythmQuizScreen({
   const answers = useRef<Record<string, string>>({});
   useEffect(() => {
     if (!resumeConfiguration) return;
-    if (resumeConfiguration.learningMode === "scored") {
-      const level = Number(resumeConfiguration.level);
-      const settings = resumeConfiguration.settings as Record<string, unknown> | undefined;
-      if (Number.isInteger(level) && level >= 1 && level <= 6) setSelectedTrack(level as QuizTrack);
-      if (typeof settings?.autoAdvance === "boolean") setAutoNext(settings.autoAdvance);
-      return;
-    }
+    if (resumeConfiguration.learningMode === "scored") return;
     const track = QUIZ_TRACKS.find(item => item.id === resumeConfiguration.track)?.id;
     const count = resumeConfiguration.questionCount;
     if (track === undefined || typeof count !== "number" || !Number.isInteger(count) ||

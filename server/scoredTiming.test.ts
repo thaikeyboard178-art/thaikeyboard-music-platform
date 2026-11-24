@@ -38,7 +38,7 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
       configuration: { autoAdvance: false },
     });
     expect(await start.json()).toMatchObject({
-      configuration: { ...configuration, curriculumVersion: 2, assessmentVersion: 1 },
+      configuration: { ...configuration, curriculumVersion: 2, assessmentVersion: 2 },
       total: 10,
       remainingMs: 3000,
       question: { note: { position: expect.any(Number) } },
@@ -94,7 +94,7 @@ it("enforces the Note Reading deadline, starts the next timer on advance and kee
       .prepare("SELECT configuration FROM practice_sessions WHERE user_id=?")
       .get("member");
     expect(JSON.parse(String(history?.configuration)).settings).toEqual(
-      { ...configuration, curriculumVersion: 2, assessmentVersion: 1 }
+      { ...configuration, curriculumVersion: 2, assessmentVersion: 2 }
     );
   } finally {
     now.mockRestore();

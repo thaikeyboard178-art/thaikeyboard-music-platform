@@ -74,11 +74,11 @@ export default function NoteReadingPage() {
     const saved = takeResume("note-reading");
     if (!saved) return;
     const level = Number(saved.level);
+    if(saved.configuration.learningMode==="scored"){
+      setScoredResume({exam:saved.configuration.exam,level});return;
+    }
     if (Number.isInteger(level) && level >= 1 && level <= 6) setExamLevel(level);
-    const scored = saved.configuration.learningMode === "scored";
-    const settings = scored
-      ? saved.configuration.settings as Record<string, unknown> | undefined
-      : saved.configuration;
+    const settings=saved.configuration;
     if (settings) {
       const { answerMethod, speedLimitSeconds, autoAdvance, questionCount } = settings;
       setSetup(previous => ({
@@ -86,11 +86,11 @@ export default function NoteReadingPage() {
         answerMethod: answerMethod === "piano" ? "piano" : "multiple-choice",
         speedLimitSeconds: NOTE_TIMES.find(seconds => seconds === speedLimitSeconds) ?? null,
         autoAdvance: typeof autoAdvance === "boolean" ? autoAdvance : previous.autoAdvance,
-        questionCount: !scored && typeof questionCount === "number" && [0, 5, 10, 20, 50].includes(questionCount)
+        questionCount: typeof questionCount === "number" && [0, 5, 10, 20, 50].includes(questionCount)
           ? questionCount : previous.questionCount,
       }));
     }
-    if (scored) setScoredResume({ exam: saved.configuration.exam, level });
+
   }, []);
   const seedRef = useRef(0);
   const savedSessionRef = useRef<string | null>(null);

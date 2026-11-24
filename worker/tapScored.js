@@ -128,7 +128,7 @@ async function arm(db, row, ticket, body) {
   if (
     !only(body, ["id", "exerciseId", "countInBars"]) ||
     !TAP_COUNT_IN_BARS.includes(body.countInBars) ||
-    (ticket.assessmentVersion === SCORED_TAP_ASSESSMENT_VERSION && body.countInBars !== SCORED_TAP_COUNT_IN)
+    (ticket.assessmentVersion >= 1 && body.countInBars !== SCORED_TAP_COUNT_IN)
   )
     throw bad();
   if (ticket.exercise.id !== body.exerciseId) throw conflict();
@@ -191,7 +191,7 @@ function compute(exercise, countInBars, captures, assessmentVersion) {
   const pulseMs =
     ticksToSeconds(deriveMeter(meter).pulseTicks, meter, tempo.pulseBpm) * 1000;
   return {
-    score: calculateTapTwoRoundScore(targets, inputs, pulseMs, assessmentVersion === SCORED_TAP_ASSESSMENT_VERSION),
+    score: calculateTapTwoRoundScore(targets, inputs, pulseMs, assessmentVersion >= 1),
     durationMs: plan.durationSeconds * 1000,
   };
 }

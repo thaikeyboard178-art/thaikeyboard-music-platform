@@ -728,7 +728,7 @@ export class TapRhythmEngine {
             taps: this.roundTaps[index],
           },
           this.canonicalPulseDurationMs(),
-          this.options.exercise.assessmentVersion === 1 && this.mode === "graded"
+          this.options.exercise.assessmentVersion !== undefined && this.options.exercise.assessmentVersion >= 1 && this.mode === "graded"
         )
       );
     }
@@ -822,7 +822,7 @@ export class TapRhythmEngine {
         this.options.exercise.targets,
         rounds,
         canonicalPulseMs,
-        this.options.exercise.assessmentVersion === 1 && this.mode === "graded"
+        this.options.exercise.assessmentVersion !== undefined && this.options.exercise.assessmentVersion >= 1 && this.mode === "graded"
       );
     } catch (error) {
       this.abort(this.errorReason(error));

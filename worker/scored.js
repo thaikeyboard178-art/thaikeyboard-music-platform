@@ -78,7 +78,7 @@ async function show(db, row) {
       question:
         feedback && feedback.nextStartedAt == null
           ? undefined
-          : publicQuestion(questions[row.revision]),
+          : publicQuestion(questions[row.revision], configuration.assessmentVersion === 2),
       feedback:
         feedback && feedback.nextStartedAt == null ? feedback : undefined,
       remainingMs: (() => {
@@ -200,7 +200,7 @@ async function update(db, row, body) {
       status: timedOut
         ? "incorrect"
         : pianoAnswer
-          ? body.pitch === expectedPitch
+          ? (storedConfiguration.assessmentVersion === 2 ? body.pitch % 12 === expectedPitch % 12 : body.pitch === expectedPitch)
             ? "correct"
             : "incorrect"
           : !selected
@@ -301,6 +301,7 @@ export async function handleScored(request, env) {
       const issued = previous?.configuration ? JSON.parse(previous.configuration) : undefined;
       let configuration;
       try {
+        if (previous && issued?.assessmentVersion === 1) return show(env.DB, previous);
         if (previous && issued?.assessmentVersion !== ASSESSMENT_VERSION) {
           if (body.configuration !== undefined) {
             const requested = validateExamConfiguration(body.exam, body.level, body.configuration);
@@ -318,7 +319,8 @@ export async function handleScored(request, env) {
         if (JSON.stringify(issued) !== JSON.stringify(configuration)) throw conflict();
         return show(env.DB, previous);
       }
-      const questions = examDeck(body.exam, body.level, configuration);
+      const rotate = body.exam === "pitch-ear" && body.level === 1;
+      const questions = examDeck(body.exam, body.level, configuration, rotate ? 0 : undefined);
       if (
         questions.length !== EXAM_LENGTH ||
         questions.some(
@@ -326,20 +328,19 @@ export async function handleScored(request, env) {
         )
       )
         throw new RequestError(503, "Chưa thể tạo đủ câu thi hợp lệ.");
-      await env.DB.prepare(
-        `INSERT INTO scored_sessions(id,user_id,exam,level,started_at,deck,configuration)
-        VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`
-      )
-        .bind(
-          body.id,
-          owner,
-          body.exam,
-          body.level,
-          Date.now(),
-          JSON.stringify(questions),
-          JSON.stringify(configuration)
-        )
-        .run();
+      // Select the next 4-question category inside the insert transaction.
+      // Concurrent starts and retries therefore follow the same issued-session sequence.
+      const selector = rotate
+        ? "(SELECT CASE COUNT(*) % 3 WHEN 0 THEN ? WHEN 1 THEN ? ELSE ? END FROM scored_sessions WHERE user_id IS ? AND exam='pitch-ear' AND level=1 AND json_extract(configuration,'$.assessmentVersion')=2)"
+        : "?";
+      const deckArgs = [JSON.stringify(questions)];
+      if (rotate) {
+        for (const extra of [1,2]) deckArgs.push(JSON.stringify(examDeck(body.exam,body.level,configuration,extra)));
+        deckArgs.push(owner);
+      }
+      await env.DB.prepare(`INSERT INTO scored_sessions(id,user_id,exam,level,started_at,deck,configuration)
+        VALUES(?,?,?,?,?,${selector},?) ON CONFLICT(id) DO NOTHING`)
+        .bind(body.id,owner,body.exam,body.level,Date.now(),...deckArgs,JSON.stringify(configuration)).run();
       const current = await load(env.DB, owner, body.id);
       if (
         current.exam !== body.exam ||
@@ -352,6 +353,32 @@ export async function handleScored(request, env) {
       )
         throw conflict();
       return show(env.DB, current);
+    }
+    if(pathname === "/api/scored/resume"){
+      const row=await load(env.DB,owner,body.id);
+      if(row.exam==="tap-rhythm")throw invalid();
+      if(!row.settlement && Date.now()-row.started_at>86400000)throw expired();
+      return show(env.DB,row);
+    }
+    if (pathname === "/api/scored/listen") {
+      if (!uuid.test(body.requestId) || !Number.isSafeInteger(body.revision)) throw invalid();
+      // Compare and swap the existing JSON deck. Concurrent grants cannot overwrite one another.
+      for (let attempt=0; attempt<3; attempt++) {
+        const row=await load(env.DB,owner,body.id);
+        if (!["pitch-ear","chord-ear"].includes(row.exam) || JSON.parse(row.configuration)?.assessmentVersion!==2 ||
+            row.settlement || row.revision!==body.revision || Date.now()-row.started_at>86400000) throw conflict();
+        const feedback=JSON.parse(row.answers).at(-1);
+        if (feedback && feedback.nextStartedAt==null) throw conflict();
+        const deck=JSON.parse(row.deck), q=deck[row.revision];
+        const grants=q.grants ?? [];
+        if (grants.includes(body.requestId)) return json({audio:q.audio,plays:grants.length});
+        if (grants.length>=2) throw new RequestError(409,"Đã hết lượt nghe.");
+        q.grants=[...grants,body.requestId];
+        const updated=await env.DB.prepare("UPDATE scored_sessions SET deck=? WHERE id=? AND revision=? AND deck=? AND finalized_at IS NULL")
+          .bind(JSON.stringify(deck),row.id,row.revision,row.deck).run();
+        if (updated.meta.changes===1) return json({audio:q.audio,plays:q.grants.length});
+      }
+      throw conflict();
     }
     if (pathname === "/api/scored/submit")
       return await update(env.DB, await load(env.DB, owner, body.id), body);
