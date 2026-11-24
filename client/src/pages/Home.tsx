@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, Medal, Trophy } from "lucide-react";
 import { Link } from "wouter";
+import { AcademyIntroduction, AcademyBanner } from "@/modules/piano-academy/platform-entry";
 import { getTrainingModules } from "@/app/moduleRegistry";
 import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
 import { loginUrl, useAccount } from "@/features/member/account";
@@ -117,6 +118,7 @@ export default function Home() {
           <div className="hero-copy">
             <h1>Học nhạc cùng <em>THAIKEYBOARD</em></h1>
             <p>Tập đọc nốt trên khuông, gõ tiết tấu theo nhịp và luyện tai nghe qua các bài nhận biết hợp âm, cao độ và quãng nhạc.</p>
+            <AcademyIntroduction />
           </div>
           <div className="hero-notation" aria-hidden="true">
 
@@ -165,6 +167,7 @@ export default function Home() {
           </div>
         </section>
 
+        <AcademyBanner />
         <TrainingFooter />
       </main>
     </div>
