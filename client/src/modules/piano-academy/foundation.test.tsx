@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import React from "react";
+import {
+  cleanup,
+  render,
+  screen,
+  fireEvent,
+  act,
+} from "@testing-library/react";
+import { test, expect, vi, afterEach } from "vitest";
+import { PianoAudio, sampleFor } from "./piano-audio";
+import { LessonScreenControl } from "./lesson-screen";
+import { KeyboardLesson } from "./keyboard-lesson";
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+function mockSound() {
+  const start = vi.fn(),
+    stop = vi.fn();
+  const fetchMock = vi.fn(async () => ({
+    ok: true,
+    arrayBuffer: async () => new ArrayBuffer(10),
+  }));
+  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      state = "suspended";
+      currentTime = 0;
+      resume = async () => {};
+      decodeAudioData = async () => ({});
+      close = async () => {};
+      createGain() {
+        return {
+          gain: { value: 0, setTargetAtTime: vi.fn() },
+          connect: vi.fn(),
+        };
+      }
+      createBufferSource() {
+        return {
+          playbackRate: { value: 1 },
+          connect: (g: unknown) => g,
+          start,
+          stop,
+        };
+      }
+    }
+  );
+  return { start, stop, fetchMock };
+}
+test("all 88 keys resolve to packaged recordings no more than one semitone from the root", () => {
+  const roots = new Set<number>();
+  for (let note = 21; note <= 108; note++) {
+    const s = sampleFor(note);
+    expect(s.url).toBeTruthy();
+    expect(Math.abs(note - s.root)).toBeLessThanOrEqual(1);
+    roots.add(s.root);
+  }
+  expect(roots.size).toBe(30);
+});
+test("gesture-only playback, concurrent voices, release during loading, cache and retry", async () => {
+  const { start, stop, fetchMock } = mockSound();
+  const piano = new PianoAudio(),
+    loading = vi.fn();
+  expect(fetchMock).not.toHaveBeenCalled();
+  const abandoned = piano.press(21, loading);
+  piano.release(21);
+  await abandoned;
+  expect(start).not.toHaveBeenCalled();
+  await Promise.all([21, 60, 108].map(n => piano.press(n, loading)));
+  expect(start).toHaveBeenCalledTimes(3);
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+  piano.release(60);
+  expect(stop).toHaveBeenCalledTimes(1);
+  fetchMock.mockRejectedValueOnce(new Error("offline"));
+  await expect(piano.press(54, loading)).rejects.toThrow("offline");
+  await piano.press(54, loading);
+  piano.dispose();
+  expect(stop).toHaveBeenCalledTimes(4);
+});
+test("checks complete physical groups and keeps selection across orientation changes", async () => {
+  mockSound();
+  render(<KeyboardLesson openPiano={() => {}} explain={() => {}} />);
+  async function choose(label: string) {
+    await act(async () => {
+      fireEvent.keyDown(screen.getByRole("button", { name: label }), {
+        key: "Enter",
+      });
+      fireEvent.keyUp(screen.getByRole("button", { name: label }), {
+        key: "Enter",
+      });
+    });
+  }
+  await choose("Đô♯3");
+  await choose("Rê♯4");
+  fireEvent.click(screen.getByText("Kiểm tra"));
+  expect(screen.getByText(/Hãy chọn đủ/)).toBeTruthy();
+  await choose("Rê♯4");
+  await choose("Rê♯3");
+  fireEvent(window, new Event("orientationchange"));
+  fireEvent.click(screen.getByText("Kiểm tra"));
+  expect(screen.getByText(/Đúng rồi/)).toBeTruthy();
+  for (const label of ["Fa♯4", "Sol♯4", "La♯4"]) await choose(label);
+  fireEvent.click(screen.getByText("Kiểm tra"));
+  expect(screen.getByText("Hoàn thành hoạt động.")).toBeTruthy();
+  fireEvent.click(screen.getByText("Thử lại"));
+  expect(screen.getByText(/một nhóm 2/)).toBeTruthy();
+});
+test("fullscreen optional, gesture-only, denial recoverable and exit follows browser state", async () => {
+  const el = document.createElement("div"),
+    ref = { current: el };
+  const show = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("denied"))
+    .mockResolvedValue(undefined);
+  const exit = vi.fn();
+  el.requestFullscreen = show;
+  const set = (key: string, value: unknown) =>
+    Object.defineProperty(document, key, { configurable: true, value });
+  try {
+    const ui = render(<LessonScreenControl container={ref} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    set("fullscreenEnabled", true);
+    ui.rerender(<LessonScreenControl container={ref} />);
+    expect(show).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Toàn màn hình" }));
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(show).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Toàn màn hình" }));
+    set("fullscreenElement", el);
+    set("exitFullscreen", exit);
+    fireEvent(document, new Event("fullscreenchange"));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Thoát toàn màn hình" })
+    );
+    expect(exit).toHaveBeenCalled();
+  } finally {
+    for (const k of [
+      "fullscreenEnabled",
+      "fullscreenElement",
+      "exitFullscreen",
+    ])
+      Reflect.deleteProperty(document, k);
+  }
+});

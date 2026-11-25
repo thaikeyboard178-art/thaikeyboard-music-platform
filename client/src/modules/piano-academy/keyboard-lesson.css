@@ -1,0 +1,223 @@
+.pa .keyboard-lesson {
+  width: min(calc(100% - 120px), 1440px);
+  padding: clamp(18px, 2vw, 32px);
+  border-radius: 24px;
+  color: #283039;
+}
+.pa .book-kicker {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #786a62;
+  font-weight: 700;
+}
+.pa .keyboard-lesson h1 {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  margin: 8px 0;
+  font-size: clamp(25px, 3vw, 40px);
+  letter-spacing: -0.025em;
+}
+.pa .keyboard-lesson h1 em {
+  color: var(--accent);
+  font-style: normal;
+}
+.pa .book-intro,
+.pa .lesson-cards p {
+  color: #626b73;
+}
+.pa .teaching-card {
+  background: #fffaf6;
+  border: 1px solid #f4e1d8;
+  border-radius: 22px;
+  margin: 20px 0 16px;
+  padding: clamp(14px, 2vw, 28px);
+}
+.pa .teaching-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pa .teaching-card h2 {
+  font-size: clamp(17px, 2vw, 22px);
+  color: inherit;
+  margin: 0;
+}
+.pa .teaching-card header span,
+.pa .task-feedback {
+  font-size: 0.86rem;
+  color: #99422d;
+}
+.pa .teaching-card .pa-keys {
+  height: clamp(120px, 21vh, 220px);
+  border: 3px solid #292b2d;
+  border-radius: 12px;
+}
+.pa .teaching-card .black.chosen,
+.pa .teaching-card .black.down {
+  background: linear-gradient(#fc835c, #c44a2c);
+  border-color: #983318;
+}
+.pa .group-guide {
+  height: 45px;
+  position: relative;
+  margin: 15px 3px 4px;
+}
+.pa .group-guide span {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  font-size: clamp(11px, 1vw, 14px);
+  font-weight: 700;
+  color: #a43720;
+}
+.pa .group-guide i {
+  display: block;
+  height: 10px;
+  border: 2px solid var(--accent);
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  margin-top: 4px;
+}
+.pa .lesson-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.pa .lesson-cards section {
+  padding: clamp(14px, 1.6vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+}
+.pa .lesson-cards h3 {
+  color: #b13d22;
+  font-size: 1.23rem;
+  margin: 0;
+}
+.pa .counts,
+.pa .task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pa .counts button,
+.pa .task-actions button {
+  border: 1px solid #efd5c9;
+  border-radius: 12px;
+  color: #a43720;
+  background: #fff6ef;
+  font-weight: 650;
+  padding: 8px 13px;
+}
+.pa .counts b {
+  font-size: 1.25rem;
+}
+.pa .task-actions button:first-child {
+  background: #c54125;
+  color: white;
+  border-color: #c54125;
+}
+.pa .task-feedback {
+  min-height: 20px;
+  margin-top: 8px;
+}
+.pa .screen-toggle {
+  position: absolute;
+  z-index: 3;
+  top: 132px;
+  right: 1vw;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 50%;
+  padding: 10px;
+  display: grid;
+  place-items: center;
+}
+.pa .screen-notice {
+  position: fixed;
+  right: 10px;
+  top: 175px;
+  background: white;
+  padding: 8px;
+  z-index: 4;
+  max-width: 230px;
+}
+.pa .rotate-guide {
+  display: none;
+}
+@media (max-width: 760px) {
+  .pa .keyboard-lesson {
+    width: calc(100% - 18px);
+  }
+  .pa .lesson-cards {
+    grid-template-columns: 1fr;
+  }
+  .pa .screen-toggle {
+    position: static;
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: center;
+    align-self: center;
+  }
+  .pa .bar {
+    grid-area: 1/1;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .pa .keyboard-lesson {
+    width: calc(100% - 100px);
+  }
+  .pa .teaching-card .pa-keys {
+    height: 120px;
+  }
+  .pa .lesson-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pa .group-guide {
+    height: 30px;
+  }
+}
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+  .pa .rotate-guide {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: #fffaf6;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 14px;
+    text-align: center;
+    padding: 20px;
+  }
+  .pa .rotate-guide svg {
+    width: 42px;
+    height: 42px;
+    color: var(--accent);
+  }
+  .pa .rotate-guide strong {
+    font-size: 1.3rem;
+  }
+  .pa .panel[open] {
+    visibility: hidden;
+  }
+  .pa dialog::backdrop {
+    background: transparent;
+  }
+  .pa .bar,
+  .pa nav,
+  .pa main,
+  .pa footer,
+  .pa .screen-toggle {
+    visibility: hidden;
+  }
+}

@@ -3,7 +3,9 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { test, expect, vi } from "vitest";
 import PianoAcademy from "./index";
-import { keys, frequency } from "./keyboard";
+import { keys, frequency, teachingKeys } from "./keyboard";
+
+import { sampleFor } from "./piano-audio";
 
 test("keyboard repeats two then three black keys with concert pitch", () => {
   expect(keys.filter(k => k.black).map(k => k.position)).toEqual([
@@ -13,7 +15,7 @@ test("keyboard repeats two then three black keys with concert pitch", () => {
   expect(frequency(69)).toBe(440);
   expect(frequency(60)).toBeCloseTo(261.626, 2);
 });
-test("both drawers, illustrated glossary, page turns and pitched key activation", () => {
+test("both drawers, illustrated glossary, page turns and pitched key activation", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const dialog = HTMLDialogElement.prototype;
   dialog.showModal = function () {
@@ -30,25 +32,33 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     resume = async () => {};
     close = close;
     currentTime = 0;
-    createOscillator() {
-      const frequency = { value: 0 };
+    state = "running";
+    decodeAudioData = async () => ({});
+    createBufferSource() {
+      const playbackRate = { value: 0 };
       return {
-        frequency,
-        connect: () => ({ connect: vi.fn() }),
-        start: () => starts.push(frequency.value),
+        playbackRate,
+        connect: (gain: unknown) => gain,
+        start: () => starts.push(playbackRate.value),
         stop,
+        disconnect: vi.fn(),
       };
     }
     createGain() {
       return {
         connect: vi.fn(),
-        gain: {
-          setValueAtTime: vi.fn(),
-          exponentialRampToValueAtTime: vi.fn(),
-        },
+        gain: { value: 1, setTargetAtTime: vi.fn() },
+        disconnect: vi.fn(),
       };
     }
   }
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(2),
+    }))
+  );
   vi.stubGlobal("AudioContext", TestAudio);
   const host = document.createElement("div");
   document.body.append(host);
@@ -59,21 +69,21 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     act(() => root.render(<PianoAcademy />));
     expect(host.querySelector("dialog")!.open).toBe(false);
     const pianoKeys = host.querySelectorAll(".pa-key");
-    pianoKeys.forEach(key => {
-      act(() =>
+    for (const key of Array.from(pianoKeys)) {
+      await act(async () => {
         key.dispatchEvent(
           new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
-        )
-      );
+        );
+      });
       act(() =>
         key.dispatchEvent(
           new KeyboardEvent("keyup", { key: "Enter", bubbles: true })
         )
       );
-    });
-    expect(starts).toEqual(keys.map(k => frequency(k.midi)));
-    expect(stop).toHaveBeenCalledTimes(24);
-    click(".concepts button");
+    }
+    expect(starts).toEqual(teachingKeys.map(k => sampleFor(k.midi).rate));
+    expect(stop).toHaveBeenCalledTimes(36);
+    click(".counts button");
     expect(host.querySelectorAll("dialog .marked")).toHaveLength(4);
     click('button[aria-label="Đóng"]');
     click(".bar button");
@@ -100,15 +110,15 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
       );
       if (!sharp) whites++;
       key.setPointerCapture = vi.fn();
-      act(() =>
+      await act(async () => {
         key.dispatchEvent(
           new MouseEvent("pointerdown", { bubbles: true, button: 0 })
-        )
-      );
+        );
+      });
       act(() =>
         key.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }))
       );
-      expect(starts.at(-1)).toBeCloseTo(440 * 2 ** ((midi - 69) / 12));
+      expect(starts.at(-1)).toBeCloseTo(sampleFor(midi).rate);
     }
     click('button[aria-label="Đóng"]');
     click("nav button");
@@ -116,9 +126,9 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     expect(host.querySelector("h1")!.textContent).toBe("Khám phá bàn phím");
     click('button[aria-label="Trang sau"]');
     expect(host.querySelector("h1")!.textContent).toBe(
-      "1. Cấu tạo bàn phím Piano"
+      "02. Cấu tạo bàn phím Piano"
     );
-    expect(starts).toHaveLength(112);
+    expect(starts).toHaveLength(124);
     expect(close).toHaveBeenCalled();
   } finally {
     act(() => root.unmount());

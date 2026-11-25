@@ -7,16 +7,13 @@ import {
   ChevronRight,
   X,
   Piano,
-  Lightbulb,
-  Music2,
-  MapPin,
-  Target,
-  Headphones,
 } from "lucide-react";
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
-import { KeyboardFigure } from "./keyboard-figure";
+import { KeyboardLesson } from "./keyboard-lesson";
+import { LessonScreenControl } from "./lesson-screen";
 import "./style.css";
+import "./keyboard-lesson.css";
 const lesson = book.chapters[0].lessons[0];
 const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
 const explanations = {
@@ -126,6 +123,7 @@ type Panel = "contents" | "tools" | "piano" | 2 | 3 | null;
 export default function PianoAcademy() {
   const [page, setPage] = useState(1),
     [panel, setPanel] = useState<Panel>(null);
+  const container = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     reader = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -139,7 +137,7 @@ export default function PianoAcademy() {
   }
   const item = lesson.pages[page];
   return (
-    <div className="pa">
+    <div className="pa" ref={container}>
       <header className="bar">
         <div className="brand">
           <i>
@@ -170,6 +168,7 @@ export default function PianoAcademy() {
           <SlidersHorizontal />
         </button>
       </header>
+      <LessonScreenControl container={container} />
       <nav>
         <button
           className="edge left"
@@ -180,104 +179,15 @@ export default function PianoAcademy() {
         </button>
       </nav>
       <main ref={reader}>
-        <article>
-          <h1>
-            {page === 1 && <span aria-hidden="true">1. </span>}
-            {item.title}
-          </h1>
+        <article className={page === 1 ? "keyboard-lesson" : undefined}>
           {page === 1 ? (
-            <>
-              <div className="overview">
-                <section>
-                  <p className="intro">
-                    Đàn Piano có phím trắng và phím đen. Các phím đen lặp lại
-                    theo từng nhóm hai và nhóm ba dọc theo bàn phím.
-                  </p>
-                  <div className="concepts">
-                    {([2, 3, 2, 3] as const).map((n, i) => (
-                      <button
-                        key={i}
-                        aria-label={terms[n]}
-                        onClick={() => setPanel(n)}
-                      >
-                        Nhóm
-                        <br />
-                        {n} phím đen
-                        <i />
-                      </button>
-                    ))}
-                  </div>
-                  <Keyboard group={0} />
-                </section>
-                <aside className="tip">
-                  <h2>
-                    <Lightbulb /> Mẹo ghi nhớ
-                  </h2>
-                  <p>
-                    Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải, em sẽ thấy
-                    nhóm ba, rồi lại đến nhóm hai.
-                  </p>
-                  <div className="sequence">
-                    {[2, 3, 2].map((n, i) => (
-                      <div key={i}>
-                        <span>
-                          {Array.from({ length: n }, (_, k) => (
-                            <i key={k} />
-                          ))}
-                        </span>
-                        <b>{n}</b>
-                      </div>
-                    ))}
-                  </div>
-                </aside>
-              </div>
-              <div className="cards">
-                <section>
-                  <h2>
-                    <Music2 /> Bảy tên nốt nhạc
-                  </h2>
-                  <p>
-                    Đô – Rê – Mi – Fa – Sol – La – Si. Sau Si, dãy nốt bắt đầu
-                    lại từ Đô.
-                  </p>
-                  <KeyboardFigure />
-                  <small className="sample">
-                    <Headphones /> Nghe mẫu · Chưa khả dụng
-                  </small>
-                </section>
-                <section>
-                  <h2>
-                    <MapPin /> Nốt Đô (C)
-                  </h2>
-                  <p>
-                    Tìm nhóm hai phím đen. Phím trắng ngay bên trái phím đen đầu
-                    tiên của nhóm là nốt Đô.
-                  </p>
-                  <div className="closeup">
-                    <KeyboardFigure detail />
-                  </div>
-                </section>
-              </div>
-              <section className="practice">
-                <h2>
-                  <Target /> Thực hành ngay
-                </h2>
-                <div>
-                  <p>
-                    <b>1</b> Tìm nhóm hai và nhóm ba phím đen trên đàn thật.
-                  </p>
-                  <p>
-                    <b>2</b> Tìm nốt Đô ở hai vị trí khác nhau rồi chơi từ Đô
-                    đến Si.
-                  </p>
-                  <button onClick={() => setPanel("piano")}>
-                    <Piano /> Bàn phím ảo
-                  </button>
-                </div>
-              </section>
-            </>
+            <KeyboardLesson
+              openPiano={() => setPanel("piano")}
+              explain={setPanel}
+            />
           ) : (
             <>
+              <h1>{item.title}</h1>
               <p>{item.text}</p>
               <Keyboard group={0} silent />
             </>
@@ -365,6 +275,16 @@ export default function PianoAcademy() {
             <button className="entry" onClick={() => setPanel("piano")}>
               <Piano /> Bàn phím ảo
             </button>
+            <p className="audio-credit">
+              Tiếng đàn:{" "}
+              <a href="https://github.com/Tonejs/audio/tree/master/salamander">
+                Salamander Grand Piano
+              </a>{" "}
+              · Alexander Holm ·{" "}
+              <a href="https://creativecommons.org/licenses/by/3.0/">
+                CC BY 3.0
+              </a>
+            </p>
             <h3>Tra cứu kiến thức</h3>
             {([2, 3] as const).map(n => (
               <button className="entry" key={n} onClick={() => setPanel(n)}>

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import { PianoAudio } from "./piano-audio";
+
 const names = [
   "Đô",
   "Đô♯",
@@ -33,6 +35,7 @@ function makeKeys(first: number, count: number) {
   });
 }
 export const keys = makeKeys(60, 24);
+export const teachingKeys = makeKeys(48, 36);
 export const fullKeys = makeKeys(21, 88);
 export const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 export function Keyboard({
@@ -40,94 +43,93 @@ export function Keyboard({
   labels = false,
   silent = false,
   full = false,
+  teaching = false,
+  selected = [],
+  onChoose,
   volume = 1,
 }: {
   group: number;
   labels?: boolean;
   silent?: boolean;
   full?: boolean;
+  teaching?: boolean;
+  selected?: number[];
+  onChoose?: (note: number) => void;
   volume?: number;
 }) {
-  const context = useRef<AudioContext | null>(null);
-  const master = useRef<GainNode | null>(null);
-  const whiteCount = full ? 52 : 14;
-  useEffect(() => {
-    if (master.current && context.current)
-      master.current.gain.setTargetAtTime(
-        volume,
-        context.current.currentTime,
-        0.015
-      );
-  }, [volume]);
-  const voices = useRef(new Map<number, OscillatorNode>());
+  const [engine] = useState(() => new PianoAudio());
   const [active, setActive] = useState<number[]>([]);
-  const [error, setError] = useState(false);
-  useEffect(
-    () => () => {
-      const ctx = context.current;
-      context.current = null;
-      master.current = null;
-      voices.current.clear();
-      if (ctx) void ctx.close().catch(() => {});
-    },
-    []
-  );
-  function stop(note: number) {
-    const voice = voices.current.get(note);
-    if (voice) {
-      voice.stop();
-      voices.current.delete(note);
+  const [status, setStatus] = useState("");
+  const requests = useRef(0);
+  const notes = full ? fullKeys : teaching ? teachingKeys : keys;
+  const whiteCount = notes.filter(key => !key.black).length;
+  useEffect(() => {
+    engine.setVolume(volume);
+  }, [engine, volume]);
+  useEffect(() => {
+    function silence() {
+      engine.silence();
+      setActive([]);
     }
+    function visibility() {
+      if (document.hidden) silence();
+    }
+    window.addEventListener("blur", silence);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      window.removeEventListener("blur", silence);
+      document.removeEventListener("visibilitychange", visibility);
+      requests.current++;
+      engine.dispose();
+    };
+  }, [engine]);
+  function stop(note: number) {
+    engine.release(note);
     setActive(old => old.filter(n => n !== note));
   }
   function play(note: number) {
-    if (voices.current.has(note)) return;
-    try {
-      const ctx = (context.current ??= new AudioContext());
-      void ctx.resume().catch(() => setError(true));
-      const osc = ctx.createOscillator(),
-        gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = frequency(note);
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.23, ctx.currentTime + 0.009);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 2.2);
-      if (full && !master.current) {
-        master.current = ctx.createGain();
-        master.current.gain.value = volume;
-        master.current.connect(ctx.destination);
-      }
-      osc.connect(gain).connect(master.current ?? ctx.destination);
-      osc.onended = () => {
-        osc.disconnect();
-        gain.disconnect();
-      };
-      osc.start();
-      voices.current.set(note, osc);
-      setActive(old => [...old, note]);
-    } catch {
-      setError(true);
-    }
+    const request = ++requests.current;
+    onChoose?.(note);
+    setActive(old => [...old.filter(n => n !== note), note]);
+    void engine
+      .press(note, () => setStatus("Đang tải mẫu Piano…"))
+      .then(result => {
+        if (requests.current === request)
+          setStatus(
+            result === "released"
+              ? "Mẫu Piano đã sẵn sàng. Chạm lại để nghe."
+              : ""
+          );
+      })
+      .catch(() => {
+        if (requests.current === request)
+          setStatus(
+            "Chưa phát được mẫu Piano. Hãy kiểm tra âm thanh và chạm lại."
+          );
+      });
   }
   return (
     <>
       <div
         className="pa-keys"
         aria-label={
-          full ? "Bàn phím 88 phím từ A0 đến C8" : "Bàn phím hai quãng tám"
+          full
+            ? "Bàn phím 88 phím từ A0 đến C8"
+            : teaching
+              ? "Bàn phím minh họa ba quãng tám"
+              : "Bàn phím hai quãng tám"
         }
       >
-        {(full ? fullKeys : keys).map(k => {
+        {notes.map(k => {
           const props = {
             className:
               "pa-key " +
               (k.black ? "black " : "white ") +
               (group && k.group === group ? "marked " : "") +
+              (selected.includes(k.midi) ? "chosen " : "") +
               (active.includes(k.midi) ? "down" : ""),
             style: {
-              width: full
-                ? ((k.black ? 0.6 : 1) / whiteCount) * 100 + "%"
-                : undefined,
+              width: ((k.black ? 0.6 : 1) / whiteCount) * 100 + "%",
               left:
                 ((k.position - (k.black ? 0.3 : 0)) / whiteCount) * 100 + "%",
             },
@@ -144,6 +146,9 @@ export function Keyboard({
               className={props.className}
               style={props.style}
               aria-label={k.name}
+              aria-pressed={
+                teaching && k.black ? selected.includes(k.midi) : undefined
+              }
               onPointerDown={e => {
                 if (e.button !== 0) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -168,7 +173,7 @@ export function Keyboard({
           );
         })}
       </div>
-      {error && <p role="alert">Trình duyệt chưa phát được âm thanh.</p>}
+      {status && <p role="status">{status}</p>}
     </>
   );
 }
