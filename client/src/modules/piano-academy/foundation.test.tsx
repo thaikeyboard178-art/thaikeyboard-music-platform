@@ -115,13 +115,26 @@ test("fullscreen optional, gesture-only, denial recoverable and exit follows bro
     .mockRejectedValueOnce(new Error("denied"))
     .mockResolvedValue(undefined);
   const exit = vi.fn();
-  el.requestFullscreen = show;
+  const request = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "requestFullscreen"
+  );
   const set = (key: string, value: unknown) =>
     Object.defineProperty(document, key, { configurable: true, value });
   try {
     const ui = render(<LessonScreenControl container={ref} />);
     expect(screen.queryByRole("button")).toBeNull();
     set("fullscreenEnabled", true);
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: undefined,
+    });
+    ui.rerender(<LessonScreenControl container={ref} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: show,
+    });
     ui.rerender(<LessonScreenControl container={ref} />);
     expect(show).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Toàn màn hình" }));
@@ -136,6 +149,13 @@ test("fullscreen optional, gesture-only, denial recoverable and exit follows bro
     );
     expect(exit).toHaveBeenCalled();
   } finally {
+    if (request)
+      Object.defineProperty(
+        HTMLElement.prototype,
+        "requestFullscreen",
+        request
+      );
+    else Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
     for (const k of [
       "fullscreenEnabled",
       "fullscreenElement",
