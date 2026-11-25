@@ -150,7 +150,9 @@
   z-index: 4;
   max-width: 230px;
 }
-.pa .rotate-guide {
+.pa .rotate-guide,
+.pa .focus-title,
+.pa .focus-instruction {
   display: none;
 }
 @media (max-width: 760px) {
@@ -161,11 +163,9 @@
     grid-template-columns: 1fr;
   }
   .pa .screen-toggle {
-    position: static;
-    grid-row: 1;
-    grid-column: 1;
-    justify-self: center;
-    align-self: center;
+    top: 6px;
+    right: 50%;
+    translate: 50%;
   }
   .pa .bar {
     grid-area: 1/1;
@@ -197,7 +197,18 @@
     flex-direction: column;
     gap: 14px;
     text-align: center;
-    padding: 20px;
+    padding: max(20px, env(safe-area-inset-top))
+      max(20px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(20px, env(safe-area-inset-left));
+  }
+  .pa .rotate-icon {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pa .rotate-icon svg:first-child {
+    transform: rotate(90deg);
   }
   .pa .rotate-guide svg {
     width: 42px;
@@ -208,7 +219,7 @@
     font-size: 1.3rem;
   }
   .pa .panel[open] {
-    visibility: hidden;
+    display: none;
   }
   .pa dialog::backdrop {
     background: transparent;
@@ -219,5 +230,160 @@
   .pa footer,
   .pa .screen-toggle {
     visibility: hidden;
+  }
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) and (max-height: 520px) {
+  .pa.pa-focus {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .pa-focus .bar {
+    display: flex;
+    grid-area: auto;
+    gap: 8px;
+    padding: 2px 10px;
+  }
+
+  .pa-focus .bar nav,
+  .pa-focus .edge,
+  .pa-focus .screen-toggle {
+    position: static;
+    translate: none;
+    flex: none;
+  }
+
+  .pa-focus .edge,
+  .pa-focus .screen-toggle {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    padding: 7px;
+    color: #ce401e;
+  }
+
+  .pa-focus .focus-title {
+    display: block;
+    flex: 1;
+    font-size: 1rem;
+  }
+
+  .pa-focus .reading {
+    width: auto;
+  }
+
+  .pa-focus .brand,
+  .pa-focus .volume,
+  .pa-focus .lesson-name,
+  .pa-focus .reading-label,
+  .pa-focus .reading progress,
+  .pa-focus .keyboard-lesson > h1,
+  .pa-focus .book-kicker,
+  .pa-focus .book-intro,
+  .pa-focus .teaching-card header,
+  .pa-focus .lesson-observe,
+  .pa-focus .practice-heading,
+  .pa-focus .practice-description {
+    display: none;
+  }
+
+  .pa-focus .screen-notice {
+    right: max(10px, env(safe-area-inset-right));
+    top: calc(44px + env(safe-area-inset-top));
+    color: var(--ink);
+  }
+
+  .pa-focus main {
+    padding: 4px 10px;
+  }
+
+  .pa-focus .keyboard-lesson {
+    width: 100%;
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .pa-focus .teaching-card {
+    margin: 0 0 6px;
+    padding: 4px 6px 6px;
+    border-radius: 10px;
+  }
+
+  .pa-focus .group-guide {
+    height: 24px;
+    margin: 0 3px 2px;
+  }
+
+  .pa-focus .group-guide i {
+    height: 6px;
+    margin-top: 2px;
+  }
+
+  .pa-focus .teaching-card .pa-keys {
+    height: clamp(96px, 39vh, 180px);
+    height: clamp(96px, 39dvh, 180px);
+  }
+
+  .pa-focus .lesson-cards {
+    display: block;
+  }
+
+  .pa-focus .lesson-practice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 4px 6px;
+    border: 0;
+  }
+
+  .pa-focus .focus-instruction {
+    display: block;
+  }
+
+  .pa-focus .focus-instruction h3 {
+    font-size: 1rem;
+  }
+
+  .pa-focus .focus-instruction p {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .pa-focus .task-actions {
+    justify-content: flex-end;
+  }
+
+  .pa-focus .task-actions button {
+    min-height: 40px;
+    padding: 4px 10px;
+    font-size: 0.875rem;
+  }
+
+  .pa-focus .task-feedback {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .pa-focus footer {
+    width: 100%;
+    padding: 2px 10px;
+  }
+
+  .pa-focus footer button {
+    padding: 4px 10px;
+    min-height: 34px;
+    gap: 4px;
+    font-size: 0.875rem;
+  }
+
+  .pa .panel.contents,
+  .pa .panel.tools,
+  .pa .panel.piano,
+  .pa .panel.middle {
+    padding: max(8px, env(safe-area-inset-top))
+      max(12px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
 }

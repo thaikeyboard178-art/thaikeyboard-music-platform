@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Maximize2, Minimize2, RotateCw } from "lucide-react";
+import { Maximize2, Minimize2, RotateCw, Smartphone } from "lucide-react";
 
 export function LessonScreenControl({
   container,
@@ -11,6 +11,7 @@ export function LessonScreenControl({
   useEffect(() => {
     const sync = () =>
       setFull(document.fullscreenElement === container.current);
+    sync();
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, [container]);
@@ -28,25 +29,33 @@ export function LessonScreenControl({
   }
   return (
     <>
-      {document.fullscreenEnabled && (
-        <button
-          className="screen-toggle"
-          aria-label={full ? "Thoát toàn màn hình" : "Toàn màn hình"}
-          onClick={toggle}
-        >
-          {full ? <Minimize2 /> : <Maximize2 />}
-        </button>
-      )}
+      {document.fullscreenEnabled &&
+        typeof HTMLElement.prototype.requestFullscreen === "function" && (
+          <button
+            className="screen-toggle"
+            aria-label={full ? "Thoát toàn màn hình" : "Toàn màn hình"}
+            onClick={toggle}
+          >
+            {full ? <Minimize2 /> : <Maximize2 />}
+          </button>
+        )}
       {notice && (
         <small role="status" className="screen-notice">
           {notice}
         </small>
       )}
-      <div className="rotate-guide">
-        <RotateCw />
-        <strong>Xoay ngang điện thoại để học</strong>
-        <span>Bàn phím sẽ mở rộng theo chiều ngang.</span>
-      </div>
     </>
+  );
+}
+
+export function RotateGuide() {
+  return (
+    <div className="rotate-guide">
+      <div className="rotate-icon" aria-hidden="true">
+        <Smartphone />
+        <RotateCw />
+      </div>
+      <strong>Vui lòng xoay ngang điện thoại để bắt đầu học Piano.</strong>
+    </div>
   );
 }

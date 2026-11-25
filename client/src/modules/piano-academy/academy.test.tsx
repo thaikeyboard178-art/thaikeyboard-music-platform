@@ -86,7 +86,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     click(".counts button");
     expect(host.querySelectorAll("dialog .marked")).toHaveLength(4);
     click('button[aria-label="Đóng"]');
-    click(".bar button");
+    click('button[aria-label="Công cụ"]');
     expect(host.querySelectorAll("dialog button.pa-key")).toHaveLength(0);
     click("dialog .entry");
     expect(host.querySelectorAll("dialog button.pa-key")).toHaveLength(88);

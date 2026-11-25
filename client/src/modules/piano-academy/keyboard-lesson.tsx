@@ -78,7 +78,7 @@ export function KeyboardLesson({
         <Keyboard teaching group={0} selected={selected} onChoose={choose} />
       </section>
       <div className="lesson-cards">
-        <section>
+        <section className="lesson-observe">
           <h3>Quan sát</h3>
           <p>Nhóm phím đen có mấy loại?</p>
           <div className="counts">
@@ -90,9 +90,19 @@ export function KeyboardLesson({
           </div>
           <p>Hai nhóm này lặp lại như thế nào?</p>
         </section>
-        <section>
-          <h3>Thực hành ngay</h3>
-          <p>
+        <section className="lesson-practice">
+          <div className="focus-instruction">
+            <h3>
+              {stage === "done"
+                ? "Hoàn thành hoạt động"
+                : `Tìm nhóm ${stage} phím đen`}
+            </h3>
+            {stage !== "done" && (
+              <p>Chạm {stage === 2 ? "hai" : "ba"} phím đen cạnh nhau.</p>
+            )}
+          </div>
+          <h3 className="practice-heading">Thực hành ngay</h3>
+          <p className="practice-description">
             {stage === "done" ? (
               "Hoàn thành hoạt động."
             ) : (

@@ -11,7 +11,7 @@ import {
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
 import { KeyboardLesson } from "./keyboard-lesson";
-import { LessonScreenControl } from "./lesson-screen";
+import { LessonScreenControl, RotateGuide } from "./lesson-screen";
 import "./style.css";
 import "./keyboard-lesson.css";
 const lesson = book.chapters[0].lessons[0];
@@ -137,8 +137,17 @@ export default function PianoAcademy() {
   }
   const item = lesson.pages[page];
   return (
-    <div className="pa" ref={container}>
+    <div className={page === 1 ? "pa pa-focus" : "pa"} ref={container}>
       <header className="bar">
+        <nav>
+          <button
+            className="edge left"
+            aria-label="Mục lục"
+            onClick={() => setPanel("contents")}
+          >
+            <List />
+          </button>
+        </nav>
         <div className="brand">
           <i>
             <Piano />
@@ -149,9 +158,12 @@ export default function PianoAcademy() {
         </div>
         <span className="volume">Tập 1 – Căn bản nhập môn</span>
         <strong className="lesson-name">Bài 01. Làm quen với Piano</strong>
+        {page === 1 && (
+          <strong className="focus-title">02 · Cấu tạo bàn phím</strong>
+        )}
         <div className="reading">
           <span>
-            Tiến độ đọc{" "}
+            <span className="reading-label">Tiến độ đọc</span>{" "}
             <b>{Math.round(((page + 1) / lesson.pages.length) * 100)}%</b>
           </span>
           <progress
@@ -167,17 +179,9 @@ export default function PianoAcademy() {
         >
           <SlidersHorizontal />
         </button>
+        <LessonScreenControl container={container} />
       </header>
-      <LessonScreenControl container={container} />
-      <nav>
-        <button
-          className="edge left"
-          aria-label="Mục lục"
-          onClick={() => setPanel("contents")}
-        >
-          <List />
-        </button>
-      </nav>
+      <RotateGuide />
       <main ref={reader}>
         <article className={page === 1 ? "keyboard-lesson" : undefined}>
           {page === 1 ? (
