@@ -10,10 +10,12 @@ const groups = teachingKeys
   }));
 export function KeyboardLesson({
   volume = 1,
+  active = true,
   openPiano,
   explain,
 }: {
   volume?: number;
+  active?: boolean;
   openPiano: () => void;
   explain: (n: 2 | 3) => void;
 }) {
@@ -79,6 +81,7 @@ export function KeyboardLesson({
         </div>
         <Keyboard
           volume={volume}
+          enabled={active}
           teaching
           group={0}
           selected={selected}

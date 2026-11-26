@@ -3,7 +3,9 @@ import { Maximize2, Minimize2, RotateCw, Smartphone } from "lucide-react";
 
 export function LessonScreenControl({
   container,
+  buttonRef,
 }: {
+  buttonRef?: React.RefObject<HTMLButtonElement | null>;
   container: React.RefObject<HTMLDivElement | null>;
 }) {
   const [mode, setMode] = useState<"normal" | "native" | "focus">("normal");
@@ -62,6 +64,7 @@ export function LessonScreenControl({
         : "Thoát chế độ tập trung";
   return (
     <button
+      ref={buttonRef}
       className="player-control"
       aria-label={label}
       title={label}

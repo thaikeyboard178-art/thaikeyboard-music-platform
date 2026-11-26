@@ -134,6 +134,7 @@ export default function PianoAcademy() {
   const [page, setPage] = useState(1),
     [panel, setPanel] = useState<Panel>(null);
   const [volume, setVolume] = useState(0.75);
+  const [shortcuts, setShortcuts] = useState(true);
   const lastVolume = useRef(0.75);
   const container = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
@@ -148,8 +149,60 @@ export default function PianoAcademy() {
     reader.current?.scrollTo(0, 0);
   }
   const item = lesson.pages[page];
+  const fullButton = useRef<HTMLButtonElement>(null);
+  function toggleMute() {
+    if (volume) {
+      lastVolume.current = volume;
+      setVolume(0);
+    } else setVolume(lastVolume.current);
+  }
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        !shortcuts ||
+        panel !== null ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.repeat ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.shiftKey
+      )
+        return;
+      const target = e.target;
+      if (
+        !(target instanceof HTMLElement) ||
+        (target !== document.body && !container.current?.contains(target)) ||
+        target.isContentEditable ||
+        target.closest(
+          "input, textarea, select, [contenteditable], dialog, .pa-keys, [role=menu]"
+        )
+      )
+        return;
+      switch (e.key.toLowerCase()) {
+        case "arrowright":
+          go(Math.min(page + 1, lesson.pages.length - 1));
+          break;
+        case "arrowleft":
+          go(Math.max(page - 1, 0));
+          break;
+        case "f":
+          fullButton.current?.click();
+          break;
+        case "m":
+          toggleMute();
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+    }
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, [page, panel, volume, shortcuts]);
   return (
-    <div className={page === 1 ? "pa pa-focus" : "pa"} ref={container}>
+    <div className="pa pa-focus" ref={container}>
       <header className="bar">
         <nav>
           <button
@@ -170,19 +223,49 @@ export default function PianoAcademy() {
         </div>
         <span className="volume">Tập 1 – Căn bản nhập môn</span>
         <strong className="lesson-name">Bài 01. Làm quen với Piano</strong>
-        {page === 1 && (
-          <strong className="focus-title">02 · Cấu tạo bàn phím</strong>
-        )}
-        <div className="reading">
-          <span>
-            <span className="reading-label">Tiến độ đọc</span>{" "}
-            <b>{Math.round(((page + 1) / lesson.pages.length) * 100)}%</b>
-          </span>
-          <progress
-            aria-label="Tiến độ đọc"
-            value={page + 1}
-            max={lesson.pages.length}
-          />
+        <strong className="focus-title">
+          {item.component === "keyboard" ? "Cấu tạo bàn phím" : item.title}
+        </strong>
+        <div
+          className="page-controls"
+          role="group"
+          aria-label="Điều hướng trang"
+        >
+          <button
+            aria-label="Trang trước"
+            disabled={!page}
+            onClick={() => go(page - 1)}
+          >
+            <ChevronLeft />
+          </button>
+          <label className="page-picker">
+            <span>
+              Trang {item.pageNumber} / {lesson.pages.length}
+            </span>
+            <select
+              aria-label="Chọn trang"
+              value={page}
+              onChange={e => go(Number(e.target.value))}
+            >
+              {lesson.pages.map((p, i) => (
+                <option key={p.id} value={i}>
+                  Trang {p.pageNumber} · {p.title}
+                </option>
+              ))}
+            </select>
+            <progress
+              aria-label="Vị trí trong bài"
+              value={item.pageNumber}
+              max={lesson.pages.length}
+            />
+          </label>
+          <button
+            aria-label="Trang sau"
+            disabled={page === lesson.pages.length - 1}
+            onClick={() => go(page + 1)}
+          >
+            <ChevronRight />
+          </button>
         </div>
         <button
           className="edge right"
@@ -196,12 +279,7 @@ export default function PianoAcademy() {
             className="player-control"
             aria-label={volume ? "Tắt tiếng" : "Bật tiếng"}
             title={volume ? "Tắt tiếng" : "Bật tiếng"}
-            onClick={() => {
-              if (volume) {
-                lastVolume.current = volume;
-                setVolume(0);
-              } else setVolume(lastVolume.current);
-            }}
+            onClick={toggleMute}
           >
             {volume ? <Volume2 /> : <VolumeX />}
           </button>
@@ -214,7 +292,7 @@ export default function PianoAcademy() {
             value={Math.round(volume * 100)}
             onChange={e => setVolume(Number(e.target.value) / 100)}
           />
-          <LessonScreenControl container={container} />
+          <LessonScreenControl buttonRef={fullButton} container={container} />
           <Link
             className="player-control"
             href={academyPath}
@@ -227,44 +305,29 @@ export default function PianoAcademy() {
       </header>
       <RotateGuide />
       <main ref={reader}>
-        <article className={page === 1 ? "keyboard-lesson" : undefined}>
-          {page === 1 ? (
-            <KeyboardLesson
-              volume={volume}
-              openPiano={() => setPanel("piano")}
-              explain={setPanel}
-            />
-          ) : (
-            <>
-              <h1>{item.title}</h1>
-              <p>{item.text}</p>
-              <Keyboard group={0} silent />
-            </>
-          )}
+        {item.component !== "keyboard" && (
+          <article key={item.id}>
+            <h1>
+              {item.status === "pending"
+                ? "Trang " + item.pageNumber
+                : item.title}
+            </h1>
+            <p>{item.status === "pending" ? item.title : item.text}</p>
+            {item.component === "introduction" && <Keyboard group={0} silent />}
+          </article>
+        )}
+        <article
+          className="keyboard-lesson"
+          hidden={item.component !== "keyboard"}
+        >
+          <KeyboardLesson
+            active={item.component === "keyboard"}
+            volume={volume}
+            openPiano={() => setPanel("piano")}
+            explain={setPanel}
+          />
         </article>
       </main>
-      <footer>
-        <button
-          aria-label="Trang trước"
-          disabled={!page}
-          onClick={() => go(page - 1)}
-        >
-          <ChevronLeft /> Trang trước
-        </button>
-        <div>
-          {lesson.pages.map((p, i) => (
-            <i key={p.id} className={i === page ? "current" : ""} />
-          ))}{" "}
-          Trang {page + 1} / {lesson.pages.length}
-        </div>
-        <button
-          aria-label="Trang sau"
-          disabled={page === lesson.pages.length - 1}
-          onClick={() => go(page + 1)}
-        >
-          Trang tiếp <ChevronRight />
-        </button>
-      </footer>
       <dialog
         ref={dialog}
         className={
@@ -333,6 +396,18 @@ export default function PianoAcademy() {
               <a href="https://creativecommons.org/licenses/by/3.0/">
                 CC BY 3.0
               </a>
+            </p>
+            <label>
+              <input
+                type="checkbox"
+                checked={shortcuts}
+                onChange={e => setShortcuts(e.target.checked)}
+              />{" "}
+              Dùng phím tắt của Player
+            </label>
+            <p>
+              Phím tắt: ← / → chuyển trang · F mở hoặc thu nhỏ Player · M
+              bật/tắt tiếng · Esc đóng hộp thoại hoặc thoát chế độ tập trung.
             </p>
             <h3>Tra cứu kiến thức</h3>
             {([2, 3] as const).map(n => (

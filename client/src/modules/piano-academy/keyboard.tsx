@@ -47,6 +47,7 @@ export function Keyboard({
   selected = [],
   onChoose,
   volume = 1,
+  enabled = true,
 }: {
   group: number;
   labels?: boolean;
@@ -56,6 +57,7 @@ export function Keyboard({
   selected?: number[];
   onChoose?: (note: number) => void;
   volume?: number;
+  enabled?: boolean;
 }) {
   const [engine] = useState(() => new PianoAudio());
   const [active, setActive] = useState<number[]>([]);
@@ -83,6 +85,14 @@ export function Keyboard({
       engine.dispose();
     };
   }, [engine]);
+  useEffect(() => {
+    if (!enabled) {
+      requests.current++;
+      engine.silence();
+      setActive([]);
+      setStatus("");
+    }
+  }, [engine, enabled]);
   function stop(note: number) {
     engine.release(note);
     setActive(old => old.filter(n => n !== note));

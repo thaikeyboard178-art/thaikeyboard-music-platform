@@ -128,6 +128,50 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     expect(host.querySelector("h1")!.textContent).toBe(
       "02. Cấu tạo bàn phím Piano"
     );
+    const prev = 'button[aria-label="Trang trước"]';
+    const next = 'button[aria-label="Trang sau"]';
+    const position = () =>
+      host.querySelector<HTMLSelectElement>(".page-picker select")!
+        .selectedIndex + 1;
+    const key = (target: Element, value: string, ctrlKey = false) =>
+      act(() => {
+        target.dispatchEvent(
+          new KeyboardEvent("keydown", { key: value, bubbles: true, ctrlKey })
+        );
+      });
+    const sharp = host.querySelector<HTMLButtonElement>(
+      'button[aria-label="Đô♯3"]'
+    )!;
+    key(sharp, "ArrowRight");
+    key(host.querySelector("select")!, "ArrowRight");
+    key(document.body, "ArrowRight", true);
+    expect(position()).toBe(2);
+    const selected = sharp.getAttribute("aria-pressed");
+    click(prev);
+    expect(host.querySelector<HTMLButtonElement>(prev)!.disabled).toBe(true);
+    for (let n = 2; n <= 8; n++) {
+      key(document.body, "ArrowRight");
+      expect(position()).toBe(n);
+      if (n > 2)
+        expect(host.querySelector("article:not([hidden]) p")!.textContent).toBe(
+          "Chưa có nội dung"
+        );
+    }
+    expect(host.querySelector<HTMLButtonElement>(next)!.disabled).toBe(true);
+    for (let n = 7; n >= 1; n--) {
+      key(document.body, "ArrowLeft");
+      expect(position()).toBe(n);
+      if (n === 2) {
+        expect(host.querySelector('button[aria-label="Đô♯3"]')).toBe(sharp);
+        expect(sharp.getAttribute("aria-pressed")).toBe(selected);
+      }
+    }
+    click('button[aria-label="Công cụ"]');
+    key(document.body, "ArrowRight");
+    expect(position()).toBe(1);
+    click('button[aria-label="Đóng"]');
+    key(document.body, "m");
+    expect(host.querySelector('button[aria-label="Bật tiếng"]')).toBeTruthy();
     expect(starts).toHaveLength(124);
     expect(close).toHaveBeenCalled();
   } finally {

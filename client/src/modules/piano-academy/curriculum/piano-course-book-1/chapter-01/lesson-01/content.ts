@@ -12,14 +12,28 @@ export const book = {
           pages: [
             {
               id: "page-01",
+              pageNumber: 1,
+              status: "available",
+              component: "introduction",
               title: "Khám phá bàn phím",
               text: "Đặt tay nhẹ nhàng trên đàn. Hãy quan sát những phím đen trước khi thử chơi.",
             },
             {
               id: "page-02",
+              pageNumber: 2,
+              status: "available",
+              component: "keyboard",
               title: "Cấu tạo bàn phím Piano",
               text: "Phím trắng nằm liền nhau. Phím đen ngắn hơn, nằm cao hơn và xen giữa một số phím trắng.",
             },
+            ...Array.from({ length: 6 }, (_, index) => ({
+              id: "page-" + String(index + 3).padStart(2, "0"),
+              pageNumber: index + 3,
+              title: "Chưa có nội dung",
+              status: "pending",
+              component: "placeholder",
+              text: "",
+            })),
           ],
         },
       ],
