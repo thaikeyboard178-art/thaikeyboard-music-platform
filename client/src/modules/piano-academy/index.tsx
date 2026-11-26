@@ -16,6 +16,7 @@ import { academyPath } from "./paths";
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
 import { KeyboardLesson } from "./keyboard-lesson";
+import { NaturalNotesLesson } from "./natural-notes-lesson";
 import { LessonScreenControl, RotateGuide } from "./lesson-screen";
 import "./style.css";
 import "./keyboard-lesson.css";
@@ -306,7 +307,12 @@ export default function PianoAcademy() {
       <RotateGuide />
       <main ref={reader}>
         {item.component !== "keyboard" && (
-          <article key={item.id}>
+          <article
+            className={
+              item.component === "natural-notes" ? "natural-notes-page" : ""
+            }
+            hidden={item.component === "keyboard"}
+          >
             <h1>
               {item.status === "pending"
                 ? "Trang " + item.pageNumber
@@ -314,6 +320,9 @@ export default function PianoAcademy() {
             </h1>
             <p>{item.status === "pending" ? item.title : item.text}</p>
             {item.component === "introduction" && <Keyboard group={0} silent />}
+            <div hidden={item.component !== "natural-notes"}>
+              <NaturalNotesLesson active={page === 2} volume={volume} />
+            </div>
           </article>
         )}
         <article

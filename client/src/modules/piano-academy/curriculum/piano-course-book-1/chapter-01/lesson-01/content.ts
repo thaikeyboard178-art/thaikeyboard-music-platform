@@ -29,9 +29,12 @@ export const book = {
             ...Array.from({ length: 6 }, (_, index) => ({
               id: "page-" + String(index + 3).padStart(2, "0"),
               pageNumber: index + 3,
-              title: "Chưa có nội dung",
-              status: "pending",
-              component: "placeholder",
+              title:
+                index === 0
+                  ? "Bảy nốt nhạc và quy luật lặp lại"
+                  : "Chưa có nội dung",
+              status: index === 0 ? "available" : "pending",
+              component: index === 0 ? "natural-notes" : "placeholder",
               text: "",
             })),
           ],

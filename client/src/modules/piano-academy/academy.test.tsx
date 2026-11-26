@@ -152,7 +152,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     for (let n = 2; n <= 8; n++) {
       key(document.body, "ArrowRight");
       expect(position()).toBe(n);
-      if (n > 2)
+      if (n > 3)
         expect(host.querySelector("article:not([hidden]) p")!.textContent).toBe(
           "Chưa có nội dung"
         );
@@ -166,13 +166,47 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
         expect(sharp.getAttribute("aria-pressed")).toBe(selected);
       }
     }
+    click(next);
+    click(next);
+    expect(host.querySelector("h1")!.textContent).toBe(
+      "Bảy nốt nhạc và quy luật lặp lại"
+    );
+    const pageThreeKeys = ["Đô3", "Đô4", "Đô5"].map(
+      note =>
+        host.querySelector<HTMLButtonElement>(`button[aria-label="${note}"]`)!
+    );
+    for (const [index, note] of pageThreeKeys.entries()) {
+      await act(async () => {
+        note.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+        );
+      });
+      act(() =>
+        note.dispatchEvent(
+          new KeyboardEvent("keyup", { key: "Enter", bubbles: true })
+        )
+      );
+      expect(note.getAttribute("aria-pressed")).toBe("true");
+      expect(starts.at(-1)).toBeCloseTo(sampleFor([48, 60, 72][index]).rate);
+    }
+    click(next);
+    click(prev);
+    expect(
+      pageThreeKeys.every(note => note.getAttribute("aria-pressed") === "true")
+    ).toBe(true);
+    click(".natural-check");
+    expect(host.querySelector(".natural-result")!.textContent).toContain(
+      "Chính xác"
+    );
+    click(prev);
+    click(prev);
     click('button[aria-label="Công cụ"]');
     key(document.body, "ArrowRight");
     expect(position()).toBe(1);
     click('button[aria-label="Đóng"]');
     key(document.body, "m");
     expect(host.querySelector('button[aria-label="Bật tiếng"]')).toBeTruthy();
-    expect(starts).toHaveLength(124);
+    expect(starts).toHaveLength(127);
     expect(close).toHaveBeenCalled();
   } finally {
     act(() => root.unmount());
