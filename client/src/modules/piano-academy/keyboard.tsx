@@ -159,7 +159,7 @@ export function Keyboard({
               key={k.midi}
               className={props.className}
               style={props.style}
-              aria-label={k.name}
+              aria-label={discovery ? "Nghe " + k.name : k.name}
               aria-pressed={
                 teaching && (k.black || selected.includes(k.midi))
                   ? selected.includes(k.midi)
