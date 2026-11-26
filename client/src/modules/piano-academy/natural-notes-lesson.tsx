@@ -88,21 +88,9 @@ export function NaturalNotesLesson({
         </p>
       </div>
 
-      <div className="natural-note-row" aria-label="Bảy tên nốt tự nhiên">
-        {naturalNotes.map(([solfege, letter], index) => (
-          <span
-            className={
-              lastPlayed !== null &&
-              lastPlayed % 12 === [0, 2, 4, 5, 7, 9, 11][index]
-                ? "is-current"
-                : ""
-            }
-            key={letter}
-          >
-            <b>{solfege}</b>
-            <small>{letter}</small>
-          </span>
-        ))}
+      <div className="natural-discovery">
+        <Keyboard discovery group={0} enabled={active} volume={volume}
+          selected={lastPlayed === null ? [] : [lastPlayed]} onChoose={setLastPlayed} />
       </div>
 
       <div className="natural-cycle" aria-label="Hai chuỗi nốt liên tiếp">

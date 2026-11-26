@@ -38,10 +38,13 @@ export const keys = makeKeys(60, 24);
 export const teachingKeys = makeKeys(48, 36);
 export const fullKeys = makeKeys(21, 88);
 export const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+const discoveryKeys = keys.filter(key => !key.black && key.midi < 72);
+
 export function Keyboard({
   group,
   labels = false,
   silent = false,
+  discovery = false,
   full = false,
   teaching = false,
   selected = [],
@@ -52,6 +55,7 @@ export function Keyboard({
   group: number;
   labels?: boolean;
   silent?: boolean;
+  discovery?: boolean;
   full?: boolean;
   teaching?: boolean;
   selected?: number[];
@@ -63,7 +67,7 @@ export function Keyboard({
   const [active, setActive] = useState<number[]>([]);
   const [status, setStatus] = useState("");
   const requests = useRef(0);
-  const notes = full ? fullKeys : teaching ? teachingKeys : keys;
+  const notes = discovery ? discoveryKeys : full ? fullKeys : teaching ? teachingKeys : keys;
   const whiteCount = notes.filter(key => !key.black).length;
   useEffect(() => {
     engine.setVolume(volume);
@@ -127,7 +131,7 @@ export function Keyboard({
             ? "Bàn phím 88 phím từ A0 đến C8"
             : teaching
               ? "Bàn phím minh họa ba quãng tám"
-              : "Bàn phím hai quãng tám"
+              : discovery ? "Khám phá bảy phím trắng" : "Bàn phím hai quãng tám"
         }
       >
         {notes.map(k => {
@@ -145,7 +149,7 @@ export function Keyboard({
             },
             key: k.midi,
           };
-          const label = labels ? k.name : "";
+          const label = discovery ? k.name.replace(/\d+$/, "") + " · " + "CDEFGAB"[k.position] : labels ? k.name : "";
           return silent ? (
             <span key={k.midi} className={props.className} style={props.style}>
               {label}

@@ -769,3 +769,6 @@
     height: clamp(82px, 26dvh, 132px);
   }
 }
+
+.pa .natural-discovery .pa-keys { height: clamp(40px, 8dvh, 76px); }
+.pa .natural-discovery .white.chosen { background: #ffe1cd; }
