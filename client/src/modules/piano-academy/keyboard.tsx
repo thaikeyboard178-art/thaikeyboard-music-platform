@@ -156,7 +156,11 @@ export function Keyboard({
               className={props.className}
               style={props.style}
               aria-label={k.name}
-              aria-pressed={teaching ? selected.includes(k.midi) : undefined}
+              aria-pressed={
+                teaching && (k.black || selected.includes(k.midi))
+                  ? selected.includes(k.midi)
+                  : undefined
+              }
               onPointerDown={e => {
                 if (e.button !== 0) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
