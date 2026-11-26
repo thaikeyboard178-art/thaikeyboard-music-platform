@@ -6,45 +6,71 @@ export function LessonScreenControl({
 }: {
   container: React.RefObject<HTMLDivElement | null>;
 }) {
-  const [full, setFull] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [mode, setMode] = useState<"normal" | "native" | "focus">("normal");
+  const [pending, setPending] = useState(false);
   useEffect(() => {
+    const element = container.current;
     const sync = () =>
-      setFull(document.fullscreenElement === container.current);
-    sync();
+      setMode(document.fullscreenElement === element ? "native" : "normal");
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, [container]);
+  useEffect(() => {
+    const el = container.current;
+    if (!el || mode === "normal") return;
+    const scroll = window.scrollY;
+    el.dataset.immersive = mode;
+    function escape(e: KeyboardEvent) {
+      if (
+        mode === "focus" &&
+        e.key === "Escape" &&
+        !el?.querySelector("dialog[open]")
+      )
+        setMode("normal");
+    }
+    document.addEventListener("keydown", escape);
+    return () => {
+      delete el.dataset.immersive;
+      document.removeEventListener("keydown", escape);
+      if (window.scrollY !== scroll) window.scrollTo(0, scroll);
+    };
+  }, [mode, container]);
   async function toggle() {
-    setNotice("");
+    const el = container.current;
+    if (!el || pending) return;
+    if (mode === "focus") {
+      setMode("normal");
+      return;
+    }
+    setPending(true);
     try {
-      if (document.fullscreenElement === container.current)
-        await document.exitFullscreen();
-      else await container.current?.requestFullscreen();
+      if (document.fullscreenElement === el) await document.exitFullscreen();
+      else if (document.fullscreenEnabled && el.requestFullscreen)
+        await el.requestFullscreen();
+      else setMode("focus");
     } catch {
-      setNotice(
-        "Trình duyệt chưa mở được toàn màn hình. Em vẫn có thể tiếp tục học."
-      );
+      setMode(document.fullscreenElement === el ? "native" : "focus");
+    } finally {
+      setPending(false);
     }
   }
+  const label =
+    mode === "normal"
+      ? "Toàn màn hình"
+      : mode === "native"
+        ? "Thoát toàn màn hình"
+        : "Thoát chế độ tập trung";
   return (
-    <>
-      {document.fullscreenEnabled &&
-        typeof HTMLElement.prototype.requestFullscreen === "function" && (
-          <button
-            className="screen-toggle"
-            aria-label={full ? "Thoát toàn màn hình" : "Toàn màn hình"}
-            onClick={toggle}
-          >
-            {full ? <Minimize2 /> : <Maximize2 />}
-          </button>
-        )}
-      {notice && (
-        <small role="status" className="screen-notice">
-          {notice}
-        </small>
-      )}
-    </>
+    <button
+      className="player-control"
+      aria-label={label}
+      title={label}
+      disabled={pending}
+      onClick={toggle}
+    >
+      {mode === "normal" ? <Maximize2 /> : <Minimize2 />}
+      <span>{mode === "normal" ? label : "Thu nhỏ"}</span>
+    </button>
   );
 }
 

@@ -9,9 +9,11 @@ const groups = teachingKeys
     centre: k.position + (k.group - 1) / 2,
   }));
 export function KeyboardLesson({
+  volume = 1,
   openPiano,
   explain,
 }: {
+  volume?: number;
   openPiano: () => void;
   explain: (n: 2 | 3) => void;
 }) {
@@ -75,7 +77,13 @@ export function KeyboardLesson({
             </span>
           ))}
         </div>
-        <Keyboard teaching group={0} selected={selected} onChoose={choose} />
+        <Keyboard
+          volume={volume}
+          teaching
+          group={0}
+          selected={selected}
+          onChoose={choose}
+        />
       </section>
       <div className="lesson-cards">
         <section className="lesson-observe">

@@ -123,14 +123,14 @@ test("fullscreen optional, gesture-only, denial recoverable and exit follows bro
     Object.defineProperty(document, key, { configurable: true, value });
   try {
     const ui = render(<LessonScreenControl container={ref} />);
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("button", { name: "Toàn màn hình" })).toBeTruthy();
     set("fullscreenEnabled", true);
     Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
       configurable: true,
       value: undefined,
     });
     ui.rerender(<LessonScreenControl container={ref} />);
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("button", { name: "Toàn màn hình" })).toBeTruthy();
     Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
       configurable: true,
       value: show,
@@ -138,9 +138,14 @@ test("fullscreen optional, gesture-only, denial recoverable and exit follows bro
     ui.rerender(<LessonScreenControl container={ref} />);
     expect(show).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Toàn màn hình" }));
-    expect(await screen.findByRole("status")).toBeTruthy();
+    const leaveFocus = await screen.findByRole("button", {
+      name: "Thoát chế độ tập trung",
+    });
+    expect(el.dataset.immersive).toBe("focus");
+    fireEvent.click(leaveFocus);
     expect(show).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Toàn màn hình" }));
+    await act(async () => {});
     set("fullscreenElement", el);
     set("exitFullscreen", exit);
     fireEvent(document, new Event("fullscreenchange"));

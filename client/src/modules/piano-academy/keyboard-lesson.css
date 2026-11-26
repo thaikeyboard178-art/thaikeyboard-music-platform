@@ -387,3 +387,94 @@
       max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
 }
+
+.pa .bar {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.4vw, 22px);
+}
+.pa .bar .reading {
+  margin-left: auto;
+}
+.pa .player-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pa .player-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: white;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+.pa .player-control:hover,
+.pa .player-control:focus-visible {
+  background: #803b2c;
+}
+.pa .player-control svg {
+  color: #ff8c75;
+}
+.pa .player-level {
+  width: clamp(52px, 6vw, 95px);
+  accent-color: #ff583b;
+}
+.pa[data-immersive] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: contain;
+}
+.pa .bar .player-actions .player-control {
+  position: static;
+}
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) and (max-height: 520px) {
+  .pa.pa-focus {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+    height: 100dvh;
+  }
+  .pa.pa-focus footer {
+    display: none;
+  }
+  .pa .player-control {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .pa .player-control span {
+    font-size: 0.84rem;
+  }
+  .pa-focus .teaching-card .pa-keys {
+    height: clamp(74px, calc(100vh - 178px), 220px);
+    height: clamp(
+      74px,
+      calc(
+        100dvh - 178px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+      ),
+      220px
+    );
+  }
+  .pa-focus .teaching-card {
+    position: relative;
+  }
+  .pa-focus .teaching-card [role="status"] {
+    position: absolute;
+    bottom: 6px;
+    pointer-events: none;
+    background: white;
+    font-size: 0.8rem;
+    margin: 0;
+  }
+}

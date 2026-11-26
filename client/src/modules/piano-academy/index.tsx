@@ -3,11 +3,16 @@ import {
   BookOpen,
   List,
   SlidersHorizontal,
+  Volume2,
+  VolumeX,
+  LogOut,
   ChevronLeft,
   ChevronRight,
   X,
   Piano,
 } from "lucide-react";
+import { Link } from "wouter";
+import { academyPath } from "./paths";
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
 import { KeyboardLesson } from "./keyboard-lesson";
@@ -20,11 +25,16 @@ const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
   3: "Tìm ba phím đen đứng cạnh nhau. Qua khoảng trống tiếp theo, nhóm hai lại xuất hiện. Quy luật này lặp lại dọc bàn phím.",
 };
-function Instrument() {
+function Instrument({
+  volume,
+  setVolume,
+}: {
+  volume: number;
+  setVolume: (v: number) => void;
+}) {
   const [group, setGroup] = useState(2),
     [labels, setLabels] = useState(false);
-  const [volume, setVolume] = useState(0.75),
-    [zoom, setZoom] = useState(1),
+  const [zoom, setZoom] = useState(1),
     [region, setRegion] = useState(4);
   const viewport = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -123,6 +133,8 @@ type Panel = "contents" | "tools" | "piano" | 2 | 3 | null;
 export default function PianoAcademy() {
   const [page, setPage] = useState(1),
     [panel, setPanel] = useState<Panel>(null);
+  const [volume, setVolume] = useState(0.75);
+  const lastVolume = useRef(0.75);
   const container = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     reader = useRef<HTMLElement>(null);
@@ -179,13 +191,46 @@ export default function PianoAcademy() {
         >
           <SlidersHorizontal />
         </button>
-        <LessonScreenControl container={container} />
+        <div className="player-actions">
+          <button
+            className="player-control"
+            aria-label={volume ? "Tắt tiếng" : "Bật tiếng"}
+            title={volume ? "Tắt tiếng" : "Bật tiếng"}
+            onClick={() => {
+              if (volume) {
+                lastVolume.current = volume;
+                setVolume(0);
+              } else setVolume(lastVolume.current);
+            }}
+          >
+            {volume ? <Volume2 /> : <VolumeX />}
+          </button>
+          <input
+            className="player-level"
+            aria-label="Âm lượng Piano"
+            type="range"
+            min="0"
+            max="100"
+            value={Math.round(volume * 100)}
+            onChange={e => setVolume(Number(e.target.value) / 100)}
+          />
+          <LessonScreenControl container={container} />
+          <Link
+            className="player-control"
+            href={academyPath}
+            aria-label="Thoát bài học"
+            title="Thoát bài học"
+          >
+            <LogOut />
+          </Link>
+        </div>
       </header>
       <RotateGuide />
       <main ref={reader}>
         <article className={page === 1 ? "keyboard-lesson" : undefined}>
           {page === 1 ? (
             <KeyboardLesson
+              volume={volume}
               openPiano={() => setPanel("piano")}
               explain={setPanel}
             />
@@ -310,7 +355,7 @@ export default function PianoAcademy() {
             </p>
           </>
         ) : panel === "piano" ? (
-          <Instrument />
+          <Instrument volume={volume} setVolume={setVolume} />
         ) : typeof panel === "number" ? (
           <>
             <p>{explanations[panel]}</p>
