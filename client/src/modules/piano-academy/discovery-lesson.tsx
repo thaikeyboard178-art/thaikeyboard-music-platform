@@ -5,9 +5,9 @@ import { LessonHeading } from "./lesson-heading";
 import { type DiscoveryTask, lesson } from "./lesson-progress";
 
 const tasks = [
-  ["white", "Chạm ít nhất một phím trắng."],
-  ["black", "Chạm ít nhất một phím đen."],
-  ["chord", "Chơi ít nhất hai phím đồng thời."],
+  ["white", "Chạm một phím trắng."],
+  ["black", "Chạm một phím đen."],
+  ["chord", "Chơi ít nhất hai nốt đồng thời."],
 ] as const;
 
 export function DiscoveryLesson({
@@ -34,7 +34,7 @@ export function DiscoveryLesson({
         />
       </section>
       <section className="discovery-challenge">
-        <h2>Thử thách khám phá</h2>
+        <h2>Thử chơi đàn Piano</h2>
         <ul>
           {tasks.map(([id, label]) => {
             const done = completed.includes(id);

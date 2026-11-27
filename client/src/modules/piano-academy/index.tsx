@@ -207,7 +207,7 @@ export default function PianoAcademy() {
         (target !== document.body && !container.current?.contains(target)) ||
         target.isContentEditable ||
         target.closest(
-          "input, textarea, select, [contenteditable], dialog, .pa-keys, [role=menu]"
+          "input, textarea, select, [contenteditable], dialog, .pa-keys, [role=menu], [role=tablist]"
         )
       )
         return;
@@ -338,6 +338,7 @@ export default function PianoAcademy() {
       <main ref={reader}>
         {item.status === "available" && (
           <div className="lesson-completion">
+            <p className="mobile-lesson-intro">{item.text}</p>
             {progress.pages[item.id]?.status === "completed" ? (
               <>
                 <button type="button" disabled>
@@ -390,7 +391,7 @@ export default function PianoAcademy() {
           <LessonHeading
             number={3}
             title={lesson.pages[2].title}
-            intro="Dựa vào nhóm phím đen để tìm nốt trắng và nhận ra quy luật lặp lại."
+            intro={lesson.pages[2].text}
           />
           <NaturalNotesLesson
             onComplete={() =>
@@ -416,8 +417,10 @@ export default function PianoAcademy() {
         </article>
         {item.status === "pending" && (
           <article>
-            <h1>Trang {item.pageNumber}</h1>
-            <p>{item.title}</p>
+            <h1>
+              Trang {item.pageNumber} · {item.title}
+            </h1>
+            <p>Chưa có nội dung</p>
           </article>
         )}
         <article

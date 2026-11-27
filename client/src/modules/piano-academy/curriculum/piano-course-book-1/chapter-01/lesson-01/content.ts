@@ -24,7 +24,7 @@ export const book = {
               status: "available",
               component: "keyboard",
               title: "Cấu tạo bàn phím Piano",
-              text: "Phím trắng nằm liền nhau. Phím đen ngắn hơn, nằm cao hơn và xen giữa một số phím trắng.",
+              text: "Các phím đen xuất hiện luân phiên theo nhóm hai và nhóm ba.",
             },
             {
               id: "page-03",
@@ -32,7 +32,7 @@ export const book = {
               status: "available",
               component: "natural-notes",
               title: "Bảy nốt nhạc và quy luật lặp lại",
-              text: "",
+              text: "Bảy tên nốt nhạc lặp lại theo cùng một thứ tự trên bàn phím Piano.",
             },
             {
               id: "page-04",
@@ -40,12 +40,17 @@ export const book = {
               status: "available",
               component: "octave-c",
               title: "Các nốt nhạc trên bàn phím Piano",
-              text: "Nghe các nốt Đô từ trầm đến cao và dùng nốt Đô để tìm các phím trắng khác.",
+              text: "Khám phá các nốt Đô ở nhiều âm vực và tìm những nốt khác từ vị trí Đô.",
             },
-            ...Array.from({ length: 4 }, (_, index) => ({
+            ...[
+              "Tư thế ngồi và đặt tay",
+              "Số ngón tay và những nốt đầu tiên",
+              "Nhịp và tốc độ luyện tập",
+              "Ôn tập và tổng kết",
+            ].map((title, index) => ({
               id: "page-0" + (index + 5),
               pageNumber: index + 5,
-              title: "Chưa có nội dung",
+              title,
               status: "pending",
               component: "placeholder",
               text: "",

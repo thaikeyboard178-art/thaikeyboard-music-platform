@@ -22,7 +22,9 @@ export function NaturalNotesLesson({
     setSelected(current =>
       current.includes(note)
         ? current.filter(value => value !== note)
-        : [...current, note]
+        : current.length < answers.length
+          ? [...current, note]
+          : current
     );
   }
 
@@ -63,22 +65,9 @@ export function NaturalNotesLesson({
       >
         <div className="natural-practice-copy">
           <h2 id="find-notes-title">Tìm các phím Mi, Sol, Si</h2>
-          <ul className="note-landmarks">
-            <li>
-              <b>Đô</b> ← nhóm 2
-            </li>
-            <li>
-              Nhóm 2 → <b>Mi</b>
-            </li>
-            <li>
-              <b>Sol</b> giữa phím đen 1 và 2 của nhóm 3
-            </li>
-            <li>
-              Nhóm 3 → <b>Si</b>
-            </li>
-          </ul>
+          <p>Dùng nhóm phím đen làm mốc.</p>
           <div className="natural-result" role="status">
-            Đã chọn {selected.length} / 3 phím.
+            {selected.length}/3
             {result === "correct" &&
               " Chính xác! Em đã tìm đúng Mi, Sol và Si."}
             {result === "incorrect" &&
@@ -88,7 +77,7 @@ export function NaturalNotesLesson({
             <button
               className="natural-check"
               type="button"
-              disabled={!active}
+              disabled={!active || selected.length !== answers.length}
               onClick={() => {
                 const correct =
                   selected.length === answers.length &&
@@ -115,6 +104,7 @@ export function NaturalNotesLesson({
         <div className="natural-keyboard-wrap">
           <Keyboard
             octave="practice"
+            concealNoteNames
             group={0}
             enabled={active}
             volume={volume}

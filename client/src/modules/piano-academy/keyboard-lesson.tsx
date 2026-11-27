@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Keyboard, teachingKeys } from "./keyboard";
 
+import { lesson } from "./lesson-progress";
 import { LessonHeading } from "./lesson-heading";
 
 const groups = teachingKeys
@@ -23,12 +24,14 @@ export function KeyboardLesson({
   explain: (n: 2 | 3) => void;
   onComplete?: () => void;
 }) {
+  const [guided, setGuided] = useState(true);
   const [selected, setSelected] = useState<number[]>([]);
   const [stage, setStage] = useState<2 | 3 | "done">(2);
   const [feedback, setFeedback] = useState("");
   function choose(note: number) {
     if (stage === "done" || !teachingKeys.some(k => k.midi === note && k.black))
       return;
+    setGuided(false);
     setFeedback("");
     setSelected(old =>
       old.includes(note) ? old.filter(n => n !== note) : [...old, note]
@@ -60,15 +63,15 @@ export function KeyboardLesson({
     <>
       <LessonHeading
         number={2}
-        title="Cấu tạo bàn phím Piano"
-        intro="Quan sát các phím đen. Chúng luôn xuất hiện theo hai nhóm quen thuộc."
+        title={lesson.pages[1].title}
+        intro={lesson.pages[1].text}
       />
       <section className="teaching-card">
         <header>
           <h2>Khám phá quy luật phím đen</h2>
           <span>Chạm vào phím để nghe tiếng Piano</span>
         </header>
-        <div className="group-guide">
+        <div className="group-guide" hidden={!guided}>
           {groups.map(g => (
             <span
               key={g.start}
@@ -127,7 +130,7 @@ export function KeyboardLesson({
             )}
           </p>
           <div className="task-actions">
-            <button disabled={stage === "done"} onClick={check}>
+            <button disabled={guided || stage === "done"} onClick={check}>
               Kiểm tra
             </button>
             <button
@@ -138,6 +141,15 @@ export function KeyboardLesson({
               }}
             >
               Thử lại
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setGuided(!guided);
+                if (!guided) setSelected([]);
+              }}
+            >
+              {guided ? "Ẩn gợi ý" : "Xem nhóm phím"}
             </button>
             <button onClick={openPiano}>Bàn phím 88 phím</button>
           </div>

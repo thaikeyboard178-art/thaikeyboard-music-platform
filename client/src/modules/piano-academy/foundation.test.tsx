@@ -6,11 +6,14 @@ import {
   screen,
   fireEvent,
   act,
+  waitFor,
+  within,
 } from "@testing-library/react";
 import { test, expect, vi, afterEach } from "vitest";
 import { PianoAudio, sampleFor } from "./piano-audio";
 import { LessonScreenControl } from "./lesson-screen";
 import { KeyboardLesson } from "./keyboard-lesson";
+import { OctaveCLesson } from "./octave-c-lesson";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -141,7 +144,7 @@ test("fullscreen optional, gesture-only, denial recoverable and exit follows bro
     const leaveFocus = await screen.findByRole("button", {
       name: "Thoát chế độ tập trung",
     });
-    expect(el.dataset.immersive).toBe("focus");
+    await waitFor(() => expect(el.dataset.immersive).toBe("focus"));
     fireEvent.click(leaveFocus);
     expect(show).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Toàn màn hình" }));
@@ -168,4 +171,47 @@ test("fullscreen optional, gesture-only, denial recoverable and exit follows bro
     ])
       Reflect.deleteProperty(document, k);
   }
+});
+
+test("page four uses one keyboard and preserves a capped, unlabelled answer across modes", async () => {
+  mockSound();
+  const complete = vi.fn();
+  render(
+    <OctaveCLesson
+      title="Các nốt nhạc trên bàn phím Piano"
+      intro=""
+      active
+      volume={1}
+      onComplete={complete}
+    />
+  );
+  const tab = (name: string) => screen.getByRole("tab", { name });
+  const panel = () => screen.getByRole("tabpanel");
+  const keyboard = () => panel().querySelector(".pa-keys")!;
+  expect(keyboard().querySelectorAll(".pa-key")).toHaveLength(88);
+  expect(keyboard().querySelectorAll(".chosen")).toHaveLength(8);
+  fireEvent.click(tab("Thực hành"));
+  const check = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Kiểm tra",
+  });
+  expect(check.disabled).toBe(true);
+  expect(keyboard().textContent).toBe("");
+  async function play(midi: number) {
+    const key = keyboard().querySelectorAll("button")[midi - 21];
+    await act(async () => {
+      fireEvent.keyDown(key, { key: "Enter" });
+      fireEvent.keyUp(key, { key: "Enter" });
+    });
+  }
+  await play(24);
+  fireEvent.click(tab("Nghe âm vực"));
+  expect(keyboard().querySelectorAll(".chosen")).toHaveLength(8);
+  fireEvent.click(tab("Thực hành"));
+  expect(keyboard().querySelectorAll(".chosen")).toHaveLength(1);
+  for (const note of [36, 48, 60, 72, 84, 96, 108, 25]) await play(note);
+  expect(keyboard().querySelectorAll(".chosen")).toHaveLength(8);
+  expect(check.disabled).toBe(false);
+  fireEvent.click(check);
+  expect(within(panel()).getByText(/Chính xác!/)).toBeTruthy();
+  expect(complete).toHaveBeenCalledTimes(1);
 });

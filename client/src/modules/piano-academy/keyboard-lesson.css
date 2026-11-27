@@ -581,18 +581,6 @@
   gap: 12px;
 }
 
-.pa .note-landmarks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  padding: 0;
-  margin: 4px 0;
-  list-style: none;
-  color: #626b73;
-  font-size: 0.86rem;
-}
-
-.pa .note-landmarks b,
 .pa .natural-result {
   color: #99422d;
 }
@@ -640,7 +628,6 @@
   }
   .pa .natural-lesson p,
   .pa .natural-symbols table,
-  .pa .note-landmarks,
   .pa .natural-result {
     font-size: 0.8rem;
     line-height: 1.25;
@@ -665,7 +652,7 @@
     column-gap: 6px;
   }
   .pa .natural-practice-copy h2,
-  .pa .natural-practice-copy .note-landmarks {
+  .pa .natural-practice-copy > p {
     grid-column: 1 / -1;
   }
   .pa .natural-result {
@@ -793,16 +780,6 @@
   margin: 1px 0 4px;
 }
 
-.pa .octave-overview .pa-keys {
-  height: clamp(38px, 8vh, 75px);
-  border-width: 2px;
-}
-
-.pa .octave-overview .pa-key {
-  padding-bottom: 1px;
-  font-size: clamp(8px, 1.3vw, 14px);
-}
-
 .pa .octave-page .white.chosen {
   background: #ffd4c5;
 }
@@ -899,22 +876,6 @@
     margin-top: 4px;
   }
 
-  .pa-focus .octave-overview {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    align-items: baseline;
-    gap: 3px 8px;
-  }
-
-  .pa-focus .octave-overview p {
-    margin: 0;
-  }
-
-  .pa-focus .octave-overview .pa-keys {
-    grid-column: 1 / -1;
-    height: 31px;
-  }
-
   .pa-focus .octave-scroll .pa-keys {
     height: clamp(65px, 18dvh, 85px);
   }
@@ -950,23 +911,97 @@
   color: #b3261e;
 }
 
-.pa .octave-discovery {
-  position: relative;
+.pa .mobile-lesson-intro {
+  display: none;
 }
 
-.pa .octave-discovery .pa-keys {
-  height: clamp(66px, 18dvh, 124px);
+/* A single page surface, with dividers between learning activities. */
+.pa .keyboard-lesson .teaching-card,
+.pa .keyboard-lesson .discovery-challenge,
+.pa .keyboard-lesson .lesson-cards section {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin: 0;
+  padding: 10px 0;
 }
 
-.pa .octave-discovery .octave-symbols,
-.pa .octave-discovery .octave-heard {
-  font-weight: 650;
+.pa .keyboard-lesson .natural-lesson {
+  gap: 0;
+}
+
+.pa .keyboard-lesson .teaching-card .pa-keys {
+  margin-top: 4px;
+  border-radius: 8px;
+}
+
+.pa .discovery-challenge li[data-completed="true"] svg {
+  color: #1b773a;
+}
+
+.pa .natural-practice-copy > p {
+  margin: 2px 0;
+}
+
+.pa .octave-modes {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: #f2ede9;
+  gap: 2px;
+  margin-bottom: 7px;
+}
+
+.pa .octave-modes button {
+  border: 0;
+  background: transparent;
+  color: #51423c;
+}
+
+.pa .octave-modes button[aria-selected="true"] {
+  background: #ff583b;
+  color: #261510;
+  font-weight: 700;
+}
+
+.pa .octave-scroll.octave-zoom .pa-keys {
+  width: 100%;
+}
+
+.pa .octave-symbols {
   color: #99422d;
+  font-weight: 650;
 }
 
-.pa .octave-discovery > p[role="status"] {
-  position: absolute;
-  inset: auto auto 1.6rem 4px;
-  background: #fffaf6;
-  pointer-events: none;
+.pa .octave-feedback {
+  margin-top: 4px;
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) and (max-height: 520px) {
+  .pa-focus .keyboard-lesson .teaching-card,
+  .pa-focus .keyboard-lesson .discovery-challenge,
+  .pa-focus .keyboard-lesson .lesson-cards section {
+    padding: 4px 0;
+  }
+
+  .pa-focus .mobile-lesson-intro {
+    display: block;
+    flex: 1;
+    margin: 0;
+    color: #626b73;
+    font-size: 0.78rem;
+  }
+
+  .pa-focus .octave-modes button {
+    min-height: 34px;
+  }
+
+  .pa-focus .octave-scroll .pa-keys {
+    height: clamp(84px, 29dvh, 126px);
+  }
+
+  .pa-focus .intro-page .teaching-card .pa-keys {
+    height: clamp(80px, 28dvh, 120px);
+  }
 }

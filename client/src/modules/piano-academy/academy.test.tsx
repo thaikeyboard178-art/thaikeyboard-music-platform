@@ -182,7 +182,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     expect(host.querySelectorAll(".natural-repeat .white.chosen")).toHaveLength(
       4
     );
-    const pageThreeKeys = ["Mi4", "Sol4", "Si4"].map(
+    const pageThreeKeys = ["Phím trắng 5", "Phím trắng 8", "Phím trắng 12"].map(
       note =>
         host.querySelector<HTMLButtonElement>(
           `.natural-practice button[aria-label="${note}"]`

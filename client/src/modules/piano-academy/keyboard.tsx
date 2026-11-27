@@ -39,7 +39,6 @@ export const teachingKeys = makeKeys(48, 36);
 export const fullKeys = makeKeys(21, 88);
 export const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const repeatingKeys = makeKeys(48, 37);
-const discoveryOctave = makeKeys(60, 13);
 
 export function Keyboard({
   group,
@@ -48,6 +47,8 @@ export function Keyboard({
   selectable = false,
   silent = false,
   octave,
+  octaveStart = 60,
+  concealNoteNames = false,
   full = false,
   teaching = false,
   selected = [],
@@ -61,6 +62,8 @@ export function Keyboard({
   labeledNotes?: readonly number[];
   selectable?: boolean;
   silent?: boolean;
+  octaveStart?: number;
+  concealNoteNames?: boolean;
   octave?: "practice" | "repeat" | "discovery";
   full?: boolean;
   teaching?: boolean;
@@ -77,7 +80,7 @@ export function Keyboard({
   const held = useRef(new Set<number>());
   const notes =
     octave === "discovery"
-      ? discoveryOctave
+      ? makeKeys(octaveStart, 13)
       : octave === "repeat"
         ? repeatingKeys
         : octave === "practice"
@@ -162,7 +165,7 @@ export function Keyboard({
                 : "Bàn phím hai quãng tám"
         }
       >
-        {notes.map(k => {
+        {notes.map((k, index) => {
           const props = {
             className:
               "pa-key " +
@@ -194,7 +197,11 @@ export function Keyboard({
               key={k.midi}
               className={props.className}
               style={props.style}
-              aria-label={k.name}
+              aria-label={
+                concealNoteNames
+                  ? `Phím ${k.black ? "đen" : "trắng"} ${index + 1}`
+                  : k.name
+              }
               aria-pressed={
                 selectable ||
                 octave === "practice" ||
