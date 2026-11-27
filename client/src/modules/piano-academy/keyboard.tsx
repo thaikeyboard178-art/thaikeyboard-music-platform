@@ -39,6 +39,7 @@ export const teachingKeys = makeKeys(48, 36);
 export const fullKeys = makeKeys(21, 88);
 export const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const repeatingKeys = makeKeys(48, 37);
+const discoveryOctave = makeKeys(60, 13);
 
 export function Keyboard({
   group,
@@ -60,7 +61,7 @@ export function Keyboard({
   labeledNotes?: readonly number[];
   selectable?: boolean;
   silent?: boolean;
-  octave?: "practice" | "repeat";
+  octave?: "practice" | "repeat" | "discovery";
   full?: boolean;
   teaching?: boolean;
   selected?: number[];
@@ -75,15 +76,17 @@ export function Keyboard({
   const requests = useRef(0);
   const held = useRef(new Set<number>());
   const notes =
-    octave === "repeat"
-      ? repeatingKeys
-      : octave === "practice"
-        ? keys.slice(0, 12)
-        : full
-          ? fullKeys
-          : teaching
-            ? teachingKeys
-            : keys;
+    octave === "discovery"
+      ? discoveryOctave
+      : octave === "repeat"
+        ? repeatingKeys
+        : octave === "practice"
+          ? keys.slice(0, 12)
+          : full
+            ? fullKeys
+            : teaching
+              ? teachingKeys
+              : keys;
   const whiteCount = notes.filter(key => !key.black).length;
   useEffect(() => {
     engine.setVolume(volume);
@@ -154,7 +157,7 @@ export function Keyboard({
             ? "Bàn phím 88 phím từ A0 đến C8"
             : teaching || octave === "repeat"
               ? "Bàn phím minh họa ba quãng tám"
-              : octave === "practice"
+              : octave === "practice" || octave === "discovery"
                 ? "Bàn phím một quãng tám"
                 : "Bàn phím hai quãng tám"
         }
@@ -175,7 +178,7 @@ export function Keyboard({
             key: k.midi,
           };
           const label =
-            octave === "repeat" && !k.black
+            (octave === "repeat" || octave === "discovery") && !k.black
               ? k.name.replace(/\d+$/, "")
               : labeledNotes?.includes(k.midi)
                 ? "C" + (Math.floor(k.midi / 12) - 1)

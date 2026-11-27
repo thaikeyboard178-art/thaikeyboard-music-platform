@@ -39,8 +39,8 @@ export const book = {
               pageNumber: 4,
               status: "available",
               component: "octave-c",
-              title: "Các nốt Đô trên bàn phím Piano",
-              text: "Nhận biết và so sánh các nốt Đô từ C1 đến C8.",
+              title: "Các nốt nhạc trên bàn phím Piano",
+              text: "Nghe các nốt Đô từ trầm đến cao và dùng nốt Đô để tìm các phím trắng khác.",
             },
             ...Array.from({ length: 4 }, (_, index) => ({
               id: "page-0" + (index + 5),

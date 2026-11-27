@@ -55,7 +55,7 @@ export default function AcademyHome() {
                     "Đã hoàn thành"
                   ) : (
                     <>
-                      Đã học xong {progress.completedPageIds.length}/
+                      Đã học xong {progressStore.completedCount(progress)}/
                       {lesson.pages.length} trang
                       {status === "waiting" && (
                         <>

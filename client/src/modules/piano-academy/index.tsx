@@ -175,7 +175,7 @@ export default function PianoAcademy() {
     if (restart || resume) navigate(firstLessonPath, { replace: true });
   }, [restart, resume, navigate]);
   function go(n: number) {
-    setProgress(current => progressStore.visit(current, lesson.pages[n].id));
+    setProgress(current => progressStore.navigate(current, lesson.pages[n].id));
     setPanel(null);
     reader.current?.scrollTo(0, 0);
   }
@@ -338,7 +338,7 @@ export default function PianoAcademy() {
       <main ref={reader}>
         {item.status === "available" && (
           <div className="lesson-completion">
-            {progress.completedPageIds.includes(item.id) ? (
+            {progress.pages[item.id]?.status === "completed" ? (
               <>
                 <button type="button" disabled>
                   Đã học xong ✓
@@ -478,24 +478,39 @@ export default function PianoAcademy() {
             </h3>
             <p>Chương 01 · {book.chapters[0].title}</p>
             <h3>Bài 01 · {lesson.title}</h3>
-            {lesson.pages.map((p, i) => (
-              <button
-                className="entry"
-                key={p.id}
-                aria-current={page === i ? "page" : undefined}
-                onClick={() => go(i)}
-              >
-                <span>
-                  0{i + 1}　{p.title}
-                </span>
-                <small>
-                  {progress.completedPageIds.includes(p.id) && (
-                    <span className="lesson-check">✓ Đã học xong</span>
+            {lesson.pages.map((p, i) => {
+              const title = `Trang ${String(i + 1).padStart(2, "0")} — ${p.title}`;
+              const status = progress.pages[p.id]?.status;
+              const symbol =
+                status === "completed"
+                  ? "✓"
+                  : status === "skipped"
+                    ? "✕"
+                    : null;
+              const description =
+                status === "completed" ? "đã học xong" : "đã bỏ qua";
+              return (
+                <button
+                  className="entry"
+                  data-pending={p.status === "pending" ? true : undefined}
+                  key={p.id}
+                  aria-current={page === i ? "page" : undefined}
+                  aria-label={symbol ? `${title}, ${description}` : title}
+                  onClick={() => go(i)}
+                >
+                  <span>{title}</span>
+                  {symbol && (
+                    <span
+                      aria-hidden="true"
+                      className="lesson-page-symbol"
+                      data-status={status}
+                    >
+                      {symbol}
+                    </span>
                   )}
-                  {page === i && " Đang học"}
-                </small>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </>
         ) : panel === "tools" ? (
           <>

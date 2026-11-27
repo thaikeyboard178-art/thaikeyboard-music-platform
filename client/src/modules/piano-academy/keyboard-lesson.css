@@ -440,6 +440,7 @@
 }
 @media (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) and (max-height: 520px) {
   .pa.pa-focus {
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     height: 100vh;
     height: 100dvh;
@@ -734,10 +735,6 @@
   color: #99422d;
 }
 
-.pa .panel.contents .entry small {
-  margin-inline-start: auto;
-}
-
 @media (max-width: 560px) {
   .pa .discovery-challenge ul {
     grid-template-columns: 1fr;
@@ -785,11 +782,6 @@
   border-radius: 8px;
   background: #fff6ef;
   color: #99422d;
-}
-
-.pa .lesson-check {
-  color: #a43720;
-  font-weight: 700;
 }
 
 .pa .octave-page .teaching-card {
@@ -926,4 +918,55 @@
   .pa-focus .octave-scroll .pa-keys {
     height: clamp(65px, 18dvh, 85px);
   }
+}
+
+.pa .panel.contents .entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1.4rem;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+}
+
+.pa .panel.contents .entry[data-pending] {
+  color: #706d68;
+}
+
+.pa .panel.contents .entry[aria-current="page"] {
+  border-color: #ff583b;
+  background: #fff0ea;
+}
+
+.pa .lesson-page-symbol {
+  text-align: center;
+  font-weight: 750;
+}
+
+.pa .lesson-page-symbol[data-status="completed"] {
+  color: #1b773a;
+}
+
+.pa .lesson-page-symbol[data-status="skipped"] {
+  color: #b3261e;
+}
+
+.pa .octave-discovery {
+  position: relative;
+}
+
+.pa .octave-discovery .pa-keys {
+  height: clamp(66px, 18dvh, 124px);
+}
+
+.pa .octave-discovery .octave-symbols,
+.pa .octave-discovery .octave-heard {
+  font-weight: 650;
+  color: #99422d;
+}
+
+.pa .octave-discovery > p[role="status"] {
+  position: absolute;
+  inset: auto auto 1.6rem 4px;
+  background: #fffaf6;
+  pointer-events: none;
 }
