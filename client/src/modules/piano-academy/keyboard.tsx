@@ -43,6 +43,8 @@ const repeatingKeys = makeKeys(48, 37);
 export function Keyboard({
   group,
   labels = false,
+  labeledNotes,
+  selectable = false,
   silent = false,
   octave,
   full = false,
@@ -55,6 +57,8 @@ export function Keyboard({
 }: {
   group: number;
   labels?: boolean;
+  labeledNotes?: readonly number[];
+  selectable?: boolean;
   silent?: boolean;
   octave?: "practice" | "repeat";
   full?: boolean;
@@ -173,9 +177,11 @@ export function Keyboard({
           const label =
             octave === "repeat" && !k.black
               ? k.name.replace(/\d+$/, "")
-              : labels
-                ? k.name
-                : "";
+              : labeledNotes?.includes(k.midi)
+                ? "C" + (Math.floor(k.midi / 12) - 1)
+                : labels
+                  ? k.name
+                  : "";
           return silent ? (
             <span key={k.midi} className={props.className} style={props.style}>
               {label}
@@ -187,6 +193,7 @@ export function Keyboard({
               style={props.style}
               aria-label={k.name}
               aria-pressed={
+                selectable ||
                 octave === "practice" ||
                 (teaching && (k.black || selected.includes(k.midi)))
                   ? selected.includes(k.midi)

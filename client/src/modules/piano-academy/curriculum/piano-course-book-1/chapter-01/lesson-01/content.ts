@@ -26,15 +26,28 @@ export const book = {
               title: "Cấu tạo bàn phím Piano",
               text: "Phím trắng nằm liền nhau. Phím đen ngắn hơn, nằm cao hơn và xen giữa một số phím trắng.",
             },
-            ...Array.from({ length: 6 }, (_, index) => ({
-              id: "page-" + String(index + 3).padStart(2, "0"),
-              pageNumber: index + 3,
-              title:
-                index === 0
-                  ? "Bảy nốt nhạc và quy luật lặp lại"
-                  : "Chưa có nội dung",
-              status: index === 0 ? "available" : "pending",
-              component: index === 0 ? "natural-notes" : "placeholder",
+            {
+              id: "page-03",
+              pageNumber: 3,
+              status: "available",
+              component: "natural-notes",
+              title: "Bảy nốt nhạc và quy luật lặp lại",
+              text: "",
+            },
+            {
+              id: "page-04",
+              pageNumber: 4,
+              status: "available",
+              component: "octave-c",
+              title: "Các nốt Đô trên bàn phím Piano",
+              text: "Nhận biết và so sánh các nốt Đô từ C1 đến C8.",
+            },
+            ...Array.from({ length: 4 }, (_, index) => ({
+              id: "page-0" + (index + 5),
+              pageNumber: index + 5,
+              title: "Chưa có nội dung",
+              status: "pending",
+              component: "placeholder",
               text: "",
             })),
           ],

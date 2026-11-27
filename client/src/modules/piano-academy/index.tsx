@@ -23,14 +23,12 @@ import "./style.css";
 import "./keyboard-lesson.css";
 import { DiscoveryLesson } from "./discovery-lesson";
 import {
-  completePage,
   lesson,
-  pageStatus,
-  readProgress,
+  passExercise,
+  progressStore,
   recordDiscovery,
-  visitPage,
-  writeProgress,
 } from "./lesson-progress";
+import { OctaveCLesson } from "./octave-c-lesson";
 const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
 const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
@@ -144,16 +142,20 @@ type Panel = "contents" | "tools" | "piano" | 2 | 3 | null;
 export default function PianoAcademy() {
   const search = useSearch();
   const [, navigate] = useLocation();
-  const restart = new URLSearchParams(search).get("start") === "1";
+  const params = new URLSearchParams(search);
+  const restart = params.get("start") === "1";
+  const resume = params.get("resume") === "1";
   const [progress, setProgress] = useState(() => {
-    const saved = readProgress();
-    const resume = lesson.pages.findIndex(
-      item => item.id === saved.resumePageId
-    );
-    return visitPage(saved, restart ? 0 : resume);
+    const saved = progressStore.read();
+    const target = restart
+      ? lesson.pages[0].id
+      : resume
+        ? (progressStore.nextPage(saved) ?? saved.lastVisitedPageId)
+        : saved.lastVisitedPageId;
+    return progressStore.visit(saved, target ?? lesson.pages[0].id);
   });
   const page = lesson.pages.findIndex(
-    item => item.id === progress.resumePageId
+    item => item.id === progress.lastVisitedPageId
   );
   const [panel, setPanel] = useState<Panel>(null);
   const [volume, setVolume] = useState(0.75);
@@ -167,13 +169,13 @@ export default function PianoAcademy() {
     else dialog.current?.close();
   }, [panel]);
   useEffect(() => {
-    writeProgress(progress);
+    progressStore.write(progress);
   }, [progress]);
   useEffect(() => {
-    if (restart) navigate(firstLessonPath, { replace: true });
-  }, [restart, navigate]);
+    if (restart || resume) navigate(firstLessonPath, { replace: true });
+  }, [restart, resume, navigate]);
   function go(n: number) {
-    setProgress(current => visitPage(current, n));
+    setProgress(current => progressStore.visit(current, lesson.pages[n].id));
     setPanel(null);
     reader.current?.scrollTo(0, 0);
   }
@@ -334,6 +336,38 @@ export default function PianoAcademy() {
       </header>
       <RotateGuide />
       <main ref={reader}>
+        {item.status === "available" && (
+          <div className="lesson-completion">
+            {progress.completedPageIds.includes(item.id) ? (
+              <>
+                <button type="button" disabled>
+                  Đã học xong ✓
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProgress(current =>
+                      progressStore.mark(current, item.id, false)
+                    )
+                  }
+                >
+                  Bỏ đánh dấu
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  setProgress(current =>
+                    progressStore.mark(current, item.id, true)
+                  )
+                }
+              >
+                Đánh dấu đã học xong
+              </button>
+            )}
+          </div>
+        )}
         <article
           className="keyboard-lesson intro-page"
           hidden={item.component !== "introduction"}
@@ -359,9 +393,25 @@ export default function PianoAcademy() {
             intro="Dựa vào nhóm phím đen để tìm nốt trắng và nhận ra quy luật lặp lại."
           />
           <NaturalNotesLesson
-            onComplete={() => setProgress(current => completePage(current, 2))}
+            onComplete={() =>
+              setProgress(current => passExercise(current, lesson.pages[2].id))
+            }
             active={item.component === "natural-notes"}
             volume={volume}
+          />
+        </article>
+        <article
+          className="keyboard-lesson octave-page"
+          hidden={item.component !== "octave-c"}
+        >
+          <OctaveCLesson
+            title={lesson.pages[3].title}
+            intro={lesson.pages[3].text}
+            active={item.component === "octave-c"}
+            volume={volume}
+            onComplete={() =>
+              setProgress(current => passExercise(current, lesson.pages[3].id))
+            }
           />
         </article>
         {item.status === "pending" && (
@@ -371,11 +421,13 @@ export default function PianoAcademy() {
           </article>
         )}
         <article
-          className="keyboard-lesson"
+          className="keyboard-lesson keyboard-groups-page"
           hidden={item.component !== "keyboard"}
         >
           <KeyboardLesson
-            onComplete={() => setProgress(current => completePage(current, 1))}
+            onComplete={() =>
+              setProgress(current => passExercise(current, lesson.pages[1].id))
+            }
             active={item.component === "keyboard"}
             volume={volume}
             openPiano={() => setPanel("piano")}
@@ -436,7 +488,12 @@ export default function PianoAcademy() {
                 <span>
                   0{i + 1}　{p.title}
                 </span>
-                <small>{pageStatus(progress, p.id)}</small>
+                <small>
+                  {progress.completedPageIds.includes(p.id) && (
+                    <span className="lesson-check">✓ Đã học xong</span>
+                  )}
+                  {page === i && " Đang học"}
+                </small>
               </button>
             ))}
           </>

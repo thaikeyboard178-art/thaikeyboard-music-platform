@@ -766,3 +766,164 @@
     font-size: 0.85rem;
   }
 }
+
+.pa .lesson-completion {
+  width: min(calc(100% - 120px), 1440px);
+  margin: 0 auto 5px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  color: #99422d;
+  font-size: 0.875rem;
+}
+
+.pa .lesson-completion button,
+.pa .octave-modes button {
+  padding: 5px 10px;
+  border: 1px solid #efd5c9;
+  border-radius: 8px;
+  background: #fff6ef;
+  color: #99422d;
+}
+
+.pa .lesson-check {
+  color: #a43720;
+  font-weight: 700;
+}
+
+.pa .octave-page .teaching-card {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+}
+
+.pa .octave-page p {
+  margin: 1px 0 4px;
+}
+
+.pa .octave-overview .pa-keys {
+  height: clamp(38px, 8vh, 75px);
+  border-width: 2px;
+}
+
+.pa .octave-overview .pa-key {
+  padding-bottom: 1px;
+  font-size: clamp(8px, 1.3vw, 14px);
+}
+
+.pa .octave-page .white.chosen {
+  background: #ffd4c5;
+}
+
+.pa .octave-page .black.chosen,
+.pa .octave-page .pa-key.down {
+  background: #ff583b;
+}
+
+.pa .octave-controls,
+.pa .octave-feedback,
+.pa .octave-modes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.pa .octave-controls,
+.pa .octave-feedback {
+  justify-content: space-between;
+}
+
+.pa .octave-scroll {
+  position: relative;
+}
+
+.pa .octave-scroll .pa-keys {
+  width: max(100%, calc(52 * var(--min-white)));
+}
+
+.pa .octave-scroll > p[role="status"] {
+  position: absolute;
+  inset: auto auto 5px 4px;
+  background: white;
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .pa .lesson-completion {
+    width: calc(100% - 18px);
+  }
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) and (max-height: 520px) {
+  .pa-focus main {
+    min-width: 0;
+  }
+
+  .pa-focus .lesson-completion {
+    width: 100%;
+    padding-inline: 4px;
+    margin-bottom: 3px;
+  }
+
+  .pa-focus .lesson-completion button {
+    min-height: 34px;
+    padding-block: 3px;
+  }
+
+  .pa-focus .keyboard-groups-page .teaching-card .pa-keys {
+    height: clamp(
+      70px,
+      calc(
+        100dvh - 215px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+      ),
+      200px
+    );
+  }
+
+  .pa-focus .intro-page .teaching-card .pa-keys {
+    height: clamp(70px, 25dvh, 120px);
+  }
+
+  .pa-focus .natural-notes-page .natural-repeat .pa-keys {
+    height: 44px;
+  }
+
+  .pa-focus .natural-notes-page .natural-keyboard-wrap .pa-keys {
+    height: clamp(73px, 22dvh, 110px);
+  }
+
+  .pa-focus .octave-page h2 {
+    font-size: 0.9rem;
+  }
+
+  .pa-focus .octave-page p,
+  .pa-focus .octave-modes button {
+    font-size: 0.8rem;
+  }
+
+  .pa-focus .octave-page .teaching-card {
+    padding-block: 4px;
+    margin-top: 4px;
+  }
+
+  .pa-focus .octave-overview {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    gap: 3px 8px;
+  }
+
+  .pa-focus .octave-overview p {
+    margin: 0;
+  }
+
+  .pa-focus .octave-overview .pa-keys {
+    grid-column: 1 / -1;
+    height: 31px;
+  }
+
+  .pa-focus .octave-scroll .pa-keys {
+    height: clamp(65px, 18dvh, 85px);
+  }
+}

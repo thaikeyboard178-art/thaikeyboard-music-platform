@@ -1,31 +1,21 @@
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 
 export const lesson = book.chapters[0].lessons[0];
-const storageKey = `thaikeyboard:piano-academy:${book.id}:${lesson.id}:v1`;
 
 export type DiscoveryTask = "white" | "black" | "chord";
-type LessonStatus = "not-started" | "in-progress" | "completed";
+type Page = { id: string; status: string };
+type Lesson = { id: string; pages: readonly Page[] };
+const tasks: DiscoveryTask[] = ["white", "black", "chord"];
 
-export interface LessonProgress {
+interface LessonProgress {
+  bookId: string;
   lessonId: string;
-  resumePageId: string;
-  visitedPages: string[];
-  completedPages: string[];
+  lastVisitedPageId: string | null;
+  completedPageIds: string[];
+  passedExercisePageIds: string[];
   discoveryTasks: DiscoveryTask[];
-  status: LessonStatus;
   updatedAt: string | null;
 }
-
-const tasks: DiscoveryTask[] = ["white", "black", "chord"];
-const empty: LessonProgress = {
-  lessonId: lesson.id,
-  resumePageId: lesson.pages[0].id,
-  visitedPages: [],
-  completedPages: [],
-  discoveryTasks: [],
-  status: "not-started",
-  updatedAt: null,
-};
 
 function cleanList<T>(value: unknown, allowed: T[]): T[] {
   return Array.isArray(value)
@@ -33,75 +23,112 @@ function cleanList<T>(value: unknown, allowed: T[]): T[] {
     : [];
 }
 
-function lessonStatus(progress: LessonProgress): LessonStatus {
-  if (lesson.pages.every(page => progress.completedPages.includes(page.id)))
-    return "completed";
-  return progress.visitedPages.length ? "in-progress" : "not-started";
+export function createLessonProgressStore(bookId: string, definition: Lesson) {
+  const key = `thaikeyboard:piano-academy:${bookId}:${definition.id}`;
+  const pageIds = definition.pages.map(page => page.id);
+  const available = definition.pages
+    .filter(page => page.status === "available")
+    .map(page => page.id);
+  const empty: LessonProgress = {
+    bookId,
+    lessonId: definition.id,
+    lastVisitedPageId: null,
+    completedPageIds: [],
+    passedExercisePageIds: [],
+    discoveryTasks: [],
+    updatedAt: null,
+  };
+  return {
+    read(): LessonProgress {
+      try {
+        const saved = JSON.parse(localStorage.getItem(key + ":v2") ?? "null");
+        const legacy = saved
+          ? null
+          : JSON.parse(localStorage.getItem(key + ":v1") ?? "null");
+        const value = saved ?? legacy;
+        if (
+          value?.lessonId !== definition.id ||
+          (saved && saved.bookId !== bookId)
+        )
+          return empty;
+        const last = saved ? saved.lastVisitedPageId : legacy.resumePageId;
+        return {
+          ...empty,
+          lastVisitedPageId: pageIds.includes(last) ? last : null,
+          completedPageIds: cleanList(saved?.completedPageIds, available),
+          passedExercisePageIds: cleanList(
+            saved?.passedExercisePageIds ?? legacy?.completedPages,
+            available
+          ),
+          discoveryTasks: cleanList(value.discoveryTasks, tasks),
+          updatedAt:
+            typeof value.updatedAt === "string" ? value.updatedAt : null,
+        };
+      } catch {
+        return empty;
+      }
+    },
+    write(progress: LessonProgress) {
+      try {
+        localStorage.setItem(key + ":v2", JSON.stringify(progress));
+      } catch {
+        // The lesson remains usable when browser storage is unavailable.
+      }
+    },
+    visit(progress: LessonProgress, id: string): LessonProgress {
+      if (!pageIds.includes(id) || progress.lastVisitedPageId === id)
+        return progress;
+      return {
+        ...progress,
+        lastVisitedPageId: id,
+        updatedAt: new Date().toISOString(),
+      };
+    },
+    mark(progress: LessonProgress, id: string, done: boolean): LessonProgress {
+      if (
+        !available.includes(id) ||
+        progress.completedPageIds.includes(id) === done
+      )
+        return progress;
+      return {
+        ...progress,
+        completedPageIds: done
+          ? [...progress.completedPageIds, id]
+          : progress.completedPageIds.filter(page => page !== id),
+        updatedAt: new Date().toISOString(),
+      };
+    },
+    status(progress: LessonProgress) {
+      if (
+        pageIds.length &&
+        pageIds.every(id => progress.completedPageIds.includes(id))
+      )
+        return "completed";
+      if (
+        available.length &&
+        available.every(id => progress.completedPageIds.includes(id))
+      )
+        return "waiting";
+      return progress.lastVisitedPageId ? "in-progress" : "not-started";
+    },
+    nextPage(progress: LessonProgress) {
+      return available.find(id => !progress.completedPageIds.includes(id));
+    },
+  };
 }
 
-export function readProgress(): LessonProgress {
-  try {
-    const value = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-    if (value?.lessonId !== lesson.id) return empty;
-    const ids = lesson.pages.map(page => page.id);
-    const progress: LessonProgress = {
-      ...empty,
-      resumePageId: ids.includes(value.resumePageId)
-        ? value.resumePageId
-        : empty.resumePageId,
-      visitedPages: cleanList(value.visitedPages, ids),
-      completedPages: cleanList(
-        value.completedPages,
-        lesson.pages
-          .filter(page => page.status === "available")
-          .map(page => page.id)
-      ),
-      discoveryTasks: cleanList(value.discoveryTasks, tasks),
-      updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : null,
-    };
-    return { ...progress, status: lessonStatus(progress) };
-  } catch {
-    return empty;
-  }
-}
+export const progressStore = createLessonProgressStore(book.id, lesson);
 
-export function writeProgress(progress: LessonProgress) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(progress));
-  } catch {
-    // The lesson remains usable when browser storage is unavailable.
-  }
-}
-
-export function visitPage(
+export function passExercise(
   progress: LessonProgress,
-  index: number
+  id: string
 ): LessonProgress {
-  const id = lesson.pages[index].id;
-  if (progress.resumePageId === id && progress.visitedPages.includes(id))
-    return progress;
+  if (progress.passedExercisePageIds.includes(id)) return progress;
   return {
     ...progress,
-    resumePageId: id,
-    visitedPages: [...new Set([...progress.visitedPages, id])],
-    status: progress.status === "completed" ? "completed" : "in-progress",
+    passedExercisePageIds: [...progress.passedExercisePageIds, id],
     updatedAt: new Date().toISOString(),
   };
-}
-
-export function completePage(
-  progress: LessonProgress,
-  index: number
-): LessonProgress {
-  const page = lesson.pages[index];
-  if (page.status !== "available" || progress.completedPages.includes(page.id))
-    return progress;
-  const updated = {
-    ...progress,
-    completedPages: [...progress.completedPages, page.id],
-    updatedAt: new Date().toISOString(),
-  };
-  return { ...updated, status: lessonStatus(updated) };
 }
 
 export function recordDiscovery(
@@ -123,12 +150,6 @@ export function recordDiscovery(
     updatedAt: new Date().toISOString(),
   };
   return tasks.every(item => discoveryTasks.includes(item))
-    ? completePage(updated, 0)
+    ? passExercise(updated, "page-01")
     : updated;
-}
-
-export function pageStatus(progress: LessonProgress, id: string) {
-  if (progress.completedPages.includes(id)) return "Đã hoàn thành";
-  if (progress.visitedPages.includes(id)) return "Đang học";
-  return "Chưa xem";
 }

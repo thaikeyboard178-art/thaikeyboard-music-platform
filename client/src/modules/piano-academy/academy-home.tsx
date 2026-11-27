@@ -2,14 +2,17 @@ import React from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { firstLessonPath } from "./paths";
-import { lesson, readProgress } from "./lesson-progress";
+import { lesson, progressStore } from "./lesson-progress";
 import "./academy-home.css";
 
 const volumes = [1, 2, 3, 4] as const;
 
 export default function AcademyHome() {
-  const progress = readProgress();
-  const resume = lesson.pages.find(page => page.id === progress.resumePageId);
+  const progress = progressStore.read();
+  const status = progressStore.status(progress);
+  const resume = lesson.pages.find(
+    page => page.id === progressStore.nextPage(progress)
+  );
   return (
     <div className="academy-home">
       <header className="academy-mast">
@@ -46,14 +49,20 @@ export default function AcademyHome() {
             <div className="academy-lesson">
               <small>Chương I · Làm quen với đàn</small>
               <strong>Bài 01 — Làm quen với Piano</strong>
-              {progress.status !== "not-started" && (
+              {status !== "not-started" && (
                 <p>
-                  {progress.status === "completed" ? (
+                  {status === "completed" ? (
                     "Đã hoàn thành"
                   ) : (
                     <>
-                      Đã hoàn thành {progress.completedPages.length}/
+                      Đã học xong {progress.completedPageIds.length}/
                       {lesson.pages.length} trang
+                      {status === "waiting" && (
+                        <>
+                          <br />
+                          Đang chờ nội dung tiếp theo.
+                        </>
+                      )}
                       {resume && (
                         <>
                           <br />
@@ -65,15 +74,23 @@ export default function AcademyHome() {
                 </p>
               )}
               <div className="academy-lesson-actions">
-                <Link href={firstLessonPath}>
-                  {progress.status === "not-started"
+                <Link
+                  href={
+                    status === "in-progress"
+                      ? firstLessonPath + "?resume=1"
+                      : status === "not-started"
+                        ? firstLessonPath
+                        : firstLessonPath + "?start=1"
+                  }
+                >
+                  {status === "not-started"
                     ? "Bắt đầu học"
-                    : progress.status === "completed"
+                    : status === "completed" || status === "waiting"
                       ? "Xem lại"
                       : "Tiếp tục học"}
                   <ArrowUpRight size={19} />
                 </Link>
-                {progress.status !== "not-started" && (
+                {status !== "not-started" && (
                   <Link href={firstLessonPath + "?start=1"}>
                     Học lại từ đầu
                   </Link>

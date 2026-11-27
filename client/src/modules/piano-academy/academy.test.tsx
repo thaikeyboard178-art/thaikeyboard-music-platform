@@ -144,7 +144,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
         );
       });
     const sharp = host.querySelector<HTMLButtonElement>(
-      'button[aria-label="Đô♯3"]'
+      '.keyboard-groups-page button[aria-label="Đô♯3"]'
     )!;
     key(sharp, "ArrowRight");
     key(host.querySelector("select")!, "ArrowRight");
@@ -156,7 +156,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     for (let n = 2; n <= 8; n++) {
       key(document.body, "ArrowRight");
       expect(position()).toBe(n);
-      if (n > 3)
+      if (n > 4)
         expect(host.querySelector("article:not([hidden]) p")!.textContent).toBe(
           "Chưa có nội dung"
         );
@@ -166,7 +166,9 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
       key(document.body, "ArrowLeft");
       expect(position()).toBe(n);
       if (n === 2) {
-        expect(host.querySelector('button[aria-label="Đô♯3"]')).toBe(sharp);
+        expect(
+          host.querySelector('.keyboard-groups-page button[aria-label="Đô♯3"]')
+        ).toBe(sharp);
         expect(sharp.getAttribute("aria-pressed")).toBe(selected);
       }
     }
@@ -182,7 +184,9 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     );
     const pageThreeKeys = ["Mi4", "Sol4", "Si4"].map(
       note =>
-        host.querySelector<HTMLButtonElement>(`button[aria-label="${note}"]`)!
+        host.querySelector<HTMLButtonElement>(
+          `.natural-practice button[aria-label="${note}"]`
+        )!
     );
     for (const [index, note] of pageThreeKeys.entries()) {
       await act(async () => {
