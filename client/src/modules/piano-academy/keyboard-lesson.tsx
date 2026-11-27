@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Keyboard, teachingKeys } from "./keyboard";
 
+import { LessonHeading } from "./lesson-heading";
+
 const groups = teachingKeys
   .filter(k => k.midi % 12 === 1 || k.midi % 12 === 6)
   .map(k => ({
@@ -53,13 +55,11 @@ export function KeyboardLesson({
   }
   return (
     <>
-      <div className="book-kicker">Piano Course Book 1 / Chương I</div>
-      <h1>
-        <em>02.</em> Cấu tạo bàn phím Piano
-      </h1>
-      <p className="book-intro">
-        Quan sát các phím đen. Chúng luôn xuất hiện theo hai nhóm quen thuộc.
-      </p>
+      <LessonHeading
+        number={2}
+        title="Cấu tạo bàn phím Piano"
+        intro="Quan sát các phím đen. Chúng luôn xuất hiện theo hai nhóm quen thuộc."
+      />
       <section className="teaching-card">
         <header>
           <h2>Khám phá quy luật phím đen</h2>

@@ -68,7 +68,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
   try {
     act(() => root.render(<PianoAcademy />));
     expect(host.querySelector("dialog")!.open).toBe(false);
-    const pianoKeys = host.querySelectorAll(".pa-key");
+    const pianoKeys = host.querySelectorAll("article:not([hidden]) .pa-key");
     for (const key of Array.from(pianoKeys)) {
       await act(async () => {
         key.dispatchEvent(
@@ -123,9 +123,11 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     click('button[aria-label="Đóng"]');
     click("nav button");
     click(".entry");
-    expect(host.querySelector("h1")!.textContent).toBe("Khám phá bàn phím");
+    expect(host.querySelector("article:not([hidden]) h1")!.textContent).toBe(
+      "01. Khám phá bàn phím"
+    );
     click('button[aria-label="Trang sau"]');
-    expect(host.querySelector("h1")!.textContent).toBe(
+    expect(host.querySelector("article:not([hidden]) h1")!.textContent).toBe(
       "02. Cấu tạo bàn phím Piano"
     );
     const prev = 'button[aria-label="Trang trước"]';
@@ -168,8 +170,13 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     }
     click(next);
     click(next);
-    expect(host.querySelector("h1")!.textContent).toBe(
-      "Bảy nốt nhạc và quy luật lặp lại"
+    expect(host.querySelector("article:not([hidden]) h1")!.textContent).toBe(
+      "03. Bảy nốt nhạc và quy luật lặp lại"
+    );
+    expect(host.querySelectorAll(".natural-repeat .white")).toHaveLength(22);
+    expect(host.querySelectorAll(".natural-repeat .black")).toHaveLength(15);
+    expect(host.querySelectorAll(".natural-repeat .white.chosen")).toHaveLength(
+      4
     );
     const pageThreeKeys = ["Mi4", "Sol4", "Si4"].map(
       note =>
@@ -189,8 +196,8 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
       expect(note.getAttribute("aria-pressed")).toBe("true");
       expect(starts.at(-1)).toBeCloseTo(sampleFor([64, 67, 71][index]).rate);
     }
-    click(next);
     click(prev);
+    click(next);
     expect(
       pageThreeKeys.every(note => note.getAttribute("aria-pressed") === "true")
     ).toBe(true);

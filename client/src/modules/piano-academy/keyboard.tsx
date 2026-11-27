@@ -38,13 +38,12 @@ export const keys = makeKeys(60, 24);
 export const teachingKeys = makeKeys(48, 36);
 export const fullKeys = makeKeys(21, 88);
 export const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
-const discoveryKeys = keys.filter(key => !key.black && key.midi < 72);
+const repeatingKeys = makeKeys(48, 37);
 
 export function Keyboard({
   group,
   labels = false,
   silent = false,
-  discovery = false,
   octave,
   full = false,
   teaching = false,
@@ -56,7 +55,6 @@ export function Keyboard({
   group: number;
   labels?: boolean;
   silent?: boolean;
-  discovery?: boolean;
   octave?: "practice" | "repeat";
   full?: boolean;
   teaching?: boolean;
@@ -69,7 +67,16 @@ export function Keyboard({
   const [active, setActive] = useState<number[]>([]);
   const [status, setStatus] = useState("");
   const requests = useRef(0);
-  const notes = discovery ? discoveryKeys : octave ? keys.slice(0, octave === "repeat" ? 13 : 12) : full ? fullKeys : teaching ? teachingKeys : keys;
+  const notes =
+    octave === "repeat"
+      ? repeatingKeys
+      : octave === "practice"
+        ? keys.slice(0, 12)
+        : full
+          ? fullKeys
+          : teaching
+            ? teachingKeys
+            : keys;
   const whiteCount = notes.filter(key => !key.black).length;
   useEffect(() => {
     engine.setVolume(volume);
@@ -131,9 +138,11 @@ export function Keyboard({
         aria-label={
           full
             ? "Bàn phím 88 phím từ A0 đến C8"
-            : teaching
+            : teaching || octave === "repeat"
               ? "Bàn phím minh họa ba quãng tám"
-              : discovery ? "Khám phá bảy phím trắng" : "Bàn phím hai quãng tám"
+              : octave === "practice"
+                ? "Bàn phím một quãng tám"
+                : "Bàn phím hai quãng tám"
         }
       >
         {notes.map(k => {
@@ -151,7 +160,12 @@ export function Keyboard({
             },
             key: k.midi,
           };
-          const label = discovery || (octave === "repeat" && !k.black) ? k.name.replace(/\d+$/, "") : labels ? k.name : "";
+          const label =
+            octave === "repeat" && !k.black
+              ? k.name.replace(/\d+$/, "")
+              : labels
+                ? k.name
+                : "";
           return silent ? (
             <span key={k.midi} className={props.className} style={props.style}>
               {label}
@@ -161,9 +175,10 @@ export function Keyboard({
               key={k.midi}
               className={props.className}
               style={props.style}
-              aria-label={discovery ? "Nghe " + k.name : k.name}
+              aria-label={k.name}
               aria-pressed={
-                (discovery || octave === "practice" || (teaching && (k.black || selected.includes(k.midi))))
+                octave === "practice" ||
+                (teaching && (k.black || selected.includes(k.midi)))
                   ? selected.includes(k.midi)
                   : undefined
               }

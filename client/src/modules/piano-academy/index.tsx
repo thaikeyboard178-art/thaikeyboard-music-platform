@@ -1,3 +1,4 @@
+import { LessonHeading } from "./lesson-heading";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   BookOpen,
@@ -306,23 +307,43 @@ export default function PianoAcademy() {
       </header>
       <RotateGuide />
       <main ref={reader}>
-        {item.component !== "keyboard" && (
-          <article
-            className={
-              item.component === "natural-notes" ? "natural-notes-page" : ""
-            }
-            hidden={item.component === "keyboard"}
-          >
-            <h1>
-              {item.status === "pending"
-                ? "Trang " + item.pageNumber
-                : item.title}
-            </h1>
-            <p>{item.status === "pending" ? item.title : item.text}</p>
-            {item.component === "introduction" && <Keyboard group={0} silent />}
-            <div hidden={item.component !== "natural-notes"}>
-              <NaturalNotesLesson active={page === 2} volume={volume} />
-            </div>
+        <article
+          className="keyboard-lesson intro-page"
+          hidden={item.component !== "introduction"}
+        >
+          {item.component === "introduction" && (
+            <>
+              <LessonHeading
+                number={1}
+                title={item.title}
+                intro="Làm quen với bàn phím và nghe những âm thanh đầu tiên trên đàn Piano."
+              />
+              <section className="teaching-card">
+                <h2>Thử chơi Piano</h2>
+                <p>Chạm một phím để nghe. Thử chạm hai phím cùng lúc.</p>
+                <Keyboard group={0} volume={volume} />
+              </section>
+            </>
+          )}
+        </article>
+        <article
+          className="keyboard-lesson natural-notes-page"
+          hidden={item.component !== "natural-notes"}
+        >
+          <LessonHeading
+            number={3}
+            title={lesson.pages[2].title}
+            intro="Dựa vào nhóm phím đen để tìm nốt trắng và nhận ra quy luật lặp lại."
+          />
+          <NaturalNotesLesson
+            active={item.component === "natural-notes"}
+            volume={volume}
+          />
+        </article>
+        {item.status === "pending" && (
+          <article>
+            <h1>Trang {item.pageNumber}</h1>
+            <p>{item.title}</p>
           </article>
         )}
         <article
