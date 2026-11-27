@@ -191,10 +191,11 @@ test("page four uses one keyboard and preserves a capped, unlabelled answer acro
   expect(keyboard().querySelectorAll(".pa-key")).toHaveLength(88);
   expect(keyboard().querySelectorAll(".chosen")).toHaveLength(8);
   fireEvent.click(tab("Thực hành"));
-  const check = screen.getByRole<HTMLButtonElement>("button", {
-    name: "Kiểm tra",
-  });
-  expect(check.disabled).toBe(true);
+  const check = () =>
+    screen.getByRole<HTMLButtonElement>("button", {
+      name: "Kiểm tra",
+    });
+  expect(check().disabled).toBe(true);
   expect(keyboard().textContent).toBe("");
   async function play(midi: number) {
     const key = keyboard().querySelectorAll("button")[midi - 21];
@@ -210,8 +211,8 @@ test("page four uses one keyboard and preserves a capped, unlabelled answer acro
   expect(keyboard().querySelectorAll(".chosen")).toHaveLength(1);
   for (const note of [36, 48, 60, 72, 84, 96, 108, 25]) await play(note);
   expect(keyboard().querySelectorAll(".chosen")).toHaveLength(8);
-  expect(check.disabled).toBe(false);
-  fireEvent.click(check);
+  expect(check().disabled).toBe(false);
+  fireEvent.click(check());
   expect(within(panel()).getByText(/Chính xác!/)).toBeTruthy();
   expect(complete).toHaveBeenCalledTimes(1);
 });
