@@ -654,8 +654,21 @@
   .pa .natural-repeat .pa-keys {
     grid-column: 1 / -1;
   }
+  .pa .natural-practice {
+    grid-template-columns: minmax(290px, 1fr) minmax(0, 1.5fr);
+  }
+  .pa .natural-practice-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 6px;
+  }
+  .pa .natural-practice-copy h2,
+  .pa .natural-practice-copy .note-landmarks {
+    grid-column: 1 / -1;
+  }
   .pa .natural-result {
-    min-height: 2.5em;
+    min-height: 0;
   }
   .pa .natural-symbols table td,
   .pa .natural-symbols table th {
