@@ -207,3 +207,13 @@
     gap: 10px;
   }
 }
+
+.academy-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.academy-lesson p {
+  margin: 2px 0;
+}

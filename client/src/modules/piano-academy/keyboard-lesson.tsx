@@ -15,11 +15,13 @@ export function KeyboardLesson({
   active = true,
   openPiano,
   explain,
+  onComplete,
 }: {
   volume?: number;
   active?: boolean;
   openPiano: () => void;
   explain: (n: 2 | 3) => void;
+  onComplete?: () => void;
 }) {
   const [selected, setSelected] = useState<number[]>([]);
   const [stage, setStage] = useState<2 | 3 | "done">(2);
@@ -50,6 +52,7 @@ export function KeyboardLesson({
         ? "Đúng rồi! Tiếp theo là nhóm ba."
         : "Em đã tìm được cả hai kiểu nhóm phím đen."
     );
+    if (stage === 3) onComplete?.();
     setStage(stage === 2 ? 3 : "done");
     setSelected([]);
   }

@@ -12,8 +12,8 @@ import {
   X,
   Piano,
 } from "lucide-react";
-import { Link } from "wouter";
-import { academyPath } from "./paths";
+import { Link, useLocation, useSearch } from "wouter";
+import { academyPath, firstLessonPath } from "./paths";
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
 import { KeyboardLesson } from "./keyboard-lesson";
@@ -21,7 +21,16 @@ import { NaturalNotesLesson } from "./natural-notes-lesson";
 import { LessonScreenControl, RotateGuide } from "./lesson-screen";
 import "./style.css";
 import "./keyboard-lesson.css";
-const lesson = book.chapters[0].lessons[0];
+import { DiscoveryLesson } from "./discovery-lesson";
+import {
+  completePage,
+  lesson,
+  pageStatus,
+  readProgress,
+  recordDiscovery,
+  visitPage,
+  writeProgress,
+} from "./lesson-progress";
 const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
 const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
@@ -133,8 +142,20 @@ function Instrument({
 }
 type Panel = "contents" | "tools" | "piano" | 2 | 3 | null;
 export default function PianoAcademy() {
-  const [page, setPage] = useState(1),
-    [panel, setPanel] = useState<Panel>(null);
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const restart = new URLSearchParams(search).get("start") === "1";
+  const [progress, setProgress] = useState(() => {
+    const saved = readProgress();
+    const resume = lesson.pages.findIndex(
+      item => item.id === saved.resumePageId
+    );
+    return visitPage(saved, restart ? 0 : resume);
+  });
+  const page = lesson.pages.findIndex(
+    item => item.id === progress.resumePageId
+  );
+  const [panel, setPanel] = useState<Panel>(null);
   const [volume, setVolume] = useState(0.75);
   const [shortcuts, setShortcuts] = useState(true);
   const lastVolume = useRef(0.75);
@@ -145,8 +166,14 @@ export default function PianoAcademy() {
     if (panel !== null) dialog.current?.showModal();
     else dialog.current?.close();
   }, [panel]);
+  useEffect(() => {
+    writeProgress(progress);
+  }, [progress]);
+  useEffect(() => {
+    if (restart) navigate(firstLessonPath, { replace: true });
+  }, [restart, navigate]);
   function go(n: number) {
-    setPage(n);
+    setProgress(current => visitPage(current, n));
     setPanel(null);
     reader.current?.scrollTo(0, 0);
   }
@@ -312,18 +339,14 @@ export default function PianoAcademy() {
           hidden={item.component !== "introduction"}
         >
           {item.component === "introduction" && (
-            <>
-              <LessonHeading
-                number={1}
-                title={item.title}
-                intro="Làm quen với bàn phím và nghe những âm thanh đầu tiên trên đàn Piano."
-              />
-              <section className="teaching-card">
-                <h2>Thử chơi Piano</h2>
-                <p>Chạm một phím để nghe. Thử chạm hai phím cùng lúc.</p>
-                <Keyboard group={0} volume={volume} />
-              </section>
-            </>
+            <DiscoveryLesson
+              volume={volume}
+              completed={progress.discoveryTasks}
+              record={(task, chord) =>
+                setProgress(current => recordDiscovery(current, task, chord))
+              }
+              next={() => go(1)}
+            />
           )}
         </article>
         <article
@@ -336,6 +359,7 @@ export default function PianoAcademy() {
             intro="Dựa vào nhóm phím đen để tìm nốt trắng và nhận ra quy luật lặp lại."
           />
           <NaturalNotesLesson
+            onComplete={() => setProgress(current => completePage(current, 2))}
             active={item.component === "natural-notes"}
             volume={volume}
           />
@@ -351,6 +375,7 @@ export default function PianoAcademy() {
           hidden={item.component !== "keyboard"}
         >
           <KeyboardLesson
+            onComplete={() => setProgress(current => completePage(current, 1))}
             active={item.component === "keyboard"}
             volume={volume}
             openPiano={() => setPanel("piano")}
@@ -408,7 +433,10 @@ export default function PianoAcademy() {
                 aria-current={page === i ? "page" : undefined}
                 onClick={() => go(i)}
               >
-                0{i + 1}　{p.title}
+                <span>
+                  0{i + 1}　{p.title}
+                </span>
+                <small>{pageStatus(progress, p.id)}</small>
               </button>
             ))}
           </>

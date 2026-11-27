@@ -2,11 +2,14 @@ import React from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { firstLessonPath } from "./paths";
+import { lesson, readProgress } from "./lesson-progress";
 import "./academy-home.css";
 
 const volumes = [1, 2, 3, 4] as const;
 
 export default function AcademyHome() {
+  const progress = readProgress();
+  const resume = lesson.pages.find(page => page.id === progress.resumePageId);
   return (
     <div className="academy-home">
       <header className="academy-mast">
@@ -42,9 +45,40 @@ export default function AcademyHome() {
             </p>
             <div className="academy-lesson">
               <small>Chương I · Làm quen với đàn</small>
-              <Link href={firstLessonPath}>
-                Bài 01 — Làm quen với Piano <ArrowUpRight size={19} />
-              </Link>
+              <strong>Bài 01 — Làm quen với Piano</strong>
+              {progress.status !== "not-started" && (
+                <p>
+                  {progress.status === "completed" ? (
+                    "Đã hoàn thành"
+                  ) : (
+                    <>
+                      Đã hoàn thành {progress.completedPages.length}/
+                      {lesson.pages.length} trang
+                      {resume && (
+                        <>
+                          <br />
+                          Trang {resume.pageNumber} · {resume.title}
+                        </>
+                      )}
+                    </>
+                  )}
+                </p>
+              )}
+              <div className="academy-lesson-actions">
+                <Link href={firstLessonPath}>
+                  {progress.status === "not-started"
+                    ? "Bắt đầu học"
+                    : progress.status === "completed"
+                      ? "Xem lại"
+                      : "Tiếp tục học"}
+                  <ArrowUpRight size={19} />
+                </Link>
+                {progress.status !== "not-started" && (
+                  <Link href={firstLessonPath + "?start=1"}>
+                    Học lại từ đầu
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </section>

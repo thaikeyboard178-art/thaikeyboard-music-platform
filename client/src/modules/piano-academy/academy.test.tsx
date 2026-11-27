@@ -60,6 +60,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     }))
   );
   vi.stubGlobal("AudioContext", TestAudio);
+  localStorage.clear();
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -68,6 +69,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
   try {
     act(() => root.render(<PianoAcademy />));
     expect(host.querySelector("dialog")!.open).toBe(false);
+    click('button[aria-label="Trang sau"]');
     const pianoKeys = host.querySelectorAll("article:not([hidden]) .pa-key");
     for (const key of Array.from(pianoKeys)) {
       await act(async () => {
@@ -124,7 +126,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     click("nav button");
     click(".entry");
     expect(host.querySelector("article:not([hidden]) h1")!.textContent).toBe(
-      "01. Khám phá bàn phím"
+      "01. Khám phá đàn Piano"
     );
     click('button[aria-label="Trang sau"]');
     expect(host.querySelector("article:not([hidden]) h1")!.textContent).toBe(
@@ -219,5 +221,6 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     act(() => root.unmount());
     host.remove();
     vi.unstubAllGlobals();
+    localStorage.clear();
   }
 });

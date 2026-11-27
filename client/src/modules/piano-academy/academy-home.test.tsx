@@ -73,11 +73,13 @@ it("opens the existing first lesson from its published book", async () => {
       </Router>
     );
     const lesson = await screen.findByRole("link", {
-      name: /Bài 01 — Làm quen với Piano/,
+      name: "Bắt đầu học",
     });
     expect(lesson.getAttribute("href")).toBe(firstLessonPath);
     fireEvent.click(lesson);
-    expect(await screen.findByText("Bài 01. Làm quen với Piano")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Khám phá đàn Piano" })
+    ).toBeTruthy();
   } finally {
     Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
   }

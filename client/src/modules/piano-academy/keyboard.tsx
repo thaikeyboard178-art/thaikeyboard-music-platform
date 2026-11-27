@@ -49,6 +49,7 @@ export function Keyboard({
   teaching = false,
   selected = [],
   onChoose,
+  onPress,
   volume = 1,
   enabled = true,
 }: {
@@ -60,6 +61,7 @@ export function Keyboard({
   teaching?: boolean;
   selected?: number[];
   onChoose?: (note: number) => void;
+  onPress?: (black: boolean, simultaneous: boolean) => void;
   volume?: number;
   enabled?: boolean;
 }) {
@@ -67,6 +69,7 @@ export function Keyboard({
   const [active, setActive] = useState<number[]>([]);
   const [status, setStatus] = useState("");
   const requests = useRef(0);
+  const held = useRef(new Set<number>());
   const notes =
     octave === "repeat"
       ? repeatingKeys
@@ -84,6 +87,7 @@ export function Keyboard({
   useEffect(() => {
     function silence() {
       engine.silence();
+      held.current.clear();
       setActive([]);
     }
     function visibility() {
@@ -102,15 +106,21 @@ export function Keyboard({
     if (!enabled) {
       requests.current++;
       engine.silence();
+      held.current.clear();
       setActive([]);
       setStatus("");
     }
   }, [engine, enabled]);
   function stop(note: number) {
+    held.current.delete(note);
     engine.release(note);
     setActive(old => old.filter(n => n !== note));
   }
-  function play(note: number) {
+  function play(note: number, black: boolean) {
+    if (onPress && !held.current.has(note)) {
+      held.current.add(note);
+      onPress(black, held.current.size > 1);
+    }
     const request = ++requests.current;
     onChoose?.(note);
     setActive(old => [...old.filter(n => n !== note), note]);
@@ -184,8 +194,9 @@ export function Keyboard({
               }
               onPointerDown={e => {
                 if (e.button !== 0) return;
+                if (onPress) e.preventDefault();
                 e.currentTarget.setPointerCapture(e.pointerId);
-                play(k.midi);
+                play(k.midi, k.black);
               }}
               onLostPointerCapture={() => stop(k.midi)}
               onPointerUp={() => stop(k.midi)}
@@ -193,7 +204,7 @@ export function Keyboard({
               onKeyDown={e => {
                 if ([" ", "Enter"].includes(e.key)) {
                   e.preventDefault();
-                  if (!e.repeat) play(k.midi);
+                  if (!e.repeat) play(k.midi, k.black);
                 }
               }}
               onKeyUp={e => {

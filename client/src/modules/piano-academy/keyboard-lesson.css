@@ -684,3 +684,85 @@
     height: clamp(84px, 29dvh, 132px);
   }
 }
+
+.pa .discovery-challenge {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.pa .discovery-challenge h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pa .discovery-challenge ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+}
+
+.pa .discovery-challenge li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 6px;
+  background: #f7f6f5;
+}
+
+.pa .discovery-challenge li[data-completed="true"] {
+  color: #93321f;
+  background: #fff0e9;
+}
+
+.pa .discovery-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.pa .discovery-next p {
+  flex: 1 1 215px;
+  margin: 0;
+  color: #99422d;
+}
+
+.pa .panel.contents .entry small {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 560px) {
+  .pa .discovery-challenge ul {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) and (max-height: 520px) {
+  .pa-focus .intro-page .teaching-card .pa-keys {
+    height: clamp(80px, 32dvh, 144px);
+  }
+
+  .pa-focus .intro-page .teaching-card h2 {
+    font-size: 0.9rem;
+  }
+
+  .pa-focus .discovery-challenge {
+    padding: 6px 8px;
+  }
+
+  .pa-focus .discovery-challenge ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pa-focus .discovery-challenge li,
+  .pa-focus .discovery-next p {
+    font-size: 0.85rem;
+  }
+}

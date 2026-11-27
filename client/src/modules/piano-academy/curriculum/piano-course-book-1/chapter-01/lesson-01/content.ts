@@ -15,8 +15,8 @@ export const book = {
               pageNumber: 1,
               status: "available",
               component: "introduction",
-              title: "Khám phá bàn phím",
-              text: "Đặt tay nhẹ nhàng trên đàn. Hãy quan sát những phím đen trước khi thử chơi.",
+              title: "Khám phá đàn Piano",
+              text: "Làm quen với bàn phím và khám phá những âm thanh đầu tiên.",
             },
             {
               id: "page-02",

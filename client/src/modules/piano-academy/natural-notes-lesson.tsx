@@ -8,9 +8,11 @@ const answers = [64, 67, 71];
 export function NaturalNotesLesson({
   active,
   volume,
+  onComplete,
 }: {
   active: boolean;
   volume: number;
+  onComplete?: () => void;
 }) {
   const [selected, setSelected] = useState<number[]>([]);
   const [result, setResult] = useState<"correct" | "incorrect" | null>(null);
@@ -87,14 +89,13 @@ export function NaturalNotesLesson({
               className="natural-check"
               type="button"
               disabled={!active}
-              onClick={() =>
-                setResult(
+              onClick={() => {
+                const correct =
                   selected.length === answers.length &&
-                    answers.every(note => selected.includes(note))
-                    ? "correct"
-                    : "incorrect"
-                )
-              }
+                  answers.every(note => selected.includes(note));
+                setResult(correct ? "correct" : "incorrect");
+                if (correct) onComplete?.();
+              }}
             >
               Kiểm tra
             </button>
