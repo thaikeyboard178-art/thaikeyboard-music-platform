@@ -29,6 +29,7 @@ import {
   recordDiscovery,
 } from "./lesson-progress";
 import { OctaveCLesson } from "./octave-c-lesson";
+import { PostureLesson } from "./posture-lesson";
 const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
 const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
@@ -412,6 +413,19 @@ export default function PianoAcademy() {
             volume={volume}
             onComplete={() =>
               setProgress(current => passExercise(current, lesson.pages[3].id))
+            }
+          />
+        </article>
+        <article
+          className="keyboard-lesson posture-page"
+          hidden={item.component !== "posture"}
+        >
+          <PostureLesson
+            completed={progress.passedExercisePageIds.includes(
+              lesson.pages[4].id
+            )}
+            onComplete={() =>
+              setProgress(current => passExercise(current, lesson.pages[4].id))
             }
           />
         </article>

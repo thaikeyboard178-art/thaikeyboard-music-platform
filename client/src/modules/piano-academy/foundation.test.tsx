@@ -14,6 +14,7 @@ import { PianoAudio, sampleFor } from "./piano-audio";
 import { LessonScreenControl } from "./lesson-screen";
 import { KeyboardLesson } from "./keyboard-lesson";
 import { OctaveCLesson } from "./octave-c-lesson";
+import { PostureLesson } from "./posture-lesson";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -214,5 +215,50 @@ test("page four uses one keyboard and preserves a capped, unlabelled answer acro
   expect(check().disabled).toBe(false);
   fireEvent.click(check());
   expect(within(panel()).getByText(/Chính xác!/)).toBeTruthy();
+  expect(complete).toHaveBeenCalledTimes(1);
+});
+
+test("page five switches posture and hand illustrations and completes guided self-check only after all confirmations", () => {
+  const complete = vi.fn();
+  render(<PostureLesson completed={false} onComplete={complete} />);
+  expect(
+    screen.getByRole("img", { name: "Tư thế ngồi đúng nhìn từ bên" })
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cần điều chỉnh" }));
+  expect(
+    screen.getByRole("img", {
+      name: "Tư thế gù lưng và ngồi quá sát đàn",
+    })
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Điểm tựa chân" }));
+  expect(
+    screen.getByRole("img", { name: "Bàn chân lơ lửng chưa có điểm tựa" })
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Đúng · Góc chéo cao" }));
+  expect(
+    screen.getByRole("img", {
+      name: "Minh họa đúng · góc chéo cao trên phím Piano",
+    })
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Cổ tay quá thấp" }));
+  expect(
+    screen.getByRole("img", {
+      name: "Minh họa cổ tay quá thấp trên phím Piano",
+    })
+  ).toBeTruthy();
+
+  const finish = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Hoàn tất kiểm tra tư thế",
+  });
+  expect(finish.disabled).toBe(true);
+  for (const label of [
+    "Tư thế ngồi thoải mái.",
+    "Cánh tay và vai thả lỏng.",
+    "Bàn tay cong tự nhiên.",
+  ])
+    fireEvent.click(screen.getByRole("button", { name: label }));
+  expect(finish.disabled).toBe(false);
+  fireEvent.click(finish);
+  expect(screen.getByText("Em đã sẵn sàng bắt đầu luyện tập!")).toBeTruthy();
   expect(complete).toHaveBeenCalledTimes(1);
 });

@@ -156,7 +156,17 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     for (let n = 2; n <= 8; n++) {
       key(document.body, "ArrowRight");
       expect(position()).toBe(n);
-      if (n > 4)
+      if (n === 5) {
+        expect(
+          host.querySelector("article:not([hidden]) h1")!.textContent
+        ).toBe("05. Tư thế ngồi và cách đặt bàn tay");
+        expect(
+          host.querySelector(
+            'article:not([hidden]) [role="img"][aria-label="Tư thế ngồi đúng nhìn từ bên"]'
+          )
+        ).toBeTruthy();
+      }
+      if (n > 5)
         expect(host.querySelector("article:not([hidden]) p")!.textContent).toBe(
           "Chưa có nội dung"
         );
