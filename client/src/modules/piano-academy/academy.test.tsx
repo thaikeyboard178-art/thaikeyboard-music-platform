@@ -162,7 +162,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
         ).toBe("05. Tư thế ngồi và cách đặt bàn tay");
         expect(
           host.querySelector(
-            'article:not([hidden]) [role="img"][aria-label="Tư thế ngồi đúng nhìn từ bên"]'
+            'article:not([hidden]) img[alt="Tư thế ngồi đúng nhìn từ bên"]'
           )
         ).toBeTruthy();
       }

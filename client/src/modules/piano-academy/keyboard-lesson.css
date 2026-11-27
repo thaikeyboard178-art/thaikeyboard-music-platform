@@ -1104,16 +1104,17 @@
 
 .pa .posture-figure-wrap {
   min-width: 0;
+  margin: 0;
   border-radius: 18px;
   overflow: hidden;
   background: #fffaf6;
 }
 
-.pa .posture-illustration,
-.pa .hand-illustration {
+.pa .posture-illustration {
   display: block;
   width: 100%;
   height: auto;
+  object-fit: contain;
 }
 
 .pa .posture-caption {
@@ -1155,210 +1156,6 @@
   border-radius: 50%;
   background: #ff583b;
   color: white;
-}
-
-.pa .posture-canvas {
-  fill: #fffaf6;
-}
-
-.pa .posture-floor {
-  fill: none;
-  stroke: #d8cec7;
-  stroke-width: 3;
-}
-
-.pa .posture-piano {
-  fill: #34312f;
-}
-
-.pa .posture-piano-dark {
-  fill: #211f1e;
-}
-
-.pa .posture-white-key {
-  fill: #fffdfb;
-  stroke: #aaa39e;
-  stroke-width: 1;
-}
-
-.pa .posture-black-key {
-  fill: #1d1c1b;
-}
-
-.pa .posture-shadow {
-  fill: #d8cec7;
-}
-
-.pa .posture-bench-seat {
-  fill: #4b403a;
-}
-
-.pa .posture-bench {
-  fill: #302c29;
-}
-
-.pa .posture-skin,
-.pa .posture-neck,
-.pa .posture-hand {
-  fill: #f3b79f;
-  stroke: #7b4a3d;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.pa .posture-hair {
-  fill: #382d29;
-}
-
-.pa .posture-body-line,
-.pa .posture-arm,
-.pa .posture-leg {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.pa .posture-body-line {
-  stroke: #873824;
-  stroke-width: 4;
-  opacity: 0.6;
-}
-
-.pa .posture-body-line.posture-error-line {
-  stroke: #c02f26;
-}
-
-.pa .posture-arm {
-  stroke: #f3b79f;
-  stroke-width: 22;
-  filter: drop-shadow(0 0 0 #7b4a3d);
-}
-
-.pa .posture-leg {
-  stroke: #4f6471;
-  stroke-width: 27;
-}
-
-.pa .posture-shoe {
-  fill: #333a3e;
-}
-
-.pa .posture-joint {
-  fill: #eea98f;
-  stroke: #7b4a3d;
-  stroke-width: 2;
-}
-
-.pa .posture-guide {
-  fill: none;
-  stroke: #ff583b;
-  stroke-width: 2;
-  stroke-dasharray: 7 7;
-  opacity: 0.8;
-}
-
-.pa .posture-warning {
-  fill: none;
-  stroke: #cc3126;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-dasharray: 8 7;
-}
-
-.pa .posture-footstool {
-  fill: #ffdccf;
-  stroke: #ff583b;
-  stroke-width: 2;
-}
-
-.pa .posture-callout path,
-.pa .posture-callout circle {
-  fill: #ff583b;
-  stroke: #ff583b;
-  stroke-width: 2;
-}
-
-.pa .posture-callout text,
-.pa .hand-label,
-.pa .hand-error-label {
-  fill: #7b3425;
-  font-family: "Segoe UI", Arial, sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.pa .hand-keyboard {
-  fill: #33302e;
-}
-
-.pa .hand-white-key {
-  fill: #fffdfb;
-  stroke: #aaa39e;
-  stroke-width: 1.2;
-}
-
-.pa .hand-black-key {
-  fill: #1f1e1d;
-}
-
-.pa .hand-forearm,
-.pa .hand-forearm-top,
-.pa .hand-palm,
-.pa .hand-palm-top {
-  fill: #f3b79f;
-  stroke: #75483d;
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-
-.pa .hand-finger,
-.pa .hand-thumb,
-.pa .hand-finger-top,
-.pa .hand-thumb-top {
-  fill: none;
-  stroke: #f3b79f;
-  stroke-width: 21;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.pa .hand-finger-top,
-.pa .hand-thumb-top {
-  stroke-width: 24;
-}
-
-.pa .hand-finger.error,
-.pa .hand-thumb.error {
-  stroke-width: 18;
-}
-
-.pa .hand-guide,
-.pa .hand-label-line,
-.pa .hand-warning-line {
-  fill: none;
-  stroke: #ff583b;
-  stroke-width: 2.5;
-  stroke-dasharray: 8 7;
-}
-
-.pa .hand-label-line.error,
-.pa .hand-warning-line {
-  stroke: #c52c24;
-}
-
-.pa .hand-error-label {
-  fill: #a52620;
-}
-
-.pa .hand-error-mark {
-  fill: #c93027;
-}
-
-.pa .hand-error-cross {
-  fill: none;
-  stroke: white;
-  stroke-width: 4;
-  stroke-linecap: round;
 }
 
 .pa .posture-check-items {

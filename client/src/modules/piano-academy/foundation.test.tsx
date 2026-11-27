@@ -221,31 +221,85 @@ test("page four uses one keyboard and preserves a capped, unlabelled answer acro
 test("page five switches posture and hand illustrations and completes guided self-check only after all confirmations", () => {
   const complete = vi.fn();
   render(<PostureLesson completed={false} onComplete={complete} />);
-  expect(
-    screen.getByRole("img", { name: "Tư thế ngồi đúng nhìn từ bên" })
-  ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Cần điều chỉnh" }));
-  expect(
-    screen.getByRole("img", {
-      name: "Tư thế gù lưng và ngồi quá sát đàn",
-    })
-  ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Điểm tựa chân" }));
-  expect(
-    screen.getByRole("img", { name: "Bàn chân lơ lửng chưa có điểm tựa" })
-  ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Đúng · Góc chéo cao" }));
-  expect(
-    screen.getByRole("img", {
-      name: "Minh họa đúng · góc chéo cao trên phím Piano",
-    })
-  ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Cổ tay quá thấp" }));
-  expect(
-    screen.getByRole("img", {
-      name: "Minh họa cổ tay quá thấp trên phím Piano",
-    })
-  ).toBeTruthy();
+  const seat = within(screen.getByRole("region", { name: "Ngồi đúng tư thế" }));
+  const hand = within(
+    screen.getByRole("region", { name: "Đặt bàn tay tự nhiên" })
+  );
+
+  function expectFigure(section: typeof seat, alt: string, file: string) {
+    const image = section.getByRole("img", { name: alt });
+    expect(image.getAttribute("src")).toContain(file);
+    expect(section.getAllByRole("img")).toHaveLength(1);
+  }
+
+  expectFigure(
+    seat,
+    "Tư thế ngồi đúng nhìn từ bên",
+    "01-tu-the-ngoi-dung.webp"
+  );
+  fireEvent.click(seat.getByRole("button", { name: "Cần điều chỉnh" }));
+
+  for (const [label, alt, file] of [
+    [
+      "Gù lưng",
+      "Người chơi gù lưng và đổ người về phía trước",
+      "02-gu-lung.webp",
+    ],
+    [
+      "Ghế quá thấp",
+      "Ghế quá thấp, khuỷu tay thấp hơn mặt phím",
+      "03-ghe-qua-thap.webp",
+    ],
+    [
+      "Chân không có điểm tựa vững",
+      "Bàn chân lơ lửng chưa có điểm tựa",
+      "04-chan-thieu-diem-tua.webp",
+    ],
+  ]) {
+    const button = seat.getByRole("button", { name: label });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expectFigure(seat, alt, file);
+  }
+  fireEvent.click(seat.getByRole("button", { name: "Đúng tư thế" }));
+  expectFigure(
+    seat,
+    "Tư thế ngồi đúng nhìn từ bên",
+    "01-tu-the-ngoi-dung.webp"
+  );
+
+  for (const [label, alt, file] of [
+    [
+      "Đúng · Góc nghiêng",
+      "Bàn tay cong tự nhiên và cổ tay cân bằng nhìn từ bên",
+      "05-ban-tay-goc-nghieng.webp",
+    ],
+    [
+      "Đúng · Từ trên",
+      "Năm ngón phân bố tự nhiên trên phím đàn nhìn từ trên",
+      "06-ban-tay-goc-cheo.webp",
+    ],
+    [
+      "Ngón tay quá thẳng",
+      "Các ngón tay duỗi quá thẳng trên mặt phím",
+      "07-ngon-tay-qua-thang.webp",
+    ],
+    [
+      "Cổ tay quá thấp",
+      "Cổ tay hạ thấp xuống dưới mặt phím",
+      "08-co-tay-qua-thap.webp",
+    ],
+    [
+      "Cổ tay quá cao",
+      "Cổ tay nâng quá cao so với mặt phím",
+      "09-co-tay-qua-cao.webp",
+    ],
+  ]) {
+    const button = hand.getByRole("button", { name: label });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expectFigure(hand, alt, file);
+  }
 
   const finish = screen.getByRole<HTMLButtonElement>("button", {
     name: "Hoàn tất kiểm tra tư thế",
