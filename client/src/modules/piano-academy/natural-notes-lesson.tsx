@@ -1,169 +1,69 @@
 import React, { useState } from "react";
-import { Keyboard, teachingKeys } from "./keyboard";
+import { Keyboard } from "./keyboard";
 
-const naturalNotes = [
-  ["Đô", "C"],
-  ["Rê", "D"],
-  ["Mi", "E"],
-  ["Fa", "F"],
-  ["Sol", "G"],
-  ["La", "A"],
-  ["Si", "B"],
-] as const;
-const expectedC = teachingKeys
-  .filter(key => !key.black && key.midi % 12 === 0)
-  .map(key => key.midi);
+const names = ["Đô", "Rê", "Mi", "Fa", "Sol", "La", "Si"];
+const symbols = ["C", "D", "E", "F", "G", "A", "B"];
+const answers = [64, 67, 71];
 
-export function NaturalNotesLesson({
-  active,
-  volume,
-}: {
-  active: boolean;
-  volume: number;
-}) {
+export function NaturalNotesLesson({ active, volume }: { active: boolean; volume: number }) {
+  const [heard, setHeard] = useState<number | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
-  const [lastPlayed, setLastPlayed] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState("");
-  const [checked, setChecked] = useState(false);
+  const [result, setResult] = useState<"correct" | "incorrect" | null>(null);
 
   function choose(note: number) {
-    setLastPlayed(note);
-    setChecked(false);
-    setFeedback("");
-    setSelected(current =>
-      current.includes(note)
-        ? current.filter(value => value !== note)
-        : [...current, note]
-    );
+    if (result === "correct") return;
+    if (!selected.includes(note) && selected.length >= 3) return;
+    setResult(null);
+    setSelected(current => current.includes(note)
+      ? current.filter(value => value !== note)
+      : [...current, note]);
   }
-
-  function check() {
-    setChecked(true);
-    const found = [...selected].sort((a, b) => a - b);
-    const target = [...expectedC].sort((a, b) => a - b);
-    const correct =
-      found.length === target.length &&
-      found.every((note, i) => note === target[i]);
-    setFeedback(
-      correct
-        ? "Chính xác! Đô đứng bên trái mỗi nhóm hai phím đen."
-        : "Hãy chọn đủ các phím Đô đang thấy trên bàn phím."
-    );
-  }
-
-  function retry() {
-    setSelected([]);
-    setLastPlayed(null);
-    setChecked(false);
-    setFeedback("");
-  }
-
-  const noteName = (midi: number) => {
-    const chromaticNames = [
-      "Đô",
-      "Đô♯",
-      "Rê",
-      "Rê♯",
-      "Mi",
-      "Fa",
-      "Fa♯",
-      "Sol",
-      "Sol♯",
-      "La",
-      "La♯",
-      "Si",
-    ];
-    return `${chromaticNames[midi % 12]}${Math.floor(midi / 12) - 1}`;
-  };
 
   return (
-    <div
-      className="natural-lesson"
-      aria-label="Bảy nốt nhạc và quy luật lặp lại"
-    >
-      <div className="natural-heading">
-        <p className="natural-kicker">Khám phá · Nghe · Tìm</p>
-        <p className="natural-lead">
-          Bảy nốt đi theo một vòng lặp: sau Si, chuỗi bắt đầu lại từ Đô.
-        </p>
-      </div>
-
-      <div className="natural-discovery">
+    <div className="natural-lesson natural-revision">
+      <section className="natural-discovery">
+        <h2>Bảy nốt nhạc</h2>
+        <p>Trong âm nhạc có bảy tên nốt cơ bản.</p>
         <Keyboard discovery group={0} enabled={active} volume={volume}
-          selected={lastPlayed === null ? [] : [lastPlayed]} onChoose={setLastPlayed} />
-      </div>
-
-      <div className="natural-cycle" aria-label="Hai chuỗi nốt liên tiếp">
-        {[0, 1].map(cycle => (
-          <div className="natural-cycle-row" key={cycle}>
-            {naturalNotes.map(([solfege], index) => (
-              <span
-                className={index === 0 ? "cycle-do" : ""}
-                key={`${cycle}-${solfege}`}
-              >
-                {solfege}
-              </span>
-            ))}
-            <span className="cycle-repeat" aria-hidden="true">
-              ↻
-            </span>
-          </div>
-        ))}
-        <p>Si → Đô · chuỗi bắt đầu lại</p>
-      </div>
-
-      <section className="natural-practice" aria-labelledby="find-do-title">
+          selected={heard === null ? [] : [heard]} onChoose={setHeard} />
+      </section>
+      <section className="natural-symbols">
+        <h2>Tên nốt và ký hiệu quốc tế</h2>
+        <table>
+          <tbody>
+            <tr><th scope="row">Tên nốt</th>{names.map(name => <td key={name}>{name}</td>)}</tr>
+            <tr><th scope="row">Ký hiệu</th>{symbols.map(symbol => <td key={symbol}>{symbol}</td>)}</tr>
+          </tbody>
+        </table>
+      </section>
+      <section className="natural-repeat">
+        <h2>Quy luật lặp lại</h2>
+        <p>Sau Si, chuỗi tiếp tục bằng Đô ở âm vực cao hơn.</p>
+        <Keyboard octave="repeat" group={0} silent selected={[60, 72]} />
+      </section>
+      <section className="natural-practice" aria-labelledby="find-notes-title">
         <div className="natural-practice-copy">
-          <div>
-            <span className="natural-step">Thực hành</span>
-            <h2 id="find-do-title">Tìm các phím Đô</h2>
-          </div>
-          <p>
-            Chạm vào mọi phím Đô trên bàn phím. Mỗi phím sẽ phát tiếng Piano.
-          </p>
-          <div className="natural-result" aria-live="polite" role="status">
-            {feedback ||
-              (lastPlayed !== null
-                ? `Đang nghe: ${noteName(lastPlayed)}`
-                : `Đã chọn ${selected.length} phím`)}
+          <h2 id="find-notes-title">Tìm các phím Mi, Sol, Si</h2>
+          <p>Chạm vào đúng ba phím Mi (E), Sol (G) và Si (B).</p>
+          <div className="natural-result" role="status">
+            Đã chọn {selected.length}/3 phím.
+            {result === "correct" && " Chính xác! Em đã tìm đúng Mi, Sol và Si."}
+            {result === "incorrect" && " Chưa chính xác. Hãy quan sát lại vị trí các phím."}
           </div>
           <div className="natural-actions">
-            <button
-              type="button"
-              className="natural-check"
-              onClick={check}
-              disabled={!active}
-            >
+            <button className="natural-check" type="button" disabled={!active || result === "correct"}
+              onClick={() => setResult(answers.every(note => selected.includes(note)) ? "correct" : "incorrect")}>
               Kiểm tra
             </button>
-            <button
-              type="button"
-              className="natural-retry"
-              onClick={retry}
-              disabled={!active}
-            >
+            <button className="natural-retry" type="button" disabled={!active}
+              onClick={() => { setSelected([]); setResult(null); }}>
               Thử lại
             </button>
           </div>
         </div>
         <div className="natural-keyboard-wrap">
-          <p className="natural-keyboard-hint">
-            Đô nằm ngay bên trái nhóm hai phím đen.
-          </p>
-          <Keyboard
-            group={0}
-            volume={volume}
-            enabled={active}
-            teaching
-            labels={false}
-            selected={selected}
-            onChoose={choose}
-          />
-          {checked && feedback.startsWith("Chính xác") && (
-            <span className="natural-success" aria-label="Đáp án chính xác">
-              ✓
-            </span>
-          )}
+          <Keyboard octave="practice" group={0} enabled={active} volume={volume}
+            selected={selected} onChoose={choose} />
         </div>
       </section>
     </div>

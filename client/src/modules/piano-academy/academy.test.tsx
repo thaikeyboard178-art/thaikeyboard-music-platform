@@ -171,7 +171,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     expect(host.querySelector("h1")!.textContent).toBe(
       "Bảy nốt nhạc và quy luật lặp lại"
     );
-    const pageThreeKeys = ["Đô3", "Đô4", "Đô5"].map(
+    const pageThreeKeys = ["Mi4", "Sol4", "Si4"].map(
       note =>
         host.querySelector<HTMLButtonElement>(`button[aria-label="${note}"]`)!
     );
@@ -187,7 +187,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
         )
       );
       expect(note.getAttribute("aria-pressed")).toBe("true");
-      expect(starts.at(-1)).toBeCloseTo(sampleFor([48, 60, 72][index]).rate);
+      expect(starts.at(-1)).toBeCloseTo(sampleFor([64, 67, 71][index]).rate);
     }
     click(next);
     click(prev);

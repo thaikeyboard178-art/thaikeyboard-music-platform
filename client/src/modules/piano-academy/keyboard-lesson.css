@@ -772,3 +772,21 @@
 
 .pa .natural-discovery .pa-keys { height: clamp(40px, 8dvh, 76px); }
 .pa .natural-discovery .white.chosen { background: #ffe1cd; }
+
+.pa .natural-revision { gap: 6px; }
+.pa .natural-revision h2,
+.pa .natural-revision p { margin: 0 0 3px; }
+.pa .natural-symbols table { width: 100%; table-layout: fixed; text-align: center; }
+.pa .natural-symbols th { width: 16%; text-align: start; }
+.pa .natural-repeat .pa-keys { height: clamp(36px, 9dvh, 86px); }
+.pa .natural-repeat .chosen,
+.pa .natural-practice .chosen { background: #ffe1cd; }
+.pa .natural-practice .black.chosen { background: #dd593f; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .pa .natural-revision { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; }
+  .pa .natural-discovery { grid-column: 1 / -1; }
+  .pa .natural-revision h2 { font-size: .9rem; }
+  .pa .natural-revision p,
+  .pa .natural-symbols table { font-size: .8rem; }
+  .pa .natural-revision .natural-practice { grid-column: 1 / -1; }
+}

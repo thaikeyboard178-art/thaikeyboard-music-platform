@@ -45,6 +45,7 @@ export function Keyboard({
   labels = false,
   silent = false,
   discovery = false,
+  octave,
   full = false,
   teaching = false,
   selected = [],
@@ -56,6 +57,7 @@ export function Keyboard({
   labels?: boolean;
   silent?: boolean;
   discovery?: boolean;
+  octave?: "practice" | "repeat";
   full?: boolean;
   teaching?: boolean;
   selected?: number[];
@@ -67,7 +69,7 @@ export function Keyboard({
   const [active, setActive] = useState<number[]>([]);
   const [status, setStatus] = useState("");
   const requests = useRef(0);
-  const notes = discovery ? discoveryKeys : full ? fullKeys : teaching ? teachingKeys : keys;
+  const notes = discovery ? discoveryKeys : octave ? keys.slice(0, octave === "repeat" ? 13 : 12) : full ? fullKeys : teaching ? teachingKeys : keys;
   const whiteCount = notes.filter(key => !key.black).length;
   useEffect(() => {
     engine.setVolume(volume);
@@ -149,7 +151,7 @@ export function Keyboard({
             },
             key: k.midi,
           };
-          const label = discovery ? k.name.replace(/\d+$/, "") + " · " + "CDEFGAB"[k.position] : labels ? k.name : "";
+          const label = discovery || (octave === "repeat" && !k.black) ? k.name.replace(/\d+$/, "") : labels ? k.name : "";
           return silent ? (
             <span key={k.midi} className={props.className} style={props.style}>
               {label}
@@ -161,7 +163,7 @@ export function Keyboard({
               style={props.style}
               aria-label={discovery ? "Nghe " + k.name : k.name}
               aria-pressed={
-                teaching && (k.black || selected.includes(k.midi))
+                (discovery || octave === "practice" || (teaching && (k.black || selected.includes(k.midi))))
                   ? selected.includes(k.midi)
                   : undefined
               }
