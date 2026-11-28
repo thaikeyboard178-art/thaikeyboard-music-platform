@@ -48,7 +48,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     createGain() {
       return {
         connect: vi.fn(),
-        gain: { value: 1, setTargetAtTime: vi.fn() },
+        gain: { value: 1, setTargetAtTime: vi.fn(), setValueAtTime: vi.fn() },
         disconnect: vi.fn(),
       };
     }

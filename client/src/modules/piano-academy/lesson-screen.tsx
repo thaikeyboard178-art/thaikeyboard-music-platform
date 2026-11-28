@@ -1,15 +1,25 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, RotateCw, Smartphone } from "lucide-react";
+
+export const rotateGuideMedia =
+  "(orientation: portrait) and (max-width: 600px) and (pointer: coarse)";
 
 export function LessonScreenControl({
   container,
   buttonRef,
+  onExit,
 }: {
   buttonRef?: React.RefObject<HTMLButtonElement | null>;
   container: React.RefObject<HTMLDivElement | null>;
+  onExit?: () => void;
 }) {
   const [mode, setMode] = useState<"normal" | "native" | "focus">("normal");
   const [pending, setPending] = useState(false);
+  const previousMode = useRef(mode);
+  useLayoutEffect(() => {
+    if (previousMode.current !== "normal" && mode === "normal") onExit?.();
+    previousMode.current = mode;
+  }, [mode, onExit]);
   useEffect(() => {
     const element = container.current;
     const sync = () =>
@@ -26,6 +36,7 @@ export function LessonScreenControl({
       if (
         mode === "focus" &&
         e.key === "Escape" &&
+        !e.defaultPrevented &&
         !el?.querySelector("dialog[open]")
       )
         setMode("normal");

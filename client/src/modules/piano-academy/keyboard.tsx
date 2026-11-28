@@ -1,4 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { PianoAudio } from "./piano-audio";
 
@@ -39,6 +47,9 @@ export const teachingKeys = makeKeys(48, 36);
 export const fullKeys = makeKeys(21, 88);
 export const frequency = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 const repeatingKeys = makeKeys(48, 37);
+export const PlayerKeyboardReleases = createContext<Set<() => void> | null>(
+  null
+);
 
 export function Keyboard({
   group,
@@ -78,6 +89,7 @@ export function Keyboard({
   const [status, setStatus] = useState("");
   const requests = useRef(0);
   const held = useRef(new Set<number>());
+  const releases = useContext(PlayerKeyboardReleases);
   const notes =
     octave === "discovery"
       ? makeKeys(octaveStart, 13)
@@ -91,15 +103,27 @@ export function Keyboard({
               ? teachingKeys
               : keys;
   const whiteCount = notes.filter(key => !key.black).length;
-  useEffect(() => {
+  useLayoutEffect(() => {
     engine.setVolume(volume);
   }, [engine, volume]);
+  const silence = useCallback(() => {
+    requests.current++;
+    engine.silence();
+    held.current.clear();
+    setActive(notes => (notes.length ? [] : notes));
+    setStatus("");
+  }, [engine]);
+  useLayoutEffect(() => {
+    if (silent) return;
+    releases?.add(silence);
+    return () => {
+      releases?.delete(silence);
+      requests.current++;
+      engine.dispose();
+    };
+  }, [engine, releases, silence, silent]);
   useEffect(() => {
-    function silence() {
-      engine.silence();
-      held.current.clear();
-      setActive([]);
-    }
+    if (silent) return;
     function visibility() {
       if (document.hidden) silence();
     }
@@ -108,25 +132,18 @@ export function Keyboard({
     return () => {
       window.removeEventListener("blur", silence);
       document.removeEventListener("visibilitychange", visibility);
-      requests.current++;
-      engine.dispose();
     };
-  }, [engine]);
-  useEffect(() => {
-    if (!enabled) {
-      requests.current++;
-      engine.silence();
-      held.current.clear();
-      setActive([]);
-      setStatus("");
-    }
-  }, [engine, enabled]);
+  }, [silence, silent]);
+  useLayoutEffect(() => {
+    if (!enabled) silence();
+  }, [enabled, silence]);
   function stop(note: number) {
     held.current.delete(note);
     engine.release(note);
     setActive(old => old.filter(n => n !== note));
   }
   function play(note: number, black: boolean) {
+    if (!enabled) return;
     if (onPress && !held.current.has(note)) {
       held.current.add(note);
       onPress(black, held.current.size > 1);

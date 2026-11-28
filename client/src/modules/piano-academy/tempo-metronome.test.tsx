@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
+import React from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useTempoMetronome } from "./tempo-metronome";
+import {
+  createMetronomeTransport,
+  MetronomeTransportContext,
+  useTempoMetronome,
+} from "./tempo-metronome";
 
 type FakeClick = {
   start: ReturnType<typeof vi.fn<(at: number) => void>>;
@@ -15,6 +20,7 @@ class FakeAudioContext {
   destination = {};
   clicks: FakeClick[] = [];
   targetGain = vi.fn();
+  instantGain = vi.fn();
   close = vi.fn(async () => {});
   private epoch = Date.now();
 
@@ -30,7 +36,7 @@ class FakeAudioContext {
     return {
       gain: {
         value: 1,
-        setValueAtTime: vi.fn(),
+        setValueAtTime: this.instantGain,
         exponentialRampToValueAtTime: vi.fn(),
         setTargetAtTime: this.targetGain,
       },
@@ -77,7 +83,7 @@ function advance(ms: number) {
   });
 }
 
-test.each([60, 65, 70, 75, 80, 85, 90, 95, 100])(
+test.each([40, 60, 65, 70, 75, 80, 85, 90, 95, 100, 208])(
   "uses one Web Audio clock to place clicks at exactly %i BPM and count past four",
   async bpm => {
     const onBeat = vi.fn();
@@ -124,12 +130,18 @@ test("retimes on the same clock, cancels a click already in the lookahead and fo
   rerender({ ...initial, bpm: 80, volume: 0 });
   expect(getAudio().clicks[1].disconnect).toHaveBeenCalledOnce();
   expect(getAudio().clicks[1].stop).toHaveBeenLastCalledWith(0.54);
-  expect(getAudio().targetGain).toHaveBeenLastCalledWith(0, 0.54, 0.015);
+  expect(getAudio().instantGain).toHaveBeenLastCalledWith(0, 0.54);
   advance(220);
   expect(result.current.beat).toBe(0);
   expect(starts()[2] - first).toBeCloseTo(0.75, 12);
   advance(40);
   expect(result.current.beat).toBe(1);
+  rerender({ ...initial, bpm: 80, volume: 0.4 });
+  expect(getAudio().targetGain).toHaveBeenLastCalledWith(
+    0.4 * 0.26,
+    0.8,
+    0.015
+  );
   expect(FakeAudioContext.instances).toHaveLength(1);
 });
 
@@ -263,4 +275,57 @@ test("waits for in-gesture sample preparation, ignores duplicate starts and canc
   advance(2000);
   expect(starts()).toHaveLength(1);
   expect(onStop).toHaveBeenCalledTimes(2);
+});
+
+test("the Player shares one audio context and one running timer, including handoff during a pending sample load", async () => {
+  const transport = createMetronomeTransport();
+  const lessonStopped = vi.fn();
+  const toolStopped = vi.fn();
+  const { result, unmount } = renderHook(
+    () => ({
+      lesson: useTempoMetronome({ ...initial, onStop: lessonStopped }),
+      tools: useTempoMetronome({ ...initial, bpm: 208, onStop: toolStopped }),
+    }),
+    {
+      wrapper: ({ children }) => (
+        <MetronomeTransportContext.Provider value={transport}>
+          {children}
+        </MetronomeTransportContext.Provider>
+      ),
+    }
+  );
+  let loading!: () => void;
+  let canceled!: Promise<void>;
+  act(() => {
+    canceled = result.current.lesson.start(
+      () =>
+        new Promise<void>(resolve => {
+          loading = resolve;
+        })
+    );
+  });
+  expect(result.current.lesson.playing).toBe(true);
+  await act(async () => result.current.tools.start());
+  expect(result.current.lesson.playing).toBe(false);
+  expect(lessonStopped).toHaveBeenCalledOnce();
+  expect(result.current.tools.playing).toBe(true);
+  expect(vi.getTimerCount()).toBe(1);
+  await act(async () => {
+    loading();
+    await canceled;
+  });
+  expect(starts()).toHaveLength(1);
+  await act(async () => result.current.lesson.start());
+  expect(toolStopped).toHaveBeenCalledOnce();
+  expect(getAudio().clicks[0].disconnect).toHaveBeenCalledOnce();
+  expect(result.current.tools.playing).toBe(false);
+  expect(result.current.lesson.playing).toBe(true);
+  expect(FakeAudioContext.instances).toHaveLength(1);
+  expect(vi.getTimerCount()).toBe(1);
+  act(() => window.dispatchEvent(new Event("blur")));
+  expect(vi.getTimerCount()).toBe(0);
+  expect(result.current.lesson.playing).toBe(false);
+  unmount();
+  transport.dispose();
+  expect(getAudio().close).toHaveBeenCalledOnce();
 });

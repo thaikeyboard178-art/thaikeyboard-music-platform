@@ -1,0 +1,210 @@
+.pa .panel[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pa .panel > header {
+  position: static;
+  flex: none;
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.pa .panel > header h2 {
+  min-width: 0;
+}
+
+.pa .panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pa .panel-actions button,
+.pa .metronome-tool button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-block: 4px;
+  font-size: 0.875rem;
+}
+
+.pa .panel-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+
+.pa .panel.tools,
+.pa .panel.metronome {
+  inset: 0 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+}
+
+.pa .tools-menu {
+  display: grid;
+  gap: 12px;
+  font-size: 0.875rem;
+}
+
+.pa .tools-menu h3 {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  color: #655d55;
+}
+
+.pa .tools-primary,
+.pa .tool-terms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pa .tools-menu .tool-entry {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0;
+}
+
+.pa .tool-entry svg,
+.pa .tool-volume svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.pa .tool-master-level,
+.pa .tool-volume label,
+.pa .tool-shortcuts label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 0.875rem;
+}
+
+.pa .tool-master-level input,
+.pa .tool-volume label input,
+.pa .tool-bpm input {
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+}
+
+.pa .tool-shortcuts p {
+  margin: 0;
+  color: #655d55;
+}
+
+.pa .metronome-tool {
+  display: grid;
+  gap: 12px;
+}
+
+.pa .tool-transport,
+.pa .tool-bpm,
+.pa .tool-volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pa .tool-transport {
+  justify-content: space-between;
+}
+
+.pa .tool-transport strong {
+  font-size: 1.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pa .panel .metronome-tool button.tool-play {
+  min-width: 74px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #261510;
+  font-weight: 700;
+}
+
+.pa .metronome-tool .tempo-count {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pa .metronome-tool .tempo-count li {
+  min-height: 40px;
+}
+
+.pa .tool-volume label {
+  flex: 1;
+}
+
+.pa .metronome-tool p {
+  margin: 0;
+  color: #873820;
+}
+
+.pa .piano-settings label:has(input[type="checkbox"]) {
+  cursor: pointer;
+}
+
+.pa .piano .piano-scroll {
+  max-width: 100%;
+}
+
+.pa .piano .audio-credit {
+  margin: 6px 0 0;
+  color: #655d55;
+  font-size: 0.8125rem;
+}
+
+.pa .piano .audio-credit a {
+  text-decoration: underline;
+}
+
+@media (pointer: coarse) {
+  .pa .piano-settings label,
+  .pa .piano-settings select,
+  .pa .piano-settings input[type="range"],
+  .pa .piano .switches button {
+    min-height: 44px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .pa .panel.tools,
+  .pa .panel.metronome {
+    padding-block: max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-bottom));
+  }
+
+  .pa .panel > header {
+    margin-bottom: 6px;
+  }
+
+  .pa .panel > header h2 {
+    font-size: 1.25rem;
+  }
+
+  .pa .tools-menu,
+  .pa .metronome-tool {
+    gap: 8px;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+  .pa .panel[open] {
+    display: none;
+  }
+}

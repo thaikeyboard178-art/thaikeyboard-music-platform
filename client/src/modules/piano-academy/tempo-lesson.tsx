@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
 import { LessonHeading } from "./lesson-heading";
+import { BeatCount } from "./metronome-tool";
 import { PianoAudio } from "./piano-audio";
 import { useTempoMetronome } from "./tempo-metronome";
 import "./tempo-lesson.css";
@@ -60,24 +61,6 @@ function BpmControl({
   );
 }
 
-function BeatCount({ beat }: { beat: number | null }) {
-  return (
-    <ol className="tempo-count" aria-label="Đếm phách đều từ 1 đến 4">
-      {[1, 2, 3, 4].map(number => (
-        <li
-          key={number}
-          data-beat={number}
-          aria-current={
-            beat !== null && beat % 4 === number - 1 ? "step" : undefined
-          }
-        >
-          {number}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 export function TempoLesson({
   active,
   volume,
@@ -110,7 +93,7 @@ export function TempoLesson({
   const playback = combined && loop ? slots.slice(0, -1) : slots;
 
   useLayoutEffect(() => sample.setVolume(volume), [sample, volume]);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       sampleRun.current = null;
       sample.dispose();

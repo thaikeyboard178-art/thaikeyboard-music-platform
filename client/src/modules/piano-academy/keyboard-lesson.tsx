@@ -30,8 +30,8 @@ export function KeyboardLesson({
 }: {
   volume?: number;
   active?: boolean;
-  openPiano: () => void;
-  explain: (n: 2 | 3) => void;
+  openPiano: (trigger: HTMLButtonElement) => void;
+  explain: (n: 2 | 3, trigger: HTMLButtonElement) => void;
   onComplete?: () => void;
 }) {
   const [guided, setGuided] = useState(true);
@@ -103,7 +103,10 @@ export function KeyboardLesson({
           <p>Nhóm phím đen có mấy loại?</p>
           <div className="counts">
             {([2, 3] as const).map(n => (
-              <button key={n} onClick={() => explain(n)}>
+              <button
+                key={n}
+                onClick={event => explain(n, event.currentTarget)}
+              >
                 <b>{n}</b> phím đen
               </button>
             ))}
@@ -154,7 +157,9 @@ export function KeyboardLesson({
             >
               {guided ? "Ẩn gợi ý" : "Xem nhóm phím"}
             </button>
-            <button onClick={openPiano}>Bàn phím 88 phím</button>
+            <button onClick={event => openPiano(event.currentTarget)}>
+              Bàn phím 88 phím
+            </button>
           </div>
           <div className="task-feedback" aria-live="polite">
             {feedback ||

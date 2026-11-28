@@ -1,4 +1,5 @@
 import { rootDetuneCents } from "./audio-assets/tuning";
+import { setAudioGain } from "./player-volume";
 const files = import.meta.glob("./audio-assets/*.mp3", {
   eager: true,
   import: "default",
@@ -24,11 +25,7 @@ export class PianoAudio {
   setVolume(value: number) {
     this.volume = value;
     if (this.ctx && this.master)
-      this.master.gain.setTargetAtTime(
-        value * 0.48,
-        this.ctx.currentTime,
-        0.015
-      );
+      setAudioGain(this.master.gain, value * 0.48, this.ctx.currentTime);
   }
   async press(note: number, pending: () => void) {
     if (this.held.has(note)) return "held";

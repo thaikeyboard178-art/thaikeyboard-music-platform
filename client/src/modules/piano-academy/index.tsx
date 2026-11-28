@@ -1,10 +1,14 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+} from "react";
 import {
   BookOpen,
   List,
   SlidersHorizontal,
-  Volume2,
-  VolumeX,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -15,132 +19,53 @@ import { Link, useLocation, useSearch } from "wouter";
 import { academyPath, lessonPath } from "./paths";
 import type { LessonDefinition } from "./lesson-definition";
 import { createLessonRegistry, lessonRegistry } from "./lesson-registry";
-import { Keyboard } from "./keyboard";
-import { LessonScreenControl, RotateGuide } from "./lesson-screen";
+import { PlayerKeyboardReleases } from "./keyboard";
+import {
+  LessonScreenControl,
+  RotateGuide,
+  rotateGuideMedia,
+} from "./lesson-screen";
+import {
+  BlackKeyGlossary,
+  defaultPianoSettings,
+  PianoTool,
+  ToolsMenu,
+  toolTitles,
+  type Tool,
+} from "./player-tools";
+import {
+  MasterMuteButton,
+  MasterVolumeSlider,
+  usePlayerVolume,
+  type PlayerVolume,
+} from "./player-volume";
+import {
+  createMetronomeTransport,
+  MetronomeTransportContext,
+} from "./tempo-metronome";
+import { MetronomeTool } from "./metronome-tool";
 import "./style.css";
 import "./keyboard-lesson.css";
+import "./player-tools.css";
 import { getLessonCompletionStatus } from "./lesson-progress";
 import {
   AcademyStorage,
   UnsavedProgress,
   useAcademyStorage,
 } from "./academy-storage";
-const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
-const explanations = {
-  2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
-  3: "Tìm ba phím đen đứng cạnh nhau. Qua khoảng trống tiếp theo, nhóm hai lại xuất hiện. Quy luật này lặp lại dọc bàn phím.",
+type Panel = {
+  name: "contents" | "tools" | Tool;
+  returnToTools?: Tool;
+  focusTool?: Tool;
 };
-function Instrument({
-  volume,
-  setVolume,
-}: {
-  volume: number;
-  setVolume: (v: number) => void;
-}) {
-  const [group, setGroup] = useState(2),
-    [labels, setLabels] = useState(false);
-  const [zoom, setZoom] = useState(1),
-    [region, setRegion] = useState(4);
-  const viewport = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-    function centre() {
-      if (el)
-        el.scrollLeft =
-          ((region === 0 ? 0 : 2 + (region - 1) * 7) * el.scrollWidth) / 52 -
-          el.clientWidth / 4;
-    }
-    centre();
-    const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(centre);
-    observer?.observe(el);
-    return () => observer?.disconnect();
-  }, [zoom, region]);
-  return (
-    <section className="instrument">
-      <div className="piano-settings">
-        <label>
-          <input
-            type="checkbox"
-            checked={labels}
-            onChange={e => setLabels(e.target.checked)}
-          />{" "}
-          Tên nốt
-        </label>
-        <label>
-          Âm lượng{" "}
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={Math.round(volume * 100)}
-            onChange={e => setVolume(Number(e.target.value) / 100)}
-          />
-        </label>
-        <label>
-          Thu phóng{" "}
-          <select value={zoom} onChange={e => setZoom(Number(e.target.value))}>
-            {[1, 1.5, 2, 3].map(n => (
-              <option key={n} value={n}>
-                {n}×
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Vùng đàn{" "}
-          <select
-            value={region}
-            onChange={e => {
-              setRegion(Number(e.target.value));
-              if (
-                viewport.current &&
-                viewport.current.scrollWidth <= viewport.current.clientWidth
-              )
-                setZoom(2);
-            }}
-          >
-            {Array.from({ length: 9 }, (_, n) => (
-              <option value={n} key={n}>
-                {n ? "Đô" + n : "La0"}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div ref={viewport} className="piano-scroll">
-        <div
-          style={{
-            width: zoom * 100 + "%",
-            minWidth: "calc(var(--min-white) * " + 52 * zoom + ")",
-          }}
-        >
-          <Keyboard full volume={volume} group={group} labels={labels} />
-        </div>
-      </div>
-      <div className="switches">
-        <span>Đánh dấu</span>
-        {[0, 2, 3].map(n => (
-          <button
-            key={n}
-            aria-pressed={group === n}
-            onClick={() => setGroup(n)}
-          >
-            {n ? n + " phím đen" : "Tắt"}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-type Panel = "contents" | "tools" | "piano" | 2 | 3 | null;
+
 export default function PianoAcademy({
   registry = lessonRegistry,
 }: {
   registry?: ReturnType<typeof createLessonRegistry>;
 } = {}) {
   const [location] = useLocation();
+  const master = usePlayerVolume();
   const requested = new URLSearchParams(useSearch()).get("page");
   const lesson = registry.resolve(location);
   if (
@@ -158,12 +83,42 @@ export default function PianoAcademy({
   }
   return (
     <AcademyStorage key={lessonPath(lesson)}>
-      <PianoAcademyPlayer lesson={lesson} />
+      <PlayerSession lesson={lesson} master={master} />
     </AcademyStorage>
   );
 }
 
 export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
+  const master = usePlayerVolume();
+  return <PlayerSession lesson={lesson} master={master} />;
+}
+
+type PlayerSessionProps = { lesson: LessonDefinition; master: PlayerVolume };
+
+function PlayerSession({ lesson, master }: PlayerSessionProps) {
+  const [metronome] = useState(createMetronomeTransport);
+  const [keyboards] = useState(() => new Set<() => void>());
+  const stopAudio = useCallback(() => {
+    metronome.stop();
+    for (const release of keyboards) release();
+  }, [metronome, keyboards]);
+
+  useLayoutEffect(() => () => metronome.dispose(), [metronome]);
+
+  return (
+    <MetronomeTransportContext.Provider value={metronome}>
+      <PlayerKeyboardReleases.Provider value={keyboards}>
+        <LessonPlayer lesson={lesson} master={master} stopAudio={stopAudio} />
+      </PlayerKeyboardReleases.Provider>
+    </MetronomeTransportContext.Provider>
+  );
+}
+
+function LessonPlayer({
+  lesson,
+  master,
+  stopAudio,
+}: PlayerSessionProps & { stopAudio: () => void }) {
   const search = useSearch();
   const [, navigate] = useLocation();
   const path = lessonPath(lesson);
@@ -194,17 +149,80 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
       lesson.pages.findIndex(item => item.id === target)
     );
   });
-  const [panel, setPanel] = useState<Panel>(null);
-  const [volume, setVolume] = useState(0.75);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [shortcuts, setShortcuts] = useState(true);
-  const lastVolume = useRef(0.75);
+  const [pianoSettings, setPianoSettings] = useState(defaultPianoSettings);
+  const [toolBpm, setToolBpm] = useState(60);
   const container = useRef<HTMLDivElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null),
-    reader = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (panel !== null) dialog.current?.showModal();
-    else dialog.current?.close();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const reader = useRef<HTMLElement>(null);
+  const panelBody = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+
+  const closePanels = useCallback(() => {
+    stopAudio();
+    setPanel(null);
+  }, [stopAudio]);
+
+  function openPanel(name: Panel["name"], trigger?: HTMLElement) {
+    stopAudio();
+    if (!panel)
+      opener.current =
+        trigger ??
+        (document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null);
+    setPanel({ name });
+  }
+
+  function openTool(tool: Tool) {
+    stopAudio();
+    setPanel({ name: tool, returnToTools: tool });
+  }
+
+  function dismissTopPanel() {
+    if (panel?.returnToTools === undefined) {
+      closePanels();
+      return;
+    }
+    stopAudio();
+    setPanel({ name: "tools", focusTool: panel.returnToTools });
+  }
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (!panel) {
+      if (element.open) element.close();
+      const trigger = opener.current;
+      opener.current = null;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      return;
+    }
+    if (!element.open) element.showModal();
+    if (panelBody.current) panelBody.current.scrollTop = 0;
+    const target =
+      panel.focusTool === undefined
+        ? closeButton.current
+        : element.querySelector<HTMLButtonElement>(
+            `[data-tool="${panel.focusTool}"]`
+          );
+    target?.focus({ preventScroll: true });
   }, [panel]);
+
+  useEffect(() => {
+    const media = window.matchMedia?.(rotateGuideMedia);
+    function rotate() {
+      if (media?.matches) closePanels();
+    }
+    media?.addEventListener?.("change", rotate);
+    window.addEventListener("pagehide", closePanels);
+    return () => {
+      media?.removeEventListener?.("change", rotate);
+      window.removeEventListener("pagehide", closePanels);
+    };
+  }, [closePanels]);
   useEffect(() => {
     stores.progress.visit(lesson.pages[page].id);
     // Browsing in another tab updates persisted resume without moving this tab.
@@ -212,26 +230,30 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
   useEffect(() => {
     const explicit = lesson.pages.findIndex(item => item.id === requested);
     if (explicit >= 0) {
+      closePanels();
       stores.progress.visit(lesson.pages[explicit].id);
       setPage(explicit);
     }
     if (restart || resume || requested !== null)
       navigate(path, { replace: true });
-  }, [lesson, path, restart, resume, requested, navigate, stores.progress]);
+  }, [
+    lesson,
+    path,
+    restart,
+    resume,
+    requested,
+    navigate,
+    stores.progress,
+    closePanels,
+  ]);
   function go(n: number) {
+    closePanels();
     stores.progress.navigate(lesson.pages[page].id, lesson.pages[n].id);
     setPage(n);
-    setPanel(null);
     reader.current?.scrollTo(0, 0);
   }
   const item = lesson.pages[page];
   const fullButton = useRef<HTMLButtonElement>(null);
-  function toggleMute() {
-    if (volume) {
-      lastVolume.current = volume;
-      setVolume(0);
-    } else setVolume(lastVolume.current);
-  }
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (
@@ -268,7 +290,7 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
           fullButton.current?.click();
           break;
         case "m":
-          toggleMute();
+          master.toggleMute();
           break;
         default:
           return;
@@ -277,7 +299,7 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
-  }, [page, panel, volume, shortcuts]);
+  }, [page, panel, master, shortcuts]);
   return (
     <div className="pa pa-focus" ref={container}>
       <header className="bar">
@@ -285,7 +307,7 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
           <button
             className="edge left"
             aria-label="Mục lục"
-            onClick={() => setPanel("contents")}
+            onClick={event => openPanel("contents", event.currentTarget)}
           >
             <List />
           </button>
@@ -345,29 +367,18 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
         <button
           className="edge right"
           aria-label="Công cụ"
-          onClick={() => setPanel("tools")}
+          onClick={event => openPanel("tools", event.currentTarget)}
         >
           <SlidersHorizontal />
         </button>
         <div className="player-actions">
-          <button
-            className="player-control"
-            aria-label={volume ? "Tắt tiếng" : "Bật tiếng"}
-            title={volume ? "Tắt tiếng" : "Bật tiếng"}
-            onClick={toggleMute}
-          >
-            {volume ? <Volume2 /> : <VolumeX />}
-          </button>
-          <input
-            className="player-level"
-            aria-label="Âm lượng Piano"
-            type="range"
-            min="0"
-            max="100"
-            value={Math.round(volume * 100)}
-            onChange={e => setVolume(Number(e.target.value) / 100)}
+          <MasterMuteButton master={master} className="player-control" />
+          <MasterVolumeSlider master={master} className="player-level" />
+          <LessonScreenControl
+            buttonRef={fullButton}
+            container={container}
+            onExit={closePanels}
           />
-          <LessonScreenControl buttonRef={fullButton} container={container} />
           <Link
             className="player-control"
             href={academyPath}
@@ -426,7 +437,7 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
                 <Render
                   page={definition}
                   active={active}
-                  volume={volume}
+                  volume={master.level}
                   progress={progress}
                   openQuiz={
                     openQuiz &&
@@ -441,8 +452,8 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
                     );
                     if (target >= 0) go(target);
                   }}
-                  openPiano={() => setPanel("piano")}
-                  explain={setPanel}
+                  openPiano={trigger => openPanel("piano", trigger)}
+                  explain={openPanel}
                 />
               )}
             </article>
@@ -452,135 +463,119 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
       <dialog
         ref={dialog}
         className={
-          "panel " + (typeof panel === "number" ? "middle" : (panel ?? ""))
+          "panel " +
+          (typeof panel?.name === "number" ? "middle" : (panel?.name ?? ""))
         }
-        onClose={() => setPanel(null)}
-        onClick={e => {
-          if (e.target === dialog.current) {
+        onCancel={event => {
+          event.preventDefault();
+          dismissTopPanel();
+        }}
+        onClose={() => {
+          if (panel && !dialog.current?.open) closePanels();
+        }}
+        onClick={event => {
+          if (event.target === dialog.current) {
             const r = dialog.current.getBoundingClientRect();
             if (
-              e.clientX < r.left ||
-              e.clientX > r.right ||
-              e.clientY < r.top ||
-              e.clientY > r.bottom
+              event.clientX < r.left ||
+              event.clientX > r.right ||
+              event.clientY < r.top ||
+              event.clientY > r.bottom
             )
-              setPanel(null);
+              dismissTopPanel();
           }
         }}
         aria-labelledby="pa-panel-title"
       >
         <header>
           <h2 id="pa-panel-title">
-            {panel === "contents"
+            {panel?.name === "contents"
               ? "Mục lục"
-              : panel === "tools"
+              : panel?.name === "tools"
                 ? "Bộ công cụ"
-                : panel === "piano"
-                  ? "Bàn phím ảo · A0–C8"
-                  : panel
-                    ? terms[panel]
-                    : ""}
+                : panel
+                  ? toolTitles[panel.name]
+                  : ""}
           </h2>
-          <button aria-label="Đóng" onClick={() => setPanel(null)}>
-            <X />
-          </button>
-        </header>
-        {panel === "contents" ? (
-          <>
-            <h3>
-              <BookOpen /> {lesson.book.title}
-            </h3>
-            <p>{lesson.chapter.tocLabel}</p>
-            <h3>{lesson.tocLabel}</h3>
-            {lesson.pages.map((p, i) => {
-              const title = `Trang ${String(i + 1).padStart(2, "0")} — ${p.title}`;
-              const status = progress.pages[p.id]?.status;
-              const symbol =
-                status === "completed"
-                  ? "✓"
-                  : status === "skipped"
-                    ? "✕"
-                    : null;
-              const description =
-                status === "completed" ? "đã học xong" : "đã bỏ qua";
-              return (
-                <button
-                  className="entry"
-                  data-pending={p.status === "pending" ? true : undefined}
-                  key={p.id}
-                  aria-current={page === i ? "page" : undefined}
-                  aria-label={symbol ? `${title}, ${description}` : title}
-                  onClick={() => go(i)}
-                >
-                  <span>{title}</span>
-                  {symbol && (
-                    <span
-                      aria-hidden="true"
-                      className="lesson-page-symbol"
-                      data-status={status}
-                    >
-                      {symbol}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </>
-        ) : panel === "tools" ? (
-          <>
-            <button className="entry" onClick={() => setPanel("piano")}>
-              <Piano /> Bàn phím ảo
-            </button>
-            <p className="audio-credit">
-              Tiếng đàn:{" "}
-              <a href="https://github.com/Tonejs/audio/tree/master/salamander">
-                Salamander Grand Piano
-              </a>{" "}
-              · Alexander Holm ·{" "}
-              <a href="https://creativecommons.org/licenses/by/3.0/">
-                CC BY 3.0
-              </a>
-            </p>
-            <label>
-              <input
-                type="checkbox"
-                checked={shortcuts}
-                onChange={e => setShortcuts(e.target.checked)}
-              />{" "}
-              Dùng phím tắt của Player
-            </label>
-            <p>
-              Phím tắt: ← / → chuyển trang · F mở hoặc thu nhỏ Player · M
-              bật/tắt tiếng · Esc đóng hộp thoại hoặc thoát chế độ tập trung.
-            </p>
-            <h3>Tra cứu kiến thức</h3>
-            {([2, 3] as const).map(n => (
-              <button className="entry" key={n} onClick={() => setPanel(n)}>
-                {terms[n]} ›
+          <div className="panel-actions">
+            {panel?.returnToTools !== undefined && (
+              <button type="button" onClick={dismissTopPanel}>
+                Về Công cụ
               </button>
-            ))}
-            <p className="note">
-              {[
-                "Metronome",
-                "Nghe mẫu",
-                "Nhật ký bài học",
-                "Nhận xét giáo viên",
-              ].map(name => (
-                <span key={name}>
-                  {name}
-                  <small>Chưa khả dụng</small>
-                </span>
-              ))}
-            </p>
-          </>
-        ) : panel === "piano" ? (
-          <Instrument volume={volume} setVolume={setVolume} />
-        ) : typeof panel === "number" ? (
-          <>
-            <p>{explanations[panel]}</p>
-            <Keyboard group={panel} silent />
-          </>
-        ) : null}
+            )}
+            <button
+              type="button"
+              ref={closeButton}
+              aria-label="Đóng"
+              onClick={closePanels}
+            >
+              <X aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+        <div className="panel-body" ref={panelBody}>
+          {panel?.name === "contents" ? (
+            <>
+              <h3>
+                <BookOpen /> {lesson.book.title}
+              </h3>
+              <p>{lesson.chapter.tocLabel}</p>
+              <h3>{lesson.tocLabel}</h3>
+              {lesson.pages.map((p, i) => {
+                const title = `Trang ${String(i + 1).padStart(2, "0")} — ${p.title}`;
+                const status = progress.pages[p.id]?.status;
+                const symbol =
+                  status === "completed"
+                    ? "✓"
+                    : status === "skipped"
+                      ? "✕"
+                      : null;
+                const description =
+                  status === "completed" ? "đã học xong" : "đã bỏ qua";
+                return (
+                  <button
+                    className="entry"
+                    data-pending={p.status === "pending" ? true : undefined}
+                    key={p.id}
+                    aria-current={page === i ? "page" : undefined}
+                    aria-label={symbol ? `${title}, ${description}` : title}
+                    onClick={() => go(i)}
+                  >
+                    <span>{title}</span>
+                    {symbol && (
+                      <span
+                        aria-hidden="true"
+                        className="lesson-page-symbol"
+                        data-status={status}
+                      >
+                        {symbol}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </>
+          ) : panel?.name === "tools" ? (
+            <ToolsMenu
+              open={openTool}
+              master={master}
+              shortcuts={shortcuts}
+              setShortcuts={setShortcuts}
+            />
+          ) : panel?.name === "piano" ? (
+            <PianoTool
+              master={master}
+              settings={pianoSettings}
+              changeSettings={change =>
+                setPianoSettings(previous => ({ ...previous, ...change }))
+              }
+            />
+          ) : panel?.name === "metronome" ? (
+            <MetronomeTool bpm={toolBpm} setBpm={setToolBpm} master={master} />
+          ) : typeof panel?.name === "number" ? (
+            <BlackKeyGlossary group={panel.name} />
+          ) : null}
+        </div>
       </dialog>
     </div>
   );

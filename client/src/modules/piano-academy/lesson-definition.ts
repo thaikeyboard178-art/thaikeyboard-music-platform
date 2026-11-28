@@ -64,8 +64,8 @@ export type PageRendererProps = {
   onPass: () => void;
   next: () => void;
   onPage: (pageId: string) => void;
-  openPiano: () => void;
-  explain: (group: 2 | 3) => void;
+  openPiano: (trigger?: HTMLElement) => void;
+  explain: (group: 2 | 3, trigger?: HTMLElement) => void;
 };
 
 export type LessonDefinition = Omit<LessonMetadata, "pages"> & {

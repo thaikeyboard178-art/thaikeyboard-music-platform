@@ -1,10 +1,13 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { setAudioGain } from "./player-volume";
 
 const LOOK_AHEAD = 0.1;
 const MIN_LEAD = 0.025;
@@ -31,6 +34,8 @@ type Pulse = {
   cancel: () => void;
 };
 type Run = {
+  stop: () => void;
+  audio?: Audio;
   length: number;
   bpm: number;
   nextIndex: number;
@@ -40,6 +45,57 @@ type Run = {
   voices: Set<() => void>;
   interval?: number;
 };
+
+export function createMetronomeTransport() {
+  let audio: Audio | undefined;
+  let owner: Run | undefined;
+
+  return {
+    claim(run: Run, volume: number) {
+      // A handoff also cancels a start still waiting for audio unlock.
+      owner?.stop();
+      owner = run;
+      if (audio) {
+        setAudioGain(
+          audio.master.gain,
+          volume * CLICK_GAIN,
+          audio.context.currentTime
+        );
+      } else {
+        const context = new AudioContext({ latencyHint: "interactive" });
+        const master = context.createGain();
+        master.gain.value = volume * CLICK_GAIN;
+        master.connect(context.destination);
+        audio = { context, master };
+      }
+      return audio;
+    },
+    release(run: Run) {
+      if (owner === run) owner = undefined;
+    },
+    setVolume(run: Run, volume: number) {
+      if (owner === run && audio)
+        setAudioGain(
+          audio.master.gain,
+          volume * CLICK_GAIN,
+          audio.context.currentTime
+        );
+    },
+    stop() {
+      owner?.stop();
+    },
+    dispose() {
+      owner?.stop();
+      const engine = audio;
+      audio = undefined;
+      if (engine) void engine.context.close().catch(() => {});
+    },
+  };
+}
+
+export const MetronomeTransportContext = createContext<ReturnType<
+  typeof createMetronomeTransport
+> | null>(null);
 
 function audibleTime(context: AudioContext) {
   // When available, follow the output clock instead of lighting a count as
@@ -114,7 +170,11 @@ function rescheduleAtTempo(run: Run, now: number, bpm: number) {
 
 export function useTempoMetronome(options: Options) {
   const latest = useRef(options);
-  const audio = useRef<Audio | null>(null);
+  const shared = useContext(MetronomeTransportContext);
+  const local = useRef<ReturnType<typeof createMetronomeTransport> | null>(
+    null
+  );
+  const transport = shared ?? (local.current ??= createMetronomeTransport());
   const currentRun = useRef<Run | null>(null);
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState<number | null>(null);
@@ -125,14 +185,15 @@ export function useTempoMetronome(options: Options) {
     if (!run) return;
     currentRun.current = null;
     clearRun(run);
+    transport.release(run);
     latest.current.onStop?.();
     setPlaying(false);
     setBeat(null);
-  }, []);
+  }, [transport]);
 
   const tick = useCallback(
     (run: Run) => {
-      const engine = audio.current;
+      const engine = run.audio;
       if (!engine || currentRun.current !== run) return;
       if (!latest.current.active || document.hidden) {
         stop();
@@ -179,6 +240,7 @@ export function useTempoMetronome(options: Options) {
       const { active, bpm, volume, beats } = latest.current;
       if (!active || document.hidden || currentRun.current) return;
       const run: Run = {
+        stop,
         length: beats ?? Infinity,
         bpm,
         nextIndex: 0,
@@ -190,14 +252,8 @@ export function useTempoMetronome(options: Options) {
       setError(null);
       setPlaying(true);
       try {
-        if (!audio.current) {
-          const context = new AudioContext({ latencyHint: "interactive" });
-          const master = context.createGain();
-          master.gain.value = volume * CLICK_GAIN;
-          master.connect(context.destination);
-          audio.current = { context, master };
-        }
-        const { context } = audio.current;
+        run.audio = transport.claim(run, volume);
+        const { context } = run.audio;
         // Unlock both instruments in the user gesture; let samples finish
         // decoding before scheduling the first beat.
         const unlock =
@@ -221,45 +277,45 @@ export function useTempoMetronome(options: Options) {
         setError(audioError);
       }
     },
-    [stop, tick]
+    [stop, tick, transport]
   );
 
   useLayoutEffect(() => {
     latest.current = options;
     if (!options.active) stop();
-    const engine = audio.current;
     const run = currentRun.current;
-    if (engine && run && run.bpm !== options.bpm) {
+    if (run?.audio && run.bpm !== options.bpm) {
       if (run.interval === undefined) run.bpm = options.bpm;
-      else rescheduleAtTempo(run, engine.context.currentTime, options.bpm);
+      else rescheduleAtTempo(run, run.audio.context.currentTime, options.bpm);
     }
   }, [options, stop]);
 
   useLayoutEffect(() => {
-    const engine = audio.current;
-    if (engine) {
-      engine.master.gain.setTargetAtTime(
-        options.volume * CLICK_GAIN,
-        engine.context.currentTime,
-        0.015
-      );
-    }
-  }, [options.volume]);
+    if (currentRun.current)
+      transport.setVolume(currentRun.current, options.volume);
+  }, [options.volume, transport]);
+
+  useLayoutEffect(() => {
+    return () => {
+      const run = currentRun.current;
+      if (run) {
+        currentRun.current = null;
+        clearRun(run);
+        transport.release(run);
+      }
+      if (!shared) transport.dispose();
+    };
+  }, [shared, transport]);
 
   useEffect(() => {
     function onVisibility() {
       if (document.hidden) stop();
     }
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", stop);
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
-      if (currentRun.current) {
-        clearRun(currentRun.current);
-        currentRun.current = null;
-      }
-      const engine = audio.current;
-      audio.current = null;
-      if (engine) void engine.context.close().catch(() => {});
+      window.removeEventListener("blur", stop);
     };
   }, [stop]);
 

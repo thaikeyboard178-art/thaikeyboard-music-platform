@@ -218,9 +218,6 @@
   .pa .rotate-guide strong {
     font-size: 1.3rem;
   }
-  .pa .panel[open] {
-    display: none;
-  }
   .pa dialog::backdrop {
     background: transparent;
   }

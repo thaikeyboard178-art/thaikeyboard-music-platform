@@ -118,10 +118,6 @@
   margin: 8px 0;
   text-align: left;
 }
-.pa .note {
-  font-size: 14px;
-  color: #655d55;
-}
 .pa .panel .instrument {
   padding: 12px;
 }
@@ -221,8 +217,7 @@
 }
 .pa .reading span,
 .pa .panel header,
-.pa .instrument header,
-.pa .note span {
+.pa .instrument header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -496,10 +491,6 @@
 }
 .pa .panel[open] {
   animation: pa-appear 0.18s ease-out;
-}
-.pa .note span {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
 }
 .pa .panel button[aria-current="page"],
 .pa .panel button[aria-pressed="true"] {
