@@ -84,7 +84,11 @@ export function ReviewLesson({
     <>
       <LessonHeading number={8} title={page.title} intro={page.text} />
       <div className="review-work" data-section={section}>
-        <nav className="review-sections" aria-label="Nội dung tổng kết">
+        <div
+          className="review-sections"
+          role="group"
+          aria-label="Nội dung tổng kết"
+        >
           {sections.map(([id, label]) => (
             <button
               key={id}
@@ -96,7 +100,7 @@ export function ReviewLesson({
               {label}
             </button>
           ))}
-        </nav>
+        </div>
         <section id="review-goals" aria-labelledby="review-goals-title">
           <h2 id="review-goals-title">Những gì em đã học</h2>
           <ul className="review-goals">
