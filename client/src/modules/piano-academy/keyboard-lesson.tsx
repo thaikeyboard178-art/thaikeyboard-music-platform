@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Keyboard, teachingKeys } from "./keyboard";
 
-import { lesson } from "./lesson-progress";
+import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { LessonHeading } from "./lesson-heading";
 
 const groups = teachingKeys

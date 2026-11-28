@@ -2,7 +2,8 @@ import React from "react";
 import { Check } from "lucide-react";
 import { Keyboard } from "./keyboard";
 import { LessonHeading } from "./lesson-heading";
-import { type DiscoveryTask, lesson } from "./lesson-progress";
+import type { DiscoveryTask } from "./lesson-progress";
+import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 
 const tasks = [
   ["white", "Chạm một phím trắng."],

@@ -3,13 +3,15 @@ import { Link } from "wouter";
 import { LessonHeading } from "./lesson-heading";
 import {
   getLessonCompletionStatus,
-  lesson,
   type LessonProgress,
 } from "./lesson-progress";
+import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
+import { lessonOneQuiz } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/quiz";
 import { useAcademyStorage } from "./academy-storage";
 import { academyPath } from "./paths";
-import { passingScore, questions } from "./review-quiz";
 import "./review-lesson.css";
+
+const { questions, passingScore } = lessonOneQuiz;
 
 const sections = [
   ["goals", "Mục tiêu"],
@@ -41,7 +43,7 @@ export function ReviewLesson({
   const {
     stores,
     quiz: { result },
-  } = useAcademyStorage();
+  } = useAcademyStorage(lesson);
   const [retrying, setRetrying] = useState(false);
   const submitted = result !== null && !retrying;
   const quizTitle = useRef<HTMLHeadingElement>(null);
@@ -59,7 +61,7 @@ export function ReviewLesson({
   const page = lesson.pages[7];
   const question = questions[current];
   const answered = answers.filter(answer => answer !== null).length;
-  const completion = getLessonCompletionStatus(progress, result);
+  const completion = getLessonCompletionStatus(lesson, progress, result);
   const complete = completion === "completed";
   const missed = result
     ? questions.flatMap((item, index) =>

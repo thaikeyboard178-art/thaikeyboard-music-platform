@@ -1,19 +1,28 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
-import { createLessonProgressStore, lesson } from "./lesson-progress";
-import { createReviewQuizStore, questions } from "./review-quiz";
+import { createLessonProgressStore } from "./lesson-progress";
+import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
+import { createReviewQuizStore } from "./review-quiz";
+import { lessonOneQuiz } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/quiz";
+const { questions } = lessonOneQuiz;
 
 const bookId = "progress-book";
 const lessonId = "progress-lesson";
 const definition = {
   id: lessonId,
-  pages: ["one", "two", "three", "four", "pending"].map(id => ({
+  bookId,
+  chapterId: "chapter-01",
+  storageCompatibility: "pa-10a" as const,
+  pages: ["one", "two", "three", "four", "pending"].map((id, index) => ({
+    pageNumber: index + 1,
+    title: id,
+    text: "",
     id,
-    status: id === "pending" ? "pending" : "available",
+    status: id === "pending" ? ("pending" as const) : ("available" as const),
   })),
 };
 const open = (access?: () => Storage) =>
-  createLessonProgressStore(bookId, definition, "legacy", access);
+  createLessonProgressStore(definition, "legacy", access);
 const key = `thaikeyboard:piano-academy:${bookId}:${lessonId}`;
 afterEach(() => {
   localStorage.clear();
@@ -317,7 +326,7 @@ test("a failed legacy read preserves verified page history and quiz PASS while r
     key => denied && (key === progressKey || key === quizKey)
   );
   const tab = open(() => storage);
-  const quiz = createReviewQuizStore("legacy", () => storage);
+  const quiz = createReviewQuizStore(lesson, "legacy", () => storage);
   expect(tab.read()).toMatchObject({
     saved: true,
     lastVisitedPageId: "four",

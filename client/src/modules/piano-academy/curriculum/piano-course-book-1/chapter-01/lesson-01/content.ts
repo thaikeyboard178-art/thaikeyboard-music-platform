@@ -1,3 +1,6 @@
+import type { LessonMetadata } from "../../../../lesson-definition";
+import { lessonOneQuiz } from "./quiz";
+
 export const book = {
   id: "piano-course-book-1",
   title: "Piano Course Book 1 — Tập 1: Căn bản nhập môn",
@@ -79,7 +82,40 @@ export const book = {
       ],
     },
   ],
-};
+} as const;
+
+const chapter = book.chapters[0];
+export const lessonOne = {
+  ...chapter.lessons[0],
+  bookId: book.id,
+  chapterId: chapter.id,
+  playerTitle: "Bài 01. Làm quen với Piano",
+  homeTitle: "Bài 01 — Làm quen với Piano",
+  tocLabel: "Bài 01 · Khám phá bàn phím",
+  visibility: "published",
+  storageCompatibility: "pa-10a",
+  discoveryPageId: "page-01",
+  completionPolicy: {
+    type: "all-pages-and-quiz",
+    pageId: "page-08",
+    quiz: lessonOneQuiz,
+  },
+  book: {
+    route: "book-1",
+    number: 1,
+    title: book.title,
+    subtitle: "Căn bản nhập môn",
+    playerLabel: "Tập 1 – Căn bản nhập môn",
+    description:
+      "Làm quen với bàn phím, nhận biết nhóm phím đen và tìm nốt Đô đầu tiên trên đàn.",
+  },
+  chapter: {
+    title: chapter.title,
+    tocLabel: "Chương 01 · Làm quen với đàn",
+    homeLabel: "Chương I · Làm quen với đàn",
+  },
+} satisfies LessonMetadata;
+
 export interface LessonNote {
   studentId: string;
   lessonId: string;

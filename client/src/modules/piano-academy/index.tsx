@@ -1,4 +1,3 @@
-import { LessonHeading } from "./lesson-heading";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   BookOpen,
@@ -13,26 +12,19 @@ import {
   Piano,
 } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
-import { academyPath, firstLessonPath } from "./paths";
-import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
+import { academyPath, lessonPath } from "./paths";
+import type { LessonDefinition } from "./lesson-definition";
+import { createLessonRegistry, lessonRegistry } from "./lesson-registry";
 import { Keyboard } from "./keyboard";
-import { KeyboardLesson } from "./keyboard-lesson";
-import { NaturalNotesLesson } from "./natural-notes-lesson";
 import { LessonScreenControl, RotateGuide } from "./lesson-screen";
 import "./style.css";
 import "./keyboard-lesson.css";
-import { DiscoveryLesson } from "./discovery-lesson";
-import { getLessonCompletionStatus, lesson } from "./lesson-progress";
+import { getLessonCompletionStatus } from "./lesson-progress";
 import {
   AcademyStorage,
   UnsavedProgress,
   useAcademyStorage,
 } from "./academy-storage";
-import { OctaveCLesson } from "./octave-c-lesson";
-import { PostureLesson } from "./posture-lesson";
-import { FingeringLesson } from "./fingering-lesson";
-import { TempoLesson } from "./tempo-lesson";
-import { ReviewLesson } from "./review-lesson";
 const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
 const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
@@ -143,35 +135,60 @@ function Instrument({
   );
 }
 type Panel = "contents" | "tools" | "piano" | 2 | 3 | null;
-export default function PianoAcademy() {
+export default function PianoAcademy({
+  registry = lessonRegistry,
+}: {
+  registry?: ReturnType<typeof createLessonRegistry>;
+} = {}) {
+  const [location] = useLocation();
+  const requested = new URLSearchParams(useSearch()).get("page");
+  const lesson = registry.resolve(location);
+  if (
+    !lesson ||
+    (requested !== null && !lesson.pages.some(page => page.id === requested))
+  ) {
+    return (
+      <main>
+        <h1>
+          {lesson ? "Không tìm thấy trang học" : "Không tìm thấy bài học"}
+        </h1>
+        <Link href={academyPath}>Về Piano Academy</Link>
+      </main>
+    );
+  }
   return (
-    <AcademyStorage>
-      <PianoAcademyPlayer />
+    <AcademyStorage key={lessonPath(lesson)}>
+      <PianoAcademyPlayer lesson={lesson} />
     </AcademyStorage>
   );
 }
 
-export function PianoAcademyPlayer() {
+export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
   const search = useSearch();
   const [, navigate] = useLocation();
+  const path = lessonPath(lesson);
   const params = new URLSearchParams(search);
+  const requested = params.get("page");
   const restart = params.get("start") === "1";
   const reviewRequested = params.get("review") === "quiz";
   const resume = params.get("resume") === "1" || reviewRequested;
-  const { stores, progress, quiz } = useAcademyStorage();
+  const { stores, progress, quiz } = useAcademyStorage(lesson);
   const [openQuiz] = useState(
     () =>
       reviewRequested &&
-      getLessonCompletionStatus(progress, quiz.result) === "quiz-required"
+      getLessonCompletionStatus(lesson, progress, quiz.result) ===
+        "quiz-required"
   );
   const [page, setPage] = useState(() => {
-    const target = restart
-      ? lesson.pages[0].id
-      : openQuiz
-        ? lesson.pages[7].id
-        : resume
-          ? (stores.progress.nextPage(progress) ?? progress.lastVisitedPageId)
-          : progress.lastVisitedPageId;
+    const target =
+      requested ??
+      (restart
+        ? lesson.pages[0].id
+        : openQuiz && lesson.completionPolicy.type === "all-pages-and-quiz"
+          ? lesson.completionPolicy.pageId
+          : resume
+            ? (stores.progress.nextPage(progress) ?? progress.lastVisitedPageId)
+            : progress.lastVisitedPageId);
     return Math.max(
       0,
       lesson.pages.findIndex(item => item.id === target)
@@ -193,9 +210,14 @@ export function PianoAcademyPlayer() {
     // Browsing in another tab updates persisted resume without moving this tab.
   }, [stores.progress]);
   useEffect(() => {
-    if (restart || resume || params.has("review"))
-      navigate(firstLessonPath, { replace: true });
-  }, [restart, resume, search, navigate]);
+    const explicit = lesson.pages.findIndex(item => item.id === requested);
+    if (explicit >= 0) {
+      stores.progress.visit(lesson.pages[explicit].id);
+      setPage(explicit);
+    }
+    if (restart || resume || requested !== null)
+      navigate(path, { replace: true });
+  }, [lesson, path, restart, resume, requested, navigate, stores.progress]);
   function go(n: number) {
     stores.progress.navigate(lesson.pages[page].id, lesson.pages[n].id);
     setPage(n);
@@ -276,11 +298,9 @@ export function PianoAcademyPlayer() {
             THAIKEYBOARD<small>Piano Academy</small>
           </span>
         </div>
-        <span className="volume">Tập 1 – Căn bản nhập môn</span>
-        <strong className="lesson-name">Bài 01. Làm quen với Piano</strong>
-        <strong className="focus-title">
-          {item.component === "keyboard" ? "Cấu tạo bàn phím" : item.title}
-        </strong>
+        <span className="volume">{lesson.book.playerLabel}</span>
+        <strong className="lesson-name">{lesson.playerTitle}</strong>
+        <strong className="focus-title">{item.focusTitle ?? item.title}</strong>
         <div
           className="page-controls"
           role="group"
@@ -295,7 +315,7 @@ export function PianoAcademyPlayer() {
           </button>
           <label className="page-picker">
             <span>
-              Trang {item.pageNumber} / {lesson.pages.length}
+              Trang {page + 1} / {lesson.pages.length}
             </span>
             <select
               aria-label="Chọn trang"
@@ -304,13 +324,13 @@ export function PianoAcademyPlayer() {
             >
               {lesson.pages.map((p, i) => (
                 <option key={p.id} value={i}>
-                  Trang {p.pageNumber} · {p.title}
+                  Trang {i + 1} · {p.title}
                 </option>
               ))}
             </select>
             <progress
               aria-label="Vị trí trong bài"
-              value={item.pageNumber}
+              value={page + 1}
               max={lesson.pages.length}
             />
           </label>
@@ -386,100 +406,48 @@ export function PianoAcademyPlayer() {
             )}
           </div>
         )}
-        <article
-          className="keyboard-lesson intro-page"
-          hidden={item.component !== "introduction"}
-        >
-          {item.component === "introduction" && (
-            <DiscoveryLesson
-              volume={volume}
-              completed={progress.discoveryTasks}
-              record={(task, chord) =>
-                stores.progress.recordDiscovery(task, chord)
-              }
-              next={() => go(1)}
-            />
-          )}
-        </article>
-        <article
-          className="keyboard-lesson natural-notes-page"
-          hidden={item.component !== "natural-notes"}
-        >
-          <LessonHeading
-            number={3}
-            title={lesson.pages[2].title}
-            intro={lesson.pages[2].text}
-          />
-          <NaturalNotesLesson
-            onComplete={() => stores.progress.passExercise(lesson.pages[2].id)}
-            active={item.component === "natural-notes"}
-            volume={volume}
-          />
-        </article>
-        <article
-          className="keyboard-lesson octave-page"
-          hidden={item.component !== "octave-c"}
-        >
-          <OctaveCLesson
-            title={lesson.pages[3].title}
-            intro={lesson.pages[3].text}
-            active={item.component === "octave-c"}
-            volume={volume}
-            onComplete={() => stores.progress.passExercise(lesson.pages[3].id)}
-          />
-        </article>
-        <article
-          className="keyboard-lesson posture-page"
-          hidden={item.component !== "posture"}
-        >
-          <PostureLesson
-            completed={progress.passedExercisePageIds.includes(
-              lesson.pages[4].id
-            )}
-            onComplete={() => stores.progress.passExercise(lesson.pages[4].id)}
-          />
-        </article>
-        <article
-          className="keyboard-lesson fingering-page"
-          hidden={item.component !== "fingering"}
-        >
-          <FingeringLesson
-            active={item.component === "fingering"}
-            volume={volume}
-          />
-        </article>
-        <article
-          className="keyboard-lesson tempo-page"
-          hidden={item.component !== "tempo"}
-        >
-          <TempoLesson active={item.component === "tempo"} volume={volume} />
-        </article>
-        <article
-          className="keyboard-lesson review-page"
-          hidden={item.component !== "review"}
-        >
-          <ReviewLesson progress={progress} onPage={go} openQuiz={openQuiz} />
-        </article>
-        {item.status === "pending" && (
-          <article>
-            <h1>
-              Trang {item.pageNumber} · {item.title}
-            </h1>
-            <p>Chưa có nội dung</p>
-          </article>
-        )}
-        <article
-          className="keyboard-lesson keyboard-groups-page"
-          hidden={item.component !== "keyboard"}
-        >
-          <KeyboardLesson
-            onComplete={() => stores.progress.passExercise(lesson.pages[1].id)}
-            active={item.component === "keyboard"}
-            volume={volume}
-            openPiano={() => setPanel("piano")}
-            explain={setPanel}
-          />
-        </article>
+        {lesson.pages.map((definition, index) => {
+          const { Render } = definition;
+          const active = page === index;
+          return (
+            <article
+              key={definition.id}
+              className={"keyboard-lesson " + definition.className}
+              hidden={!active}
+            >
+              {definition.status === "pending" ? (
+                <>
+                  <h1>
+                    Trang {index + 1} · {definition.title}
+                  </h1>
+                  <p>Chưa có nội dung</p>
+                </>
+              ) : (
+                <Render
+                  page={definition}
+                  active={active}
+                  volume={volume}
+                  progress={progress}
+                  openQuiz={
+                    openQuiz &&
+                    lesson.completionPolicy.type === "all-pages-and-quiz" &&
+                    lesson.completionPolicy.pageId === definition.id
+                  }
+                  onPass={() => stores.progress.passExercise(definition.id)}
+                  next={() => go(Math.min(index + 1, lesson.pages.length - 1))}
+                  onPage={id => {
+                    const target = lesson.pages.findIndex(
+                      candidate => candidate.id === id
+                    );
+                    if (target >= 0) go(target);
+                  }}
+                  openPiano={() => setPanel("piano")}
+                  explain={setPanel}
+                />
+              )}
+            </article>
+          );
+        })}
       </main>
       <dialog
         ref={dialog}
@@ -520,10 +488,10 @@ export function PianoAcademyPlayer() {
         {panel === "contents" ? (
           <>
             <h3>
-              <BookOpen /> {book.title}
+              <BookOpen /> {lesson.book.title}
             </h3>
-            <p>Chương 01 · {book.chapters[0].title}</p>
-            <h3>Bài 01 · {lesson.title}</h3>
+            <p>{lesson.chapter.tocLabel}</p>
+            <h3>{lesson.tocLabel}</h3>
             {lesson.pages.map((p, i) => {
               const title = `Trang ${String(i + 1).padStart(2, "0")} — ${p.title}`;
               const status = progress.pages[p.id]?.status;

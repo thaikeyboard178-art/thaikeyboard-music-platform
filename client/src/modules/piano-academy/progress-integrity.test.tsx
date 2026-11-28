@@ -15,8 +15,10 @@ import {
   createAcademyStores,
   useAcademyStorage,
 } from "./academy-storage";
-import { getLessonCompletionStatus, lesson } from "./lesson-progress";
-import { questions } from "./review-quiz";
+import { getLessonCompletionStatus } from "./lesson-progress";
+import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
+import { lessonOneQuiz } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/quiz";
+const { questions } = lessonOneQuiz;
 import { firstLessonPath } from "./paths";
 
 const key = "thaikeyboard:piano-academy:piano-course-book-1:lesson-01";
@@ -32,8 +34,8 @@ afterEach(() => {
 });
 
 test("two stale clients marking different pages preserve both marks", () => {
-  const tabA = createAcademyStores().progress;
-  const tabB = createAcademyStores().progress;
+  const tabA = createAcademyStores(lesson).progress;
+  const tabB = createAcademyStores(lesson).progress;
   tabA.read();
   tabB.read();
   tabA.mark("page-05", true);
@@ -44,7 +46,7 @@ test("two stale clients marking different pages preserve both marks", () => {
 });
 
 test("Home keeps learning available at 8/8 until the quiz passes and syncs across edits", () => {
-  const stores = createAcademyStores();
+  const stores = createAcademyStores(lesson);
   for (const page of lesson.pages) stores.progress.mark(page.id, true);
   render(<AcademyHomeContent />);
   expect(screen.queryByText("Đã hoàn thành")).toBeNull();
@@ -73,12 +75,16 @@ test.each([
   [7, null, "in-progress"],
   [0, null, "not-started"],
 ])("computes %i pages and quiz score %s as %s", (count, points, expected) => {
-  const stores = createAcademyStores();
+  const stores = createAcademyStores(lesson);
   for (const page of lesson.pages.slice(0, count))
     stores.progress.mark(page.id, true);
   if (points !== null) stores.quiz.submit(answers(points));
   expect(
-    getLessonCompletionStatus(stores.progress.read(), stores.quiz.read().result)
+    getLessonCompletionStatus(
+      lesson,
+      stores.progress.read(),
+      stores.quiz.read().result
+    )
   ).toBe(expected);
 });
 
@@ -97,31 +103,31 @@ test("projects old quiz scores repeatedly, keeps the original result and never a
     key + ":final-quiz:v0",
     prior.replace('"quizVersion":1', '"quizVersion":0')
   );
-  const store = createAcademyStores().quiz;
+  const store = createAcademyStores(lesson).quiz;
   expect(store.read().result).toMatchObject({
     latestScore: 6,
     bestScore: 8,
     passed: true,
   });
   store.submit(answers(5));
-  expect(createAcademyStores().quiz.read().result).toMatchObject({
+  expect(createAcademyStores(lesson).quiz.read().result).toMatchObject({
     latestScore: 5,
     bestScore: 8,
     passed: true,
   });
   expect(localStorage.getItem(key + ":final-quiz:v1")).toBe(prior);
   localStorage.removeItem(key + ":final-quiz:v1");
-  expect(createAcademyStores().quiz.read().result?.bestScore).toBe(8);
+  expect(createAcademyStores(lesson).quiz.read().result?.bestScore).toBe(8);
   expect(localStorage.getItem(key + ":final-quiz:v0")).toContain(
     '"quizVersion":0'
   );
 });
 
 test("verified accounts switch scopes without adopting anyone else's local legacy history", async () => {
-  const local = createAcademyStores();
+  const local = createAcademyStores(lesson);
   for (const page of lesson.pages) local.progress.mark(page.id, true);
   local.quiz.submit(answers(8));
-  const accountA = createAcademyStores("account:user-A");
+  const accountA = createAcademyStores(lesson, "account:user-A");
   accountA.progress.visit("page-05");
   accountA.progress.mark("page-05", true);
   let user: { id: string } | null = { id: "user-A" };
@@ -136,16 +142,18 @@ test("verified accounts switch scopes without adopting anyone else's local legac
   );
   const view = render(<AcademyHome />);
   expect(await screen.findByText(/Đã học xong 1\/8/)).toBeTruthy();
-  expect(createAcademyStores("account:user-A").quiz.read().result).toBeNull();
+  expect(
+    createAcademyStores(lesson, "account:user-A").quiz.read().result
+  ).toBeNull();
   user = { id: "user-B" };
   act(() => window.dispatchEvent(new Event("focus")));
   expect(await screen.findByRole("link", { name: "Bắt đầu học" })).toBeTruthy();
   view.unmount();
   render(<AcademyHome />);
   expect(await screen.findByRole("link", { name: "Bắt đầu học" })).toBeTruthy();
-  expect(createAcademyStores("account:user-B").progress.read().pages).toEqual(
-    {}
-  );
+  expect(
+    createAcademyStores(lesson, "account:user-B").progress.read().pages
+  ).toEqual({});
   user = null;
   act(() => window.dispatchEvent(new Event("focus")));
   await waitFor(() => expect(screen.getByText("Đã hoàn thành")).toBeTruthy());
@@ -160,7 +168,7 @@ function accountResponse(id: string) {
 
 test("blocks the previous account view during a deferred identity check and keeps drafts for a confirmed same account", async () => {
   function Probe() {
-    const { stores, progress } = useAcademyStorage();
+    const { stores, progress } = useAcademyStorage(lesson);
     return (
       <>
         <output aria-label="Completed pages">
@@ -170,7 +178,10 @@ test("blocks the previous account view during a deferred identity check and keep
       </>
     );
   }
-  createAcademyStores("account:deferred-A").progress.mark("page-02", true);
+  createAcademyStores(lesson, "account:deferred-A").progress.mark(
+    "page-02",
+    true
+  );
   let resolveIdentity: (response: Response) => void = () => {};
   const deferred = () =>
     new Promise<Response>(resolve => {
@@ -209,7 +220,7 @@ test("blocks the previous account view during a deferred identity check and keep
 
 test("a later unverified session cannot inherit temporary work from before a verified account", async () => {
   function Probe() {
-    const { stores, progress } = useAcademyStorage();
+    const { stores, progress } = useAcademyStorage(lesson);
     return (
       <button onClick={() => stores.progress.mark("page-05", true)}>
         Completed {stores.progress.completedCount(progress)}

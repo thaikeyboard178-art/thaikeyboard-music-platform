@@ -13,7 +13,7 @@ import { memoryLocation } from "wouter/memory-location";
 import { TrainingRouter } from "@/App";
 import { academyPath, firstLessonPath } from "./paths";
 import { createAcademyStores } from "./academy-storage";
-import { lesson } from "./lesson-progress";
+import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 
 beforeEach(() => {
   localStorage.clear();
@@ -98,7 +98,7 @@ it("opens the existing first lesson from its published book", async () => {
 });
 
 it("uses the missing page if a quiz link becomes stale before the Player opens", async () => {
-  const { progress } = createAcademyStores();
+  const { progress } = createAcademyStores(lesson);
   for (const page of lesson.pages) progress.mark(page.id, true);
   progress.visit("page-08");
   const route = memoryLocation({ path: academyPath });

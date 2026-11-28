@@ -1,8 +1,10 @@
 import React from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
-import { firstLessonPath } from "./paths";
-import { getLessonCompletionStatus, lesson } from "./lesson-progress";
+import { lessonPath } from "./paths";
+import { lessonRegistry } from "./lesson-registry";
+import type { LessonMetadata } from "./lesson-definition";
+import { getLessonCompletionStatus } from "./lesson-progress";
 import {
   AcademyStorage,
   UnsavedProgress,
@@ -20,12 +22,11 @@ export default function AcademyHome() {
   );
 }
 
-export function AcademyHomeContent() {
-  const { stores, progress, quiz } = useAcademyStorage();
-  const status = getLessonCompletionStatus(progress, quiz.result);
-  const resume = lesson.pages.find(
-    page => page.id === stores.progress.nextPage(progress)
-  );
+export function AcademyHomeContent({
+  lessons = lessonRegistry.published,
+}: { lessons?: readonly LessonMetadata[] } = {}) {
+  const published = lessons.filter(lesson => lesson.visibility === "published");
+  const books = new Map(published.map(lesson => [lesson.bookId, lesson.book]));
   return (
     <div className="academy-home">
       <header className="academy-mast">
@@ -38,97 +39,116 @@ export function AcademyHomeContent() {
       </header>
       <main className="academy-shelf">
         <h1>Hành trình học Piano của bạn</h1>
-        <section
-          className="academy-volume"
-          aria-labelledby="academy-volume-title"
-        >
-          <div className="academy-cover" aria-hidden="true">
-            <small>THAIKEYBOARD</small>
-            <strong>
-              Piano
-              <br />
-              Course Book
-            </strong>
-            <b>1</b>
-            <div className="academy-cover-keys" />
-          </div>
-          <div className="academy-volume-copy">
-            <p className="academy-series">Piano Course Book 1</p>
-            <h2 id="academy-volume-title">Căn bản nhập môn</h2>
-            <p>
-              Làm quen với bàn phím, nhận biết nhóm phím đen và tìm nốt Đô đầu
-              tiên trên đàn.
-            </p>
-            <div className="academy-lesson">
-              <small>Chương I · Làm quen với đàn</small>
-              <strong>Bài 01 — Làm quen với Piano</strong>
-              {(!progress.saved || !quiz.saved) && <UnsavedProgress />}
-              {status !== "not-started" && (
-                <p>
-                  {status === "completed" ? (
-                    "Đã hoàn thành"
-                  ) : (
-                    <>
-                      Đã học xong {stores.progress.completedCount(progress)}/
-                      {lesson.pages.length} trang
-                      {status === "quiz-required" && (
-                        <>
-                          <br />
-                          Tiếp tục với bài kiểm tra kiến thức cuối bài.
-                        </>
-                      )}
-                      {resume && (
-                        <>
-                          <br />
-                          Trang {resume.pageNumber} · {resume.title}
-                        </>
-                      )}
-                    </>
-                  )}
-                </p>
-              )}
-              <div className="academy-lesson-actions">
-                <Link
-                  href={
-                    status === "quiz-required"
-                      ? firstLessonPath + "?review=quiz"
-                      : status === "in-progress"
-                        ? firstLessonPath + "?resume=1"
-                        : status === "not-started"
-                          ? firstLessonPath
-                          : firstLessonPath + "?start=1"
-                  }
-                >
-                  {status === "not-started"
-                    ? "Bắt đầu học"
-                    : status === "completed"
-                      ? "Xem lại"
-                      : "Tiếp tục học"}
-                  <ArrowUpRight size={19} />
-                </Link>
-                {status !== "not-started" && (
-                  <Link href={firstLessonPath + "?start=1"}>
-                    Học lại từ đầu
-                  </Link>
-                )}
-              </div>
+        {[...books].map(([bookId, book]) => (
+          <section
+            key={bookId}
+            className="academy-volume"
+            aria-labelledby={bookId + "-title"}
+          >
+            <div className="academy-cover" aria-hidden="true">
+              <small>THAIKEYBOARD</small>
+              <strong>
+                Piano
+                <br />
+                Course Book
+              </strong>
+              <b>{book.number}</b>
+              <div className="academy-cover-keys" />
             </div>
-          </div>
-        </section>
+            <div className="academy-volume-copy">
+              <p className="academy-series">Piano Course Book {book.number}</p>
+              <h2 id={bookId + "-title"}>{book.subtitle}</h2>
+              <p>{book.description}</p>
+              {published
+                .filter(lesson => lesson.bookId === bookId)
+                .map(lesson => (
+                  <LessonCard key={lessonPath(lesson)} lesson={lesson} />
+                ))}
+            </div>
+          </section>
+        ))}
         <div className="academy-upcoming">
-          {volumes.slice(1).map(volume => (
-            <section key={volume}>
-              <span aria-hidden="true" className="academy-book-spine">
-                {volume}
-              </span>
-              <div>
-                <h2>Piano Course Book {volume}</h2>
-                <p>Sắp ra mắt</p>
-              </div>
-            </section>
-          ))}
+          {volumes
+            .filter(
+              number =>
+                ![...books.values()].some(book => book.number === number)
+            )
+            .map(volume => (
+              <section key={volume}>
+                <span aria-hidden="true" className="academy-book-spine">
+                  {volume}
+                </span>
+                <div>
+                  <h2>Piano Course Book {volume}</h2>
+                  <p>Sắp ra mắt</p>
+                </div>
+              </section>
+            ))}
         </div>
       </main>
+    </div>
+  );
+}
+
+function LessonCard({ lesson }: { lesson: LessonMetadata }) {
+  const { stores, progress, quiz } = useAcademyStorage(lesson);
+  const status = getLessonCompletionStatus(lesson, progress, quiz.result);
+  const resume = lesson.pages.find(
+    page => page.id === stores.progress.nextPage(progress)
+  );
+  const path = lessonPath(lesson);
+  return (
+    <div className="academy-lesson">
+      <small>{lesson.chapter.homeLabel}</small>
+      <strong>{lesson.homeTitle}</strong>
+      {(!progress.saved || !quiz.saved) && <UnsavedProgress />}
+      {status !== "not-started" && (
+        <p>
+          {status === "completed" ? (
+            "Đã hoàn thành"
+          ) : (
+            <>
+              Đã học xong {stores.progress.completedCount(progress)}/
+              {lesson.pages.length} trang
+              {status === "quiz-required" && (
+                <>
+                  <br />
+                  Tiếp tục với bài kiểm tra kiến thức cuối bài.
+                </>
+              )}
+              {resume && (
+                <>
+                  <br />
+                  Trang {resume.pageNumber} · {resume.title}
+                </>
+              )}
+            </>
+          )}
+        </p>
+      )}
+      <div className="academy-lesson-actions">
+        <Link
+          href={
+            status === "quiz-required"
+              ? path + "?review=quiz"
+              : status === "in-progress"
+                ? path + "?resume=1"
+                : status === "not-started"
+                  ? path
+                  : path + "?start=1"
+          }
+        >
+          {status === "not-started"
+            ? "Bắt đầu học"
+            : status === "completed"
+              ? "Xem lại"
+              : "Tiếp tục học"}
+          <ArrowUpRight size={19} />
+        </Link>
+        {status !== "not-started" && (
+          <Link href={path + "?start=1"}>Học lại từ đầu</Link>
+        )}
+      </div>
     </div>
   );
 }

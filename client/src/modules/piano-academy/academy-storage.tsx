@@ -5,30 +5,42 @@ import React, {
   useReducer,
   useState,
 } from "react";
-import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
-import { createLessonProgressStore, lesson } from "./lesson-progress";
+import { lessonStorageKey, type LessonMetadata } from "./lesson-definition";
+import { createLessonProgressStore } from "./lesson-progress";
 import { createReviewQuizStore } from "./review-quiz";
 import { progressChanged } from "./progress-storage";
 
-export function createAcademyStores(scope = "legacy", persistent = true) {
+export function createAcademyStores(
+  lesson: LessonMetadata,
+  scope = "legacy",
+  persistent = true
+) {
   return {
-    progress: createLessonProgressStore(
-      book.id,
-      lesson,
-      scope,
-      undefined,
-      persistent
-    ),
-    quiz: createReviewQuizStore(scope, undefined, persistent),
+    progress: createLessonProgressStore(lesson, scope, undefined, persistent),
+    quiz: createReviewQuizStore(lesson, scope, undefined, persistent),
   };
 }
 
-const defaultStores = createAcademyStores();
-const storesByScope = new Map([["legacy", defaultStores]]);
-const Context = createContext(defaultStores);
+type ScopedStores = Map<string, ReturnType<typeof createAcademyStores>>;
+const storesByScope = new Map<string, ScopedStores>();
+const Context = createContext({
+  scope: "legacy",
+  session: undefined as ScopedStores | undefined,
+});
 
-export function useAcademyStorage() {
-  const stores = useContext(Context);
+export function useAcademyStorage(lesson: LessonMetadata) {
+  const { scope, session } = useContext(Context);
+  let scoped = session ?? storesByScope.get(scope);
+  if (!scoped) {
+    scoped = new Map();
+    storesByScope.set(scope, scoped);
+  }
+  const key = lessonStorageKey(lesson);
+  let stores = scoped.get(key);
+  if (!stores) {
+    stores = createAcademyStores(lesson, scope, !session);
+    scoped.set(key, stores);
+  }
   const [, invalidate] = useReducer(version => version + 1, 0);
   useEffect(() => {
     function onStorage(event: StorageEvent) {
@@ -58,7 +70,7 @@ export function AcademyStorage({ children }: { children: React.ReactNode }) {
   const [{ scope, checking, session }, setIdentity] = useState<{
     scope: string | null;
     checking: boolean;
-    session?: ReturnType<typeof createAcademyStores>;
+    session?: ScopedStores;
   }>({ scope: null, checking: true });
 
   useEffect(() => {
@@ -83,9 +95,7 @@ export function AcademyStorage({ children }: { children: React.ReactNode }) {
           scope,
           checking: false,
           session:
-            scope === "unverified"
-              ? (current.session ?? createAcademyStores(scope, false))
-              : undefined,
+            scope === "unverified" ? (current.session ?? new Map()) : undefined,
         }));
       }
       cancel = () => {
@@ -131,22 +141,16 @@ export function AcademyStorage({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  let stores =
-    session ?? (scope === null ? undefined : storesByScope.get(scope));
-  if (scope !== null && !stores) {
-    stores = createAcademyStores(scope);
-    storesByScope.set(scope, stores);
-  }
   return (
     <>
       {checking && <p role="status">Đang mở dữ liệu học tập…</p>}
-      {stores && (
+      {scope !== null && (
         <div
           hidden={checking}
           inert={checking}
           style={checking ? undefined : { display: "contents" }}
         >
-          <Context.Provider key={scope} value={stores}>
+          <Context.Provider key={scope} value={{ scope, session }}>
             {children}
           </Context.Provider>
         </div>

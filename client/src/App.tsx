@@ -8,7 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "@/pages/Home";
 import { getActiveTrainingModules } from "@/app/moduleRegistry";
 
-import { academyPath, firstLessonPath } from "@/modules/piano-academy/paths";
+import { academyPath, academyLessonRoute } from "@/modules/piano-academy/paths";
 
 const AcademyHome = React.lazy(() => import("@/modules/piano-academy/academy-home"));
 const AcademyLesson = React.lazy(() => import("@/modules/piano-academy"));
@@ -21,7 +21,7 @@ export function TrainingRouter() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path={academyPath}><Suspense fallback={<main>Đang mở khóa học…</main>}><AcademyHome /></Suspense></Route>
-      <Route path={firstLessonPath}><Suspense fallback={<main>Đang mở bài học…</main>}><AcademyLesson /></Suspense></Route>
+      <Route path={academyLessonRoute}><Suspense fallback={<main>Đang mở bài học…</main>}><AcademyLesson /></Suspense></Route>
       {getActiveTrainingModules().map(({ id, path, Page }) => (
         <Route key={id} path={path}>
           <Suspense fallback={<main className="module-main" aria-live="polite">Đang mở bài luyện…</main>}><Page /></Suspense>

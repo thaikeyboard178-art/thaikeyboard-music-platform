@@ -9,9 +9,10 @@ import {
   within,
 } from "@testing-library/react";
 import { createAcademyStores } from "./academy-storage";
-import { lesson } from "./lesson-progress";
+import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { ReviewLesson } from "./review-lesson";
-const { progress: progressStore, quiz: quizStore } = createAcademyStores();
+const { progress: progressStore, quiz: quizStore } =
+  createAcademyStores(lesson);
 
 afterEach(() => {
   cleanup();
@@ -127,7 +128,7 @@ test("reopens correction navigation when another tab submits a newer attempt", (
     fireEvent.click(quiz().getByRole("button", { name: "Câu sai tiếp" }));
   expect(quiz().getByRole("heading", { name: /^Câu 8\./ })).toBeTruthy();
 
-  const otherTab = createAcademyStores().quiz;
+  const otherTab = createAcademyStores(lesson).quiz;
   const existingKeys = new Set(Object.keys(localStorage));
   // Suppress the writer's same-tab notification so the reader sees a storage event.
   const dispatch = vi.spyOn(window, "dispatchEvent").mockReturnValueOnce(true);

@@ -1,11 +1,12 @@
-import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
+import {
+  lessonStorageKey,
+  type LessonMetadata,
+  type ProgressDefinition,
+} from "./lesson-definition";
 import { type Change, createProgressJournal } from "./progress-storage";
-
-export const lesson = book.chapters[0].lessons[0];
+import type { QuizResult } from "./review-quiz";
 
 export type DiscoveryTask = "white" | "black" | "chord";
-type Page = { id: string; status: string };
-type Lesson = { id: string; pages: readonly Page[] };
 const tasks: DiscoveryTask[] = ["white", "black", "chord"];
 const automaticPriority = { in_progress: 0, skipped: 1, completed: 2 } as const;
 type PageStatus = keyof typeof automaticPriority;
@@ -16,6 +17,7 @@ const isPageStatus = (value: unknown): value is PageStatus =>
 
 export interface LessonProgress {
   bookId: string;
+  chapterId: string;
   lessonId: string;
   lastVisitedPageId: string | null;
   pages: Record<string, PageRecord>;
@@ -38,13 +40,17 @@ function date(value: unknown) {
 }
 
 export function createLessonProgressStore(
-  bookId: string,
-  definition: Lesson,
+  definition: ProgressDefinition,
   scope = "legacy",
   access: () => Storage = () => localStorage,
   persistent = true
 ) {
-  const key = `thaikeyboard:piano-academy:${bookId}:${definition.id}`;
+  const { bookId, chapterId } = definition;
+  const key = lessonStorageKey(definition);
+  const readsLegacy =
+    definition.storageCompatibility === "pa-10a" &&
+    scope === "legacy" &&
+    persistent;
   const pageIds = definition.pages.map(page => page.id);
   const available = definition.pages
     .filter(page => page.status === "available")
@@ -84,7 +90,7 @@ export function createLessonProgressStore(
   let lastLegacy: LessonProgress | undefined;
 
   function legacy(progress: LessonProgress) {
-    if (scope !== "legacy" || !persistent) return;
+    if (!readsLegacy) return;
     try {
       lastLegacy = readLegacy();
     } catch {
@@ -157,6 +163,7 @@ export function createLessonProgressStore(
   function empty(saved: boolean): LessonProgress {
     return {
       bookId,
+      chapterId,
       lessonId: definition.id,
       lastVisitedPageId: null,
       pages: {},
@@ -213,7 +220,8 @@ export function createLessonProgressStore(
       id =>
         progress.passedExercisePageIds.includes(id) ||
         registers.has("exercise/" + id) ||
-        (id === "page-01" && progress.discoveryTasks.length === tasks.length)
+        (id === definition.discoveryPageId &&
+          progress.discoveryTasks.length === tasks.length)
     );
     const resume = registers.get("resume");
     if (typeof resume?.value === "string" && pageIds.includes(resume.value)) {
@@ -228,11 +236,7 @@ export function createLessonProgressStore(
   }
 
   function append(changes: Change[]) {
-    if (
-      scope === "legacy" &&
-      persistent &&
-      !journal.read().registers.has("legacy/imported")
-    ) {
+    if (readsLegacy && !journal.read().registers.has("legacy/imported")) {
       // Freeze legacy data on the first write. Older tabs can still write their
       // own snapshot key, but cannot overwrite the imported page registers.
       const migrated = empty(true);
@@ -366,15 +370,27 @@ export function createLessonProgressStore(
 }
 
 export function getLessonCompletionStatus(
+  lesson: LessonMetadata,
   progress: LessonProgress,
-  quiz: { passed: boolean } | null
+  quiz: QuizResult | null
 ) {
   const allPages = lesson.pages.every(
     page =>
       page.status === "available" &&
       progress.pages[page.id]?.status === "completed"
   );
-  if (allPages) return quiz?.passed ? "completed" : "quiz-required";
+  if (allPages) {
+    const policy = lesson.completionPolicy;
+    return policy.type === "all-pages" ||
+      (quiz?.passed &&
+        quiz.bookId === lesson.bookId &&
+        quiz.chapterId === lesson.chapterId &&
+        quiz.lessonId === lesson.id &&
+        quiz.quizId === policy.quiz.id &&
+        quiz.quizVersion === policy.quiz.version)
+      ? "completed"
+      : "quiz-required";
+  }
   if (
     progress.lastVisitedPageId ||
     Object.keys(progress.pages).length ||

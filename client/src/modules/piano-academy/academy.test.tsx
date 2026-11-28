@@ -3,6 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { test, expect, vi } from "vitest";
 import { PianoAcademyPlayer as PianoAcademy } from "./index";
+import { lessonOneDefinition } from "./lesson-one";
 import { keys, frequency, teachingKeys } from "./keyboard";
 
 import { sampleFor } from "./piano-audio";
@@ -67,7 +68,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
   const click = (s: string) =>
     act(() => host.querySelector<HTMLButtonElement>(s)!.click());
   try {
-    act(() => root.render(<PianoAcademy />));
+    act(() => root.render(<PianoAcademy lesson={lessonOneDefinition} />));
     expect(host.querySelector("dialog")!.open).toBe(false);
     click('button[aria-label="Trang sau"]');
     const pianoKeys = host.querySelectorAll("article:not([hidden]) .pa-key");
