@@ -1,416 +1,296 @@
 import React, { useState } from "react";
 import { Link } from "wouter";
-import { FingeringLesson } from "./fingering-lesson";
-import { Keyboard, fullKeys, teachingKeys } from "./keyboard";
-import { matchesBlackGroup } from "./keyboard-lesson";
 import { LessonHeading } from "./lesson-heading";
 import { lesson, progressStore } from "./lesson-progress";
 import { academyPath } from "./paths";
-import { TempoLesson } from "./tempo-lesson";
+import {
+  passingScore,
+  questions,
+  readReviewResult,
+  recordReviewResult,
+} from "./review-quiz";
 import "./review-lesson.css";
 
-const tabs = ["Kiến thức", "Thực hành", "Tổng kết"];
-const names = ["Đô", "Rê", "Mi", "Fa", "Sol", "La", "Si"];
-const symbols = ["C", "D", "E", "F", "G", "A", "B"];
-const questions = [
-  ...[64, 67, 71].map(midi => ({ midi, start: 60 })),
-  ...Array.from({ length: 8 }, (_, index) => {
-    const midi = 24 + index * 12;
-    return { midi, start: Math.max(21, Math.min(96, midi - 5)) };
-  }),
+const sections = [
+  ["goals", "Mục tiêu"],
+  ["quiz", "Kiểm tra"],
+  ["results", "Kết quả"],
+] as const;
+
+const objectives = [
+  { title: "Phím trắng, phím đen và nhóm 2–3", pages: [1, 2] },
+  { title: "Bảy tên nốt và ký hiệu quốc tế", pages: [3] },
+  { title: "Vị trí nốt và âm vực C1–C8", pages: [3, 4] },
+  { title: "Tư thế ngồi và đặt bàn tay", pages: [5] },
+  { title: "Số ngón 1–5 và vị trí hai tay", pages: [6] },
+  { title: "Luyện năm nốt theo phách và tempo", pages: [7] },
 ];
-
-function keyName(midi: number) {
-  return fullKeys.find(key => key.midi === midi)?.name;
-}
-
-function QuizActions({
-  ready,
-  check,
-  retry,
-}: {
-  ready: boolean;
-  check: () => void;
-  retry: () => void;
-}) {
-  return (
-    <div className="review-actions">
-      <button type="button" data-primary disabled={!ready} onClick={check}>
-        Kiểm tra
-      </button>
-      <button type="button" onClick={retry}>
-        Thử lại
-      </button>
-    </div>
-  );
-}
-
-function BlackGroups({ active, volume }: { active: boolean; volume: number }) {
-  const [size, setSize] = useState<2 | 3>(2);
-  const [selected, setSelected] = useState<number[]>([]);
-  const [result, setResult] = useState("");
-  function reset() {
-    setSelected([]);
-    setResult("");
-  }
-  return (
-    <>
-      <div className="review-row">
-        <label>
-          Nhóm phím đen{" "}
-          <select
-            value={size}
-            onChange={event => {
-              setSize(event.currentTarget.value === "2" ? 2 : 3);
-              reset();
-            }}
-          >
-            <option value={2}>Hai phím</option>
-            <option value={3}>Ba phím</option>
-          </select>
-        </label>
-        <QuizActions
-          ready={selected.length > 0}
-          retry={reset}
-          check={() =>
-            setResult(
-              matchesBlackGroup(size, selected)
-                ? "Chính xác!"
-                : `Hãy chọn đúng ${size} phím đen trong cùng một nhóm.`
-            )
-          }
-        />
-      </div>
-      <Keyboard
-        teaching
-        group={0}
-        enabled={active}
-        volume={volume}
-        selected={selected}
-        onChoose={midi => {
-          if (!teachingKeys.some(key => key.midi === midi && key.black)) return;
-          setSelected(previous =>
-            previous.includes(midi)
-              ? previous.filter(note => note !== midi)
-              : [...previous, midi]
-          );
-          setResult("");
-        }}
-      />
-      <p role="status">{result}</p>
-    </>
-  );
-}
-
-function MatchNames() {
-  const [question, setQuestion] = useState(0);
-  const [choice, setChoice] = useState<string | null>(null);
-  const [result, setResult] = useState("");
-  function reset() {
-    setChoice(null);
-    setResult("");
-  }
-  return (
-    <>
-      <div className="review-row">
-        <label>
-          Tên nốt{" "}
-          <select
-            value={question}
-            onChange={event => {
-              setQuestion(Number(event.currentTarget.value));
-              reset();
-            }}
-          >
-            {names.map((name, index) => (
-              <option key={name} value={index}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <QuizActions
-          ready={choice !== null}
-          retry={reset}
-          check={() =>
-            setResult(
-              choice === symbols[question]
-                ? "Chính xác!"
-                : "Ký hiệu chưa đúng. Em hãy thử lại."
-            )
-          }
-        />
-      </div>
-      <div className="review-symbols" role="group" aria-label="Ký hiệu quốc tế">
-        {symbols.map(symbol => (
-          <button
-            key={symbol}
-            type="button"
-            aria-pressed={choice === symbol}
-            onClick={() => {
-              setChoice(symbol);
-              setResult("");
-            }}
-          >
-            {symbol}
-          </button>
-        ))}
-      </div>
-      <p role="status">{result}</p>
-    </>
-  );
-}
-
-function FindNote({ active, volume }: { active: boolean; volume: number }) {
-  const [question, setQuestion] = useState(0);
-  const { midi, start } = questions[question];
-  const [choice, setChoice] = useState<number | null>(null);
-  const [result, setResult] = useState("");
-  function reset() {
-    setChoice(null);
-    setResult("");
-  }
-  return (
-    <>
-      <div className="review-row">
-        <label>
-          Tìm nốt{" "}
-          <select
-            value={question}
-            onChange={event => {
-              setQuestion(Number(event.currentTarget.value));
-              reset();
-            }}
-          >
-            {questions.map((item, index) => (
-              <option key={item.midi} value={index}>
-                {item.midi % 12 === 0
-                  ? `C${Math.floor(item.midi / 12) - 1}`
-                  : keyName(item.midi)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p>Phím đầu vùng: {keyName(start)}.</p>
-        <QuizActions
-          ready={choice !== null}
-          retry={reset}
-          check={() =>
-            setResult(
-              choice === midi ? "Chính xác!" : "Phím chưa đúng. Em hãy thử lại."
-            )
-          }
-        />
-      </div>
-      <Keyboard
-        key={start}
-        group={0}
-        octave="discovery"
-        octaveStart={start}
-        concealNoteNames
-        selectable
-        enabled={active}
-        volume={volume}
-        selected={choice === null ? [] : [choice]}
-        onChoose={note => {
-          setChoice(note);
-          setResult("");
-        }}
-      />
-      <p role="status">{result}</p>
-    </>
-  );
-}
 
 type Progress = ReturnType<typeof progressStore.read>;
 
-function ReviewSummary({
-  progress,
-  onPage,
-}: {
-  progress: Progress;
-  onPage: (index: number) => void;
-}) {
-  const complete = progressStore.status(progress) === "completed";
-  return (
-    <>
-      <h2>{complete ? "Em đã hoàn thành Bài 01!" : "Tiến độ Bài 01"}</h2>
-      <p>
-        {progressStore.completedCount(progress)}/{lesson.pages.length} trang đã
-        học xong
-      </p>
-      <ol className="review-pages">
-        {lesson.pages.map((page, index) => {
-          const status = progress.pages[page.id]?.status;
-          const symbol =
-            status === "completed" ? "✓" : status === "skipped" ? "✕" : null;
-          return (
-            <li key={page.id}>
-              <button type="button" onClick={() => onPage(index)}>
-                {String(index + 1).padStart(2, "0")}. {page.title}
-                {symbol && (
-                  <span
-                    className="lesson-page-symbol"
-                    data-status={status}
-                    aria-label={
-                      status === "completed" ? "Đã học xong" : "Đã bỏ qua"
-                    }
-                  >
-                    {symbol}
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-      {complete && (
-        <>
-          <p>Chúc mừng! Em đã hoàn thành Bài 01 — Làm quen với đàn Piano.</p>
-          <div className="review-actions">
-            <Link href={academyPath}>Về trang khóa học</Link>
-            <button type="button" onClick={() => onPage(0)}>
-              Học lại Bài 01
-            </button>
-          </div>
-        </>
-      )}
-    </>
-  );
-}
-
 export function ReviewLesson({
-  active,
-  volume,
   progress,
   onPage,
 }: {
-  active: boolean;
-  volume: number;
   progress: Progress;
   onPage: (index: number) => void;
 }) {
-  const [tab, setTab] = useState(0);
-  const [knowledge, setKnowledge] = useState("groups");
-  const [practice, setPractice] = useState("finger");
+  const [section, setSection] = useState<(typeof sections)[number][0]>("goals");
+  const [result, setResult] = useState(readReviewResult);
+  const [submitted, setSubmitted] = useState(result !== null);
+  const [answers, setAnswers] = useState<(number | null)[]>(() =>
+    questions.map(() => null)
+  );
+  const [current, setCurrent] = useState(0);
+  const [wrongIndex, setWrongIndex] = useState<number | null>(null);
   const page = lesson.pages[7];
+  const question = questions[current];
+  const answered = answers.filter(answer => answer !== null).length;
+  const allPagesComplete =
+    progressStore.completedCount(progress) === lesson.pages.length &&
+    progress.pages[page.id]?.status === "completed";
+  const complete = allPagesComplete && result?.passed;
+  const missed = result
+    ? questions.flatMap((item, index) =>
+        result.latestAnswers[index] === item.correct ? [] : [index]
+      )
+    : [];
+  const missedQuestion = wrongIndex === null ? undefined : missed[wrongIndex];
+  const correction =
+    missedQuestion === undefined ? undefined : questions[missedQuestion];
+  const latestPassed = result !== null && result.latestScore >= passingScore;
+  const scoreLabel = result ? `${result.latestScore}/${questions.length}` : "—";
+  const statusLabel = result
+    ? latestPassed
+      ? "✓ Đạt"
+      : "Chưa đạt"
+    : "Chưa làm";
+
+  function reset() {
+    setSubmitted(false);
+    setAnswers(questions.map(() => null));
+    setCurrent(0);
+    setWrongIndex(null);
+  }
+
+  function submit() {
+    const chosen = answers.filter(answer => answer !== null);
+    if (submitted || chosen.length !== questions.length) return;
+    setResult(recordReviewResult(chosen, result));
+    setSubmitted(true);
+  }
+
   return (
     <>
       <LessonHeading number={8} title={page.title} intro={page.text} />
-      <section className="review-work">
-        <div className="review-tabs" role="tablist" aria-label="Ôn tập Bài 01">
-          {tabs.map((label, index) => (
+      <div className="review-work" data-section={section}>
+        <nav className="review-sections" aria-label="Nội dung tổng kết">
+          {sections.map(([id, label]) => (
             <button
-              key={label}
-              id={`review-tab-${index}`}
+              key={id}
               type="button"
-              role="tab"
-              aria-selected={tab === index}
-              tabIndex={tab === index ? 0 : -1}
-              aria-controls={`review-panel-${index}`}
-              onClick={() => setTab(index)}
-              onKeyDown={event => {
-                let next: number;
-                switch (event.key) {
-                  case "ArrowRight":
-                    next = (index + 1) % tabs.length;
-                    break;
-                  case "ArrowLeft":
-                    next = (index + tabs.length - 1) % tabs.length;
-                    break;
-                  case "Home":
-                    next = 0;
-                    break;
-                  case "End":
-                    next = tabs.length - 1;
-                    break;
-                  default:
-                    return;
-                }
-                event.preventDefault();
-                setTab(next);
-                event.currentTarget.parentElement
-                  ?.querySelectorAll("button")
-                  [next]?.focus();
-              }}
+              aria-controls={`review-${id}`}
+              aria-pressed={section === id}
+              onClick={() => setSection(id)}
             >
               {label}
             </button>
           ))}
-        </div>
-        <div
-          id="review-panel-0"
-          role="tabpanel"
-          aria-labelledby="review-tab-0"
-          hidden={tab !== 0}
-        >
-          <label className="review-picker">
-            Ôn tập{" "}
-            <select
-              value={knowledge}
-              onChange={event => setKnowledge(event.currentTarget.value)}
-            >
-              <option value="groups">Nhóm phím đen</option>
-              <option value="names">Tên nốt nhạc</option>
-              <option value="find">Tìm nốt nhạc</option>
-            </select>
-          </label>
-          <div className="review-quiz" hidden={knowledge !== "groups"}>
-            <BlackGroups
-              active={active && tab === 0 && knowledge === "groups"}
-              volume={volume}
-            />
-          </div>
-          <div className="review-quiz" hidden={knowledge !== "names"}>
-            <MatchNames />
-          </div>
-          <div className="review-quiz" hidden={knowledge !== "find"}>
-            <FindNote
-              active={active && tab === 0 && knowledge === "find"}
-              volume={volume}
-            />
-          </div>
-        </div>
-        <div
-          id="review-panel-1"
-          role="tabpanel"
-          aria-labelledby="review-tab-1"
-          hidden={tab !== 1}
-        >
-          <label className="review-picker">
-            Bài luyện{" "}
-            <select
-              value={practice}
-              onChange={event => setPractice(event.currentTarget.value)}
-            >
-              <option value="finger">Nhận biết số ngón</option>
-              <option value="tempo">Luyện năm nốt</option>
-            </select>
-          </label>
-          <div hidden={practice !== "finger"}>
-            <FingeringLesson
-              quizOnly
-              active={active && tab === 1 && practice === "finger"}
-              volume={volume}
-            />
-          </div>
-          <div hidden={practice !== "tempo"}>
-            <TempoLesson
-              practiceOnly
-              active={active && tab === 1 && practice === "tempo"}
-              volume={volume}
-            />
-          </div>
-        </div>
-        <div
-          id="review-panel-2"
-          role="tabpanel"
-          aria-labelledby="review-tab-2"
-          hidden={tab !== 2}
-        >
-          <ReviewSummary progress={progress} onPage={onPage} />
-        </div>
-      </section>
+        </nav>
+        <section id="review-goals" aria-labelledby="review-goals-title">
+          <h2 id="review-goals-title">Những gì em đã học</h2>
+          <ul className="review-goals">
+            {objectives.map(objective => (
+              <li key={objective.title}>
+                <h3>{objective.title}</h3>
+                <div className="review-page-links">
+                  {objective.pages.map(number => {
+                    const target = lesson.pages[number - 1];
+                    const status = progress.pages[target.id]?.status;
+                    const label =
+                      status === "completed"
+                        ? "✓ Đã học"
+                        : status === "skipped"
+                          ? "Bỏ qua"
+                          : status === "in_progress"
+                            ? "Đang học"
+                            : "Chưa học";
+                    return (
+                      <button
+                        key={number}
+                        type="button"
+                        data-status={status}
+                        onClick={() => onPage(number - 1)}
+                        title={target.title}
+                      >
+                        Trang {String(number).padStart(2, "0")} · {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section id="review-quiz" aria-labelledby="review-quiz-title">
+          <h2 id="review-quiz-title">Kiểm tra kiến thức cuối bài</h2>
+          {submitted && result ? (
+            <>
+              <p className="review-score" role="status">
+                <strong>{scoreLabel}</strong>
+                <span data-passed={latestPassed}>{statusLabel}</span>
+              </p>
+              <div className="review-actions">
+                {missed.length > 0 && wrongIndex === null && (
+                  <button type="button" onClick={() => setWrongIndex(0)}>
+                    Xem câu sai
+                  </button>
+                )}
+                <button type="button" onClick={reset}>
+                  Làm lại bài kiểm tra
+                </button>
+              </div>
+              {correction &&
+                missedQuestion !== undefined &&
+                wrongIndex !== null && (
+                  <div className="review-correction" aria-live="polite">
+                    <h3>
+                      Câu {missedQuestion + 1}. {correction.prompt}
+                    </h3>
+                    <p>
+                      Em chọn:{" "}
+                      {correction.choices[result.latestAnswers[missedQuestion]]}
+                    </p>
+                    <p>
+                      <strong>
+                        Đáp án: {correction.choices[correction.correct]}
+                      </strong>
+                    </p>
+                    <p>{correction.explanation}</p>
+                    <div className="review-actions">
+                      <button
+                        type="button"
+                        disabled={wrongIndex === 0}
+                        onClick={() => setWrongIndex(wrongIndex - 1)}
+                      >
+                        Câu sai trước
+                      </button>
+                      <button
+                        type="button"
+                        disabled={wrongIndex === missed.length - 1}
+                        onClick={() => setWrongIndex(wrongIndex + 1)}
+                      >
+                        Câu sai tiếp
+                      </button>
+                    </div>
+                  </div>
+                )}
+            </>
+          ) : (
+            <>
+              <div className="review-quiz-meta">
+                <span role="status">
+                  {answered}/{questions.length} câu đã trả lời
+                </span>
+                <span>
+                  Đạt từ {passingScore}/{questions.length} điểm
+                </span>
+              </div>
+              <fieldset key={current} className="review-question">
+                <legend>
+                  Câu {current + 1}. {question.prompt}
+                </legend>
+                <div className="review-choices">
+                  {question.choices.map((choice, index) => (
+                    <label key={choice}>
+                      <input
+                        type="radio"
+                        name="review-answer"
+                        checked={answers[current] === index}
+                        onChange={() =>
+                          setAnswers(previous =>
+                            previous.map((answer, position) =>
+                              position === current ? index : answer
+                            )
+                          )
+                        }
+                      />
+                      <span>{choice}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="review-actions">
+                <button
+                  type="button"
+                  disabled={current === 0}
+                  onClick={() => setCurrent(current - 1)}
+                >
+                  Câu trước
+                </button>
+                <button
+                  type="button"
+                  disabled={current === questions.length - 1}
+                  onClick={() => setCurrent(current + 1)}
+                >
+                  Câu tiếp theo
+                </button>
+                <button
+                  type="button"
+                  className="review-primary"
+                  disabled={answered !== questions.length}
+                  onClick={submit}
+                >
+                  Nộp bài
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+        <section id="review-results" aria-labelledby="review-results-title">
+          <h2 id="review-results-title">Kết quả học tập</h2>
+          <dl className="review-results">
+            <div>
+              <dt>Trang đã học xong</dt>
+              <dd>
+                {progressStore.completedCount(progress)}/{lesson.pages.length}
+              </dd>
+            </div>
+            <div>
+              <dt>Điểm lần gần nhất</dt>
+              <dd>{scoreLabel}</dd>
+            </div>
+            <div>
+              <dt>Kiểm tra lần gần nhất</dt>
+              <dd data-passed={latestPassed}>{statusLabel}</dd>
+            </div>
+          </dl>
+          {result?.passed && !latestPassed && (
+            <p className="review-earlier" data-passed="true">
+              ✓ Đã đạt ở lần trước ({result.bestScore}/{questions.length})
+            </p>
+          )}
+          {complete ? (
+            <>
+              <p className="review-congrats">
+                Chúc mừng! Em đã hoàn thành Bài 01 — Làm quen với đàn Piano.
+              </p>
+              <div className="review-actions">
+                <Link href={academyPath}>Về trang khóa học</Link>
+                <button type="button" onClick={() => onPage(0)}>
+                  Học lại Bài 01
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="review-completion-hint">
+              {allPagesComplete
+                ? "Em đã học đủ 8 trang. Hãy đạt bài kiểm tra để hoàn thành Bài 01."
+                : "Hoàn thành đủ 8 trang và đạt bài kiểm tra để kết thúc Bài 01."}
+            </p>
+          )}
+        </section>
+      </div>
     </>
   );
 }

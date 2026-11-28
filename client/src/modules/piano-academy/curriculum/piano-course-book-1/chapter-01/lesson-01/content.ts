@@ -69,10 +69,10 @@ export const book = {
             {
               id: "page-08",
               pageNumber: 8,
-              title: "Ôn tập và tổng kết",
+              title: "Tổng kết bài học",
               status: "available",
               component: "review",
-              text: "Cùng ôn lại những kiến thức và kỹ năng đầu tiên trên đàn Piano.",
+              text: "Cùng nhìn lại những gì em đã học và kiểm tra kiến thức trước khi hoàn thành Bài 01.",
             },
           ],
         },

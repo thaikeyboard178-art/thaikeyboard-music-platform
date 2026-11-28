@@ -10,107 +10,109 @@ import {
 } from "@testing-library/react";
 import { lesson, progressStore } from "./lesson-progress";
 import { ReviewLesson } from "./review-lesson";
-
-vi.mock("./piano-audio", () => ({
-  PianoAudio: class {
-    setVolume() {}
-    silence() {}
-    release() {}
-    dispose() {}
-    async press() {
-      return "playing";
-    }
-  },
-}));
+import { readReviewResult } from "./review-quiz";
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
 });
-const tab = (name: string) =>
-  fireEvent.click(screen.getByRole("tab", { name }));
-const panel = () => within(screen.getByRole("tabpanel"));
-const feedback = () => panel().getByRole("status").textContent;
-const click = (name: string | RegExp) =>
-  fireEvent.click(panel().getByRole("button", { name }));
-const select = (name: string, value: string) =>
-  fireEvent.change(panel().getByRole("combobox", { name }), {
-    target: { value },
+
+const key = [1, 2, 0, 2, 1, 2, 0, 1];
+const quiz = () =>
+  within(screen.getByRole("region", { name: "Kiểm tra kiến thức cuối bài" }));
+const courseResult = () =>
+  within(screen.getByRole("region", { name: "Kết quả học tập" }));
+const submit = () =>
+  quiz().getByRole("button", { name: "Nộp bài" }) as HTMLButtonElement;
+
+function answer(correct: number) {
+  key.forEach((index, question) => {
+    const radios = quiz().getAllByRole("radio");
+    fireEvent.click(
+      radios[question < correct ? index : (index + 1) % radios.length]
+    );
+    if (question < 7)
+      fireEvent.click(quiz().getByRole("button", { name: "Câu tiếp theo" }));
   });
-function press(name: string) {
-  const key = panel().getByRole("button", { name });
-  fireEvent.keyDown(key, { key: "Enter" });
-  fireEvent.keyUp(key, { key: "Enter" });
 }
 
-test("reviews both black-key groups, names and unlabelled notes with retry and retained state", async () => {
-  render(
-    <ReviewLesson
-      active
-      volume={1}
-      progress={progressStore.read()}
-      onPage={() => {}}
-    />
-  );
-  press("Đô♯3");
-  click("Kiểm tra");
-  expect(panel().getByText(/cùng một nhóm/)).toBeTruthy();
-  press("Rê♯3");
-  click("Kiểm tra");
-  expect(feedback()).toBe("Chính xác!");
-  select("Nhóm phím đen", "3");
-  ["Fa♯3", "Sol♯3", "La♯3"].forEach(press);
-  click("Kiểm tra");
-  expect(feedback()).toBe("Chính xác!");
-  select("Ôn tập", "names");
-  click("B");
-  click("Kiểm tra");
-  expect(panel().getByText(/Ký hiệu chưa đúng/)).toBeTruthy();
-  click("C");
-  tab("Thực hành");
-  expect(panel().getByText("Ngón được tô cam mang số mấy?")).toBeTruthy();
-  tab("Kiến thức");
-  click("Kiểm tra");
-  expect(feedback()).toBe("Chính xác!");
-  select("Ôn tập", "find");
-  const keyboard = screen
-    .getByRole("tabpanel")
-    .querySelector(".review-quiz:not([hidden]) .pa-keys")!;
-  expect(keyboard.textContent).toBe("");
-  press("Phím trắng 1");
-  click("Kiểm tra");
-  expect(panel().getByText(/Phím chưa đúng/)).toBeTruthy();
-  click("Thử lại");
-  press("Phím trắng 5");
-  click("Kiểm tra");
-  expect(feedback()).toBe("Chính xác!");
-  await Promise.resolve();
-});
+test.each([6, 7, 8])(
+  "scores %i/8 at the correct threshold and leaves progress independent",
+  points => {
+    const progress = progressStore.navigate(
+      progressStore.visit(progressStore.read(), "page-01"),
+      "page-08"
+    );
+    progressStore.write(progress);
+    const onPage = vi.fn();
+    render(<ReviewLesson progress={progress} onPage={onPage} />);
+    const goals = within(
+      screen.getByRole("region", { name: "Những gì em đã học" })
+    );
+    expect(goals.getAllByRole("heading", { level: 3 })).toHaveLength(6);
+    fireEvent.click(goals.getByRole("button", { name: "Trang 02 · Bỏ qua" }));
+    expect(onPage).toHaveBeenCalledWith(1);
 
-test("shows skipped pages until all eight are explicitly complete and preserves history on review", () => {
-  const onPage = vi.fn();
-  let progress = progressStore.navigate(
-    progressStore.visit(progressStore.read(), "page-01"),
-    "page-08"
-  );
-  progress = progressStore.mark(progress, "page-08", true);
-  const tree = (saved: typeof progress) => (
-    <ReviewLesson active volume={1} progress={saved} onPage={onPage} />
-  );
-  const view = render(tree(progress));
-  tab("Tổng kết");
-  expect(panel().getByText("2/8 trang đã học xong")).toBeTruthy();
-  expect(panel().queryByText(/Chúc mừng/)).toBeNull();
-  expect(panel().getAllByText("✕")).toHaveLength(6);
-  click(/03\. Bảy nốt/);
-  expect(onPage).toHaveBeenCalledWith(2);
-  for (const page of lesson.pages)
+    expect(submit().disabled).toBe(true);
+    expect(quiz().queryByText(/Đáp án:/)).toBeNull();
+    fireEvent.click(quiz().getAllByRole("radio")[0]);
+    fireEvent.click(quiz().getByRole("button", { name: "Câu tiếp theo" }));
+    fireEvent.click(quiz().getByRole("button", { name: "Câu trước" }));
+    expect((quiz().getAllByRole("radio")[0] as HTMLInputElement).checked).toBe(
+      true
+    );
+    answer(points);
+    expect(quiz().getByText("8/8 câu đã trả lời")).toBeTruthy();
+    expect(quiz().queryByText(/Đáp án:/)).toBeNull();
+    expect(submit().disabled).toBe(false);
+    fireEvent.click(submit());
+    expect(quiz().getByText(`${points}/8`)).toBeTruthy();
+    expect(quiz().getByText(points >= 7 ? "✓ Đạt" : "Chưa đạt")).toBeTruthy();
+    expect(courseResult().queryByText(/Chúc mừng!/)).toBeNull();
+    expect(progressStore.read()).toEqual(progress);
+    if (points < 8) {
+      fireEvent.click(quiz().getByRole("button", { name: "Xem câu sai" }));
+      expect(quiz().getByText(/Đáp án:/)).toBeTruthy();
+    }
+    expect(readReviewResult()?.passed).toBe(points >= 7);
+  }
+);
+
+test("restores the most recent quiz, retains the earlier pass, and congratulates only with all pages complete", () => {
+  let progress = progressStore.read();
+  for (const page of lesson.pages.slice(0, -1))
     progress = progressStore.mark(progress, page.id, true);
-  progressStore.write(progress);
-  view.rerender(tree(progressStore.read()));
-  expect(panel().getByText("8/8 trang đã học xong")).toBeTruthy();
-  expect(panel().getByText(/Chúc mừng!/)).toBeTruthy();
-  click("Học lại Bài 01");
-  expect(onPage).toHaveBeenLastCalledWith(0);
-  expect(progressStore.completedCount(progressStore.read())).toBe(8);
+  const onPage = vi.fn();
+  const view = render(<ReviewLesson progress={progress} onPage={onPage} />);
+  expect(courseResult().getByText("Chưa làm")).toBeTruthy();
+  const complete = progressStore.mark(progress, "page-08", true);
+  view.rerender(<ReviewLesson progress={complete} onPage={onPage} />);
+  expect(courseResult().queryByText(/Chúc mừng!/)).toBeNull();
+  view.rerender(<ReviewLesson progress={progress} onPage={onPage} />);
+  answer(7);
+  fireEvent.click(submit());
+  expect(courseResult().queryByText(/Chúc mừng!/)).toBeNull();
+  view.rerender(<ReviewLesson progress={complete} onPage={onPage} />);
+  expect(courseResult().getByText(/Chúc mừng!/)).toBeTruthy();
+  fireEvent.click(quiz().getByRole("button", { name: "Làm lại bài kiểm tra" }));
+  expect(quiz().getByText("0/8 câu đã trả lời")).toBeTruthy();
+  expect(submit().disabled).toBe(true);
+  answer(6);
+  fireEvent.click(submit());
+  view.unmount();
+  render(<ReviewLesson progress={complete} onPage={onPage} />);
+  expect(quiz().getByText("6/8")).toBeTruthy();
+  expect(courseResult().getByText("Chưa đạt")).toBeTruthy();
+  expect(courseResult().getByText(/Đã đạt ở lần trước/)).toBeTruthy();
+  expect(courseResult().getByText(/Chúc mừng!/)).toBeTruthy();
+  fireEvent.click(
+    courseResult().getByRole("button", { name: "Học lại Bài 01" })
+  );
+  expect(onPage).toHaveBeenCalledWith(0);
+  expect(readReviewResult()).toMatchObject({
+    quizVersion: 1,
+    latestScore: 6,
+    bestScore: 7,
+    passed: true,
+  });
 });

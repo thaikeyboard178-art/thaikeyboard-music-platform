@@ -451,12 +451,7 @@ export default function PianoAcademy() {
           className="keyboard-lesson review-page"
           hidden={item.component !== "review"}
         >
-          <ReviewLesson
-            active={item.component === "review"}
-            volume={volume}
-            progress={progress}
-            onPage={go}
-          />
+          <ReviewLesson progress={progress} onPage={go} />
         </article>
         {item.status === "pending" && (
           <article>
