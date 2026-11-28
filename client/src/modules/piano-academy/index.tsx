@@ -22,12 +22,12 @@ import { LessonScreenControl, RotateGuide } from "./lesson-screen";
 import "./style.css";
 import "./keyboard-lesson.css";
 import { DiscoveryLesson } from "./discovery-lesson";
+import { getLessonCompletionStatus, lesson } from "./lesson-progress";
 import {
-  lesson,
-  passExercise,
-  progressStore,
-  recordDiscovery,
-} from "./lesson-progress";
+  AcademyStorage,
+  UnsavedProgress,
+  useAcademyStorage,
+} from "./academy-storage";
 import { OctaveCLesson } from "./octave-c-lesson";
 import { PostureLesson } from "./posture-lesson";
 import { FingeringLesson } from "./fingering-lesson";
@@ -144,23 +144,38 @@ function Instrument({
 }
 type Panel = "contents" | "tools" | "piano" | 2 | 3 | null;
 export default function PianoAcademy() {
+  return (
+    <AcademyStorage>
+      <PianoAcademyPlayer />
+    </AcademyStorage>
+  );
+}
+
+export function PianoAcademyPlayer() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
   const restart = params.get("start") === "1";
   const resume = params.get("resume") === "1";
-  const [progress, setProgress] = useState(() => {
-    const saved = progressStore.read();
+  const { stores, progress, quiz } = useAcademyStorage();
+  const [openQuiz] = useState(
+    () =>
+      params.get("review") === "quiz" &&
+      getLessonCompletionStatus(progress, quiz.result) === "quiz-required"
+  );
+  const [page, setPage] = useState(() => {
     const target = restart
       ? lesson.pages[0].id
-      : resume
-        ? (progressStore.nextPage(saved) ?? saved.lastVisitedPageId)
-        : saved.lastVisitedPageId;
-    return progressStore.visit(saved, target ?? lesson.pages[0].id);
+      : openQuiz
+        ? lesson.pages[7].id
+        : resume
+          ? (stores.progress.nextPage(progress) ?? progress.lastVisitedPageId)
+          : progress.lastVisitedPageId;
+    return Math.max(
+      0,
+      lesson.pages.findIndex(item => item.id === target)
+    );
   });
-  const page = lesson.pages.findIndex(
-    item => item.id === progress.lastVisitedPageId
-  );
   const [panel, setPanel] = useState<Panel>(null);
   const [volume, setVolume] = useState(0.75);
   const [shortcuts, setShortcuts] = useState(true);
@@ -173,13 +188,16 @@ export default function PianoAcademy() {
     else dialog.current?.close();
   }, [panel]);
   useEffect(() => {
-    progressStore.write(progress);
-  }, [progress]);
+    stores.progress.visit(lesson.pages[page].id);
+    // Browsing in another tab updates persisted resume without moving this tab.
+  }, [stores.progress]);
   useEffect(() => {
-    if (restart || resume) navigate(firstLessonPath, { replace: true });
-  }, [restart, resume, navigate]);
+    if (restart || resume || params.has("review"))
+      navigate(firstLessonPath, { replace: true });
+  }, [restart, resume, search, navigate]);
   function go(n: number) {
-    setProgress(current => progressStore.navigate(current, lesson.pages[n].id));
+    stores.progress.navigate(lesson.pages[page].id, lesson.pages[n].id);
+    setPage(n);
     setPanel(null);
     reader.current?.scrollTo(0, 0);
   }
@@ -340,6 +358,7 @@ export default function PianoAcademy() {
       </header>
       <RotateGuide />
       <main ref={reader}>
+        {(!progress.saved || !quiz.saved) && <UnsavedProgress />}
         {item.status === "available" && (
           <div className="lesson-completion">
             <p className="mobile-lesson-intro">{item.text}</p>
@@ -350,11 +369,7 @@ export default function PianoAcademy() {
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    setProgress(current =>
-                      progressStore.mark(current, item.id, false)
-                    )
-                  }
+                  onClick={() => stores.progress.mark(item.id, false)}
                 >
                   Bỏ đánh dấu
                 </button>
@@ -362,11 +377,7 @@ export default function PianoAcademy() {
             ) : (
               <button
                 type="button"
-                onClick={() =>
-                  setProgress(current =>
-                    progressStore.mark(current, item.id, true)
-                  )
-                }
+                onClick={() => stores.progress.mark(item.id, true)}
               >
                 Đánh dấu đã học xong
               </button>
@@ -382,7 +393,7 @@ export default function PianoAcademy() {
               volume={volume}
               completed={progress.discoveryTasks}
               record={(task, chord) =>
-                setProgress(current => recordDiscovery(current, task, chord))
+                stores.progress.recordDiscovery(task, chord)
               }
               next={() => go(1)}
             />
@@ -398,9 +409,7 @@ export default function PianoAcademy() {
             intro={lesson.pages[2].text}
           />
           <NaturalNotesLesson
-            onComplete={() =>
-              setProgress(current => passExercise(current, lesson.pages[2].id))
-            }
+            onComplete={() => stores.progress.passExercise(lesson.pages[2].id)}
             active={item.component === "natural-notes"}
             volume={volume}
           />
@@ -414,9 +423,7 @@ export default function PianoAcademy() {
             intro={lesson.pages[3].text}
             active={item.component === "octave-c"}
             volume={volume}
-            onComplete={() =>
-              setProgress(current => passExercise(current, lesson.pages[3].id))
-            }
+            onComplete={() => stores.progress.passExercise(lesson.pages[3].id)}
           />
         </article>
         <article
@@ -427,9 +434,7 @@ export default function PianoAcademy() {
             completed={progress.passedExercisePageIds.includes(
               lesson.pages[4].id
             )}
-            onComplete={() =>
-              setProgress(current => passExercise(current, lesson.pages[4].id))
-            }
+            onComplete={() => stores.progress.passExercise(lesson.pages[4].id)}
           />
         </article>
         <article
@@ -451,7 +456,7 @@ export default function PianoAcademy() {
           className="keyboard-lesson review-page"
           hidden={item.component !== "review"}
         >
-          <ReviewLesson progress={progress} onPage={go} />
+          <ReviewLesson progress={progress} onPage={go} openQuiz={openQuiz} />
         </article>
         {item.status === "pending" && (
           <article>
@@ -466,9 +471,7 @@ export default function PianoAcademy() {
           hidden={item.component !== "keyboard"}
         >
           <KeyboardLesson
-            onComplete={() =>
-              setProgress(current => passExercise(current, lesson.pages[1].id))
-            }
+            onComplete={() => stores.progress.passExercise(lesson.pages[1].id)}
             active={item.component === "keyboard"}
             volume={volume}
             openPiano={() => setPanel("piano")}

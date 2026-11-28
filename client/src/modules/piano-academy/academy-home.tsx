@@ -2,16 +2,29 @@ import React from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { firstLessonPath } from "./paths";
-import { lesson, progressStore } from "./lesson-progress";
+import { getLessonCompletionStatus, lesson } from "./lesson-progress";
+import {
+  AcademyStorage,
+  UnsavedProgress,
+  useAcademyStorage,
+} from "./academy-storage";
 import "./academy-home.css";
 
 const volumes = [1, 2, 3, 4] as const;
 
 export default function AcademyHome() {
-  const progress = progressStore.read();
-  const status = progressStore.status(progress);
+  return (
+    <AcademyStorage>
+      <AcademyHomeContent />
+    </AcademyStorage>
+  );
+}
+
+export function AcademyHomeContent() {
+  const { stores, progress, quiz } = useAcademyStorage();
+  const status = getLessonCompletionStatus(progress, quiz.result);
   const resume = lesson.pages.find(
-    page => page.id === progressStore.nextPage(progress)
+    page => page.id === stores.progress.nextPage(progress)
   );
   return (
     <div className="academy-home">
@@ -49,18 +62,19 @@ export default function AcademyHome() {
             <div className="academy-lesson">
               <small>Chương I · Làm quen với đàn</small>
               <strong>Bài 01 — Làm quen với Piano</strong>
+              {(!progress.saved || !quiz.saved) && <UnsavedProgress />}
               {status !== "not-started" && (
                 <p>
                   {status === "completed" ? (
                     "Đã hoàn thành"
                   ) : (
                     <>
-                      Đã học xong {progressStore.completedCount(progress)}/
+                      Đã học xong {stores.progress.completedCount(progress)}/
                       {lesson.pages.length} trang
-                      {status === "waiting" && (
+                      {status === "quiz-required" && (
                         <>
                           <br />
-                          Đang chờ nội dung tiếp theo.
+                          Tiếp tục với bài kiểm tra kiến thức cuối bài.
                         </>
                       )}
                       {resume && (
@@ -76,16 +90,18 @@ export default function AcademyHome() {
               <div className="academy-lesson-actions">
                 <Link
                   href={
-                    status === "in-progress"
-                      ? firstLessonPath + "?resume=1"
-                      : status === "not-started"
-                        ? firstLessonPath
-                        : firstLessonPath + "?start=1"
+                    status === "quiz-required"
+                      ? firstLessonPath + "?review=quiz"
+                      : status === "in-progress"
+                        ? firstLessonPath + "?resume=1"
+                        : status === "not-started"
+                          ? firstLessonPath
+                          : firstLessonPath + "?start=1"
                   }
                 >
                   {status === "not-started"
                     ? "Bắt đầu học"
-                    : status === "completed" || status === "waiting"
+                    : status === "completed"
                       ? "Xem lại"
                       : "Tiếp tục học"}
                   <ArrowUpRight size={19} />

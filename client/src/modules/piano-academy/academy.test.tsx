@@ -2,7 +2,7 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { test, expect, vi } from "vitest";
-import PianoAcademy from "./index";
+import { PianoAcademyPlayer as PianoAcademy } from "./index";
 import { keys, frequency, teachingKeys } from "./keyboard";
 
 import { sampleFor } from "./piano-audio";

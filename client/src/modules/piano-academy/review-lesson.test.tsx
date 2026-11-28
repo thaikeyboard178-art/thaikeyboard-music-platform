@@ -8,9 +8,10 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { lesson, progressStore } from "./lesson-progress";
+import { createAcademyStores } from "./academy-storage";
+import { lesson } from "./lesson-progress";
 import { ReviewLesson } from "./review-lesson";
-import { readReviewResult } from "./review-quiz";
+const { progress: progressStore, quiz: quizStore } = createAcademyStores();
 
 afterEach(() => {
   cleanup();
@@ -39,11 +40,9 @@ function answer(correct: number) {
 test.each([6, 7, 8])(
   "scores %i/8 at the correct threshold and leaves progress independent",
   points => {
-    const progress = progressStore.navigate(
-      progressStore.visit(progressStore.read(), "page-01"),
-      "page-08"
-    );
-    progressStore.write(progress);
+    progressStore.visit("page-01");
+    progressStore.navigate("page-01", "page-08");
+    const progress = progressStore.read();
     const onPage = vi.fn();
     render(<ReviewLesson progress={progress} onPage={onPage} />);
     const goals = within(
@@ -74,18 +73,19 @@ test.each([6, 7, 8])(
       fireEvent.click(quiz().getByRole("button", { name: "Xem câu sai" }));
       expect(quiz().getByText(/Đáp án:/)).toBeTruthy();
     }
-    expect(readReviewResult()?.passed).toBe(points >= 7);
+    expect(quizStore.read().result?.passed).toBe(points >= 7);
   }
 );
 
 test("restores the most recent quiz, retains the earlier pass, and congratulates only with all pages complete", () => {
-  let progress = progressStore.read();
   for (const page of lesson.pages.slice(0, -1))
-    progress = progressStore.mark(progress, page.id, true);
+    progressStore.mark(page.id, true);
+  const progress = progressStore.read();
   const onPage = vi.fn();
   const view = render(<ReviewLesson progress={progress} onPage={onPage} />);
   expect(courseResult().getByText("Chưa làm")).toBeTruthy();
-  const complete = progressStore.mark(progress, "page-08", true);
+  progressStore.mark("page-08", true);
+  const complete = progressStore.read();
   view.rerender(<ReviewLesson progress={complete} onPage={onPage} />);
   expect(courseResult().queryByText(/Chúc mừng!/)).toBeNull();
   view.rerender(<ReviewLesson progress={progress} onPage={onPage} />);
@@ -109,7 +109,7 @@ test("restores the most recent quiz, retains the earlier pass, and congratulates
     courseResult().getByRole("button", { name: "Học lại Bài 01" })
   );
   expect(onPage).toHaveBeenCalledWith(0);
-  expect(readReviewResult()).toMatchObject({
+  expect(quizStore.read().result).toMatchObject({
     quizVersion: 1,
     latestScore: 6,
     bestScore: 7,

@@ -1,5 +1,6 @@
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { lesson } from "./lesson-progress";
+import { createProgressJournal } from "./progress-storage";
 
 // Increment when the questions, choices or answer key change.
 const quizVersion = 1;
@@ -85,57 +86,93 @@ function score(answers: number[]) {
   ).length;
 }
 
-export function readReviewResult(): QuizResult | null {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (
-      value?.lessonId !== lesson.id ||
-      value.quizVersion !== quizVersion ||
-      !Array.isArray(value.latestAnswers) ||
-      value.latestAnswers.length !== questions.length ||
-      !value.latestAnswers.every(
-        (answer: number, index: number) =>
-          Number.isInteger(answer) &&
-          answer >= 0 &&
-          answer < questions[index].choices.length
-      ) ||
-      value.latestScore !== score(value.latestAnswers) ||
-      !Number.isInteger(value.bestScore) ||
-      value.bestScore < value.latestScore ||
-      value.bestScore > questions.length ||
-      value.passed !== value.bestScore >= passingScore ||
-      !Number.isFinite(Date.parse(value.lastAttemptAt))
+function validAnswers(value: unknown): value is number[] {
+  return (
+    Array.isArray(value) &&
+    value.length === questions.length &&
+    value.every(
+      (answer, index) =>
+        Number.isInteger(answer) &&
+        answer >= 0 &&
+        answer < questions[index].choices.length
     )
-      return null;
-    return value;
-  } catch {
-    return null;
-  }
+  );
 }
 
-export function recordReviewResult(
-  answers: number[],
-  previous: QuizResult | null
-): QuizResult {
-  const latestScore = score(answers);
-  const bestScore = Math.max(
-    latestScore,
-    previous?.bestScore ?? 0,
-    readReviewResult()?.bestScore ?? 0
+export function createReviewQuizStore(
+  scope = "legacy",
+  access: () => Storage = () => localStorage,
+  persistent = true
+) {
+  const journal = createProgressJournal(
+    key + ":ops-v1:" + scope + ":",
+    change =>
+      change.target === "latest"
+        ? change.priority === 0 && validAnswers(change.value)
+        : change.target === "best" &&
+          Number.isInteger(change.priority) &&
+          change.priority >= 0 &&
+          change.priority <= questions.length &&
+          change.value === change.priority,
+    access,
+    persistent
   );
-  const result = {
-    lessonId: lesson.id,
-    quizVersion,
-    latestScore,
-    bestScore,
-    passed: bestScore >= passingScore,
-    lastAttemptAt: new Date().toISOString(),
-    latestAnswers: answers,
-  };
-  try {
-    localStorage.setItem(key, JSON.stringify(result));
-  } catch {
-    // The result remains available in the current session.
+
+  function legacy(): QuizResult | null {
+    if (scope !== "legacy" || !persistent) return null;
+    try {
+      const value = JSON.parse(access().getItem(key) ?? "null");
+      if (
+        value?.lessonId !== lesson.id ||
+        value.quizVersion !== quizVersion ||
+        !validAnswers(value.latestAnswers) ||
+        value.latestScore !== score(value.latestAnswers) ||
+        !Number.isInteger(value.bestScore) ||
+        value.bestScore < value.latestScore ||
+        value.bestScore > questions.length ||
+        value.passed !== value.bestScore >= passingScore ||
+        !Number.isFinite(Date.parse(value.lastAttemptAt))
+      )
+        return null;
+      return value;
+    } catch {
+      return null;
+    }
   }
-  return result;
+
+  return {
+    read() {
+      const { registers, saved } = journal.read();
+      const previous = legacy();
+      const latest = registers.get("latest");
+      const best = registers.get("best");
+      let result = previous;
+      if (latest && validAnswers(latest.value)) {
+        const latestScore = score(latest.value);
+        const bestScore = Math.max(
+          latestScore,
+          previous?.bestScore ?? 0,
+          best?.priority ?? 0
+        );
+        result = {
+          lessonId: lesson.id,
+          quizVersion,
+          latestScore,
+          bestScore,
+          passed: bestScore >= passingScore,
+          lastAttemptAt: new Date(latest.operation.time).toISOString(),
+          latestAnswers: latest.value,
+        };
+      }
+      return { result, saved };
+    },
+    submit(answers: number[]) {
+      if (!validAnswers(answers)) return;
+      const best = Math.max(score(answers), legacy()?.bestScore ?? 0);
+      journal.append([
+        { target: "latest", priority: 0, value: answers },
+        { target: "best", priority: best, value: best },
+      ]);
+    },
+  };
 }

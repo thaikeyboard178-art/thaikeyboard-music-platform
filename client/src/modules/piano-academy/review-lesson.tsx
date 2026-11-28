@@ -1,14 +1,14 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { LessonHeading } from "./lesson-heading";
-import { lesson, progressStore } from "./lesson-progress";
-import { academyPath } from "./paths";
 import {
-  passingScore,
-  questions,
-  readReviewResult,
-  recordReviewResult,
-} from "./review-quiz";
+  getLessonCompletionStatus,
+  lesson,
+  type LessonProgress,
+} from "./lesson-progress";
+import { useAcademyStorage } from "./academy-storage";
+import { academyPath } from "./paths";
+import { passingScore, questions } from "./review-quiz";
 import "./review-lesson.css";
 
 const sections = [
@@ -26,18 +26,28 @@ const objectives = [
   { title: "Luyện năm nốt theo phách và tempo", pages: [7] },
 ];
 
-type Progress = ReturnType<typeof progressStore.read>;
-
 export function ReviewLesson({
   progress,
   onPage,
+  openQuiz = false,
 }: {
-  progress: Progress;
+  progress: LessonProgress;
   onPage: (index: number) => void;
+  openQuiz?: boolean;
 }) {
-  const [section, setSection] = useState<(typeof sections)[number][0]>("goals");
-  const [result, setResult] = useState(readReviewResult);
-  const [submitted, setSubmitted] = useState(result !== null);
+  const [section, setSection] = useState<(typeof sections)[number][0]>(
+    openQuiz ? "quiz" : "goals"
+  );
+  const {
+    stores,
+    quiz: { result },
+  } = useAcademyStorage();
+  const [retrying, setRetrying] = useState(false);
+  const submitted = result !== null && !retrying;
+  const quizTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (openQuiz) quizTitle.current?.focus();
+  }, [openQuiz]);
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     questions.map(() => null)
   );
@@ -46,10 +56,8 @@ export function ReviewLesson({
   const page = lesson.pages[7];
   const question = questions[current];
   const answered = answers.filter(answer => answer !== null).length;
-  const allPagesComplete =
-    progressStore.completedCount(progress) === lesson.pages.length &&
-    progress.pages[page.id]?.status === "completed";
-  const complete = allPagesComplete && result?.passed;
+  const completion = getLessonCompletionStatus(progress, result);
+  const complete = completion === "completed";
   const missed = result
     ? questions.flatMap((item, index) =>
         result.latestAnswers[index] === item.correct ? [] : [index]
@@ -67,7 +75,7 @@ export function ReviewLesson({
     : "Chưa làm";
 
   function reset() {
-    setSubmitted(false);
+    setRetrying(true);
     setAnswers(questions.map(() => null));
     setCurrent(0);
     setWrongIndex(null);
@@ -76,8 +84,8 @@ export function ReviewLesson({
   function submit() {
     const chosen = answers.filter(answer => answer !== null);
     if (submitted || chosen.length !== questions.length) return;
-    setResult(recordReviewResult(chosen, result));
-    setSubmitted(true);
+    stores.quiz.submit(chosen);
+    setRetrying(false);
   }
 
   return (
@@ -137,7 +145,9 @@ export function ReviewLesson({
           </ul>
         </section>
         <section id="review-quiz" aria-labelledby="review-quiz-title">
-          <h2 id="review-quiz-title">Kiểm tra kiến thức cuối bài</h2>
+          <h2 id="review-quiz-title" ref={quizTitle} tabIndex={-1}>
+            Kiểm tra kiến thức cuối bài
+          </h2>
           {submitted && result ? (
             <>
               <p className="review-score" role="status">
@@ -211,13 +221,14 @@ export function ReviewLesson({
                         type="radio"
                         name="review-answer"
                         checked={answers[current] === index}
-                        onChange={() =>
+                        onChange={() => {
+                          setRetrying(true);
                           setAnswers(previous =>
                             previous.map((answer, position) =>
                               position === current ? index : answer
                             )
-                          )
-                        }
+                          );
+                        }}
                       />
                       <span>{choice}</span>
                     </label>
@@ -257,7 +268,7 @@ export function ReviewLesson({
             <div>
               <dt>Trang đã học xong</dt>
               <dd>
-                {progressStore.completedCount(progress)}/{lesson.pages.length}
+                {stores.progress.completedCount(progress)}/{lesson.pages.length}
               </dd>
             </div>
             <div>
@@ -288,7 +299,7 @@ export function ReviewLesson({
             </>
           ) : (
             <p className="review-completion-hint">
-              {allPagesComplete
+              {completion === "quiz-required"
                 ? "Em đã học đủ 8 trang. Hãy đạt bài kiểm tra để hoàn thành Bài 01."
                 : "Hoàn thành đủ 8 trang và đạt bài kiểm tra để kết thúc Bài 01."}
             </p>

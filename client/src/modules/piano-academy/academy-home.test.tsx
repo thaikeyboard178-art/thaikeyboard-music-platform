@@ -7,13 +7,23 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { TrainingRouter } from "@/App";
 import { academyPath, firstLessonPath } from "./paths";
 
-afterEach(cleanup);
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(null, { status: 404 }))
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 it.each(["Khóa học", "Khám phá khóa học", "Bắt đầu học"])(
   "opens Academy via %s and returns to the platform",
   async name => {
