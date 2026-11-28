@@ -166,7 +166,11 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
           )
         ).toBeTruthy();
       }
-      if (n > 5)
+      if (n === 6)
+        expect(
+          host.querySelector("article:not([hidden]) h1")!.textContent
+        ).toBe("06. Số ngón tay và vị trí đặt tay ban đầu");
+      if (n > 6)
         expect(host.querySelector("article:not([hidden]) p")!.textContent).toBe(
           "Chưa có nội dung"
         );

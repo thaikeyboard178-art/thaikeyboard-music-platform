@@ -50,18 +50,24 @@ export const book = {
               title: "Tư thế ngồi và cách đặt bàn tay",
               text: "Tư thế thoải mái giúp đôi tay chuyển động tự nhiên khi chơi Piano.",
             },
-            ...[
-              "Số ngón tay và những nốt đầu tiên",
-              "Nhịp và tốc độ luyện tập",
-              "Ôn tập và tổng kết",
-            ].map((title, index) => ({
-              id: "page-0" + (index + 6),
-              pageNumber: index + 6,
-              title,
-              status: "pending",
-              component: "placeholder",
-              text: "",
-            })),
+            {
+              id: "page-06",
+              pageNumber: 6,
+              status: "available",
+              component: "fingering",
+              title: "Số ngón tay và vị trí đặt tay ban đầu",
+              text: "Nhận biết số ngón tay và vị trí đặt hai tay trên bàn phím.",
+            },
+            ...["Nhịp và tốc độ luyện tập", "Ôn tập và tổng kết"].map(
+              (title, index) => ({
+                id: "page-0" + (index + 7),
+                pageNumber: index + 7,
+                title,
+                status: "pending",
+                component: "placeholder",
+                text: "",
+              })
+            ),
           ],
         },
       ],

@@ -30,6 +30,7 @@ import {
 } from "./lesson-progress";
 import { OctaveCLesson } from "./octave-c-lesson";
 import { PostureLesson } from "./posture-lesson";
+import { FingeringLesson } from "./fingering-lesson";
 const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
 const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
@@ -427,6 +428,15 @@ export default function PianoAcademy() {
             onComplete={() =>
               setProgress(current => passExercise(current, lesson.pages[4].id))
             }
+          />
+        </article>
+        <article
+          className="keyboard-lesson fingering-page"
+          hidden={item.component !== "fingering"}
+        >
+          <FingeringLesson
+            active={item.component === "fingering"}
+            volume={volume}
           />
         </article>
         {item.status === "pending" && (
