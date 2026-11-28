@@ -31,6 +31,7 @@ import {
 import { OctaveCLesson } from "./octave-c-lesson";
 import { PostureLesson } from "./posture-lesson";
 import { FingeringLesson } from "./fingering-lesson";
+import { TempoLesson } from "./tempo-lesson";
 const terms = { 2: "Nhóm hai phím đen", 3: "Nhóm ba phím đen" };
 const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
@@ -438,6 +439,12 @@ export default function PianoAcademy() {
             active={item.component === "fingering"}
             volume={volume}
           />
+        </article>
+        <article
+          className="keyboard-lesson tempo-page"
+          hidden={item.component !== "tempo"}
+        >
+          <TempoLesson active={item.component === "tempo"} volume={volume} />
         </article>
         {item.status === "pending" && (
           <article>

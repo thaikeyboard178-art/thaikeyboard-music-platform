@@ -58,16 +58,22 @@ export const book = {
               title: "Số ngón tay và vị trí đặt tay ban đầu",
               text: "Nhận biết số ngón tay và vị trí đặt hai tay trên bàn phím.",
             },
-            ...["Nhịp và tốc độ luyện tập", "Ôn tập và tổng kết"].map(
-              (title, index) => ({
-                id: "page-0" + (index + 7),
-                pageNumber: index + 7,
-                title,
-                status: "pending",
-                component: "placeholder",
-                text: "",
-              })
-            ),
+            {
+              id: "page-07",
+              pageNumber: 7,
+              status: "available",
+              component: "tempo",
+              title: "Nhịp và tốc độ luyện tập",
+              text: "Nghe phách đều và chơi năm nốt ở tốc độ phù hợp.",
+            },
+            {
+              id: "page-08",
+              pageNumber: 8,
+              title: "Ôn tập và tổng kết",
+              status: "pending",
+              component: "placeholder",
+              text: "",
+            },
           ],
         },
       ],

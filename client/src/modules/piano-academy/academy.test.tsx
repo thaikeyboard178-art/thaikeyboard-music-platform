@@ -170,10 +170,31 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
         expect(
           host.querySelector("article:not([hidden]) h1")!.textContent
         ).toBe("06. Số ngón tay và vị trí đặt tay ban đầu");
-      if (n > 6)
+      if (n === 7) {
+        expect(
+          host.querySelector("article:not([hidden]) h1")!.textContent
+        ).toBe("07. Nhịp và tốc độ luyện tập");
+        expect(
+          host.querySelector(".lesson-completion button")!.textContent
+        ).toBe("Đánh dấu đã học xong");
+      }
+      if (n === 8) {
         expect(host.querySelector("article:not([hidden]) p")!.textContent).toBe(
           "Chưa có nội dung"
         );
+        expect(host.querySelector(".lesson-completion")).toBeNull();
+        click("nav button");
+        expect(
+          host.querySelector(
+            '.entry[aria-label="Trang 07 — Nhịp và tốc độ luyện tập, đã học xong"] .lesson-page-symbol'
+          )?.textContent
+        ).toBe("✓");
+        expect(
+          host.querySelector('.entry[data-pending][aria-current="page"]')
+            ?.textContent
+        ).toBe("Trang 08 — Ôn tập và tổng kết");
+        click('button[aria-label="Đóng"]');
+      }
     }
     expect(host.querySelector<HTMLButtonElement>(next)!.disabled).toBe(true);
     for (let n = 7; n >= 1; n--) {

@@ -1,0 +1,228 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useTempoMetronome } from "./tempo-metronome";
+
+type FakeClick = {
+  start: ReturnType<typeof vi.fn<(at: number) => void>>;
+  stop: ReturnType<typeof vi.fn<(at: number) => void>>;
+  disconnect: ReturnType<typeof vi.fn>;
+};
+
+class FakeAudioContext {
+  static instances: FakeAudioContext[] = [];
+  state = "running";
+  destination = {};
+  clicks: FakeClick[] = [];
+  targetGain = vi.fn();
+  close = vi.fn(async () => {});
+  private epoch = Date.now();
+
+  constructor() {
+    FakeAudioContext.instances.push(this);
+  }
+
+  get currentTime() {
+    return (Date.now() - this.epoch) / 1000;
+  }
+
+  createGain() {
+    return {
+      gain: {
+        value: 1,
+        setValueAtTime: vi.fn(),
+        exponentialRampToValueAtTime: vi.fn(),
+        setTargetAtTime: this.targetGain,
+      },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
+  }
+
+  createOscillator() {
+    const source = {
+      frequency: { value: 0 },
+      connect: (next: unknown) => next,
+      disconnect: vi.fn(),
+      start: vi.fn<(at: number) => void>(),
+      stop: vi.fn<(at: number) => void>(),
+    };
+    this.clicks.push(source);
+    return source;
+  }
+}
+
+const initial = { active: true, bpm: 60, volume: 0.75 };
+const getAudio = () => FakeAudioContext.instances[0];
+const starts = () =>
+  getAudio().clicks.map(click => click.start.mock.calls[0][0]);
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: 0 });
+  FakeAudioContext.instances = [];
+  vi.stubGlobal("AudioContext", FakeAudioContext);
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+function advance(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+test.each([60, 65, 70, 75, 80, 85, 90, 95, 100])(
+  "uses one Web Audio clock to place clicks at exactly %i BPM and count past four",
+  async bpm => {
+    const onBeat = vi.fn();
+    const { result } = renderHook(() =>
+      useTempoMetronome({ ...initial, bpm, onBeat })
+    );
+    expect(FakeAudioContext.instances).toHaveLength(0);
+    await act(async () => result.current.start());
+    expect(result.current.playing).toBe(true);
+    expect(starts()).toHaveLength(1);
+    expect(result.current.beat).toBeNull();
+    advance(20);
+    expect(onBeat).not.toHaveBeenCalled();
+    advance(20);
+    expect(result.current.beat).toBe(0);
+    advance(Math.ceil((60 / bpm) * 4000));
+    expect(onBeat.mock.calls.map(([index]) => (index % 4) + 1)).toEqual([
+      1, 2, 3, 4, 1,
+    ]);
+    const times = starts();
+    expect(times).toHaveLength(5);
+    for (let index = 1; index < times.length; index++) {
+      expect(times[index] - times[index - 1]).toBeCloseTo(60 / bpm, 12);
+    }
+    act(() => result.current.stop());
+    advance(2000);
+    expect(result.current.beat).toBeNull();
+    expect(result.current.playing).toBe(false);
+    expect(starts()).toHaveLength(5);
+  }
+);
+
+test("retimes on the same clock, cancels a click already in the lookahead and follows Player mute", async () => {
+  const { result, rerender } = renderHook(useTempoMetronome, {
+    initialProps: initial,
+  });
+  await act(async () => result.current.start());
+  const [first] = starts();
+  advance(250);
+  rerender({ ...initial, bpm: 100 });
+  advance(290);
+  const [, oldNext] = starts();
+  expect(oldNext - first).toBeCloseTo(0.6, 12);
+  rerender({ ...initial, bpm: 80, volume: 0 });
+  expect(getAudio().clicks[1].disconnect).toHaveBeenCalledOnce();
+  expect(getAudio().clicks[1].stop).toHaveBeenLastCalledWith(0.54);
+  expect(getAudio().targetGain).toHaveBeenLastCalledWith(0, 0.54, 0.015);
+  advance(220);
+  expect(result.current.beat).toBe(0);
+  expect(starts()[2] - first).toBeCloseTo(0.75, 12);
+  advance(40);
+  expect(result.current.beat).toBe(1);
+  expect(FakeAudioContext.instances).toHaveLength(1);
+});
+
+test("keeps the visual count on the output clock rather than the lookahead clock", async () => {
+  class OutputAudioContext extends FakeAudioContext {
+    getOutputTimestamp() {
+      return {
+        contextTime: this.currentTime - 0.05,
+        performanceTime: performance.now(),
+      };
+    }
+  }
+  vi.stubGlobal("AudioContext", OutputAudioContext);
+  const { result } = renderHook(() => useTempoMetronome(initial));
+  await act(async () => result.current.start());
+  advance(60);
+  expect(result.current.beat).toBeNull();
+  advance(20);
+  expect(result.current.beat).toBe(0);
+});
+
+test("emits all five practice clicks and ends one interval after the last", async () => {
+  const onEnd = vi.fn();
+  const onBeat = vi.fn();
+  const { result } = renderHook(() =>
+    useTempoMetronome({ ...initial, bpm: 100, beats: 5, onEnd, onBeat })
+  );
+  await act(async () => result.current.start());
+  advance(2500);
+  expect(starts()).toHaveLength(5);
+  expect(onBeat.mock.calls.flat()).toEqual([0, 1, 2, 3, 4]);
+  expect(result.current.beat).toBe(4);
+  expect(onEnd).not.toHaveBeenCalled();
+  advance(550);
+  expect(result.current.playing).toBe(false);
+  expect(result.current.beat).toBeNull();
+  expect(onEnd).toHaveBeenCalledOnce();
+  advance(3000);
+  expect(starts()).toHaveLength(5);
+  expect(onEnd).toHaveBeenCalledOnce();
+});
+
+test("deactivation and hidden visibility cancel pending clicks and unmount closes the audio context", async () => {
+  const { result, rerender, unmount } = renderHook(useTempoMetronome, {
+    initialProps: initial,
+  });
+  await act(async () => result.current.start());
+  rerender({ ...initial, active: false });
+  advance(2000);
+  expect(result.current.playing).toBe(false);
+  expect(getAudio().clicks[0].disconnect).toHaveBeenCalledOnce();
+  expect(starts()).toHaveLength(1);
+  rerender(initial);
+  await act(async () => result.current.start());
+  vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  advance(2000);
+  expect(result.current.playing).toBe(false);
+  expect(starts()).toHaveLength(2);
+  unmount();
+  expect(getAudio().close).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test("a canceled async audio unlock cannot start a second clock", async () => {
+  let unlock!: () => void;
+  class SuspendedAudioContext extends FakeAudioContext {
+    state = "suspended";
+    resume() {
+      return new Promise<void>(resolve => {
+        unlock = () => {
+          this.state = "running";
+          resolve();
+        };
+      });
+    }
+  }
+  vi.stubGlobal("AudioContext", SuspendedAudioContext);
+  const { result } = renderHook(() => useTempoMetronome(initial));
+  let waiting: Promise<void> | undefined;
+  act(() => {
+    waiting = result.current.start();
+  });
+  expect(result.current.playing).toBe(true);
+  act(() => result.current.stop());
+  await act(async () => {
+    unlock();
+    await waiting;
+  });
+  expect(result.current.playing).toBe(false);
+  expect(starts()).toHaveLength(0);
+  await act(async () => result.current.start());
+  expect(starts()).toHaveLength(1);
+});
