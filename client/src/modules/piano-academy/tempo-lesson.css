@@ -58,6 +58,16 @@
   margin-bottom: 10px;
 }
 
+.pa .tempo-loop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+  min-height: 26px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .pa .tempo-count,
 .pa .tempo-sequence {
   display: flex;

@@ -89,6 +89,8 @@ export function TempoLesson({
   const [bpm, setBpm] = useState(60);
   const [hand, setHand] = useState<"right" | "left">("right");
   const [drill, setDrill] = useState<keyof typeof drills>("up");
+  const [loop, setLoop] = useState(true);
+  const [finished, setFinished] = useState(false);
   const [sample] = useState(() => new PianoAudio());
   const sampleRun = useRef<object | null>(null);
   const [sampleError, setSampleError] = useState(false);
@@ -99,7 +101,11 @@ export function TempoLesson({
     finger: hand === "right" ? index + 1 : 5 - index,
     midi: firstNote + notes[index].offset,
   }));
-  const slots = drill === "both" ? targets : [...targets, null, null, null];
+  const combined = drill === "both";
+  const oneShot = combined && !loop;
+  const slots = combined ? targets : [...targets, null, null, null];
+  // The returning C in the guide is also the beginning of the next loop.
+  const playback = combined && loop ? slots.slice(0, -1) : slots;
 
   useLayoutEffect(() => sample.setVolume(volume), [sample, volume]);
   useEffect(
@@ -113,6 +119,7 @@ export function TempoLesson({
   function prepareSample() {
     sampleRun.current = {};
     setSampleError(false);
+    setFinished(false);
     return Promise.allSettled(
       notes.map(note => {
         const midi = firstNote + note.offset;
@@ -129,12 +136,14 @@ export function TempoLesson({
     active,
     bpm,
     volume,
+    beats: practice && oneShot ? playback.length : undefined,
+    onEnd: () => setFinished(true),
     onBeat: practice
       ? index => {
           const run = sampleRun.current;
           if (!run) return;
           sample.silence();
-          const note = slots[index % slots.length];
+          const note = playback[index % playback.length];
           if (note) {
             void sample
               .press(note.midi, () => {})
@@ -153,13 +162,20 @@ export function TempoLesson({
       sample.silence();
     },
   });
-  const step = clock.beat === null ? null : clock.beat % slots.length;
-  const expected = step === null ? null : slots[step];
+  const step = clock.beat === null ? null : clock.beat % playback.length;
+  const expected = step === null ? null : playback[step];
+  const sharedBeat =
+    combined && loop && clock.beat !== null && clock.beat > 0 && step === 0;
+
+  function resetPractice() {
+    clock.stop();
+    setSampleError(false);
+    setFinished(false);
+  }
 
   function chooseMode(next: number) {
     if ((next === 2) !== practice) {
-      clock.stop();
-      setSampleError(false);
+      resetPractice();
     }
     setMode(next);
   }
@@ -235,6 +251,19 @@ export function TempoLesson({
                   Mỗi tiếng phách, hãy chơi một nốt.{" "}
                   <strong>{hand === "right" ? "C4–G4" : "C3–G3"}</strong>
                 </p>
+                {combined && (
+                  <label className="tempo-loop">
+                    <input
+                      type="checkbox"
+                      checked={loop}
+                      onChange={event => {
+                        resetPractice();
+                        setLoop(event.currentTarget.checked);
+                      }}
+                    />
+                    Loop
+                  </label>
+                )}
               </div>
               <div className="tempo-practice-controls">
                 <div className="tempo-options">
@@ -250,8 +279,7 @@ export function TempoLesson({
                         aria-pressed={hand === side}
                         onClick={() => {
                           if (side === hand) return;
-                          clock.stop();
-                          setSampleError(false);
+                          resetPractice();
                           setHand(side);
                         }}
                       >
@@ -264,8 +292,7 @@ export function TempoLesson({
                     <select
                       value={drill}
                       onChange={event => {
-                        clock.stop();
-                        setSampleError(false);
+                        resetPractice();
                         setDrill(
                           event.currentTarget.value as keyof typeof drills
                         );
@@ -298,7 +325,9 @@ export function TempoLesson({
                         data-finger={note.finger}
                         aria-current={step === index ? "step" : undefined}
                       >
-                        {note.name}
+                        {combined && index === slots.length - 1
+                          ? `(${note.name})`
+                          : note.name}
                         <b aria-label={`Ngón ${note.finger}`}>{note.finger}</b>
                       </li>
                     ) : (
@@ -351,7 +380,13 @@ export function TempoLesson({
           )}
           <p className="tempo-feedback" role="status">
             {clock.error ??
-              (practice && sampleError ? "Chưa phát được mẫu Piano." : "")}
+              (practice && sampleError
+                ? "Chưa phát được mẫu Piano."
+                : practice && finished
+                  ? "Đã hết lượt luyện."
+                  : practice && sharedBeat
+                    ? "Đô kết vòng trước và mở vòng mới."
+                    : "")}
           </p>
         </div>
       </section>
