@@ -143,11 +143,13 @@ function HandPosition({
 export function FingeringLesson({
   active,
   volume,
+  quizOnly = false,
 }: {
   active: boolean;
   volume: number;
+  quizOnly?: boolean;
 }) {
-  const [mode, setMode] = useState(0);
+  const [mode, setMode] = useState(quizOnly ? 2 : 0);
   const [illustrated, setIllustrated] = useState<Finger | null>(null);
   const [side, setSide] = useState<Side>("right");
   const [deck, setDeck] = useState(shuffledQuestions);
@@ -167,50 +169,54 @@ export function FingeringLesson({
 
   return (
     <>
-      <LessonHeading number={6} title={page.title} intro={page.text} />
+      {!quizOnly && (
+        <LessonHeading number={6} title={page.title} intro={page.text} />
+      )}
       <section className="fingering-work">
+        {!quizOnly && (
+          <div
+            className="fingering-modes"
+            role="tablist"
+            aria-label="Hướng dẫn số ngón tay"
+          >
+            {tabs.map((label, index) => (
+              <button
+                key={label}
+                id={`fingering-tab-${index}`}
+                type="button"
+                role="tab"
+                aria-selected={mode === index}
+                aria-controls="fingering-activity"
+                tabIndex={mode === index ? 0 : -1}
+                onClick={() => setMode(index)}
+                onKeyDown={event => {
+                  const next =
+                    event.key === "ArrowRight"
+                      ? (index + 1) % tabs.length
+                      : event.key === "ArrowLeft"
+                        ? (index + tabs.length - 1) % tabs.length
+                        : event.key === "Home"
+                          ? 0
+                          : event.key === "End"
+                            ? tabs.length - 1
+                            : null;
+                  if (next === null) return;
+                  event.preventDefault();
+                  setMode(next);
+                  event.currentTarget.parentElement
+                    ?.querySelectorAll("button")
+                    [next]?.focus();
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div
-          className="fingering-modes"
-          role="tablist"
-          aria-label="Hướng dẫn số ngón tay"
-        >
-          {tabs.map((label, index) => (
-            <button
-              key={label}
-              id={`fingering-tab-${index}`}
-              type="button"
-              role="tab"
-              aria-selected={mode === index}
-              aria-controls="fingering-activity"
-              tabIndex={mode === index ? 0 : -1}
-              onClick={() => setMode(index)}
-              onKeyDown={event => {
-                const next =
-                  event.key === "ArrowRight"
-                    ? (index + 1) % tabs.length
-                    : event.key === "ArrowLeft"
-                      ? (index + tabs.length - 1) % tabs.length
-                      : event.key === "Home"
-                        ? 0
-                        : event.key === "End"
-                          ? tabs.length - 1
-                          : null;
-                if (next === null) return;
-                event.preventDefault();
-                setMode(next);
-                event.currentTarget.parentElement
-                  ?.querySelectorAll("button")
-                  [next]?.focus();
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div
-          id="fingering-activity"
-          role="tabpanel"
-          aria-labelledby={`fingering-tab-${mode}`}
+          id={quizOnly ? undefined : "fingering-activity"}
+          role={quizOnly ? undefined : "tabpanel"}
+          aria-labelledby={quizOnly ? undefined : `fingering-tab-${mode}`}
         >
           {mode === 0 && (
             <>

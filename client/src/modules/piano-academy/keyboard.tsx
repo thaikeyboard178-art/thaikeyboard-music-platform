@@ -180,8 +180,9 @@ export function Keyboard({
             },
             key: k.midi,
           };
-          const label =
-            (octave === "repeat" || octave === "discovery") && !k.black
+          const label = concealNoteNames
+            ? ""
+            : (octave === "repeat" || octave === "discovery") && !k.black
               ? k.name.replace(/\d+$/, "")
               : labeledNotes?.includes(k.midi)
                 ? "C" + (Math.floor(k.midi / 12) - 1)

@@ -11,6 +11,16 @@ const groups = teachingKeys
     start: k.midi,
     centre: k.position + (k.group - 1) / 2,
   }));
+export function matchesBlackGroup(size: 2 | 3, selected: readonly number[]) {
+  return groups.some(
+    g =>
+      g.size === size &&
+      selected.length === g.size &&
+      selected.every(n =>
+        [0, 2, ...(g.size === 3 ? [4] : [])].includes(n - g.start)
+      )
+  );
+}
 export function KeyboardLesson({
   volume = 1,
   active = true,
@@ -38,14 +48,7 @@ export function KeyboardLesson({
     );
   }
   function check() {
-    const correct = groups.some(
-      g =>
-        g.size === stage &&
-        selected.length === g.size &&
-        selected.every(n =>
-          [0, 2, ...(g.size === 3 ? [4] : [])].includes(n - g.start)
-        )
-    );
+    const correct = stage !== "done" && matchesBlackGroup(stage, selected);
     if (!correct) {
       setFeedback(`Hãy chọn đủ ${stage} phím đen trong cùng một nhóm.`);
       return;

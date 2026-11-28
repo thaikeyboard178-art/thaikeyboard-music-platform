@@ -81,11 +81,13 @@ function BeatCount({ beat }: { beat: number | null }) {
 export function TempoLesson({
   active,
   volume,
+  practiceOnly = false,
 }: {
   active: boolean;
   volume: number;
+  practiceOnly?: boolean;
 }) {
-  const [mode, setMode] = useState(0);
+  const [mode, setMode] = useState(practiceOnly ? 2 : 0);
   const [bpm, setBpm] = useState(60);
   const [hand, setHand] = useState<"right" | "left">("right");
   const [drill, setDrill] = useState<keyof typeof drills>("up");
@@ -198,50 +200,54 @@ export function TempoLesson({
 
   return (
     <>
-      <LessonHeading number={7} title={page.title} intro={page.text} />
+      {!practiceOnly && (
+        <LessonHeading number={7} title={page.title} intro={page.text} />
+      )}
       <section className="tempo-work">
+        {!practiceOnly && (
+          <div
+            className="tempo-modes"
+            role="tablist"
+            aria-label="Hoạt động luyện nhịp"
+          >
+            {modes.map((label, index) => (
+              <button
+                key={label}
+                id={`tempo-tab-${index}`}
+                type="button"
+                role="tab"
+                aria-selected={mode === index}
+                aria-controls="tempo-activity"
+                tabIndex={mode === index ? 0 : -1}
+                onClick={() => chooseMode(index)}
+                onKeyDown={event => {
+                  const next =
+                    event.key === "ArrowRight"
+                      ? (index + 1) % modes.length
+                      : event.key === "ArrowLeft"
+                        ? (index + modes.length - 1) % modes.length
+                        : event.key === "Home"
+                          ? 0
+                          : event.key === "End"
+                            ? modes.length - 1
+                            : null;
+                  if (next === null) return;
+                  event.preventDefault();
+                  chooseMode(next);
+                  event.currentTarget.parentElement
+                    ?.querySelectorAll("button")
+                    [next]?.focus();
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <div
-          className="tempo-modes"
-          role="tablist"
-          aria-label="Hoạt động luyện nhịp"
-        >
-          {modes.map((label, index) => (
-            <button
-              key={label}
-              id={`tempo-tab-${index}`}
-              type="button"
-              role="tab"
-              aria-selected={mode === index}
-              aria-controls="tempo-activity"
-              tabIndex={mode === index ? 0 : -1}
-              onClick={() => chooseMode(index)}
-              onKeyDown={event => {
-                const next =
-                  event.key === "ArrowRight"
-                    ? (index + 1) % modes.length
-                    : event.key === "ArrowLeft"
-                      ? (index + modes.length - 1) % modes.length
-                      : event.key === "Home"
-                        ? 0
-                        : event.key === "End"
-                          ? modes.length - 1
-                          : null;
-                if (next === null) return;
-                event.preventDefault();
-                chooseMode(next);
-                event.currentTarget.parentElement
-                  ?.querySelectorAll("button")
-                  [next]?.focus();
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div
-          id="tempo-activity"
-          role="tabpanel"
-          aria-labelledby={`tempo-tab-${mode}`}
+          id={practiceOnly ? undefined : "tempo-activity"}
+          role={practiceOnly ? undefined : "tabpanel"}
+          aria-labelledby={practiceOnly ? undefined : `tempo-tab-${mode}`}
         >
           {practice ? (
             <div className="tempo-practice">

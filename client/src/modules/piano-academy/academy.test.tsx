@@ -179,10 +179,12 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
         ).toBe("Đánh dấu đã học xong");
       }
       if (n === 8) {
-        expect(host.querySelector("article:not([hidden]) p")!.textContent).toBe(
-          "Chưa có nội dung"
-        );
-        expect(host.querySelector(".lesson-completion")).toBeNull();
+        expect(
+          host.querySelector("article:not([hidden]) h1")!.textContent
+        ).toBe("08. Ôn tập và tổng kết");
+        expect(
+          host.querySelector(".lesson-completion button")!.textContent
+        ).toBe("Đánh dấu đã học xong");
         click("nav button");
         expect(
           host.querySelector(
@@ -190,8 +192,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
           )?.textContent
         ).toBe("✓");
         expect(
-          host.querySelector('.entry[data-pending][aria-current="page"]')
-            ?.textContent
+          host.querySelector('.entry[aria-current="page"]')?.textContent
         ).toBe("Trang 08 — Ôn tập và tổng kết");
         click('button[aria-label="Đóng"]');
       }
