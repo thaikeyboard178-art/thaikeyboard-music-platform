@@ -1,9 +1,20 @@
 // @vitest-environment jsdom
 import React from "react";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import AcademyHome, { AcademyHomeContent } from "./academy-home";
-import { createAcademyStores } from "./academy-storage";
+import {
+  AcademyStorage,
+  createAcademyStores,
+  useAcademyStorage,
+} from "./academy-storage";
 import { getLessonCompletionStatus, lesson } from "./lesson-progress";
 import { questions } from "./review-quiz";
 import { firstLessonPath } from "./paths";
@@ -139,4 +150,88 @@ test("verified accounts switch scopes without adopting anyone else's local legac
   act(() => window.dispatchEvent(new Event("focus")));
   await waitFor(() => expect(screen.getByText("Đã hoàn thành")).toBeTruthy());
   expect(local.quiz.read().result?.passed).toBe(true);
+});
+
+function accountResponse(id: string) {
+  return new Response(JSON.stringify({ user: { id } }), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+test("blocks the previous account view during a deferred identity check and keeps drafts for a confirmed same account", async () => {
+  function Probe() {
+    const { stores, progress } = useAcademyStorage();
+    return (
+      <>
+        <output aria-label="Completed pages">
+          {stores.progress.completedCount(progress)}
+        </output>
+        <input aria-label="Draft" />
+      </>
+    );
+  }
+  createAcademyStores("account:deferred-A").progress.mark("page-02", true);
+  let resolveIdentity: (response: Response) => void = () => {};
+  const deferred = () =>
+    new Promise<Response>(resolve => {
+      resolveIdentity = resolve;
+    });
+  const fetchMember = vi
+    .fn()
+    .mockResolvedValueOnce(accountResponse("deferred-A"))
+    .mockImplementation(deferred);
+  vi.stubGlobal("fetch", fetchMember);
+  render(
+    <AcademyStorage>
+      <Probe />
+    </AcademyStorage>
+  );
+  const completed = () =>
+    screen.getByRole("status", { name: "Completed pages" });
+  const draft = () =>
+    screen.getByRole("textbox", { name: "Draft" }) as HTMLInputElement;
+  await screen.findByRole("textbox", { name: "Draft" });
+  expect(completed().textContent).toBe("1");
+  fireEvent.change(draft(), { target: { value: "a draft" } });
+
+  act(() => window.dispatchEvent(new Event("focus")));
+  expect(screen.queryByRole("textbox", { name: "Draft" })).toBeNull();
+  expect(screen.queryByRole("status", { name: "Completed pages" })).toBeNull();
+  await act(async () => resolveIdentity(accountResponse("deferred-A")));
+  expect(draft().value).toBe("a draft");
+
+  act(() => window.dispatchEvent(new Event("focus")));
+  expect(screen.queryByRole("textbox", { name: "Draft" })).toBeNull();
+  await act(async () => resolveIdentity(accountResponse("deferred-B")));
+  expect(completed().textContent).toBe("0");
+  expect(draft().value).toBe("");
+});
+
+test("a later unverified session cannot inherit temporary work from before a verified account", async () => {
+  function Probe() {
+    const { stores, progress } = useAcademyStorage();
+    return (
+      <button onClick={() => stores.progress.mark("page-05", true)}>
+        Completed {stores.progress.completedCount(progress)}
+      </button>
+    );
+  }
+  const fetchMember = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(accountResponse("verified-then-expired"))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }));
+  vi.stubGlobal("fetch", fetchMember);
+  render(
+    <AcademyStorage>
+      <Probe />
+    </AcademyStorage>
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Completed 0" }));
+  expect(screen.getByRole("button", { name: "Completed 1" })).toBeTruthy();
+
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(screen.getByRole("button", { name: "Completed 0" })).toBeTruthy();
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(screen.getByRole("button", { name: "Completed 0" })).toBeTruthy();
 });

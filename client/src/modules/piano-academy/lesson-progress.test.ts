@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest";
-import { createLessonProgressStore } from "./lesson-progress";
+import { createLessonProgressStore, lesson } from "./lesson-progress";
+import { createReviewQuizStore, questions } from "./review-quiz";
 
 const bookId = "progress-book";
 const lessonId = "progress-lesson";
@@ -228,6 +229,125 @@ test("denied storage and a quota failure keep edits in session and never report 
     saved: true,
     pages: { two: { status: "completed" }, four: { status: "completed" } },
   });
+});
+
+function guardedReads(shouldDeny: (key: string) => boolean) {
+  return new Proxy(localStorage, {
+    get(target, name) {
+      if (name === "getItem")
+        return (key: string) => {
+          if (shouldDeny(key))
+            throw new DOMException("denied", "SecurityError");
+          return target.getItem(key);
+        };
+      const value = Reflect.get(target, name, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+test("a failed storage read keeps the last durable progress and retries edits alongside another tab's changes", () => {
+  let denied = false;
+  const storage = guardedReads(key => denied && key.includes(":progress:"));
+  const tab = open(() => storage);
+  const otherTab = open();
+
+  otherTab.mark("four", true);
+  expect(tab.read()).toMatchObject({
+    saved: true,
+    pages: { four: { status: "completed" } },
+  });
+  denied = true;
+  expect(tab.read()).toMatchObject({
+    saved: false,
+    pages: { four: { status: "completed" } },
+  });
+  tab.mark("two", true);
+  expect(tab.read()).toMatchObject({
+    saved: false,
+    pages: { four: { status: "completed" }, two: { status: "completed" } },
+  });
+  expect(otherTab.read().pages.two).toBeUndefined();
+  otherTab.mark("three", true);
+
+  denied = false;
+  expect(tab.read().saved).toBe(false);
+  tab.mark("one", true);
+  expect(otherTab.read()).toMatchObject({
+    saved: true,
+    pages: {
+      one: { status: "completed" },
+      two: { status: "completed" },
+      three: { status: "completed" },
+      four: { status: "completed" },
+    },
+  });
+  expect(tab.read()).toEqual(otherTab.read());
+});
+
+test("a failed legacy read preserves verified page history and quiz PASS while reporting storage unavailable", () => {
+  const progressKey = key + ":v3";
+  const quizKey =
+    "thaikeyboard:piano-academy:piano-course-book-1:lesson-01:final-quiz:v1";
+  const latestAnswers = questions.map(question => question.correct);
+  const lastAttemptAt = "2026-11-28T00:00:00.000Z";
+  localStorage.setItem(
+    progressKey,
+    JSON.stringify({
+      bookId,
+      lessonId,
+      lastVisitedPageId: "four",
+      pages: { four: { status: "completed", updatedAt: lastAttemptAt } },
+    })
+  );
+  localStorage.setItem(
+    quizKey,
+    JSON.stringify({
+      lessonId: lesson.id,
+      quizVersion: 1,
+      latestScore: 8,
+      bestScore: 8,
+      passed: true,
+      lastAttemptAt,
+      latestAnswers,
+    })
+  );
+  let denied = false;
+  const storage = guardedReads(
+    key => denied && (key === progressKey || key === quizKey)
+  );
+  const tab = open(() => storage);
+  const quiz = createReviewQuizStore("legacy", () => storage);
+  expect(tab.read()).toMatchObject({
+    saved: true,
+    lastVisitedPageId: "four",
+    pages: { four: { status: "completed" } },
+  });
+  expect(quiz.read()).toMatchObject({ saved: true, result: { passed: true } });
+
+  denied = true;
+  expect(tab.read()).toMatchObject({
+    saved: false,
+    lastVisitedPageId: "four",
+    pages: { four: { status: "completed" } },
+  });
+  expect(quiz.read()).toMatchObject({ saved: false, result: { passed: true } });
+  const secondAttempt = latestAnswers.map((answer, index) =>
+    index < 6 ? answer : (answer + 1) % questions[index].choices.length
+  );
+  quiz.submit(secondAttempt);
+  expect(quiz.read()).toMatchObject({
+    saved: false,
+    result: { passed: true, latestScore: 6, bestScore: 8 },
+  });
+
+  denied = false;
+  expect(tab.read().saved).toBe(true);
+  expect(quiz.read()).toMatchObject({
+    saved: true,
+    result: { passed: true, latestScore: 6, bestScore: 8 },
+  });
+  expect(JSON.parse(localStorage.getItem(quizKey)!).latestScore).toBe(8);
 });
 
 test("an old tab overwriting the original v3 snapshot cannot erase imported page and exercise history", () => {

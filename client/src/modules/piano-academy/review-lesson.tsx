@@ -52,7 +52,10 @@ export function ReviewLesson({
     questions.map(() => null)
   );
   const [current, setCurrent] = useState(0);
-  const [wrongIndex, setWrongIndex] = useState<number | null>(null);
+  const [correctionSelection, setCorrectionSelection] = useState<{
+    attemptKey: string;
+    index: number;
+  } | null>(null);
   const page = lesson.pages[7];
   const question = questions[current];
   const answered = answers.filter(answer => answer !== null).length;
@@ -63,6 +66,13 @@ export function ReviewLesson({
         result.latestAnswers[index] === item.correct ? [] : [index]
       )
     : [];
+  const attemptKey = result
+    ? `${result.lastAttemptAt}/${result.latestAnswers.join(",")}`
+    : null;
+  const wrongIndex =
+    correctionSelection && correctionSelection.attemptKey === attemptKey
+      ? correctionSelection.index
+      : null;
   const missedQuestion = wrongIndex === null ? undefined : missed[wrongIndex];
   const correction =
     missedQuestion === undefined ? undefined : questions[missedQuestion];
@@ -78,7 +88,11 @@ export function ReviewLesson({
     setRetrying(true);
     setAnswers(questions.map(() => null));
     setCurrent(0);
-    setWrongIndex(null);
+    setCorrectionSelection(null);
+  }
+
+  function selectWrongQuestion(index: number) {
+    if (attemptKey !== null) setCorrectionSelection({ attemptKey, index });
   }
 
   function submit() {
@@ -156,7 +170,7 @@ export function ReviewLesson({
               </p>
               <div className="review-actions">
                 {missed.length > 0 && wrongIndex === null && (
-                  <button type="button" onClick={() => setWrongIndex(0)}>
+                  <button type="button" onClick={() => selectWrongQuestion(0)}>
                     Xem câu sai
                   </button>
                 )}
@@ -185,14 +199,14 @@ export function ReviewLesson({
                       <button
                         type="button"
                         disabled={wrongIndex === 0}
-                        onClick={() => setWrongIndex(wrongIndex - 1)}
+                        onClick={() => selectWrongQuestion(wrongIndex - 1)}
                       >
                         Câu sai trước
                       </button>
                       <button
                         type="button"
                         disabled={wrongIndex === missed.length - 1}
-                        onClick={() => setWrongIndex(wrongIndex + 1)}
+                        onClick={() => selectWrongQuestion(wrongIndex + 1)}
                       >
                         Câu sai tiếp
                       </button>

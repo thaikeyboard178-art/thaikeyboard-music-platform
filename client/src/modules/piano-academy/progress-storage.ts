@@ -42,10 +42,9 @@ export function createProgressJournal(
     const operations: Operation[] = [];
     for (const key of Object.keys(storage)) {
       if (!key.startsWith(prefix)) continue;
+      const raw = storage.getItem(key);
       try {
-        const value = JSON.parse(
-          storage.getItem(key) ?? "null"
-        ) as Operation | null;
+        const value = JSON.parse(raw ?? "null") as Operation | null;
         if (
           !value ||
           typeof value.id !== "string" ||

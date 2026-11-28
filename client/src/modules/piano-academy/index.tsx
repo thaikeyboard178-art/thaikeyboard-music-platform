@@ -156,11 +156,12 @@ export function PianoAcademyPlayer() {
   const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
   const restart = params.get("start") === "1";
-  const resume = params.get("resume") === "1";
+  const reviewRequested = params.get("review") === "quiz";
+  const resume = params.get("resume") === "1" || reviewRequested;
   const { stores, progress, quiz } = useAcademyStorage();
   const [openQuiz] = useState(
     () =>
-      params.get("review") === "quiz" &&
+      reviewRequested &&
       getLessonCompletionStatus(progress, quiz.result) === "quiz-required"
   );
   const [page, setPage] = useState(() => {
@@ -213,6 +214,7 @@ export function PianoAcademyPlayer() {
     function shortcut(e: KeyboardEvent) {
       if (
         !shortcuts ||
+        container.current?.closest("[inert]") ||
         panel !== null ||
         e.defaultPrevented ||
         e.isComposing ||

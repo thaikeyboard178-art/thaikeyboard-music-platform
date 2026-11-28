@@ -116,3 +116,34 @@ test("restores the most recent quiz, retains the earlier pass, and congratulates
     passed: true,
   });
 });
+
+test("reopens correction navigation when another tab submits a newer attempt", () => {
+  quizStore.submit(
+    key.map((answer, index) => (index < 5 ? answer : answer === 0 ? 1 : 0))
+  );
+  render(<ReviewLesson progress={progressStore.read()} onPage={vi.fn()} />);
+  fireEvent.click(quiz().getByRole("button", { name: "Xem câu sai" }));
+  for (let index = 0; index < 2; index++)
+    fireEvent.click(quiz().getByRole("button", { name: "Câu sai tiếp" }));
+  expect(quiz().getByRole("heading", { name: /^Câu 8\./ })).toBeTruthy();
+
+  const otherTab = createAcademyStores().quiz;
+  const existingKeys = new Set(Object.keys(localStorage));
+  // Suppress the writer's same-tab notification so the reader sees a storage event.
+  const dispatch = vi.spyOn(window, "dispatchEvent").mockReturnValueOnce(true);
+  try {
+    otherTab.submit(key.map((answer, index) => (index === 0 ? 0 : answer)));
+  } finally {
+    dispatch.mockRestore();
+  }
+  const updatedKey = Object.keys(localStorage).find(
+    key => !existingKeys.has(key)
+  );
+  expect(updatedKey).toBeDefined();
+  fireEvent(window, new StorageEvent("storage", { key: updatedKey }));
+
+  expect(quiz().getByText("7/8")).toBeTruthy();
+  expect(quiz().queryByText(/Đáp án:/)).toBeNull();
+  fireEvent.click(quiz().getByRole("button", { name: "Xem câu sai" }));
+  expect(quiz().getByRole("heading", { name: /^Câu 1\./ })).toBeTruthy();
+});

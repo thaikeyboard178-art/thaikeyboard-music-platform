@@ -12,6 +12,8 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { TrainingRouter } from "@/App";
 import { academyPath, firstLessonPath } from "./paths";
+import { createAcademyStores } from "./academy-storage";
+import { lesson } from "./lesson-progress";
 
 beforeEach(() => {
   localStorage.clear();
@@ -92,5 +94,35 @@ it("opens the existing first lesson from its published book", async () => {
     ).toBeTruthy();
   } finally {
     Reflect.deleteProperty(HTMLDialogElement.prototype, "close");
+  }
+});
+
+it("uses the missing page if a quiz link becomes stale before the Player opens", async () => {
+  const { progress } = createAcademyStores();
+  for (const page of lesson.pages) progress.mark(page.id, true);
+  progress.visit("page-08");
+  const route = memoryLocation({ path: academyPath });
+  const dialog = HTMLDialogElement.prototype;
+  Object.defineProperty(dialog, "close", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  try {
+    render(
+      <Router hook={route.hook} searchHook={route.searchHook}>
+        <TrainingRouter />
+      </Router>
+    );
+    const quizLink = await screen.findByRole("link", { name: "Tiếp tục học" });
+    expect(quizLink.getAttribute("href")).toBe(
+      firstLessonPath + "?review=quiz"
+    );
+    // Simulate the already rendered link being followed after a second tab unmarks a page.
+    progress.mark("page-03", false);
+    route.navigate(firstLessonPath + "?review=quiz");
+    const picker = await screen.findByRole("combobox", { name: "Chọn trang" });
+    expect((picker as HTMLSelectElement).value).toBe("2");
+  } finally {
+    Reflect.deleteProperty(dialog, "close");
   }
 });

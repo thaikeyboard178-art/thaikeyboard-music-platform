@@ -55,17 +55,44 @@ export function useAcademyStorage() {
 }
 
 export function AcademyStorage({ children }: { children: React.ReactNode }) {
-  const [scope, setScope] = useState<string | null>(null);
-  const [session] = useState(() => createAcademyStores("unverified", false));
+  const [{ scope, checking, session }, setIdentity] = useState<{
+    scope: string | null;
+    checking: boolean;
+    session?: ReturnType<typeof createAcademyStores>;
+  }>({ scope: null, checking: true });
 
   useEffect(() => {
-    let request: AbortController | undefined;
-    let disposed = false;
+    let cancel: (() => void) | undefined;
     function resolveScope() {
       // Recheck on mounting, browser focus, or returning from the back-forward cache.
-      request?.abort();
+      cancel?.();
       const controller = new AbortController();
-      request = controller;
+      let settled = false;
+      setIdentity(current =>
+        current.checking ? current : { ...current, checking: true }
+      );
+      const timeout = window.setTimeout(() => {
+        finish("unverified");
+        controller.abort();
+      }, 8000);
+      function finish(scope: string) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        setIdentity(current => ({
+          scope,
+          checking: false,
+          session:
+            scope === "unverified"
+              ? (current.session ?? createAcademyStores(scope, false))
+              : undefined,
+        }));
+      }
+      cancel = () => {
+        settled = true;
+        window.clearTimeout(timeout);
+        controller.abort();
+      };
       void fetch("/api/member", {
         credentials: "same-origin",
         cache: "no-store",
@@ -87,9 +114,7 @@ export function AcademyStorage({ children }: { children: React.ReactNode }) {
             : "unverified";
         })
         .catch(() => "unverified")
-        .then(identity => {
-          if (!disposed && !controller.signal.aborted) setScope(identity);
-        });
+        .then(finish);
     }
     resolveScope();
     function onVisible() {
@@ -99,24 +124,34 @@ export function AcademyStorage({ children }: { children: React.ReactNode }) {
     window.addEventListener("pageshow", resolveScope);
     window.addEventListener("focus", resolveScope);
     return () => {
-      disposed = true;
-      request?.abort();
+      cancel?.();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pageshow", resolveScope);
       window.removeEventListener("focus", resolveScope);
     };
   }, []);
 
-  if (scope === null) return <p role="status">Đang mở dữ liệu học tập…</p>;
-  let stores = scope === "unverified" ? session : storesByScope.get(scope);
-  if (!stores) {
+  let stores =
+    session ?? (scope === null ? undefined : storesByScope.get(scope));
+  if (scope !== null && !stores) {
     stores = createAcademyStores(scope);
     storesByScope.set(scope, stores);
   }
   return (
-    <Context.Provider key={scope} value={stores}>
-      {children}
-    </Context.Provider>
+    <>
+      {checking && <p role="status">Đang mở dữ liệu học tập…</p>}
+      {stores && (
+        <div
+          hidden={checking}
+          inert={checking}
+          style={checking ? undefined : { display: "contents" }}
+        >
+          <Context.Provider key={scope} value={stores}>
+            {children}
+          </Context.Provider>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -118,10 +118,21 @@ export function createReviewQuizStore(
     persistent
   );
 
-  function legacy(): QuizResult | null {
-    if (scope !== "legacy" || !persistent) return null;
+  let lastLegacy: QuizResult | null = null;
+
+  function legacy() {
+    if (scope !== "legacy" || !persistent) return { result: null, saved: true };
     try {
-      const value = JSON.parse(access().getItem(key) ?? "null");
+      lastLegacy = parseLegacy(access().getItem(key));
+      return { result: lastLegacy, saved: true };
+    } catch {
+      return { result: lastLegacy, saved: false };
+    }
+  }
+
+  function parseLegacy(raw: string | null): QuizResult | null {
+    try {
+      const value = JSON.parse(raw ?? "null");
       if (
         value?.lessonId !== lesson.id ||
         value.quizVersion !== quizVersion ||
@@ -143,7 +154,7 @@ export function createReviewQuizStore(
   return {
     read() {
       const { registers, saved } = journal.read();
-      const previous = legacy();
+      const { result: previous, saved: legacySaved } = legacy();
       const latest = registers.get("latest");
       const best = registers.get("best");
       let result = previous;
@@ -164,11 +175,11 @@ export function createReviewQuizStore(
           latestAnswers: latest.value,
         };
       }
-      return { result, saved };
+      return { result, saved: saved && legacySaved };
     },
     submit(answers: number[]) {
       if (!validAnswers(answers)) return;
-      const best = Math.max(score(answers), legacy()?.bestScore ?? 0);
+      const best = Math.max(score(answers), legacy().result?.bestScore ?? 0);
       journal.append([
         { target: "latest", priority: 0, value: answers },
         { target: "best", priority: best, value: best },

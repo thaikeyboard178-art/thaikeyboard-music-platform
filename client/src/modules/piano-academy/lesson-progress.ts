@@ -81,21 +81,29 @@ export function createLessonProgressStore(
     persistent
   );
   const availableSet = new Set(available);
+  let lastLegacy: LessonProgress | undefined;
 
   function legacy(progress: LessonProgress) {
     if (scope !== "legacy" || !persistent) return;
-    let storage: Storage;
     try {
-      storage = access();
+      lastLegacy = readLegacy();
     } catch {
       progress.saved = false;
-      return;
     }
+    if (!lastLegacy) return;
+    progress.lastVisitedPageId = lastLegacy.lastVisitedPageId;
+    progress.updatedAt = lastLegacy.updatedAt;
+    progress.pages = { ...lastLegacy.pages };
+    progress.passedExercisePageIds = lastLegacy.passedExercisePageIds;
+    progress.discoveryTasks = lastLegacy.discoveryTasks;
+  }
+
+  function readLegacy() {
+    const storage = access();
     for (const version of [3, 2, 1]) {
+      const raw = storage.getItem(key + ":v" + version);
       try {
-        const value = JSON.parse(
-          storage.getItem(key + ":v" + version) ?? "null"
-        );
+        const value = JSON.parse(raw ?? "null");
         if (
           value?.lessonId !== definition.id ||
           (version !== 1 && value.bookId !== bookId)
@@ -109,6 +117,7 @@ export function createLessonProgressStore(
         )
           continue;
         if (version === 2 && !Array.isArray(value.completedPageIds)) continue;
+        const progress = empty(true);
         const last =
           version === 1 ? value.resumePageId : value.lastVisitedPageId;
         progress.lastVisitedPageId = pageIds.includes(last) ? last : null;
@@ -138,7 +147,7 @@ export function createLessonProgressStore(
           available
         );
         progress.discoveryTasks = cleanList(value.discoveryTasks, tasks);
-        return;
+        return progress;
       } catch {
         // Try the previous format and leave the original bytes untouched.
       }
