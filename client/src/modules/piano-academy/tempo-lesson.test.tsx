@@ -13,11 +13,29 @@ import { TempoLesson } from "./tempo-lesson";
 
 const engine = vi.hoisted(() => ({
   use: vi.fn(),
-  start: vi.fn(async () => {}),
+  start: vi.fn(async (prepare?: () => Promise<unknown>) => {
+    await prepare?.();
+  }),
   stop: vi.fn(),
+}));
+const sample = vi.hoisted(() => ({
+  press: vi.fn(async (_midi: number) => "playing"),
+  release: vi.fn(),
+  silence: vi.fn(),
+  dispose: vi.fn(),
+  setVolume: vi.fn(),
 }));
 
 vi.mock("./tempo-metronome", () => ({ useTempoMetronome: engine.use }));
+vi.mock("./piano-audio", () => ({
+  PianoAudio: class {
+    press = sample.press;
+    release = sample.release;
+    silence = sample.silence;
+    dispose = sample.dispose;
+    setVolume = sample.setVolume;
+  },
+}));
 
 let beat: number | null;
 let running: boolean;
@@ -29,6 +47,7 @@ beforeEach(() => {
   engine.stop.mockImplementation(() => {
     running = false;
     beat = null;
+    useOptions()?.onStop?.();
   });
   engine.use.mockImplementation(() => ({
     playing: running,
@@ -121,7 +140,7 @@ test("bounds the speed at 60–100 in 5 BPM steps and preserves it between activ
   config({ active: false, volume: 0, bpm: 85 });
 });
 
-test("guides the hand and exercise choices, highlights all nine steps once and retains setup", () => {
+test("keeps the approved nine-note sequence, including the combined loop boundary", async () => {
   const view = render(<TempoLesson active volume={0.5} />);
   tab("Thực hành năm nốt");
   const select = () =>
@@ -143,7 +162,7 @@ test("guides the hand and exercise choices, highlights all nine steps once and r
     [55, 1],
   ];
   expect(sequence()).toEqual(right);
-  expect(useOptions().beats).toBe(5);
+  expect(useOptions().beats).toBeUndefined();
   expect(main().querySelectorAll(".pa-key.white")).toHaveLength(8);
   expect(main().querySelectorAll(".pa-key.black")).toHaveLength(5);
   fireEvent.change(select(), { target: { value: "down" } });
@@ -153,29 +172,79 @@ test("guides the hand and exercise choices, highlights all nine steps once and r
   fireEvent.change(select(), { target: { value: "both" } });
   const both = [...left, ...left.slice(0, -1).reverse()];
   expect(sequence()).toEqual(both);
-  expect(useOptions().beats).toBe(9);
+  expect(useOptions().beats).toBeUndefined();
+  expect(main().querySelectorAll(".tempo-rest")).toHaveLength(0);
   expect(within(main()).getByRole("button", { name: "Đô3" })).toBeTruthy();
   expect(within(main()).getByRole("button", { name: "Sol3" })).toBeTruthy();
   expect(within(main()).queryByRole("button", { name: "Sol4" })).toBeNull();
 
-  fireEvent.click(button("Phát"));
+  await act(async () => fireEvent.click(button("Bắt đầu")));
+  expect(sample.release.mock.calls.flat()).toEqual(left.map(([midi]) => midi));
+  sample.press.mockClear();
   running = true;
-  for (let index = 0; index < both.length; index++) {
+  for (let index = 0; index < both.length * 2 + 1; index++) {
     beat = index;
     view.rerender(<TempoLesson active volume={0.5} />);
+    await act(async () => useOptions().onBeat(index));
     const markers = [...main().querySelectorAll(".tempo-note")];
     expect(
       markers.filter(node => node.getAttribute("aria-current") === "step")
-    ).toEqual([markers[index]]);
+    ).toEqual([markers[index % both.length]]);
   }
-  const finish = useOptions().onEnd;
-  running = false;
-  beat = null;
-  act(() => finish());
-  expect(within(main()).getByText("Đã hết lượt luyện.")).toBeTruthy();
+  expect(sample.press.mock.calls.map(([midi]) => midi)).toEqual(
+    [...both, ...both, both[0]].map(([midi]) => midi)
+  );
+  expect(button("Dừng")).toBeTruthy();
   tab("Nghe phách đều");
   tab("Thực hành năm nốt");
   expect(select().value).toBe("both");
   expect(button("Tay trái").getAttribute("aria-pressed")).toBe("true");
   expect(sequence()).toEqual(both);
 });
+
+test.each([
+  ["up", [60, 62, 64, 65, 67]],
+  ["down", [67, 65, 64, 62, 60]],
+])(
+  "loops %s with three silent Piano beats and stops cleanly",
+  async (drill, notes) => {
+    const view = render(<TempoLesson active volume={0.5} />);
+    tab("Thực hành năm nốt");
+    fireEvent.change(
+      within(main()).getByRole("combobox", { name: "Bài tập" }),
+      { target: { value: drill } }
+    );
+    expect(main().querySelectorAll(".tempo-rest")).toHaveLength(3);
+    await act(async () => fireEvent.click(button("Bắt đầu")));
+    sample.press.mockClear();
+    running = true;
+    for (let index = 0; index < 17; index++) {
+      beat = index;
+      view.rerender(<TempoLesson active volume={0.5} />);
+      const before = sample.press.mock.calls.length;
+      await act(async () => useOptions().onBeat(index));
+      const resting = index % 8 >= 5;
+      expect(sample.press.mock.calls.length - before).toBe(resting ? 0 : 1);
+      expect(
+        main().querySelector(".tempo-rest[aria-current=step]") !== null
+      ).toBe(resting);
+      expect(main().querySelector(".tempo-keyboard .chosen") !== null).toBe(
+        !resting
+      );
+      expect(
+        main().querySelector(".tempo-count [aria-current=step]")?.textContent
+      ).toBe(String((index % 4) + 1));
+    }
+    expect(sample.press.mock.calls.map(([midi]) => midi)).toEqual([
+      ...notes,
+      ...notes,
+      notes[0],
+    ]);
+    sample.silence.mockClear();
+    fireEvent.click(button("Dừng"));
+    expect(sample.silence).toHaveBeenCalledOnce();
+    sample.press.mockClear();
+    await act(async () => useOptions().onBeat(17));
+    expect(sample.press).not.toHaveBeenCalled();
+  }
+);

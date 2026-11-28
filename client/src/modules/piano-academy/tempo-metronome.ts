@@ -21,6 +21,7 @@ type Options = {
   beats?: number;
   onBeat?: (index: number) => void;
   onEnd?: () => void;
+  onStop?: () => void;
 };
 
 type Audio = { context: AudioContext; master: GainNode };
@@ -124,6 +125,7 @@ export function useTempoMetronome(options: Options) {
     if (!run) return;
     currentRun.current = null;
     clearRun(run);
+    latest.current.onStop?.();
     setPlaying(false);
     setBeat(null);
   }, []);
@@ -172,48 +174,55 @@ export function useTempoMetronome(options: Options) {
     [stop]
   );
 
-  const start = useCallback(async () => {
-    const { active, bpm, volume, beats } = latest.current;
-    if (!active || document.hidden || currentRun.current) return;
-    const run: Run = {
-      length: beats ?? Infinity,
-      bpm,
-      nextIndex: 0,
-      nextAt: 0,
-      pending: [],
-      voices: new Set(),
-    };
-    currentRun.current = run;
-    setError(null);
-    setPlaying(true);
-    try {
-      if (!audio.current) {
-        const context = new AudioContext({ latencyHint: "interactive" });
-        const master = context.createGain();
-        master.gain.value = volume * CLICK_GAIN;
-        master.connect(context.destination);
-        audio.current = { context, master };
-      }
-      const { context } = audio.current;
-      if (context.state !== "running") await context.resume();
-      if (currentRun.current !== run) return;
-      run.nextAt = context.currentTime + MIN_LEAD;
-      const advance = () => {
-        try {
-          tick(run);
-        } catch {
-          stop();
-          setError(audioError);
-        }
+  const start = useCallback(
+    async (prepare?: () => Promise<unknown>) => {
+      const { active, bpm, volume, beats } = latest.current;
+      if (!active || document.hidden || currentRun.current) return;
+      const run: Run = {
+        length: beats ?? Infinity,
+        bpm,
+        nextIndex: 0,
+        nextAt: 0,
+        pending: [],
+        voices: new Set(),
       };
-      run.interval = window.setInterval(advance, POLL_MS);
-      advance();
-    } catch {
-      if (currentRun.current !== run) return;
-      stop();
-      setError(audioError);
-    }
-  }, [stop, tick]);
+      currentRun.current = run;
+      setError(null);
+      setPlaying(true);
+      try {
+        if (!audio.current) {
+          const context = new AudioContext({ latencyHint: "interactive" });
+          const master = context.createGain();
+          master.gain.value = volume * CLICK_GAIN;
+          master.connect(context.destination);
+          audio.current = { context, master };
+        }
+        const { context } = audio.current;
+        // Unlock both instruments in the user gesture; let samples finish
+        // decoding before scheduling the first beat.
+        const unlock =
+          context.state === "running" ? undefined : context.resume();
+        await Promise.all([unlock, prepare?.()]);
+        if (currentRun.current !== run) return;
+        run.nextAt = context.currentTime + MIN_LEAD;
+        const advance = () => {
+          try {
+            tick(run);
+          } catch {
+            stop();
+            setError(audioError);
+          }
+        };
+        run.interval = window.setInterval(advance, POLL_MS);
+        advance();
+      } catch {
+        if (currentRun.current !== run) return;
+        stop();
+        setError(audioError);
+      }
+    },
+    [stop, tick]
+  );
 
   useLayoutEffect(() => {
     latest.current = options;

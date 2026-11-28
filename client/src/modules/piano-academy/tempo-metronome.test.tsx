@@ -226,3 +226,41 @@ test("a canceled async audio unlock cannot start a second clock", async () => {
   await act(async () => result.current.start());
   expect(starts()).toHaveLength(1);
 });
+
+test("waits for in-gesture sample preparation, ignores duplicate starts and cancels a pending start", async () => {
+  let ready!: () => void;
+  const prepare = vi.fn(
+    () =>
+      new Promise<void>(resolve => {
+        ready = resolve;
+      })
+  );
+  const onStop = vi.fn();
+  const { result, rerender } = renderHook(useTempoMetronome, {
+    initialProps: { ...initial, onStop },
+  });
+  let first: Promise<void> | undefined;
+  act(() => {
+    first = result.current.start(prepare);
+  });
+  await act(async () => result.current.start(prepare));
+  expect(prepare).toHaveBeenCalledOnce();
+  advance(2000);
+  expect(starts()).toHaveLength(0);
+  rerender({ ...initial, active: false, onStop });
+  expect(onStop).toHaveBeenCalledOnce();
+  await act(async () => {
+    ready();
+    await first;
+  });
+  expect(result.current.playing).toBe(false);
+  expect(starts()).toHaveLength(0);
+
+  rerender({ ...initial, onStop });
+  await act(async () => result.current.start(async () => {}));
+  expect(starts()).toHaveLength(1);
+  act(() => result.current.stop());
+  advance(2000);
+  expect(starts()).toHaveLength(1);
+  expect(onStop).toHaveBeenCalledTimes(2);
+});
