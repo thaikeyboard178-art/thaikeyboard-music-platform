@@ -221,10 +221,13 @@ test("page four uses one keyboard and preserves a capped, unlabelled answer acro
 test("page five switches posture and hand illustrations and completes guided self-check only after all confirmations", () => {
   const complete = vi.fn();
   render(<PostureLesson completed={false} onComplete={complete} />);
-  const seat = within(screen.getByRole("region", { name: "Ngồi đúng tư thế" }));
-  const hand = within(
-    screen.getByRole("region", { name: "Đặt bàn tay tự nhiên" })
+  const seatTab = screen.getByRole("tab", { name: "Tư thế toàn thân" });
+  const handTab = screen.getByRole("tab", { name: "Bàn tay & ngón tay" });
+  const seat = within(
+    screen.getByRole("tabpanel", { name: "Tư thế toàn thân" })
   );
+  expect(seatTab.getAttribute("aria-selected")).toBe("true");
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
 
   function expectFigure(section: typeof seat, alt: string, file: string) {
     const image = section.getByRole("img", { name: alt });
@@ -268,6 +271,14 @@ test("page five switches posture and hand illustrations and completes guided sel
     "01-tu-the-ngoi-dung.webp"
   );
 
+  fireEvent.keyDown(seatTab, { key: "ArrowRight" });
+  expect(document.activeElement).toBe(handTab);
+  expect(handTab.getAttribute("aria-selected")).toBe("true");
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  const hand = within(
+    screen.getByRole("tabpanel", { name: "Bàn tay & ngón tay" })
+  );
+
   for (const [label, alt, file] of [
     [
       "Đúng · Góc nghiêng",
@@ -305,11 +316,31 @@ test("page five switches posture and hand illustrations and completes guided sel
     name: "Hoàn tất kiểm tra tư thế",
   });
   expect(finish.disabled).toBe(true);
-  for (const label of [
+  const checklist = [
     "Tư thế ngồi thoải mái.",
     "Cánh tay và vai thả lỏng.",
     "Bàn tay cong tự nhiên.",
-  ])
+  ];
+  fireEvent.click(screen.getByRole("button", { name: checklist[0] }));
+  fireEvent.click(seatTab);
+  expectFigure(
+    seat,
+    "Tư thế ngồi đúng nhìn từ bên",
+    "01-tu-the-ngoi-dung.webp"
+  );
+  fireEvent.click(handTab);
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  expectFigure(
+    hand,
+    "Cổ tay nâng quá cao so với mặt phím",
+    "09-co-tay-qua-cao.webp"
+  );
+  expect(
+    screen
+      .getByRole("button", { name: checklist[0] })
+      .getAttribute("aria-pressed")
+  ).toBe("true");
+  for (const label of checklist.slice(1))
     fireEvent.click(screen.getByRole("button", { name: label }));
   expect(finish.disabled).toBe(false);
   fireEvent.click(finish);

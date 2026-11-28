@@ -1046,6 +1046,7 @@
   text-transform: uppercase;
 }
 
+.pa .posture-guide-tabs,
 .pa .posture-segments,
 .pa .posture-subsegments,
 .pa .hand-view-picker {
@@ -1063,6 +1064,26 @@
 
 .pa .posture-subsegments {
   margin: 0 0 10px;
+}
+
+.pa .posture-guide-tabs {
+  margin-bottom: 10px;
+}
+
+.pa .posture-guide-tabs button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: #51423c;
+  font-weight: 650;
+}
+
+.pa .posture-guide-tabs button[aria-selected="true"] {
+  border-color: #ff583b;
+  background: #ff583b;
+  color: #261510;
 }
 
 .pa .posture-segments button,

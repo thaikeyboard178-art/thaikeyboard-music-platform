@@ -117,6 +117,11 @@ function PrincipleList({ items }: { items: string[] }) {
   );
 }
 
+const guideTabs = [
+  { id: "seat", label: "Tư thế toàn thân" },
+  { id: "hand", label: "Bàn tay & ngón tay" },
+] as const;
+
 export function PostureLesson({
   completed,
   onComplete,
@@ -124,6 +129,7 @@ export function PostureLesson({
   completed: boolean;
   onComplete: () => void;
 }) {
+  const [guide, setGuide] = useState<(typeof guideTabs)[number]["id"]>("seat");
   const [postureView, setPostureView] = useState<"correct" | "adjust">(
     "correct"
   );
@@ -151,99 +157,149 @@ export function PostureLesson({
         intro="Tư thế thoải mái giúp đôi tay chuyển động tự nhiên khi chơi Piano."
       />
 
-      <section className="posture-section" aria-labelledby="posture-seat-title">
-        <div className="posture-section-heading">
-          <div>
-            <p className="posture-eyebrow">Tư thế toàn thân</p>
-            <h2 id="posture-seat-title">Ngồi đúng tư thế</h2>
+      <section className="posture-section">
+        <div
+          className="posture-guide-tabs"
+          role="tablist"
+          aria-label="Hướng dẫn tư thế"
+        >
+          {guideTabs.map(({ id, label }, index) => (
+            <button
+              key={id}
+              id={`posture-tab-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={guide === id}
+              aria-controls={`posture-panel-${id}`}
+              tabIndex={guide === id ? 0 : -1}
+              onClick={() => setGuide(id)}
+              onKeyDown={event => {
+                const next =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? guideTabs.length - 1
+                      : event.key === "ArrowRight"
+                        ? (index + 1) % guideTabs.length
+                        : event.key === "ArrowLeft"
+                          ? (index + guideTabs.length - 1) % guideTabs.length
+                          : null;
+                if (next === null) return;
+                event.preventDefault();
+                setGuide(guideTabs[next].id);
+                event.currentTarget.parentElement
+                  ?.querySelectorAll("button")
+                  [next]?.focus();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div
+          id="posture-panel-seat"
+          role="tabpanel"
+          aria-labelledby="posture-tab-seat"
+          hidden={guide !== "seat"}
+        >
+          <div className="posture-section-heading">
+            <div>
+              <p className="posture-eyebrow">Tư thế toàn thân</p>
+              <h2 id="posture-seat-title">Ngồi đúng tư thế</h2>
+            </div>
+            <div
+              className="posture-segments"
+              role="group"
+              aria-label="Chọn hình tư thế ngồi"
+            >
+              <button
+                type="button"
+                aria-pressed={postureView === "correct"}
+                onClick={() => setPostureView("correct")}
+              >
+                Đúng tư thế
+              </button>
+              <button
+                type="button"
+                aria-pressed={postureView === "adjust"}
+                onClick={() => setPostureView("adjust")}
+              >
+                Cần điều chỉnh
+              </button>
+            </div>
           </div>
-          <div
-            className="posture-segments"
-            role="group"
-            aria-label="Chọn hình tư thế ngồi"
-          >
-            <button
-              type="button"
-              aria-pressed={postureView === "correct"}
-              onClick={() => setPostureView("correct")}
+          {postureView === "adjust" && (
+            <div
+              className="posture-subsegments"
+              role="group"
+              aria-label="Chọn lỗi tư thế"
             >
-              Đúng tư thế
-            </button>
-            <button
-              type="button"
-              aria-pressed={postureView === "adjust"}
-              onClick={() => setPostureView("adjust")}
-            >
-              Cần điều chỉnh
-            </button>
+              {postureIssues.map(item => (
+                <button
+                  type="button"
+                  key={item.src}
+                  aria-pressed={postureIssue === item}
+                  onClick={() => setPostureIssue(item)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="posture-visual-grid">
+            <PostureIllustration illustration={posture} />
+            <PrincipleList
+              items={[
+                "Ngồi ở phần trước ghế, đối diện trung tâm bàn phím.",
+                "Lưng thẳng tự nhiên, không gù hoặc ưỡn quá mức.",
+                "Vai thả lỏng, không nhấc cao.",
+                "Điều chỉnh ghế để cẳng tay gần ngang mặt phím, khuỷu tay thoải mái.",
+                "Hai chân có điểm tựa vững; dùng bục kê phù hợp khi cần.",
+              ]}
+            />
           </div>
         </div>
-        {postureView === "adjust" && (
+
+        <div
+          id="posture-panel-hand"
+          role="tabpanel"
+          aria-labelledby="posture-tab-hand"
+          hidden={guide !== "hand"}
+        >
+          <div className="posture-section-heading">
+            <div>
+              <p className="posture-eyebrow">Bàn tay và cổ tay</p>
+              <h2 id="posture-hand-title">Đặt bàn tay tự nhiên</h2>
+            </div>
+          </div>
           <div
-            className="posture-subsegments"
+            className="hand-view-picker"
             role="group"
-            aria-label="Chọn lỗi tư thế"
+            aria-label="Chọn góc nhìn và lỗi bàn tay"
           >
-            {postureIssues.map(item => (
+            {handViews.map(item => (
               <button
                 type="button"
                 key={item.src}
-                aria-pressed={postureIssue === item}
-                onClick={() => setPostureIssue(item)}
+                aria-pressed={handView === item}
+                onClick={() => setHandView(item)}
               >
                 {item.label}
               </button>
             ))}
           </div>
-        )}
-        <div className="posture-visual-grid">
-          <PostureIllustration illustration={posture} />
-          <PrincipleList
-            items={[
-              "Ngồi ở phần trước ghế, đối diện trung tâm bàn phím.",
-              "Lưng thẳng tự nhiên, không gù hoặc ưỡn quá mức.",
-              "Vai thả lỏng, không nhấc cao.",
-              "Điều chỉnh ghế để cẳng tay gần ngang mặt phím, khuỷu tay thoải mái.",
-              "Hai chân có điểm tựa vững; dùng bục kê phù hợp khi cần.",
-            ]}
-          />
-        </div>
-      </section>
-
-      <section className="posture-section" aria-labelledby="posture-hand-title">
-        <div className="posture-section-heading">
-          <div>
-            <p className="posture-eyebrow">Bàn tay và cổ tay</p>
-            <h2 id="posture-hand-title">Đặt bàn tay tự nhiên</h2>
+          <div className="posture-visual-grid hand-grid">
+            <PostureIllustration illustration={handView} />
+            <PrincipleList
+              items={[
+                "Thả lỏng bàn tay và cổ tay.",
+                "Các ngón cong nhẹ, không duỗi thẳng cứng.",
+                "Giữ các khớp ngón không bị sụp khi ấn phím.",
+                "Cổ tay ở vị trí tự nhiên, không gập quá cao hoặc quá thấp.",
+                "Dùng đầu ngón hoặc phần đệm gần đầu ngón, không cố bấm bằng móng.",
+              ]}
+            />
           </div>
-        </div>
-        <div
-          className="hand-view-picker"
-          role="group"
-          aria-label="Chọn góc nhìn và lỗi bàn tay"
-        >
-          {handViews.map(item => (
-            <button
-              type="button"
-              key={item.src}
-              aria-pressed={handView === item}
-              onClick={() => setHandView(item)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div className="posture-visual-grid hand-grid">
-          <PostureIllustration illustration={handView} />
-          <PrincipleList
-            items={[
-              "Thả lỏng bàn tay và cổ tay.",
-              "Các ngón cong nhẹ, không duỗi thẳng cứng.",
-              "Giữ các khớp ngón không bị sụp khi ấn phím.",
-              "Cổ tay ở vị trí tự nhiên, không gập quá cao hoặc quá thấp.",
-              "Dùng đầu ngón hoặc phần đệm gần đầu ngón, không cố bấm bằng móng.",
-            ]}
-          />
         </div>
       </section>
 
