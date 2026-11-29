@@ -14,6 +14,7 @@ import {
   ChevronRight,
   X,
   Piano,
+  Square,
 } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { academyPath, lessonPath } from "./paths";
@@ -28,11 +29,17 @@ import {
 import {
   BlackKeyGlossary,
   defaultPianoSettings,
+  glossaryTitles,
   PianoTool,
   ToolsMenu,
-  toolTitles,
+  type GlossaryTool,
   type Tool,
 } from "./player-tools";
+import {
+  FloatingLayer,
+  FloatingWindow,
+  type FloatingTool,
+} from "./floating-window";
 import {
   MasterMuteButton,
   MasterVolumeSlider,
@@ -42,6 +49,7 @@ import {
 import {
   createMetronomeTransport,
   MetronomeTransportContext,
+  useTempoMetronome,
 } from "./tempo-metronome";
 import { MetronomeTool } from "./metronome-tool";
 import "./style.css";
@@ -54,9 +62,9 @@ import {
   useAcademyStorage,
 } from "./academy-storage";
 type Panel = {
-  name: "contents" | "tools" | Tool;
-  returnToTools?: Tool;
-  focusTool?: Tool;
+  name: "contents" | "tools" | GlossaryTool;
+  returnToTools?: GlossaryTool;
+  focusTool?: GlossaryTool;
 };
 
 export default function PianoAcademy({
@@ -98,17 +106,25 @@ type PlayerSessionProps = { lesson: LessonDefinition; master: PlayerVolume };
 function PlayerSession({ lesson, master }: PlayerSessionProps) {
   const [metronome] = useState(createMetronomeTransport);
   const [keyboards] = useState(() => new Set<() => void>());
+  const releaseKeyboards = useCallback(() => {
+    for (const release of keyboards) release();
+  }, [keyboards]);
   const stopAudio = useCallback(() => {
     metronome.stop();
-    for (const release of keyboards) release();
-  }, [metronome, keyboards]);
+    releaseKeyboards();
+  }, [metronome, releaseKeyboards]);
 
   useLayoutEffect(() => () => metronome.dispose(), [metronome]);
 
   return (
     <MetronomeTransportContext.Provider value={metronome}>
       <PlayerKeyboardReleases.Provider value={keyboards}>
-        <LessonPlayer lesson={lesson} master={master} stopAudio={stopAudio} />
+        <LessonPlayer
+          lesson={lesson}
+          master={master}
+          stopAudio={stopAudio}
+          releaseKeyboards={releaseKeyboards}
+        />
       </PlayerKeyboardReleases.Provider>
     </MetronomeTransportContext.Provider>
   );
@@ -118,7 +134,11 @@ function LessonPlayer({
   lesson,
   master,
   stopAudio,
-}: PlayerSessionProps & { stopAudio: () => void }) {
+  releaseKeyboards,
+}: PlayerSessionProps & {
+  stopAudio: () => void;
+  releaseKeyboards: () => void;
+}) {
   const search = useSearch();
   const [, navigate] = useLocation();
   const path = lessonPath(lesson);
@@ -150,23 +170,47 @@ function LessonPlayer({
     );
   });
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [floating, setFloating] = useState({
+    piano: { open: false, minimized: false },
+    metronome: { open: false, minimized: false },
+  });
+  const [front, setFront] = useState<FloatingTool>("piano");
+  const [portrait, setPortrait] = useState(
+    () => window.matchMedia?.(rotateGuideMedia).matches ?? false
+  );
   const [shortcuts, setShortcuts] = useState(true);
   const [pianoSettings, setPianoSettings] = useState(defaultPianoSettings);
   const [toolBpm, setToolBpm] = useState(60);
+  const clock = useTempoMetronome({
+    active: floating.metronome.open && !portrait,
+    bpm: toolBpm,
+    volume: master.level,
+  });
   const container = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const reader = useRef<HTMLElement>(null);
   const panelBody = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const toolsButton = useRef<HTMLButtonElement>(null);
+  const floatingOpeners = useRef<Partial<Record<FloatingTool, HTMLElement>>>(
+    {}
+  );
+  const focusRequest = useRef<FloatingTool | null>(null);
 
-  const closePanels = useCallback(() => {
+  const leaveScreen = useCallback(() => {
     stopAudio();
     setPanel(null);
   }, [stopAudio]);
 
+  function pauseLessonAudio() {
+    // The floating clock remains controllable in the toolbar or in the open dialog.
+    if (clock.playing) releaseKeyboards();
+    else stopAudio();
+  }
+
   function openPanel(name: Panel["name"], trigger?: HTMLElement) {
-    stopAudio();
+    pauseLessonAudio();
     if (!panel)
       opener.current =
         trigger ??
@@ -177,16 +221,49 @@ function LessonPlayer({
   }
 
   function openTool(tool: Tool) {
-    stopAudio();
-    setPanel({ name: tool, returnToTools: tool });
+    if (typeof tool === "number") {
+      setPanel({ name: tool, returnToTools: tool });
+    } else {
+      openFloating(tool);
+    }
+  }
+
+  function openFloating(tool: FloatingTool, trigger?: HTMLElement) {
+    floatingOpeners.current[tool] = trigger ?? toolsButton.current ?? undefined;
+    focusRequest.current = tool;
+    setFront(tool);
+    setFloating(state => ({
+      ...state,
+      [tool]: { open: true, minimized: false },
+    }));
+    setPanel(null);
+  }
+
+  function floatingWindow(tool: FloatingTool) {
+    return container.current?.querySelector<HTMLElement>(
+      `[data-floating-tool="${tool}"]`
+    );
+  }
+
+  function closeFloating(tool: FloatingTool) {
+    if (tool === "metronome") clock.stop();
+    if (floatingWindow(tool)?.contains(document.activeElement)) {
+      const trigger = floatingOpeners.current[tool];
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      if (document.activeElement !== trigger)
+        toolsButton.current?.focus({ preventScroll: true });
+    }
+    setFloating(state => ({
+      ...state,
+      [tool]: { open: false, minimized: false },
+    }));
   }
 
   function dismissTopPanel() {
     if (panel?.returnToTools === undefined) {
-      closePanels();
+      setPanel(null);
       return;
     }
-    stopAudio();
     setPanel({ name: "tools", focusTool: panel.returnToTools });
   }
 
@@ -197,7 +274,15 @@ function LessonPlayer({
       if (element.open) element.close();
       const trigger = opener.current;
       opener.current = null;
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      const tool = focusRequest.current;
+      focusRequest.current = null;
+      if (tool) {
+        floatingWindow(tool)
+          ?.querySelector<HTMLButtonElement>(".floating-handle")
+          ?.focus({ preventScroll: true });
+      } else if (trigger?.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
       return;
     }
     if (!element.open) element.showModal();
@@ -209,20 +294,21 @@ function LessonPlayer({
             `[data-tool="${panel.focusTool}"]`
           );
     target?.focus({ preventScroll: true });
-  }, [panel]);
+  }, [panel, floating]);
 
   useEffect(() => {
     const media = window.matchMedia?.(rotateGuideMedia);
     function rotate() {
-      if (media?.matches) closePanels();
+      setPortrait(media?.matches ?? false);
+      if (media?.matches) leaveScreen();
     }
     media?.addEventListener?.("change", rotate);
-    window.addEventListener("pagehide", closePanels);
+    window.addEventListener("pagehide", leaveScreen);
     return () => {
       media?.removeEventListener?.("change", rotate);
-      window.removeEventListener("pagehide", closePanels);
+      window.removeEventListener("pagehide", leaveScreen);
     };
-  }, [closePanels]);
+  }, [leaveScreen]);
   useEffect(() => {
     stores.progress.visit(lesson.pages[page].id);
     // Browsing in another tab updates persisted resume without moving this tab.
@@ -230,7 +316,7 @@ function LessonPlayer({
   useEffect(() => {
     const explicit = lesson.pages.findIndex(item => item.id === requested);
     if (explicit >= 0) {
-      closePanels();
+      leaveScreen();
       stores.progress.visit(lesson.pages[explicit].id);
       setPage(explicit);
     }
@@ -244,10 +330,11 @@ function LessonPlayer({
     requested,
     navigate,
     stores.progress,
-    closePanels,
+    leaveScreen,
   ]);
   function go(n: number) {
-    closePanels();
+    pauseLessonAudio();
+    setPanel(null);
     stores.progress.navigate(lesson.pages[page].id, lesson.pages[n].id);
     setPage(n);
     reader.current?.scrollTo(0, 0);
@@ -275,7 +362,7 @@ function LessonPlayer({
         (target !== document.body && !container.current?.contains(target)) ||
         target.isContentEditable ||
         target.closest(
-          "input, textarea, select, [contenteditable], dialog, .pa-keys, [role=menu], [role=tablist]"
+          "input, textarea, select, [contenteditable], dialog, .pa-keys, .floating-window, [role=menu], [role=tablist]"
         )
       )
         return;
@@ -299,7 +386,7 @@ function LessonPlayer({
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
-  }, [page, panel, master, shortcuts]);
+  }, [page, panel, master, shortcuts, clock.playing]);
   return (
     <div className="pa pa-focus" ref={container}>
       <header className="bar">
@@ -366,18 +453,33 @@ function LessonPlayer({
         </div>
         <button
           className="edge right"
+          ref={toolsButton}
           aria-label="Công cụ"
           onClick={event => openPanel("tools", event.currentTarget)}
         >
           <SlidersHorizontal />
         </button>
         <div className="player-actions">
+          {clock.playing && (
+            <button
+              type="button"
+              className="player-control metronome-stop"
+              aria-label="Dừng metronome nổi"
+              title="Dừng metronome nổi"
+              onClick={() => {
+                clock.stop();
+                toolsButton.current?.focus({ preventScroll: true });
+              }}
+            >
+              <Square aria-hidden="true" />
+            </button>
+          )}
           <MasterMuteButton master={master} className="player-control" />
           <MasterVolumeSlider master={master} className="player-level" />
           <LessonScreenControl
             buttonRef={fullButton}
             container={container}
-            onExit={closePanels}
+            onExit={leaveScreen}
           />
           <Link
             className="player-control"
@@ -452,7 +554,7 @@ function LessonPlayer({
                     );
                     if (target >= 0) go(target);
                   }}
-                  openPiano={trigger => openPanel("piano", trigger)}
+                  openPiano={trigger => openFloating("piano", trigger)}
                   explain={openPanel}
                 />
               )}
@@ -460,6 +562,64 @@ function LessonPlayer({
           );
         })}
       </main>
+      <FloatingLayer>
+        {bounds =>
+          (["piano", "metronome"] as const).map(tool => (
+            <FloatingWindow
+              key={tool}
+              tool={tool}
+              bounds={bounds}
+              open={floating[tool].open && !portrait}
+              minimized={floating[tool].minimized}
+              front={front === tool}
+              onRaise={() => setFront(tool)}
+              onMinimize={() =>
+                setFloating(state => ({
+                  ...state,
+                  [tool]: { ...state[tool], minimized: !state[tool].minimized },
+                }))
+              }
+              onClose={() => closeFloating(tool)}
+              minimizedAction={
+                tool === "metronome" &&
+                clock.playing && (
+                  <button
+                    type="button"
+                    className="floating-action metronome-stop"
+                    aria-label="Dừng metronome"
+                    title="Metronome đang phát · Dừng"
+                    onClick={() => {
+                      clock.stop();
+                      floatingWindow(tool)
+                        ?.querySelector<HTMLButtonElement>(".floating-handle")
+                        ?.focus({ preventScroll: true });
+                    }}
+                  >
+                    <Square aria-hidden="true" />
+                  </button>
+                )
+              }
+            >
+              {tool === "piano" ? (
+                <PianoTool
+                  master={master}
+                  settings={pianoSettings}
+                  changeSettings={change =>
+                    setPianoSettings(previous => ({ ...previous, ...change }))
+                  }
+                />
+              ) : (
+                <MetronomeTool
+                  bpm={toolBpm}
+                  setBpm={setToolBpm}
+                  master={master}
+                  clock={clock}
+                />
+              )}
+            </FloatingWindow>
+          ))
+        }
+      </FloatingLayer>
       <dialog
         ref={dialog}
         className={
@@ -471,7 +631,7 @@ function LessonPlayer({
           dismissTopPanel();
         }}
         onClose={() => {
-          if (panel && !dialog.current?.open) closePanels();
+          if (panel && !dialog.current?.open) setPanel(null);
         }}
         onClick={event => {
           if (event.target === dialog.current) {
@@ -494,10 +654,24 @@ function LessonPlayer({
               : panel?.name === "tools"
                 ? "Bộ công cụ"
                 : panel
-                  ? toolTitles[panel.name]
+                  ? glossaryTitles[panel.name]
                   : ""}
           </h2>
           <div className="panel-actions">
+            {clock.playing && (
+              <button
+                type="button"
+                className="metronome-stop"
+                aria-label="Dừng metronome nổi"
+                title="Dừng metronome nổi"
+                onClick={() => {
+                  clock.stop();
+                  closeButton.current?.focus({ preventScroll: true });
+                }}
+              >
+                <Square aria-hidden="true" />
+              </button>
+            )}
             {panel?.returnToTools !== undefined && (
               <button type="button" onClick={dismissTopPanel}>
                 Về Công cụ
@@ -507,7 +681,7 @@ function LessonPlayer({
               type="button"
               ref={closeButton}
               aria-label="Đóng"
-              onClick={closePanels}
+              onClick={() => setPanel(null)}
             >
               <X aria-hidden="true" />
             </button>
@@ -562,16 +736,6 @@ function LessonPlayer({
               shortcuts={shortcuts}
               setShortcuts={setShortcuts}
             />
-          ) : panel?.name === "piano" ? (
-            <PianoTool
-              master={master}
-              settings={pianoSettings}
-              changeSettings={change =>
-                setPianoSettings(previous => ({ ...previous, ...change }))
-              }
-            />
-          ) : panel?.name === "metronome" ? (
-            <MetronomeTool bpm={toolBpm} setBpm={setToolBpm} master={master} />
           ) : typeof panel?.name === "number" ? (
             <BlackKeyGlossary group={panel.name} />
           ) : null}

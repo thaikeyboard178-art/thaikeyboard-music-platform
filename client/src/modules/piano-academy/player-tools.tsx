@@ -1,9 +1,10 @@
 import React, { useLayoutEffect, useRef } from "react";
-import { Piano, Timer } from "lucide-react";
+import { Music2, Piano, Timer, Volume2, ZoomIn } from "lucide-react";
+import type { FloatingTool } from "./floating-window";
 import { fullKeys, Keyboard } from "./keyboard";
 import { MasterVolumeSlider, type PlayerVolume } from "./player-volume";
 
-const terms = {
+export const glossaryTitles = {
   2: "Nhóm hai phím đen",
   3: "Nhóm ba phím đen",
 };
@@ -11,12 +12,8 @@ const explanations = {
   2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
   3: "Tìm ba phím đen đứng cạnh nhau. Qua khoảng trống tiếp theo, nhóm hai lại xuất hiện. Quy luật này lặp lại dọc bàn phím.",
 };
-export const toolTitles = {
-  ...terms,
-  piano: "Bàn phím ảo · A0–C8",
-  metronome: "Metronome",
-};
-export type Tool = keyof typeof toolTitles;
+export type GlossaryTool = keyof typeof glossaryTitles;
+export type Tool = GlossaryTool | FloatingTool;
 
 export function ToolsMenu({
   open,
@@ -69,7 +66,7 @@ export function ToolsMenu({
               data-tool={group}
               onClick={() => open(group)}
             >
-              {terms[group]}
+              {glossaryTitles[group]}
             </button>
           ))}
         </div>
@@ -85,7 +82,7 @@ export function ToolsMenu({
         </label>
         <p>
           ← / → đổi trang · F đổi chế độ hiển thị · M bật/tắt tiếng · Esc đóng
-          hộp thoại hoặc thoát chế độ tập trung.
+          công cụ đang chọn, hộp thoại hoặc thoát chế độ tập trung.
         </p>
       </section>
     </div>
@@ -150,12 +147,15 @@ export function PianoTool({
           />
           Tên nốt
         </label>
-        <label>
-          Âm lượng tổng <MasterVolumeSlider master={master} />
+        <label className="piano-level" title="Âm lượng tổng">
+          <Volume2 aria-hidden="true" />
+          <MasterVolumeSlider master={master} />
         </label>
-        <label>
-          Thu phóng{" "}
+        <label title="Thu phóng">
+          <ZoomIn className="piano-setting-icon" aria-hidden="true" />
+          <span className="piano-setting-label">Thu phóng</span>
           <select
+            aria-label="Thu phóng"
             value={zoom}
             onChange={event =>
               changeSettings({ zoom: Number(event.currentTarget.value) })
@@ -168,9 +168,11 @@ export function PianoTool({
             ))}
           </select>
         </label>
-        <label>
-          Vùng đàn{" "}
+        <label title="Vùng đàn">
+          <Music2 className="piano-setting-icon" aria-hidden="true" />
+          <span className="piano-setting-label">Vùng đàn</span>
           <select
+            aria-label="Vùng đàn"
             value={region}
             onChange={event => {
               const el = viewport.current;
@@ -224,7 +226,6 @@ export function PianoTool({
         ))}
       </div>
       <p className="audio-credit">
-        Tiếng đàn:{" "}
         <a href="https://github.com/Tonejs/audio/tree/master/salamander">
           Salamander Grand Piano
         </a>

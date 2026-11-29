@@ -4,7 +4,7 @@ import {
   MasterVolumeSlider,
   type PlayerVolume,
 } from "./player-volume";
-import { useTempoMetronome } from "./tempo-metronome";
+import type { useTempoMetronome } from "./tempo-metronome";
 
 export function BeatCount({ beat }: { beat: number | null }) {
   return (
@@ -31,16 +31,14 @@ export function MetronomeTool({
   bpm,
   setBpm,
   master,
+  clock,
 }: {
   bpm: number;
   setBpm: (bpm: number) => void;
   master: PlayerVolume;
+  clock: ReturnType<typeof useTempoMetronome>;
 }) {
-  const { playing, beat, error, start, stop } = useTempoMetronome({
-    active: true,
-    bpm,
-    volume: master.level,
-  });
+  const { playing, beat, error, start, stop } = clock;
   return (
     <section className="metronome-tool" aria-label="Điều khiển metronome">
       <div className="tool-transport">
@@ -86,9 +84,7 @@ export function MetronomeTool({
       </div>
       <div className="tool-volume">
         <MasterMuteButton master={master} />
-        <label>
-          Âm lượng tổng <MasterVolumeSlider master={master} />
-        </label>
+        <MasterVolumeSlider master={master} />
       </div>
       {error && <p role="status">{error}</p>}
     </section>

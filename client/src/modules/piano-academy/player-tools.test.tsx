@@ -11,6 +11,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PianoAcademyPlayer } from "./index";
 import { lessonOneDefinition } from "./lesson-one";
+import { FloatingWindow } from "./floating-window";
 
 function fakeVoice() {
   return {
@@ -74,6 +75,10 @@ const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name });
 const panel = () => screen.getByRole<HTMLDialogElement>("dialog");
 const tool = () => within(panel());
+const pianoWindow = () => screen.getByRole("region", { name: "Piano" });
+const pianoTool = () => within(pianoWindow());
+const metronomeWindow = () => screen.getByRole("region", { name: "Metronome" });
+const metronomeTool = () => within(metronomeWindow());
 const page = () => screen.getByLabelText<HTMLSelectElement>("Chọn trang");
 const article = () =>
   within(document.querySelector("article:not([hidden])") as HTMLElement);
@@ -82,9 +87,13 @@ const openMetronome = () => {
   openTools();
   fireEvent.click(tool().getByRole("button", { name: "Metronome" }));
 };
+const openPiano = () => {
+  openTools();
+  fireEvent.click(tool().getByRole("button", { name: "Bàn phím ảo" }));
+};
 const hidePanel = () =>
   fireEvent.click(tool().getByRole("button", { name: "Đóng" }));
-const play = async (label = "Phát", view = tool()) => {
+const play = async (label = "Phát", view = metronomeTool()) => {
   await act(async () =>
     fireEvent.click(view.getByRole("button", { name: label }))
   );
@@ -123,7 +132,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-test("an open tool stops the lesson click and sample, takes ownership on the same clock, and never resumes the lesson", async () => {
+test("the Tools menu stops lesson audio and the two metronomes hand off one clock", async () => {
   openPlayer();
   fireEvent.change(page(), { target: { value: "6" } });
   fireEvent.click(article().getByRole("tab", { name: "Thực hành năm nốt" }));
@@ -145,26 +154,72 @@ test("an open tool stops the lesson click and sample, takes ownership on the sam
   expect(piano.notes).toHaveLength(1);
 
   fireEvent.click(tool().getByRole("button", { name: "Metronome" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
   await play();
   expect(
     TestAudio.instances.filter(instance => instance.clicks.length)
   ).toEqual([clock]);
   await advance(40);
   expect(
-    panel().querySelector(".tempo-count [aria-current]")?.textContent
+    metronomeWindow().querySelector(".tempo-count [aria-current]")?.textContent
   ).toBe("1");
-  fireEvent.click(tool().getByRole("button", { name: "Về Công cụ" }));
-  expect(clock.clicks.at(-1)?.disconnect).toHaveBeenCalledOnce();
-  hidePanel();
-  expect(article().getByRole("button", { name: "Bắt đầu" })).toBeTruthy();
-  await advance(1600);
-  expect(clock.clicks).toHaveLength(2);
+
+  // The non-modal tool can give the clock back to the exercise.
   await play("Bắt đầu", article());
+  expect(clock.clicks[1].disconnect).toHaveBeenCalledOnce();
+  expect(metronomeTool().getByRole("button", { name: "Phát" })).toBeTruthy();
+  await advance(40);
   expect(clock.clicks).toHaveLength(3);
 
+  await play();
+  expect(clock.clicks[2].disconnect).toHaveBeenCalledOnce();
+  expect(article().getByRole("button", { name: "Bắt đầu" })).toBeTruthy();
+  fireEvent.click(button("Đóng Metronome"));
   fireEvent.change(page(), { target: { value: "7" } });
   await advance(1200);
-  expect(clock.clicks).toHaveLength(3);
+  expect(clock.clicks).toHaveLength(4);
+  expect(
+    TestAudio.instances.filter(instance => instance.clicks.length)
+  ).toEqual([clock]);
+});
+
+test("both tools stay open and a minimized or covered metronome can be stopped", async () => {
+  openPlayer();
+  openMetronome();
+  await play();
+  fireEvent.click(button("Thu gọn Metronome"));
+  expect(metronomeTool().queryByRole("slider")).toBeNull();
+  expect(
+    metronomeTool().getByRole("button", { name: "Dừng metronome" })
+  ).toBeTruthy();
+  openPiano();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(pianoWindow().style.zIndex).toBe("1");
+  expect(metronomeWindow().style.zIndex).toBe("0");
+  fireEvent.pointerDown(
+    metronomeTool().getByRole("button", { name: "Mở rộng Metronome" })
+  );
+  expect(metronomeWindow().style.zIndex).toBe("1");
+  fireEvent.change(page(), { target: { value: "1" } });
+  expect(pianoWindow()).toBeTruthy();
+  expect(
+    metronomeTool().getByRole("button", { name: "Dừng metronome" })
+  ).toBeTruthy();
+
+  const [clock] = TestAudio.instances;
+  await advance(1100);
+  expect(clock.clicks).toHaveLength(2);
+  openTools();
+  fireEvent.click(tool().getByRole("button", { name: "Dừng metronome nổi" }));
+  expect(document.activeElement).toBe(
+    tool().getByRole("button", { name: "Đóng" })
+  );
+  hidePanel();
+  expect(
+    metronomeTool().queryByRole("button", { name: "Dừng metronome" })
+  ).toBeNull();
+  await advance(1200);
+  expect(clock.clicks).toHaveLength(2);
 });
 
 test("one master level mutes metronome without changing tempo and restores the last audible value", async () => {
@@ -173,22 +228,23 @@ test("one master level mutes metronome without changing tempo and restores the l
     target: { value: "42" },
   });
   openMetronome();
-  const bpm = tool().getByRole<HTMLInputElement>("slider", {
+  const bpm = metronomeTool().getByRole<HTMLInputElement>("slider", {
     name: "Tốc độ metronome (BPM)",
   });
   expect([bpm.min, bpm.max, bpm.value]).toEqual(["40", "208", "60"]);
   fireEvent.change(bpm, { target: { value: "208" } });
   expect(
-    tool().getByRole<HTMLButtonElement>("button", { name: "Tăng 1 BPM" })
-      .disabled
+    metronomeTool().getByRole<HTMLButtonElement>("button", {
+      name: "Tăng 1 BPM",
+    }).disabled
   ).toBe(true);
-  fireEvent.click(tool().getByRole("button", { name: "Giảm 1 BPM" }));
+  fireEvent.click(metronomeTool().getByRole("button", { name: "Giảm 1 BPM" }));
   expect(bpm.value).toBe("207");
   await play();
   const [clock] = TestAudio.instances;
   const gain = clock.masters[0].gain;
   expect(gain.value).toBeCloseTo(0.42 * 0.26);
-  const volume = tool().getByRole<HTMLInputElement>("slider", {
+  const volume = metronomeTool().getByRole<HTMLInputElement>("slider", {
     name: "Âm lượng tổng",
   });
   fireEvent.change(volume, { target: { value: "0" } });
@@ -196,17 +252,17 @@ test("one master level mutes metronome without changing tempo and restores the l
   expect(bpm.value).toBe("207");
   await advance(340);
   expect(clock.clicks).toHaveLength(2);
-  fireEvent.click(tool().getByRole("button", { name: "Bật tiếng" }));
+  fireEvent.click(metronomeTool().getByRole("button", { name: "Bật tiếng" }));
   expect(volume.value).toBe("42");
   expect(gain.value).toBeCloseTo(0.42 * 0.26);
   await play("Dừng");
   await advance(1500);
   expect(clock.clicks).toHaveLength(2);
 
-  hidePanel();
+  fireEvent.click(button("Đóng Metronome"));
   openMetronome();
   expect(
-    tool().getByRole<HTMLInputElement>("slider", {
+    metronomeTool().getByRole<HTMLInputElement>("slider", {
       name: "Tốc độ metronome (BPM)",
     }).value
   ).toBe("207");
@@ -218,31 +274,30 @@ test("one master level mutes metronome without changing tempo and restores the l
   expect(clock.clicks).toHaveLength(count);
   openPlayer();
   openMetronome();
-  expect(tool().getByRole("button", { name: "Phát" })).toBeTruthy();
+  expect(metronomeTool().getByRole("button", { name: "Phát" })).toBeTruthy();
 });
 
-test("the popup retains settings and releases two notes and pending playback on close", async () => {
+test("the Piano retains settings and releases notes when minimized or closed", async () => {
   openPlayer();
-  openTools();
-  fireEvent.click(tool().getByRole("button", { name: "Bàn phím ảo" }));
-  fireEvent.change(tool().getByLabelText("Thu phóng"), {
+  openPiano();
+  fireEvent.change(pianoTool().getByLabelText("Thu phóng"), {
     target: { value: "3" },
   });
-  fireEvent.change(tool().getByLabelText("Vùng đàn"), {
+  fireEvent.change(pianoTool().getByLabelText("Vùng đàn"), {
     target: { value: "7" },
   });
-  fireEvent.click(tool().getByRole("checkbox", { name: "Tên nốt" }));
-  fireEvent.click(tool().getByRole("button", { name: "3 phím đen" }));
-  expect(panel().querySelectorAll(".pa-key")).toHaveLength(88);
-  expect(panel().querySelectorAll(".black.marked")).toHaveLength(21);
+  fireEvent.click(pianoTool().getByRole("checkbox", { name: "Tên nốt" }));
+  fireEvent.click(pianoTool().getByRole("button", { name: "3 phím đen" }));
+  expect(pianoWindow().querySelectorAll(".pa-key")).toHaveLength(88);
+  expect(pianoWindow().querySelectorAll(".black.marked")).toHaveLength(21);
 
   function hold(name: string) {
-    const key = tool().getByRole("button", { name });
+    const key = pianoTool().getByRole("button", { name });
     key.setPointerCapture = vi.fn();
     fireEvent(key, new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
     return key;
   }
-  const volume = tool().getByRole<HTMLInputElement>("slider", {
+  const volume = pianoTool().getByRole<HTMLInputElement>("slider", {
     name: "Âm lượng tổng",
   });
   fireEvent.change(volume, { target: { value: "36" } });
@@ -264,13 +319,18 @@ test("the popup retains settings and releases two notes and pending playback on 
       })
   );
   act(() => hold("Sol4"));
-  hidePanel();
+  fireEvent.click(button("Thu gọn Piano"));
+  expect(pianoWindow().querySelector(".pa-key")).toBeNull();
+  expect(document.activeElement).toBe(button("Mở rộng Piano"));
   expect(piano.notes.every(note => note.stop.mock.calls.length === 1)).toBe(
     true
   );
   expect(piano.close).toHaveBeenCalledOnce();
   await act(async () => finish(freshResponse()));
   expect(piano.notes).toHaveLength(2);
+  fireEvent.click(button("Mở rộng Piano"));
+  expect(pianoWindow().querySelector(".pa-key.down")).toBeNull();
+  fireEvent.click(button("Đóng Piano"));
   expect(
     (screen.getByRole("slider", { name: "Âm lượng tổng" }) as HTMLInputElement)
       .value
@@ -281,47 +341,55 @@ test("the popup retains settings and releases two notes and pending playback on 
       .value
   ).toBe("36");
 
-  openTools();
-  fireEvent.click(tool().getByRole("button", { name: "Bàn phím ảo" }));
-  expect((tool().getByLabelText("Thu phóng") as HTMLSelectElement).value).toBe(
+  openPiano();
+  expect(pianoTool().getByLabelText<HTMLSelectElement>("Thu phóng").value).toBe(
     "3"
   );
-  expect((tool().getByLabelText("Vùng đàn") as HTMLSelectElement).value).toBe(
+  expect(pianoTool().getByLabelText<HTMLSelectElement>("Vùng đàn").value).toBe(
     "7"
   );
   expect(
-    (tool().getByRole("checkbox", { name: "Tên nốt" }) as HTMLInputElement)
+    pianoTool().getByRole<HTMLInputElement>("checkbox", { name: "Tên nốt" })
       .checked
   ).toBe(true);
   expect(
-    tool()
+    pianoTool()
       .getByRole("button", { name: "3 phím đen" })
       .getAttribute("aria-pressed")
   ).toBe("true");
-  expect(panel().querySelector(".pa-key.down")).toBeNull();
+  expect(pianoWindow().querySelector(".pa-key.down")).toBeNull();
 });
 
-test("Escape unwinds the tool, menu and Focus Mode with the right focus targets", async () => {
+test("Escape closes a focused floating tool before Focus Mode and restores the opener", async () => {
   openPlayer();
   const root = document.querySelector(".pa") as HTMLElement;
   fireEvent.keyDown(document.body, { key: "f" });
   expect(root.dataset.immersive).toBe("focus");
   openMetronome();
   expect(document.activeElement).toBe(
-    tool().getByRole("button", { name: "Đóng" })
+    metronomeTool().getByRole("button", { name: "Di chuyển Metronome" })
   );
-  const slider = tool().getByRole("slider", { name: "Tốc độ metronome (BPM)" });
+  const slider = metronomeTool().getByRole("slider", {
+    name: "Tốc độ metronome (BPM)",
+  });
   slider.focus();
   fireEvent.keyDown(slider, { key: "ArrowRight" });
   expect(page().value).toBe("0");
 
   await play();
+  fireEvent.keyDown(slider, { key: "Escape" });
+  expect(screen.queryByRole("region", { name: "Metronome" })).toBeNull();
+  expect(document.activeElement).toBe(button("Công cụ"));
+  expect(root.dataset.immersive).toBe("focus");
+
+  openTools();
+  fireEvent.click(tool().getByRole("button", { name: "Nhóm hai phím đen" }));
   const escape = () =>
     fireEvent(panel(), new Event("cancel", { cancelable: true }));
   escape();
   expect(panel().getAttribute("class")).toContain("tools");
   expect(document.activeElement).toBe(
-    tool().getByRole("button", { name: "Metronome" })
+    tool().getByRole("button", { name: "Nhóm hai phím đen" })
   );
   expect(root.dataset.immersive).toBe("focus");
   escape();
@@ -338,7 +406,7 @@ test("Escape unwinds the tool, menu and Focus Mode with the right focus targets"
     name: "Bàn phím 88 phím",
   });
   fireEvent.click(inlinePopup);
-  hidePanel();
+  fireEvent.click(button("Đóng Piano"));
   expect(document.activeElement).toBe(inlinePopup);
   openTools();
   fireEvent.click(
@@ -371,24 +439,79 @@ test("rotation, native fullscreen exit, and pagehide cancel scheduled playback",
   fullscreen = null;
   fireEvent(document, new Event("fullscreenchange"));
   expect(root.dataset.immersive).toBeUndefined();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(metronomeTool().getByRole("button", { name: "Phát" })).toBeTruthy();
   await advance(1500);
   expect(clock.clicks).toHaveLength(1);
 
-  openMetronome();
   await play();
   portrait = true;
   act(() => media.dispatchEvent(new Event("change")));
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("region", { name: "Metronome" })).toBeNull();
   await advance(1500);
   expect(clock.clicks).toHaveLength(2);
 
   portrait = false;
   act(() => media.dispatchEvent(new Event("change")));
-  openMetronome();
+  expect(metronomeTool().getByRole("button", { name: "Phát" })).toBeTruthy();
   await play();
   fireEvent(window, new Event("pagehide"));
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(metronomeTool().getByRole("button", { name: "Phát" })).toBeTruthy();
   await advance(1500);
   expect(clock.clicks).toHaveLength(3);
+});
+
+test("pointer cancellation ends a drag, and keyboard movement clamps and resets position", () => {
+  const props = {
+    tool: "piano",
+    bounds: null,
+    minimized: false,
+    front: true,
+    onRaise: vi.fn(),
+    onMinimize: vi.fn(),
+    onClose: vi.fn(),
+    children: "Piano content",
+  } as const;
+  const view = render(
+    <div>
+      <FloatingWindow {...props} open={false} />
+    </div>
+  );
+  Object.defineProperties(view.container.firstElementChild, {
+    clientWidth: { value: 500 },
+    clientHeight: { value: 350 },
+  });
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(140);
+  view.rerender(
+    <div>
+      <FloatingWindow {...props} open />
+    </div>
+  );
+  const grip = button("Di chuyển Piano");
+  grip.setPointerCapture = vi.fn();
+  grip.hasPointerCapture = vi.fn(() => true);
+  grip.releasePointerCapture = vi.fn();
+  const position = () => [pianoWindow().style.left, pianoWindow().style.top];
+  const pointer = (name: string, clientX: number, clientY: number) =>
+    fireEvent(
+      grip,
+      Object.assign(new MouseEvent(name, { bubbles: true, clientX, clientY }), {
+        pointerId: 22,
+      })
+    );
+
+  expect(position()).toEqual(["0px", "210px"]);
+  pointer("pointerdown", 5, 220);
+  expect(grip.setPointerCapture).toHaveBeenCalledWith(22);
+  pointer("pointermove", 800, -100);
+  expect(position()).toEqual(["300px", "0px"]);
+  pointer("pointercancel", 800, -100);
+  expect(grip.releasePointerCapture).toHaveBeenCalledWith(22);
+  pointer("pointermove", 150, 244);
+  expect(position()).toEqual(["300px", "0px"]);
+
+  fireEvent.keyDown(grip, { key: "ArrowLeft", shiftKey: true });
+  expect(position()).toEqual(["252px", "0px"]);
+  fireEvent.keyDown(grip, { key: "Home" });
+  expect(position()).toEqual(["0px", "210px"]);
 });

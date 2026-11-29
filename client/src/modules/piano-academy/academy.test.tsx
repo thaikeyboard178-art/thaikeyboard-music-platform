@@ -92,10 +92,13 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
     click('button[aria-label="Công cụ"]');
     expect(host.querySelectorAll("dialog button.pa-key")).toHaveLength(0);
     click("dialog .entry");
-    expect(host.querySelectorAll("dialog button.pa-key")).toHaveLength(88);
+    expect(host.querySelector("dialog")!.open).toBe(false);
     const popupKeys = Array.from(
-      host.querySelectorAll<HTMLButtonElement>("dialog button.pa-key")
+      host.querySelectorAll<HTMLButtonElement>(
+        '[data-floating-tool="piano"] button.pa-key'
+      )
     );
+    expect(popupKeys).toHaveLength(88);
     expect(popupKeys.filter(k => k.classList.contains("white"))).toHaveLength(
       52
     );
@@ -123,7 +126,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
       );
       expect(starts.at(-1)).toBeCloseTo(sampleFor(midi).rate);
     }
-    click('button[aria-label="Đóng"]');
+    click('button[aria-label="Đóng Piano"]');
     click("nav button");
     click(".entry");
     expect(host.querySelector("article:not([hidden]) h1")!.textContent).toBe(

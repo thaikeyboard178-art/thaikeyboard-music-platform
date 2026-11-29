@@ -375,7 +375,6 @@
 
   .pa .panel.contents,
   .pa .panel.tools,
-  .pa .panel.piano,
   .pa .panel.middle {
     padding: max(8px, env(safe-area-inset-top))
       max(12px, env(safe-area-inset-right))
