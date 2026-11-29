@@ -34,6 +34,7 @@ export function FloatingLayer({
     const viewport = window.visualViewport;
     function measure() {
       const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
       const left = viewport?.offsetLeft ?? 0;
       const top = viewport?.offsetTop ?? 0;
       const right = left + (viewport?.width ?? window.innerWidth);

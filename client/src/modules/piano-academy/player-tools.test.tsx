@@ -220,6 +220,9 @@ test("both tools stay open and a minimized or covered metronome can be stopped",
   ).toBeNull();
   await advance(1200);
   expect(clock.clicks).toHaveLength(2);
+  page().focus();
+  fireEvent.click(button("Đóng Metronome"));
+  expect(document.activeElement).toBe(button("Công cụ"));
 });
 
 test("one master level mutes metronome without changing tempo and restores the last audible value", async () => {

@@ -464,7 +464,8 @@
 }
 
 @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
-  .pa .panel[open] {
+  .pa .panel[open],
+  .pa .floating-space {
     display: none;
   }
 }

@@ -247,12 +247,10 @@ function LessonPlayer({
 
   function closeFloating(tool: FloatingTool) {
     if (tool === "metronome") clock.stop();
-    if (floatingWindow(tool)?.contains(document.activeElement)) {
-      const trigger = floatingOpeners.current[tool];
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-      if (document.activeElement !== trigger)
-        toolsButton.current?.focus({ preventScroll: true });
-    }
+    const trigger = floatingOpeners.current[tool];
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    if (document.activeElement !== trigger)
+      toolsButton.current?.focus({ preventScroll: true });
     setFloating(state => ({
       ...state,
       [tool]: { open: false, minimized: false },
