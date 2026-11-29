@@ -42,7 +42,6 @@ export {
 export type { RhythmGenerationConfig } from "./generation/generator";
 export {
   LEVEL_POLICIES,
-  BONUS_POLICY,
   policyForLevel,
 } from "./generation/levels";
 export type { RhythmFocus, LevelPolicy } from "./generation/levels";

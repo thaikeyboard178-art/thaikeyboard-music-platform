@@ -1,12 +1,47 @@
 {
   "version": "7",
-  "dialect": "mysql",
+  "dialect": "sqlite",
   "entries": [
     {
       "idx": 0,
-      "version": "5",
-      "when": 1788785580464,
-      "tag": "0000_initial_users",
+      "version": "6",
+      "when": 1795307607313,
+      "tag": "0000_member_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795308972610,
+      "tag": "0001_admin_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795342894419,
+      "tag": "0002_scored_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795356356197,
+      "tag": "0003_leaderboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1795396800000,
+      "tag": "0004_scored_session_configuration",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1795396800001,
+      "tag": "0005_data_updates",
       "breakpoints": true
     }
   ]

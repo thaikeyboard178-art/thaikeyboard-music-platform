@@ -1,0 +1,79 @@
+.academy-intro {
+  margin-top: 18px;
+}
+.academy-intro a,
+.academy-banner a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.academy-intro a {
+  margin-top: 8px;
+  color: #9b341e;
+}
+.academy-intro a:hover,
+.academy-banner a:hover {
+  text-decoration: underline;
+}
+.academy-banner {
+  background: #fff3e9;
+  color: #333;
+  border: 1px solid #e6d6c8;
+  border-left: 5px solid #ff583b;
+  border-radius: 16px;
+  margin: 24px 0;
+  padding: clamp(22px, 4vw, 44px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.academy-banner small {
+  color: #99351e;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+.academy-banner h2 {
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  line-height: 1.2;
+  margin: 6px 0 12px;
+  font-weight: 700;
+}
+.academy-banner p {
+  max-width: 64ch;
+  line-height: 1.55;
+}
+.academy-banner ul {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 16px 0 0;
+  gap: 6px 22px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.88rem;
+}
+.academy-banner li::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d34c30;
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.academy-banner a {
+  color: white;
+  background: #98391f;
+  padding: 12px 20px;
+  border-radius: 24px;
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .academy-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

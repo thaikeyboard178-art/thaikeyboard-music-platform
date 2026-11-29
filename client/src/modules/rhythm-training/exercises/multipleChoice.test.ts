@@ -8,7 +8,7 @@ import { requireValidRhythmPattern } from "../rhythm/validate";
 
 describe("curriculum-aware Multiple Choice exercise runtime", () => {
   it("generates Multiple Choice for each curriculum-placed section", () => {
-    const tracks = [1, 2, 3, 4, 5, 6, "bonus"] as const;
+    const tracks = [1, 2, 3, 4, 5, 6] as const;
     const sections = ["lessons", "practice", "assessment"] as const;
     for (const track of tracks) {
       for (const section of sections) {
@@ -32,7 +32,6 @@ describe("curriculum-aware Multiple Choice exercise runtime", () => {
     [4, "dot"],
     [4, "tie"],
     [6, "grouping"],
-    ["bonus", "duration"],
   ] as const)("generates and grades track%s %s questions", (track, focus) => {
     const exercise = generateMultipleChoiceExercise({
       track,

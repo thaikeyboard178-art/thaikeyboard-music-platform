@@ -11,6 +11,57 @@ import {
 import { renderRhythmNotation } from "../notation/VexFlowRhythm";
 import type { QuizNotation } from "./questionBank";
 
+import { drawQuizPhrase } from "./drawQuizPhrase";
+import { readQuizPhrase } from "./phraseNotation";
+
+export function RhythmQuizPrompt({ prompt }: { prompt: string }) {
+  const phrase = readQuizPhrase(prompt);
+  return phrase ? <>{phrase.question}</> : <>{prompt}</>;
+}
+
+export function RhythmQuizPhraseStaff({
+  prompt,
+  onRenderError,
+}: {
+  prompt: string;
+  onRenderError: (message: string) => void;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const phrase = React.useMemo(() => readQuizPhrase(prompt), [prompt]);
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (!host || !phrase) return;
+    let last = 0;
+    function draw() {
+      if (!host || !phrase) return;
+      const width = Math.max(
+        220,
+        Math.min(720, Math.floor(host.clientWidth || 620))
+      );
+      if (width === last) return;
+      last = width;
+      try {
+        drawQuizPhrase(host, phrase, width);
+      } catch (error) {
+        onRenderError(
+          error instanceof Error ? error.message : "Không thể dựng khuông nhạc."
+        );
+      }
+    }
+    draw();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(draw);
+    observer?.observe(host);
+    return () => observer?.disconnect();
+  }, [phrase, onRenderError]);
+  if (!phrase) return null;
+  return (
+    <figure className="rhythm-quiz-notation">
+      <div className="rhythm-quiz-notation-canvas" ref={hostRef} />
+    </figure>
+  );
+}
+
 export function RhythmQuizNotation({
   notation,
   onRenderError,

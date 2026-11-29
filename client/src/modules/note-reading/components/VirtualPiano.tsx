@@ -18,7 +18,8 @@ type PianoKey = {
 
 type VirtualPianoProps = {
   target: NoteEvent;
-  disabled: boolean;
+  disabled: boolean; nameOnly?:boolean;
+  revealWhenDisabled?: boolean;
   lastAnswer: NoteAnswer | null;
   lastAnswerCorrect: boolean | null;
   onAnswer: (answer: NoteAnswer) => void;
@@ -62,7 +63,7 @@ function keysForOctaves(startOctave: number): PianoKey[] {
   return keys;
 }
 
-export function VirtualPiano({ target, disabled, lastAnswer, lastAnswerCorrect, onAnswer }: VirtualPianoProps) {
+export function VirtualPiano({ nameOnly=false,target, disabled, revealWhenDisabled = true, lastAnswer, lastAnswerCorrect, onAnswer }: VirtualPianoProps) {
   const [startOctave, setStartOctave] = useState(() => Math.max(OCTAVE_MIN, Math.min(OCTAVE_MAX_START, target.octave - 1)));
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const audioRef = useRef<BrowserAudioEngine | null>(null);
@@ -100,21 +101,21 @@ export function VirtualPiano({ target, disabled, lastAnswer, lastAnswerCorrect, 
         <div className="piano-keybed" role="group" aria-label={`Bàn phím hai quãng tám bắt đầu ở quãng ${startOctave}`}>
           <div className="piano-white-keys">
             {whiteKeys.map((key) => (
-              <button key={key.id} type="button" className={`piano-key piano-key-white ${pressedKey === key.id ? "is-pressed" : ""} ${disabled && key.midi === target.pitchValue ? "answer-is-correct" : ""} ${disabled && lastAnswerCorrect === false && lastAnswer?.pitchValue === key.midi ? "answer-selected-wrong" : ""}`} onClick={() => press(key)} disabled={disabled} aria-label={`Phím ${key.label}`} aria-pressed={pressedKey === key.id}>
+              <button key={key.id} type="button" className={`piano-key piano-key-white ${pressedKey === key.id ? "is-pressed" : ""} ${disabled && revealWhenDisabled && key.midi === target.pitchValue ? "answer-is-correct" : ""} ${disabled && lastAnswerCorrect === false && lastAnswer?.pitchValue === key.midi ? "answer-selected-wrong" : ""}`} onClick={() => press(key)} disabled={disabled} aria-label={`Phím ${key.label}`} aria-pressed={pressedKey === key.id}>
                 <span>{NOTE_SOLFEGE[key.letter]}</span><small>{key.letter}{key.octave}</small>
               </button>
             ))}
           </div>
           <div className="piano-black-keys">
             {blackKeys.map((key) => (
-              <button key={key.id} type="button" className={`piano-key piano-key-black ${pressedKey === key.id ? "is-pressed" : ""} ${disabled && key.midi === target.pitchValue ? "answer-is-correct" : ""} ${disabled && lastAnswerCorrect === false && lastAnswer?.pitchValue === key.midi ? "answer-selected-wrong" : ""}`} style={{ left: `${((key.whiteIndex ?? 0) + 1) / whiteKeys.length * 100}%` }} onClick={() => press(key)} disabled={disabled} aria-label={`Phím ${key.label}`} aria-pressed={pressedKey === key.id}>
+              <button key={key.id} type="button" className={`piano-key piano-key-black ${pressedKey === key.id ? "is-pressed" : ""} ${disabled && revealWhenDisabled && key.midi === target.pitchValue ? "answer-is-correct" : ""} ${disabled && lastAnswerCorrect === false && lastAnswer?.pitchValue === key.midi ? "answer-selected-wrong" : ""}`} style={{ left: `${((key.whiteIndex ?? 0) + 1) / whiteKeys.length * 100}%` }} onClick={() => press(key)} disabled={disabled} aria-label={`Phím ${key.label}`} aria-pressed={pressedKey === key.id}>
                 <span>{key.letter}♯</span><small>{key.octave}</small>
               </button>
             ))}
           </div>
         </div>
       </div>
-      <p className="piano-help">Chọn phím có đúng tên nốt và quãng tám. Phím đen là nốt thăng, dùng để làm quen cao độ.</p>
+      <p className="piano-help">{nameOnly?"Chọn phím đúng tên nốt ở bất kỳ quãng tám nào.":"Chọn phím có đúng tên nốt và quãng tám."} Phím đen là nốt thăng, dùng để làm quen cao độ.</p>
     </section>
   );
 }

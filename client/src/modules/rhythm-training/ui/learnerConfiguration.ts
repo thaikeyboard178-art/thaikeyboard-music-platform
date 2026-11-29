@@ -18,9 +18,10 @@ export const SECTION_LABELS: Readonly<Record<CurriculumSection, string>> = {
 };
 
 export const FOCUS_LABELS: Readonly<Record<RhythmFocus, string>> = {
+  rests: "Kết hợp dấu lặng",
   basic: "Nốt và dấu lặng cơ bản",
   dots: "Dấu chấm dôi",
-  ties: "Nối trường độ",
+  ties: "Dấu nối - tie",
   combined: "Kết hợp trường độ",
   sixteenths: "Lưới móc kép",
   compound: "Phách phức — nhóm ba",
@@ -33,14 +34,19 @@ export const FOCUS_LABELS: Readonly<Record<RhythmFocus, string>> = {
   "triplet-combined": "Liên ba kết hợp trường độ đã học",
 };
 
+export function tapFocusLabel(track: RhythmTrack, focus: RhythmFocus): string {
+  return focus === "basic" && (track === 1 || track === 2)
+    ? "Nốt nhạc cơ bản"
+    : FOCUS_LABELS[focus];
+}
+
 export const TRACK_LABELS: Readonly<Record<RhythmTrack, string>> = {
   1: "Nốt và dấu lặng cơ bản",
   2: "Móc đơn, chia đôi phách",
-  3: "Nhịp đơn, chấm dôi và nối trường độ",
+  3: "Nhịp đơn, chấm dôi và dấu nối",
   4: "Móc kép và chia nhỏ phách",
-  5: "Tổ hợp tiết tấu phức tạp",
-  6: "Nhóm ba: 3/8, 6/8, 9/8",
-  bonus: "2/2 Alla Breve — tùy chọn",
+  5: "Nhóm ba: 3/8, 6/8, 9/8",
+  6: "Liên ba và tổ hợp nâng cao",
 };
 
 export const LEARNER_TRACK_NOTES: Readonly<Record<RhythmTrack, string>> = {
@@ -48,14 +54,12 @@ export const LEARNER_TRACK_NOTES: Readonly<Record<RhythmTrack, string>> = {
   2: "Chia đôi phách nốt đen thành hai móc đơn, giữ nhịp qua dấu lặng.",
   3: "Luyện chấm dôi, dấu nối và trường độ trong nhịp đơn 2/4, 3/4 và 4/4. Với 2/4, chọn từng nội dung riêng để còn chỗ cho dấu lặng; kết hợp dùng 3/4 hoặc 4/4.",
   4: "Từ lưới móc kép đến móc giật, đòn gánh và các tổ hợp đảo phách; không chạm lại ở nốt nối tiếp.",
-  5: "Luyện liên 3 đen, liên 3 đơn rồi kết hợp trường độ và đảo phách đã học. Trong 2/4, chọn liên 3 đơn để còn chỗ cho dấu lặng; liên 3 đen dùng 3/4 hoặc 4/4.",
-  6: "3/8 có ba phách móc đơn độc lập; 6/8 và 9/8 có phách phức là nốt đen chấm dôi.",
-  bonus:
-    "Giữ hai phách nốt trắng mỗi ô nhịp, khác bốn phách nốt đen của 4/4. Đây là bài bổ sung tùy chọn.",
+  5: "3/8 có ba phách móc đơn độc lập; 6/8 và 9/8 có phách phức là nốt đen chấm dôi.",
+  6: "Luyện liên 3 đơn và liên 3 đen trong nhịp 3/4 hoặc 4/4. Tổ hợp nâng cao luân phiên liên ba với tiết tấu đã học như chấm dôi, dấu nối, móc kép, móc giật, đòn gánh và đảo phách.",
 };
 
 export function trackName(track: RhythmTrack): string {
-  return track === "bonus" ? "Bonus 2/2" : `Level ${track}`;
+  return `Level ${track}`;
 }
 
 export function meterKey(meter: RhythmMeter): string {
@@ -90,20 +94,12 @@ export function getTapFocuses(
   meter: RhythmMeter
 ): readonly RhythmFocus[] {
   const focuses = policyForLevel(track).supportedFocus;
+  if (track === 2 || (track === 1 && meter.numerator === 4)) return [...focuses, "rests"];
   if (track === 4) return focuses.filter(focus => focus !== "combined");
-  if (track === 5)
-    return focuses.filter(focus => {
-      if (focus === "combined" || focus === "snap" || focus === "syncopation")
-        return false;
-      if (focus === "dots") return meter.numerator === 4;
-      if (
-        focus === "ties" ||
-        focus === "sandwich" ||
-        focus === "quarter-triplets"
-      )
-        return meter.numerator !== 2;
-      return true;
-    });
+  if (track === 6)
+    return meter.denominator === 4 && (meter.numerator === 3 || meter.numerator === 4)
+      ? ["eighth-triplets", "quarter-triplets", "integrated"]
+      : [];
   if (track === 3 && meter.numerator === 2 && meter.denominator === 4)
     return focuses.filter(focus => focus !== "combined");
   // These configurations already fail the generator's existing 3/8 gate:
@@ -145,6 +141,15 @@ export function groupingDescription(meter: RhythmMeter): string {
   return "Chia đôi phách chính · dấu lặng vẫn chiếm thời gian";
 }
 
+export function getTapMeters(track: RhythmTrack): readonly RhythmMeter[] {
+  const meters = getCurriculumUnit(track).allowedMeters;
+  return track === 6 ? meters.filter(meter => meter.numerator !== 2) : meters;
+}
+
 export function defaultTapMeter(track: RhythmTrack): RhythmMeter {
-  return getCurriculumUnit(track).allowedMeters[0];
+  return getTapMeters(track)[0];
+}
+
+export function defaultTapFocus(track: RhythmTrack): RhythmFocus {
+  return track === 6 ? "eighth-triplets" : policyForLevel(track).defaultFocus;
 }

@@ -46,6 +46,15 @@ describe("Phase1 core isolation with explicitly approved Phase5 UI integration",
                   "wouter",
                   "wouter/memory-location",
                   "@/app/TrainingShell",
+                  "@/app/TrainingModuleFrame",
+                  "@/features/training/useAutoAdvance",
+                  "@/features/training/ResultDetails",
+                  "@/features/member/resume",
+                  "@/features/member/savePractice",
+                  "@/features/scoring/LearningMode",
+                  "@/features/settings/Settings",
+                  "@/features/scoring/tapVerification",
+                  "@shared/scoring/v1.js",
                   "@testing-library/react",
                   "@testing-library/user-event",
                 ].includes(specifier))
@@ -92,7 +101,7 @@ describe("Phase1 core isolation with explicitly approved Phase5 UI integration",
     );
     expect(
       manifest.routes.map((route: { path: string }) => route.path)
-    ).toEqual(["/", "/note-reading", "/rhythm-training", "/chord-recognition"]);
+    ).toEqual(["/", "/note-reading", "/rhythm-training", "/chord-recognition", "/pitch-interval"]);
   });
   it("never implements a second input clock, matching or FormulaB inside the learner UI", () => {
     for (const path of sourceFiles(moduleRoot).filter(

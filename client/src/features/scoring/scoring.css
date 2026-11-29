@@ -1,0 +1,109 @@
+.learning-mode,
+.learning-exam,
+.learning-mode-status,
+.learning-xp {
+  color: #24343d;
+  border: 1px solid #e4ded6;
+  border-radius: 12px;
+  background: #fffefa;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  min-width: 0;
+}
+.learning-mode legend {
+  font-weight: 700;
+  padding-inline: 6px;
+}
+.learning-mode > div,
+.learning-actions,
+.learning-answers {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.learning-mode button,
+.learning-exam button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #d8d4cc;
+  color: inherit;
+  background: #fff;
+  cursor: pointer;
+}
+.learning-mode button[aria-pressed="true"],
+.learning-exam .learning-primary {
+  border-color: #ff583b;
+  background: #ffece6;
+  color: #832914;
+  font-weight: 700;
+}
+.learning-exam button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.learning-exam h2 {
+  margin: 8px 0;
+}
+.learning-exam label {
+  display: block;
+  margin: 8px 0;
+}
+.learning-exam select {
+  margin-inline-start: 10px;
+}
+.scored-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px 14px;
+  margin: 12px 0;
+  max-width: 980px;
+}
+.scored-config-grid label {
+  min-width: 0;
+}
+.scored-config-grid select,
+.scored-config-grid input:not([type="checkbox"]):not([type="range"]) {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin: 5px 0 0;
+  border: 1px solid #d8d4cc;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  padding: 7px 10px;
+}
+.scored-config-grid input[type="range"] {
+  display: block;
+  width: 100%;
+}
+.learning-actions {
+  margin-top: 12px;
+}
+.learning-mode-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: center;
+}
+.learning-mode-status[data-mode="scored"] {
+  border-inline-start: 4px solid #ff583b;
+}
+.learning-xp dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.learning-xp dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.learning-exam svg {
+  max-width: 100%;
+}
+.learning-answers > button {
+  flex: 1 1 115px;
+}

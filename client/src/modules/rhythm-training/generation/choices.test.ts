@@ -126,7 +126,7 @@ describe("bounded deterministic choice data", () => {
     expect(() => selectRhythmChoices(WHOLE_NOTE, [], { seed: "" })).toThrow();
     expect(() => generateRhythmChoices({ level: 1, seed: "" })).toThrow();
   });
-  it.each([1, 2, 3, 4, 5, 6, "bonus"] as const)(
+  it.each([1, 2, 3, 4, 5, 6] as const)(
     "generates unique valid deterministic choices at track%s",
     level => {
       for (let seed = 0; seed < 10; seed++) {

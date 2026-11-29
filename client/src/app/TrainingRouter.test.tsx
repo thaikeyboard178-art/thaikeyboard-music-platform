@@ -13,9 +13,9 @@ describe("catalog-driven router integration", () => {
     const location = memoryLocation({ path: "/" });
     const user = userEvent.setup();
     render(<Router hook={location.hook}><TrainingRouter /></Router>);
-    await user.click(within(screen.getByRole("article", { name: "Đọc nốt nhạc" })).getByRole("link", { name: "Mở bài học" }));
+    await user.click(within(screen.getByRole("article", { name: "Đọc nốt nhạc" })).getByRole("link", {}));
     expect(await screen.findByRole("heading", { name: "Đọc nốt nhạc" })).not.toBeNull();
-    expect((screen.getByLabelText("Dòng phụ phía trên") as HTMLSelectElement).value).toBe("1");
+    expect(within(screen.getByRole("group", { name: "Level" })).getByRole("button", { name: "Level 1" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("switch", { name: "Tự động chuyển câu tiếp theo" }).getAttribute("aria-checked")).toBe("true");
   });
   it("loads /note-reading directly and can return through shared navigation", async () => {
@@ -25,6 +25,6 @@ describe("catalog-driven router integration", () => {
     await screen.findByRole("heading", { name: "Đọc nốt nhạc" });
     await user.click(screen.getByRole("link", { name: "Trang chủ" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Chọn một bài học" })).not.toBeNull());
-    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByRole("article")).toHaveLength(4);
   });
 });

@@ -6,9 +6,10 @@ import {
   assertLevelConstraints,
   generateRhythmPattern,
 } from "../generation/generator";
+import { selectTapLevelSixPattern } from "../generation/tapLevelSixBank";
 import type { RhythmFocus } from "../generation/levels";
 import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
-import { deriveMeter, ticksToSeconds } from "../rhythm/meters";
+import { deriveMeter, getDefaultPulseBpm, ticksToSeconds } from "../rhythm/meters";
 import { notationSignature } from "../rhythm/signatures";
 import { requireValidRhythmPattern } from "../rhythm/validate";
 import type { RhythmMeter, RhythmPattern, RhythmTrack } from "../types";
@@ -30,6 +31,7 @@ export type TapRhythmExercise = Readonly<{
   section: CurriculumSection;
   pattern: RhythmPattern;
   gridTicks: 120 | 240;
+  assessmentVersion?: number;
   targets: readonly TapTarget[];
 }>;
 
@@ -38,6 +40,7 @@ export type CreateTapRhythmExerciseInput = Readonly<{
   section?: CurriculumSection;
   pattern: unknown;
   id?: string;
+  assessmentVersion?: number;
 }>;
 
 export type GenerateTapRhythmExerciseInput = Readonly<{
@@ -56,7 +59,6 @@ const PASS_ALPHA = 0.3;
 const ASSOCIATION_BETA = 0.4;
 const PASS_CAP_MS = 50;
 const ASSOCIATION_CAP_MS = 80;
-const MAX_REPEAT_AVOIDANCE_ATTEMPTS = 24;
 
 function fail(message: string): never {
   throw new RangeError(message);
@@ -98,6 +100,7 @@ function focusForPattern(
   pattern: RhythmPattern,
   track: RhythmTrack
 ): RhythmFocus {
+  if ((track === 1 || track === 2) && pattern.id.startsWith(`rhythm-l${track}-`) && pattern.id.endsWith("-rests")) return "rests";
   const features = patternFeatures(pattern);
   if (track === 3) {
     if (features.hasDotConcept && features.hasTie) return "combined";
@@ -120,8 +123,8 @@ function focusForPattern(
     // missing-dot-specific error after its broader policy checks all pass.
     return "dots";
   }
-  if (track === 5) return "integrated";
-  if (track === 6) {
+  if (track === 6) return "integrated";
+  if (track === 5) {
     if (features.hasDotConcept && features.hasTie) return "combined";
     if (features.hasDotConcept) return "dots";
     if (features.hasTie) return "ties";
@@ -166,7 +169,7 @@ function auditPatternForTrack(
 }
 
 function gridForTrack(track: RhythmTrack): 120 | 240 {
-  return track === 5 ? 120 : 240;
+  return track === 6 ? 120 : 240;
 }
 
 /**
@@ -262,6 +265,7 @@ export function createTapRhythmExercise(
     section,
     pattern,
     gridTicks,
+    ...(input.assessmentVersion === undefined ? {} : { assessmentVersion: input.assessmentVersion }),
     targets,
   });
 }
@@ -284,6 +288,17 @@ export function generateTapRhythmExercise(
   const section = input.section ?? "practice";
   requireExerciseKindAllowed(input.track, section, "tap-rhythm");
   const seed = normalizedSeed(input.seed);
+  if (input.track === 6 && input.meter !== undefined) {
+    const bankPattern = selectTapLevelSixPattern({
+      focus: input.focus ?? "integrated",
+      meter: input.meter,
+      bars: input.bars ?? 1,
+      pulseBpm: input.pulseBpm ?? getDefaultPulseBpm(input.meter),
+      seed,
+      previous: input.avoidCanonicalSignature,
+    });
+    if (bankPattern) return createTapRhythmExercise({ track: input.track, section, pattern: bankPattern });
+  }
   const baseConfig = {
     level: input.track,
     seed,
@@ -294,7 +309,6 @@ export function generateTapRhythmExercise(
     ...(input.focus === undefined ? {} : { focus: input.focus }),
   } as const;
   let repeatedCandidate: RhythmPattern | null = null;
-  let repeatedCandidateCount = 0;
 
   // Tap begins on the next independently timed beat-one downbeat. Keep the
   // curriculum generator unchanged; derive a deterministic candidate stream
@@ -312,9 +326,7 @@ export function generateTapRhythmExercise(
       notationSignature(pattern) === input.avoidCanonicalSignature
     ) {
       repeatedCandidate = pattern;
-      repeatedCandidateCount += 1;
-      if (repeatedCandidateCount < MAX_REPEAT_AVOIDANCE_ATTEMPTS) continue;
-      break;
+      continue;
     }
     return createTapRhythmExercise({ track: input.track, section, pattern });
   }
@@ -403,7 +415,8 @@ export function evaluateTapRhythmAnswer(
         skipped: round.status === "skipped",
         taps: round.taps,
       })),
-      canonicalPulseMs
+      canonicalPulseMs,
+      exercise.assessmentVersion !== undefined && exercise.assessmentVersion >= 1 && answer.mode === "graded"
     );
     if (
       score.overallAccuracyPercent === null ||
