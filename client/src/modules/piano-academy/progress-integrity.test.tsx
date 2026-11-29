@@ -7,6 +7,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import AcademyHome, { AcademyHomeContent } from "./academy-home";
@@ -147,10 +148,19 @@ test("verified accounts switch scopes without adopting anyone else's local legac
   ).toBeNull();
   user = { id: "user-B" };
   act(() => window.dispatchEvent(new Event("focus")));
-  expect(await screen.findByRole("link", { name: "Bắt đầu học" })).toBeTruthy();
+  const firstLessonCard = await screen.findByRole("region", {
+    name: lesson.homeTitle,
+  });
+  expect(
+    within(firstLessonCard).getByRole("link", { name: "Bắt đầu học" })
+  ).toBeTruthy();
   view.unmount();
   render(<AcademyHome />);
-  expect(await screen.findByRole("link", { name: "Bắt đầu học" })).toBeTruthy();
+  expect(
+    within(
+      await screen.findByRole("region", { name: lesson.homeTitle })
+    ).getByRole("link", { name: "Bắt đầu học" })
+  ).toBeTruthy();
   expect(
     createAcademyStores(lesson, "account:user-B").progress.read().pages
   ).toEqual({});

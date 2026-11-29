@@ -99,7 +99,10 @@ test("published lookup resolves stable paths, sorts pages, rejects draft and exc
   expect(
     registry.resolve("/piano-academy/book-1/chapter-01/lesson-missing")
   ).toBeUndefined();
-  expect(lessonRegistry.published.map(lesson => lesson.id)).toEqual([first.id]);
+  expect(lessonRegistry.published.map(lesson => lesson.id)).toEqual([
+    first.id,
+    "lesson-02",
+  ]);
   expect(lessonRegistry.resolve(lessonPath(fixture))).toBeUndefined();
 });
 

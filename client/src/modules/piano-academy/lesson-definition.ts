@@ -25,6 +25,7 @@ export type LessonPage = {
   title: string;
   text: string;
   status: "available" | "pending";
+  completion?: "exercise";
 };
 
 export type ProgressDefinition = {
@@ -42,6 +43,7 @@ export type LessonMetadata = ProgressDefinition & {
   homeTitle: string;
   visibility: "published" | "draft";
   revision?: string;
+  plannedPageCount?: number;
   completionPolicy: CompletionPolicy;
   book: {
     route: string;

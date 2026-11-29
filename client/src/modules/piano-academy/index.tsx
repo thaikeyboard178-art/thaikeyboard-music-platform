@@ -357,11 +357,15 @@ function LessonPlayer({
   function go(n: number) {
     pauseLessonAudio();
     setPanel(null);
-    stores.progress.navigate(lesson.pages[page].id, lesson.pages[n].id);
+    const from = lesson.pages[page];
+    const to = lesson.pages[n].id;
+    if (from.completion === "exercise") stores.progress.visit(to);
+    else stores.progress.navigate(from.id, to);
     setPage(n);
     reader.current?.scrollTo(0, 0);
   }
   const item = lesson.pages[page];
+  const pageCount = lesson.plannedPageCount ?? lesson.pages.length;
   const fullButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -446,7 +450,7 @@ function LessonPlayer({
           </button>
           <label className="page-picker">
             <span>
-              Trang {page + 1} / {lesson.pages.length}
+              Trang {item.pageNumber} / {pageCount}
             </span>
             <select
               aria-label="Chọn trang"
@@ -455,14 +459,14 @@ function LessonPlayer({
             >
               {lesson.pages.map((p, i) => (
                 <option key={p.id} value={i}>
-                  Trang {i + 1} · {p.title}
+                  Trang {p.pageNumber} · {p.title}
                 </option>
               ))}
             </select>
             <progress
               aria-label="Vị trí trong bài"
-              value={page + 1}
-              max={lesson.pages.length}
+              value={item.pageNumber}
+              max={pageCount}
             />
           </label>
           <button
@@ -516,7 +520,7 @@ function LessonPlayer({
       <RotateGuide />
       <main ref={reader}>
         {(!progress.saved || !quiz.saved) && <UnsavedProgress />}
-        {item.status === "available" && (
+        {item.status === "available" && item.completion !== "exercise" && (
           <div className="lesson-completion">
             <p className="mobile-lesson-intro">{item.text}</p>
             {progress.pages[item.id]?.status === "completed" ? (
@@ -568,7 +572,11 @@ function LessonPlayer({
                     lesson.completionPolicy.type === "all-pages-and-quiz" &&
                     lesson.completionPolicy.pageId === definition.id
                   }
-                  onPass={() => stores.progress.passExercise(definition.id)}
+                  onPass={() => {
+                    stores.progress.passExercise(definition.id);
+                    if (definition.completion === "exercise")
+                      stores.progress.mark(definition.id, true);
+                  }}
                   next={() => go(Math.min(index + 1, lesson.pages.length - 1))}
                   onPage={id => {
                     const target = lesson.pages.findIndex(
@@ -748,7 +756,7 @@ function LessonPlayer({
               <p>{lesson.chapter.tocLabel}</p>
               <h3>{lesson.tocLabel}</h3>
               {lesson.pages.map((p, i) => {
-                const title = `Trang ${String(i + 1).padStart(2, "0")} — ${p.title}`;
+                const title = `Trang ${String(p.pageNumber).padStart(2, "0")} — ${p.title}`;
                 const status = progress.pages[p.id]?.status;
                 const symbol =
                   status === "completed"

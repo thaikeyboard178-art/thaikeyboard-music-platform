@@ -1,6 +1,7 @@
 import { lessonStorageKey, type LessonDefinition } from "./lesson-definition";
 import { lessonPath } from "./paths";
 import { lessonOneDefinition } from "./lesson-one";
+import { lessonTwoDefinition } from "./lesson-two";
 
 export function createLessonRegistry(definitions: readonly LessonDefinition[]) {
   const byPath = new Map<string, LessonDefinition>();
@@ -26,6 +27,14 @@ export function createLessonRegistry(definitions: readonly LessonDefinition[]) {
     if (storageKeys.has(storageKey))
       throw new Error("Duplicate lesson storage: " + path);
     if (!lesson.pages.length) throw new Error("Empty lesson: " + path);
+    const plannedPages = lesson.plannedPageCount;
+    if (
+      plannedPages !== undefined &&
+      (!Number.isSafeInteger(plannedPages) ||
+        plannedPages < lesson.pages.length)
+    ) {
+      throw new Error("Invalid planned page count: " + path);
+    }
     const pageIds = new Set<string>();
     const orders = new Set<number>();
     for (const page of lesson.pages) {
@@ -34,6 +43,7 @@ export function createLessonRegistry(definitions: readonly LessonDefinition[]) {
       if (
         !Number.isSafeInteger(page.pageNumber) ||
         page.pageNumber < 1 ||
+        (plannedPages !== undefined && page.pageNumber > plannedPages) ||
         orders.has(page.pageNumber)
       )
         throw new Error("Invalid or duplicate page order: " + path);
@@ -81,4 +91,7 @@ export function createLessonRegistry(definitions: readonly LessonDefinition[]) {
   };
 }
 
-export const lessonRegistry = createLessonRegistry([lessonOneDefinition]);
+export const lessonRegistry = createLessonRegistry([
+  lessonOneDefinition,
+  lessonTwoDefinition,
+]);

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { lessonPath } from "./paths";
@@ -91,16 +91,25 @@ export function AcademyHomeContent({
 }
 
 function LessonCard({ lesson }: { lesson: LessonMetadata }) {
+  const titleId = useId();
   const { stores, progress, quiz } = useAcademyStorage(lesson);
-  const status = getLessonCompletionStatus(lesson, progress, quiz.result);
+  const storedStatus = getLessonCompletionStatus(lesson, progress, quiz.result);
+  const pageCount = lesson.plannedPageCount ?? lesson.pages.length;
+  const hasUnpublishedPages = lesson.pages.length < pageCount;
+  const status =
+    hasUnpublishedPages && storedStatus === "completed"
+      ? "in-progress"
+      : storedStatus;
   const resume = lesson.pages.find(
     page => page.id === stores.progress.nextPage(progress)
   );
   const path = lessonPath(lesson);
+  const finishedAvailablePages =
+    status === "in-progress" && !resume && hasUnpublishedPages;
   return (
-    <div className="academy-lesson">
+    <section className="academy-lesson" aria-labelledby={titleId}>
       <small>{lesson.chapter.homeLabel}</small>
-      <strong>{lesson.homeTitle}</strong>
+      <strong id={titleId}>{lesson.homeTitle}</strong>
       {(!progress.saved || !quiz.saved) && <UnsavedProgress />}
       {status !== "not-started" && (
         <p>
@@ -108,8 +117,8 @@ function LessonCard({ lesson }: { lesson: LessonMetadata }) {
             "Đã hoàn thành"
           ) : (
             <>
-              Đã học xong {stores.progress.completedCount(progress)}/
-              {lesson.pages.length} trang
+              Đã học xong {stores.progress.completedCount(progress)}/{pageCount}{" "}
+              trang
               {status === "quiz-required" && (
                 <>
                   <br />
@@ -131,7 +140,7 @@ function LessonCard({ lesson }: { lesson: LessonMetadata }) {
           href={
             status === "quiz-required"
               ? path + "?review=quiz"
-              : status === "in-progress"
+              : status === "in-progress" && !finishedAvailablePages
                 ? path + "?resume=1"
                 : status === "not-started"
                   ? path
@@ -140,15 +149,15 @@ function LessonCard({ lesson }: { lesson: LessonMetadata }) {
         >
           {status === "not-started"
             ? "Bắt đầu học"
-            : status === "completed"
+            : status === "completed" || finishedAvailablePages
               ? "Xem lại"
               : "Tiếp tục học"}
           <ArrowUpRight size={19} />
         </Link>
-        {status !== "not-started" && (
+        {status !== "not-started" && !finishedAvailablePages && (
           <Link href={path + "?start=1"}>Học lại từ đầu</Link>
         )}
       </div>
-    </div>
+    </section>
   );
 }
