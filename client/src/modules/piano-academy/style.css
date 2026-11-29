@@ -53,11 +53,12 @@
   border-bottom: 5px solid #171717;
 }
 .pa .marked {
-  background: linear-gradient(90deg, #963c2c, #c75e45);
+  background: linear-gradient(90deg, #963c2c, #ac4938);
   border-color: #753323;
 }
-.pa .down {
+.pa .pa-key.down {
   background: #ff997b;
+  color: var(--pa-active-ink);
 }
 .pa .switches {
   margin-top: 12px;
@@ -128,6 +129,16 @@
   --accent: #ff583b;
   --line: #e5ded8;
   --ink: #333;
+  --pa-active-ink: #261510;
+  --pa-primary: #c54125;
+  --pa-focus: #2165a1;
+  --pa-correct: #23623b;
+  --pa-incorrect: #873820;
+  --pa-control-size: 40px;
+  --pa-touch-size: 44px;
+  --pa-control-gap: 6px;
+  --pa-control-radius: 9px;
+  --pa-disabled-opacity: 0.55;
   height: 100vh;
   height: 100dvh;
   display: grid;
@@ -149,10 +160,10 @@
 }
 .pa button:disabled {
   cursor: default;
-  opacity: 0.45;
+  opacity: var(--pa-disabled-opacity);
 }
-.pa button:focus-visible {
-  outline: 3px solid #2165a1;
+.pa :is(button, input, select, a, [tabindex="-1"]):focus-visible {
+  outline: 3px solid var(--pa-focus);
   outline-offset: 2px;
 }
 .pa svg:not(.figure) {
@@ -698,4 +709,25 @@
   .pa .piano-settings {
     gap: 5px 12px;
   }
+}
+
+.pa .pa-key:focus-visible {
+  outline: 2px solid var(--pa-focus);
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px white;
+}
+
+.pa .pa-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pa [role="tab"][aria-selected="true"],
+.pa .fingering-answers button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--pa-active-ink);
 }

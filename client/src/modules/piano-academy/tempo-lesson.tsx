@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
+import { navigateLessonTabs } from "./lesson-tabs";
 import { LessonHeading } from "./lesson-heading";
 import { BeatCount } from "./metronome-tool";
 import { PianoAudio } from "./piano-audio";
@@ -191,6 +192,7 @@ export function TempoLesson({
           <div
             className="tempo-modes"
             role="tablist"
+            onKeyDown={navigateLessonTabs}
             aria-label="Hoạt động luyện nhịp"
           >
             {modes.map((label, index) => (
@@ -203,24 +205,6 @@ export function TempoLesson({
                 aria-controls="tempo-activity"
                 tabIndex={mode === index ? 0 : -1}
                 onClick={() => chooseMode(index)}
-                onKeyDown={event => {
-                  const next =
-                    event.key === "ArrowRight"
-                      ? (index + 1) % modes.length
-                      : event.key === "ArrowLeft"
-                        ? (index + modes.length - 1) % modes.length
-                        : event.key === "Home"
-                          ? 0
-                          : event.key === "End"
-                            ? modes.length - 1
-                            : null;
-                  if (next === null) return;
-                  event.preventDefault();
-                  chooseMode(next);
-                  event.currentTarget.parentElement
-                    ?.querySelectorAll("button")
-                    [next]?.focus();
-                }}
               >
                 {label}
               </button>

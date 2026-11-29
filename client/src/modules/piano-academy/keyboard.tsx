@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -67,6 +68,7 @@ export function Keyboard({
   onPress,
   volume = 1,
   enabled = true,
+  focusNote = 21,
 }: {
   group: number;
   labels?: boolean;
@@ -83,10 +85,13 @@ export function Keyboard({
   onPress?: (black: boolean, simultaneous: boolean) => void;
   volume?: number;
   enabled?: boolean;
+  focusNote?: number;
 }) {
   const [engine] = useState(() => new PianoAudio());
   const [active, setActive] = useState<number[]>([]);
   const [status, setStatus] = useState("");
+  const [tabNote, setTabNote] = useState(focusNote);
+  const keyboardHelp = useId();
   const requests = useRef(0);
   const held = useRef(new Set<number>());
   const releases = useContext(PlayerKeyboardReleases);
@@ -103,6 +108,7 @@ export function Keyboard({
               ? teachingKeys
               : keys;
   const whiteCount = notes.filter(key => !key.black).length;
+  useLayoutEffect(() => setTabNote(focusNote), [focusNote]);
   useLayoutEffect(() => {
     engine.setVolume(volume);
   }, [engine, volume]);
@@ -168,10 +174,54 @@ export function Keyboard({
           );
       });
   }
+
+  function moveFocus(
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    if (
+      !full ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    const last = notes.length - 1;
+    const destinations: Partial<Record<string, number>> = {
+      ArrowLeft: index - 1,
+      ArrowRight: index + 1,
+      Home: 0,
+      End: last,
+      PageUp: index + 12,
+      PageDown: index - 12,
+    };
+    if (!Object.hasOwn(destinations, event.key)) return;
+    const destination = destinations[event.key];
+    if (destination === undefined) return;
+    event.preventDefault();
+    const next = Math.min(last, Math.max(0, destination));
+    if (index === next) return;
+    const button = event.currentTarget.parentElement?.children[next] as
+      | HTMLButtonElement
+      | undefined;
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+
   return (
     <>
+      {full && !silent && (
+        <span id={keyboardHelp} className="pa-sr-only">
+          Dùng mũi tên trái hoặc phải để đổi phím, Page Up hoặc Page Down để đổi
+          quãng tám, Home hoặc End để đến đầu hoặc cuối bàn phím. Giữ Enter hoặc
+          phím cách để phát nốt. Dùng Tab để rời bàn phím.
+        </span>
+      )}
       <div
         className="pa-keys"
+        role={full && !silent ? "group" : undefined}
+        aria-describedby={full && !silent ? keyboardHelp : undefined}
         aria-label={
           full
             ? "Bàn phím 88 phím từ A0 đến C8"
@@ -213,6 +263,10 @@ export function Keyboard({
           ) : (
             <button
               key={k.midi}
+              type="button"
+              tabIndex={
+                full ? (enabled && k.midi === tabNote ? 0 : -1) : undefined
+              }
               className={props.className}
               style={props.style}
               aria-label={
@@ -236,11 +290,12 @@ export function Keyboard({
               onLostPointerCapture={() => stop(k.midi)}
               onPointerUp={() => stop(k.midi)}
               onPointerCancel={() => stop(k.midi)}
+              onFocus={full ? () => setTabNote(k.midi) : undefined}
               onKeyDown={e => {
                 if ([" ", "Enter"].includes(e.key)) {
                   e.preventDefault();
                   if (!e.repeat) play(k.midi, k.black);
-                }
+                } else moveFocus(e, index);
               }}
               onKeyUp={e => {
                 if ([" ", "Enter"].includes(e.key)) stop(k.midi);

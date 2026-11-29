@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--pa-control-gap);
   min-width: 0;
 }
 
@@ -23,10 +23,10 @@
 
 .pa .tempo-work button:not(.pa-key),
 .pa .tempo-drill select {
-  min-height: 40px;
+  min-height: var(--pa-control-size);
   padding: 5px 11px;
   border: 1px solid #e3d8d1;
-  border-radius: 9px;
+  border-radius: var(--pa-control-radius);
   background: #fffaf6;
   color: #51423c;
   font-size: 0.875rem;
@@ -38,9 +38,9 @@
 .pa .tempo-work button.tempo-play:not(.pa-key),
 .pa .tempo-count li[aria-current="step"],
 .pa .tempo-sequence li[aria-current="step"] {
-  border-color: #ff583b;
-  background: #ff583b;
-  color: #261510;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .tempo-work .tempo-play {
@@ -107,7 +107,7 @@
 .pa .tempo-bpm input {
   width: clamp(90px, 16vw, 220px);
   min-height: 38px;
-  accent-color: #ff583b;
+  accent-color: var(--accent);
 }
 
 .pa .tempo-bpm-value {
@@ -163,7 +163,7 @@
 }
 
 .pa .tempo-keyboard .pa-key.down {
-  background: #ff583b;
+  background: var(--accent);
 }
 
 .pa .tempo-work .tempo-feedback {

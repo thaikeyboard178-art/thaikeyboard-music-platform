@@ -121,9 +121,9 @@
   font-size: 1.25rem;
 }
 .pa .task-actions button:first-child {
-  background: #c54125;
+  background: var(--pa-primary);
   color: white;
-  border-color: #c54125;
+  border-color: var(--pa-primary);
 }
 .pa .task-feedback {
   min-height: 20px;
@@ -421,7 +421,7 @@
 }
 .pa .player-level {
   width: clamp(52px, 6vw, 95px);
-  accent-color: #ff583b;
+  accent-color: var(--accent);
 }
 .pa[data-immersive] {
   position: fixed;
@@ -511,12 +511,12 @@
   cursor: pointer;
 }
 .pa .page-picker:focus-within {
-  outline: 2px solid #ff583b;
+  outline: 2px solid var(--accent);
 }
 .pa .page-picker progress {
   width: 100%;
   height: 4px;
-  accent-color: #ff583b;
+  accent-color: var(--accent);
 }
 .pa article[hidden] {
   display: none;
@@ -783,7 +783,8 @@
 
 .pa .octave-page .black.chosen,
 .pa .octave-page .pa-key.down {
-  background: #ff583b;
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .octave-controls,
@@ -891,7 +892,7 @@
 }
 
 .pa .panel.contents .entry[aria-current="page"] {
-  border-color: #ff583b;
+  border-color: var(--accent);
   background: #fff0ea;
 }
 
@@ -957,8 +958,8 @@
 }
 
 .pa .octave-modes button[aria-selected="true"] {
-  background: #ff583b;
-  color: #261510;
+  background: var(--accent);
+  color: var(--pa-active-ink);
   font-weight: 700;
 }
 
@@ -1068,7 +1069,7 @@
 }
 
 .pa .posture-guide-tabs button {
-  min-height: 40px;
+  min-height: var(--pa-control-size);
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -1078,9 +1079,9 @@
 }
 
 .pa .posture-guide-tabs button[aria-selected="true"] {
-  border-color: #ff583b;
-  background: #ff583b;
-  color: #261510;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .posture-segments button,
@@ -1103,9 +1104,9 @@
 .pa .posture-segments button[aria-pressed="true"],
 .pa .posture-subsegments button[aria-pressed="true"],
 .pa .hand-view-picker button[aria-pressed="true"] {
-  border-color: #ff583b;
-  background: #ff583b;
-  color: #261510;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
   font-weight: 700;
 }
 
@@ -1172,8 +1173,8 @@
   margin-top: 1px;
   padding: 3px;
   border-radius: 50%;
-  background: #ff583b;
-  color: white;
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .posture-check-items {
@@ -1237,9 +1238,9 @@
 .pa .posture-complete-row button {
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid #c54125;
+  border: 1px solid var(--pa-primary);
   border-radius: 11px;
-  background: #c54125;
+  background: var(--pa-primary);
   color: white;
   font-weight: 700;
   white-space: nowrap;
@@ -1343,4 +1344,35 @@
     margin-top: 6px;
     font-size: 0.8rem;
   }
+}
+
+.pa .posture-guide-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--pa-control-gap);
+  margin-bottom: 10px;
+}
+
+.pa .posture-guide-actions .posture-guide-tabs {
+  margin-bottom: 0;
+}
+
+.pa .posture-jump {
+  min-height: var(--pa-touch-size);
+  padding: 5px 12px;
+  border: 1px solid var(--pa-primary);
+  border-radius: var(--pa-control-radius);
+  background: #fff6ef;
+  color: #873820;
+  font-weight: 650;
+}
+
+.pa .posture-check .posture-jump {
+  margin-top: 8px;
+}
+
+.pa #posture-check-title {
+  scroll-margin-top: 8px;
 }

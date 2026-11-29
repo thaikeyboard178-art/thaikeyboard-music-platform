@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { Keyboard, fullKeys } from "./keyboard";
+import { navigateLessonTabs } from "./lesson-tabs";
 import { LessonHeading } from "./lesson-heading";
 
 const symbols = ["C", "", "D", "", "E", "F", "", "G", "", "A", "", "B"];
@@ -79,6 +80,7 @@ export function OctaveCLesson({
         <div
           className="octave-modes"
           role="tablist"
+          onKeyDown={navigateLessonTabs}
           aria-label="Hoạt động Trang 04"
         >
           {modes.map((name, index) => (
@@ -91,24 +93,6 @@ export function OctaveCLesson({
               aria-selected={mode === index}
               aria-controls="octave-activity"
               onClick={() => setMode(index)}
-              onKeyDown={event => {
-                const next =
-                  event.key === "ArrowRight"
-                    ? (index + 1) % modes.length
-                    : event.key === "ArrowLeft"
-                      ? (index + modes.length - 1) % modes.length
-                      : event.key === "Home"
-                        ? 0
-                        : event.key === "End"
-                          ? modes.length - 1
-                          : null;
-                if (next === null) return;
-                event.preventDefault();
-                setMode(next);
-                event.currentTarget.parentElement
-                  ?.querySelectorAll("button")
-                  [next]?.focus();
-              }}
             >
               {name}
             </button>
@@ -165,6 +149,7 @@ export function OctaveCLesson({
           >
             <Keyboard
               full={!guidedOctave}
+              focusNote={cNotes[region * 2 + 1]}
               octave={guidedOctave ? "discovery" : undefined}
               octaveStart={landmark}
               group={0}

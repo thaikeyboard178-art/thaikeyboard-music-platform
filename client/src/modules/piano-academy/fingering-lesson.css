@@ -9,7 +9,7 @@
 .pa .fingering-quiz-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--pa-control-gap);
 }
 
 .pa .fingering-modes {
@@ -21,10 +21,10 @@
 }
 
 .pa .fingering-work button:not(.pa-key) {
-  min-height: 40px;
+  min-height: var(--pa-control-size);
   padding: 5px 12px;
   border: 1px solid #e3d8d1;
-  border-radius: 9px;
+  border-radius: var(--pa-control-radius);
   background: #fffaf6;
   color: #51423c;
   font-size: 0.875rem;
@@ -34,9 +34,9 @@
 .pa .fingering-work button[aria-selected="true"]:not(.pa-key),
 .pa .fingering-work button[aria-pressed="true"]:not(.pa-key),
 .pa .fingering-work .fingering-quiz-actions button:first-child:not(.pa-key) {
-  border-color: #ff583b;
-  background: #ff583b;
-  color: #261510;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .fingering-work h2,
@@ -105,15 +105,15 @@
 }
 
 .pa .fingering-hand-art button[aria-pressed="true"]:not(.pa-key) {
-  border-color: #ff583b;
-  background: #ff583b;
-  color: #261510;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .fingering-target {
   width: 28px;
   height: 28px;
-  background: #ff583b;
+  background: var(--accent);
   border: 3px solid white;
   box-shadow: 0 0 0 2px #993721;
 }
@@ -174,8 +174,8 @@
   width: 21px;
   height: 21px;
   border-radius: 50%;
-  background: #ff583b;
-  color: #261510;
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .fingering-piano-board {
@@ -256,4 +256,16 @@
   .pa .fingering-position-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.pa .fingering-question {
+  font-weight: 650;
+}
+
+.pa .fingering-quiz-controls .lesson-feedback {
+  color: var(--pa-incorrect);
+}
+
+.pa .fingering-quiz-controls .lesson-feedback[data-result="correct"] {
+  color: var(--pa-correct);
 }

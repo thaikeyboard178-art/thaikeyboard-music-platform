@@ -1,6 +1,13 @@
-import React, { useState, type CSSProperties } from "react";
+import React, {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { book } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
 import { Keyboard } from "./keyboard";
+import { navigateLessonTabs } from "./lesson-tabs";
 import { LessonHeading } from "./lesson-heading";
 import handImage from "./fingering-assets/right-hand-diagram.webp";
 import playingHand from "./fingering-assets/right-hand-playing.webp";
@@ -158,8 +165,17 @@ export function FingeringLesson({
     null
   );
   const question = deck[0];
+  const promptId = useId();
+  const prompt = useRef<HTMLParagraphElement>(null);
+  const focusNextQuestion = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusNextQuestion.current) return;
+    focusNextQuestion.current = false;
+    prompt.current?.focus();
+  }, [question]);
 
   function retry() {
+    focusNextQuestion.current = true;
     setDeck(previous =>
       previous.length > 1 ? previous.slice(1) : shuffledQuestions(previous[0])
     );
@@ -177,6 +193,7 @@ export function FingeringLesson({
           <div
             className="fingering-modes"
             role="tablist"
+            onKeyDown={navigateLessonTabs}
             aria-label="Hướng dẫn số ngón tay"
           >
             {tabs.map((label, index) => (
@@ -189,24 +206,6 @@ export function FingeringLesson({
                 aria-controls="fingering-activity"
                 tabIndex={mode === index ? 0 : -1}
                 onClick={() => setMode(index)}
-                onKeyDown={event => {
-                  const next =
-                    event.key === "ArrowRight"
-                      ? (index + 1) % tabs.length
-                      : event.key === "ArrowLeft"
-                        ? (index + tabs.length - 1) % tabs.length
-                        : event.key === "Home"
-                          ? 0
-                          : event.key === "End"
-                            ? tabs.length - 1
-                            : null;
-                  if (next === null) return;
-                  event.preventDefault();
-                  setMode(next);
-                  event.currentTarget.parentElement
-                    ?.querySelectorAll("button")
-                    [next]?.focus();
-                }}
               >
                 {label}
               </button>
@@ -281,10 +280,21 @@ export function FingeringLesson({
               <div className="fingering-quiz-controls">
                 <h2>Kiểm tra số ngón tay</h2>
                 <p>Ngón được tô cam mang số mấy?</p>
+                <p
+                  className="fingering-question"
+                  id={promptId}
+                  ref={prompt}
+                  tabIndex={-1}
+                >
+                  {sideLabels[question.side]} —{" "}
+                  {fingers[question.number - 1].toLocaleLowerCase("vi")} được
+                  đánh dấu.
+                </p>
                 <div
                   className="fingering-answers"
                   role="group"
                   aria-label="Chọn số ngón tay"
+                  aria-describedby={promptId}
                 >
                   {fingerOrder.map(number => (
                     <button
@@ -316,7 +326,11 @@ export function FingeringLesson({
                     Thử lại
                   </button>
                 </div>
-                <p className="fingering-feedback" role="status">
+                <p
+                  className="fingering-feedback lesson-feedback"
+                  data-result={feedback ?? undefined}
+                  role="status"
+                >
                   {feedback === "correct"
                     ? "Chính xác!"
                     : feedback === "incorrect"

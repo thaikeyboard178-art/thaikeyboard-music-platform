@@ -120,12 +120,13 @@ export function PianoTool({
   master: PlayerVolume;
 }) {
   const { group, labels, zoom, region } = settings;
+  const regionNote = region === 0 ? 21 : (region + 1) * 12;
   const viewport = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    const midi = region === 0 ? 21 : (region + 1) * 12;
-    const position = fullKeys.find(key => key.midi === midi)?.position ?? 0;
+    const position =
+      fullKeys.find(key => key.midi === regionNote)?.position ?? 0;
     const centre = () => {
       const keyWidth = (el.scrollWidth - 10) / 52;
       el.scrollLeft = 5 + position * keyWidth - el.clientWidth / 4;
@@ -135,7 +136,7 @@ export function PianoTool({
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(centre);
     observer?.observe(el);
     return () => observer?.disconnect();
-  }, [zoom, region]);
+  }, [zoom, regionNote]);
   return (
     <section className="instrument">
       <div className="piano-settings">
@@ -200,7 +201,13 @@ export function PianoTool({
             minWidth: "calc(var(--min-white) * " + 52 * zoom + ")",
           }}
         >
-          <Keyboard full volume={master.level} group={group} labels={labels} />
+          <Keyboard
+            full
+            focusNote={regionNote}
+            volume={master.level}
+            group={group}
+            labels={labels}
+          />
         </div>
       </div>
       <div className="switches">

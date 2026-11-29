@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
+import { navigateLessonTabs } from "./lesson-tabs";
 import { LessonHeading } from "./lesson-heading";
 import correctSeat from "./posture-assets/01-tu-the-ngoi-dung.webp";
 import roundedBack from "./posture-assets/02-gu-lung.webp";
@@ -148,6 +149,13 @@ export function PostureLesson({
 
   const posture = postureView === "correct" ? correctPosture : postureIssue;
   const ready = confirmed.length === checks.length;
+  const checklistTitle = useRef<HTMLHeadingElement>(null);
+  const checklistLink = useRef<HTMLButtonElement>(null);
+
+  function reveal(target: HTMLElement | null) {
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView?.({ block: "start" });
+  }
 
   return (
     <>
@@ -158,43 +166,36 @@ export function PostureLesson({
       />
 
       <section className="posture-section">
-        <div
-          className="posture-guide-tabs"
-          role="tablist"
-          aria-label="Hướng dẫn tư thế"
-        >
-          {guideTabs.map(({ id, label }, index) => (
-            <button
-              key={id}
-              id={`posture-tab-${id}`}
-              type="button"
-              role="tab"
-              aria-selected={guide === id}
-              aria-controls={`posture-panel-${id}`}
-              tabIndex={guide === id ? 0 : -1}
-              onClick={() => setGuide(id)}
-              onKeyDown={event => {
-                const next =
-                  event.key === "Home"
-                    ? 0
-                    : event.key === "End"
-                      ? guideTabs.length - 1
-                      : event.key === "ArrowRight"
-                        ? (index + 1) % guideTabs.length
-                        : event.key === "ArrowLeft"
-                          ? (index + guideTabs.length - 1) % guideTabs.length
-                          : null;
-                if (next === null) return;
-                event.preventDefault();
-                setGuide(guideTabs[next].id);
-                event.currentTarget.parentElement
-                  ?.querySelectorAll("button")
-                  [next]?.focus();
-              }}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="posture-guide-actions">
+          <div
+            className="posture-guide-tabs"
+            role="tablist"
+            onKeyDown={navigateLessonTabs}
+            aria-label="Hướng dẫn tư thế"
+          >
+            {guideTabs.map(({ id, label }) => (
+              <button
+                key={id}
+                id={`posture-tab-${id}`}
+                type="button"
+                role="tab"
+                aria-selected={guide === id}
+                aria-controls={`posture-panel-${id}`}
+                tabIndex={guide === id ? 0 : -1}
+                onClick={() => setGuide(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="posture-jump"
+            ref={checklistLink}
+            onClick={() => reveal(checklistTitle.current)}
+          >
+            Tự kiểm tra tư thế
+          </button>
         </div>
         <div
           id="posture-panel-seat"
@@ -310,7 +311,9 @@ export function PostureLesson({
         <div className="posture-section-heading">
           <div>
             <p className="posture-eyebrow">Tự quan sát có hướng dẫn</p>
-            <h2 id="posture-check-title">Em đã sẵn sàng chơi Piano chưa?</h2>
+            <h2 id="posture-check-title" ref={checklistTitle} tabIndex={-1}>
+              Em đã sẵn sàng chơi Piano chưa?
+            </h2>
           </div>
           <p>
             Điều chỉnh ghế, thả lỏng vai và đặt tay lên phím. Sau đó tự xác nhận
@@ -359,6 +362,13 @@ export function PostureLesson({
             {finished ? "Đã hoàn tất kiểm tra" : "Hoàn tất kiểm tra tư thế"}
           </button>
         </div>
+        <button
+          type="button"
+          className="posture-jump"
+          onClick={() => reveal(checklistLink.current)}
+        >
+          Về hướng dẫn tư thế
+        </button>
       </section>
     </>
   );

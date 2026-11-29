@@ -80,7 +80,7 @@
 }
 
 .pa .review-work button:disabled {
-  opacity: 0.55;
+  opacity: var(--pa-disabled-opacity);
 }
 
 .pa .review-page-links button {
@@ -99,9 +99,9 @@
 
 .pa .review-sections [aria-pressed="true"],
 .pa .review-actions .review-primary {
-  border-color: #ff583b;
-  background: #ff583b;
-  color: #261510;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
 }
 
 .pa .review-question {
