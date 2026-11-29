@@ -31,8 +31,11 @@ import {
   defaultPianoSettings,
   glossaryTitles,
   PianoTool,
+  PianoToolSettings,
   ToolsMenu,
   type GlossaryTool,
+  type PianoScrollPositions,
+  type PianoSettings,
   type Tool,
 } from "./player-tools";
 import {
@@ -52,6 +55,7 @@ import {
   useTempoMetronome,
 } from "./tempo-metronome";
 import { MetronomeTool } from "./metronome-tool";
+import type { MetronomeMeter } from "./metronome-meters";
 import "./style.css";
 import "./keyboard-lesson.css";
 import "./player-tools.css";
@@ -180,12 +184,23 @@ function LessonPlayer({
     () => window.matchMedia?.(rotateGuideMedia).matches ?? false
   );
   const [shortcuts, setShortcuts] = useState(true);
-  const [pianoSettings, setPianoSettings] = useState(defaultPianoSettings);
+  const [pianoSettings, setPianoSettings] = useState<PianoSettings>(() =>
+    window.matchMedia?.("(pointer: coarse)").matches
+      ? { ...defaultPianoSettings, mode: "compact" }
+      : defaultPianoSettings
+  );
+  const pianoScrollPositions = useRef<PianoScrollPositions>({});
+  const widePiano = pianoSettings.mode === "wide";
+  function changePianoSettings(change: Partial<PianoSettings>) {
+    setPianoSettings(previous => ({ ...previous, ...change }));
+  }
   const [toolBpm, setToolBpm] = useState(60);
+  const [toolMeter, setToolMeter] = useState<MetronomeMeter>("4/4");
   const clock = useTempoMetronome({
     active: floating.metronome.open && !portrait,
     bpm: toolBpm,
     volume: master.level,
+    meter: toolMeter,
   });
   const container = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -238,7 +253,10 @@ function LessonPlayer({
     setFront(tool);
     setFloating(state => ({
       ...state,
-      [tool]: { open: true, minimized: false },
+      [tool]: {
+        open: true,
+        minimized: tool === "metronome" && state.metronome.minimized,
+      },
     }));
     setPanel(null);
   }
@@ -254,7 +272,7 @@ function LessonPlayer({
     focusRequest.current = { tool, target: "opener" };
     setFloating(state => ({
       ...state,
-      [tool]: { open: false, minimized: false },
+      [tool]: { ...state[tool], open: false },
     }));
   }
 
@@ -575,6 +593,7 @@ function LessonPlayer({
               bounds={bounds}
               open={floating[tool].open && !portrait}
               minimized={floating[tool].minimized}
+              wide={tool === "piano" && widePiano}
               front={front === tool}
               onRaise={() => setFront(tool)}
               onMinimize={() =>
@@ -584,6 +603,36 @@ function LessonPlayer({
                 }))
               }
               onClose={() => closeFloating(tool)}
+              titleAction={
+                tool === "piano" && (
+                  <button
+                    type="button"
+                    className="piano-mode"
+                    aria-label={
+                      widePiano
+                        ? "Chuyển sang Piano gọn"
+                        : "Chuyển sang Piano rộng"
+                    }
+                    onClick={() =>
+                      changePianoSettings({
+                        mode: widePiano ? "compact" : "wide",
+                      })
+                    }
+                  >
+                    {widePiano ? "Gọn" : "Rộng"}
+                  </button>
+                )
+              }
+              toolbar={
+                tool === "piano" &&
+                widePiano && (
+                  <PianoToolSettings
+                    master={master}
+                    settings={pianoSettings}
+                    changeSettings={changePianoSettings}
+                  />
+                )
+              }
               minimizedAction={
                 tool === "metronome" &&
                 clock.playing && (
@@ -608,14 +657,15 @@ function LessonPlayer({
                 <PianoTool
                   master={master}
                   settings={pianoSettings}
-                  changeSettings={change =>
-                    setPianoSettings(previous => ({ ...previous, ...change }))
-                  }
+                  changeSettings={changePianoSettings}
+                  scrollPositions={pianoScrollPositions}
                 />
               ) : (
                 <MetronomeTool
                   bpm={toolBpm}
                   setBpm={setToolBpm}
+                  meter={toolMeter}
+                  setMeter={setToolMeter}
                   master={master}
                   clock={clock}
                 />

@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef } from "react";
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Music2, Piano, Timer, Volume2, ZoomIn } from "lucide-react";
 import type { FloatingTool } from "./floating-window";
 import { fullKeys, Keyboard } from "./keyboard";
@@ -98,109 +98,222 @@ export function BlackKeyGlossary({ group }: { group: 2 | 3 }) {
   );
 }
 
-export const defaultPianoSettings = {
+type PianoMode = "compact" | "wide";
+
+export type PianoSettings = {
+  mode: PianoMode;
+  labels: boolean;
+  zoom: number;
+  regions: Record<PianoMode, number>;
+  group: number;
+};
+
+export const defaultPianoSettings: PianoSettings = {
+  mode: "wide",
   labels: false,
   zoom: 1,
-  region: 4,
+  regions: { compact: 4, wide: 2 },
   group: 2,
 };
 
-type PianoSettings = typeof defaultPianoSettings;
+type PianoToolProps = {
+  settings: PianoSettings;
+  changeSettings: (change: Partial<PianoSettings>) => void;
+  master: PlayerVolume;
+};
+
+export function PianoToolSettings({
+  settings,
+  changeSettings,
+  master,
+}: PianoToolProps) {
+  const { labels, zoom, group, mode, regions } = settings;
+  return (
+    <div className="piano-settings">
+      <label>
+        <input
+          type="checkbox"
+          checked={labels}
+          onChange={event =>
+            changeSettings({ labels: event.currentTarget.checked })
+          }
+        />
+        Tên nốt
+      </label>
+      <label className="piano-level" title="Âm lượng tổng">
+        <Volume2 aria-hidden="true" />
+        <MasterVolumeSlider master={master} />
+      </label>
+      <label title="Thu phóng">
+        <ZoomIn className="piano-setting-icon" aria-hidden="true" />
+        <span className="piano-setting-label">Thu phóng</span>
+        <select
+          aria-label="Thu phóng"
+          value={zoom}
+          onChange={event =>
+            changeSettings({ zoom: Number(event.currentTarget.value) })
+          }
+        >
+          {[1, 1.5, 2, 3].map(value => (
+            <option key={value} value={value}>
+              {value}×
+            </option>
+          ))}
+        </select>
+      </label>
+      <label title="Vùng đàn">
+        <Music2 className="piano-setting-icon" aria-hidden="true" />
+        <span className="piano-setting-label">Vùng đàn</span>
+        <select
+          aria-label="Vùng đàn"
+          value={regions[mode]}
+          onChange={event =>
+            changeSettings({
+              regions: {
+                ...regions,
+                [mode]: Number(event.currentTarget.value),
+              },
+            })
+          }
+        >
+          {Array.from({ length: 9 }, (_, n) => (
+            <option value={n} key={n}>
+              {n ? "Đô" + n : "La0"}
+            </option>
+          ))}
+        </select>
+      </label>
+      {mode === "wide" && (
+        <select
+          aria-label="Đánh dấu nhóm phím đen"
+          value={group}
+          onChange={event =>
+            changeSettings({ group: Number(event.currentTarget.value) })
+          }
+        >
+          <option value={0}>Tắt đánh dấu</option>
+          <option value={2}>2 phím đen</option>
+          <option value={3}>3 phím đen</option>
+        </select>
+      )}
+    </div>
+  );
+}
+
+const whiteKeys = fullKeys.filter(key => !key.black);
+const wideWhiteKeys = 5 * 7 + 1; // Five octaves and the closing C.
+const whiteNoteLetters = [
+  "C",
+  "",
+  "D",
+  "",
+  "E",
+  "F",
+  "",
+  "G",
+  "",
+  "A",
+  "",
+  "B",
+];
+
+function whiteNoteName(index: number) {
+  const { midi } = whiteKeys[index];
+  return whiteNoteLetters[midi % 12] + (Math.floor(midi / 12) - 1);
+}
+
+export type PianoScrollPositions = Partial<
+  Record<PianoMode, { region: number; firstWhite: number }>
+>;
 
 export function PianoTool({
   settings,
   changeSettings,
   master,
-}: {
-  settings: PianoSettings;
-  changeSettings: (change: Partial<PianoSettings>) => void;
-  master: PlayerVolume;
+  scrollPositions,
+}: PianoToolProps & {
+  scrollPositions: React.RefObject<PianoScrollPositions>;
 }) {
-  const { group, labels, zoom, region } = settings;
+  const { group, labels, zoom, mode, regions } = settings;
+  const wide = mode === "wide";
+  const region = regions[mode];
   const regionNote = region === 0 ? 21 : (region + 1) * 12;
   const viewport = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState({ range: "", percent: 0 });
+
+  const updateRange = useCallback(() => {
+    const el = viewport.current;
+    const whiteWidth =
+      (board.current?.getBoundingClientRect().width ?? 0) / whiteKeys.length;
+    if (!el?.clientWidth || !whiteWidth) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const scrollLeft = Math.max(0, Math.min(el.scrollLeft, maxScroll));
+    scrollPositions.current[mode] = {
+      region,
+      firstWhite: scrollLeft / whiteWidth,
+    };
+    if (mode !== "wide") return;
+
+    // Allow for sub-pixel rounding at the edge of the viewport.
+    const lastKey = whiteKeys.length - 1;
+    const first = Math.min(lastKey, Math.floor((scrollLeft + 1) / whiteWidth));
+    const last = Math.min(
+      lastKey,
+      Math.ceil((scrollLeft + el.clientWidth - 1) / whiteWidth) - 1
+    );
+    const range =
+      whiteNoteName(first) + "–" + whiteNoteName(Math.max(first, last));
+    const percent = Math.round((100 * scrollLeft) / Math.max(1, maxScroll));
+    setVisible(previous =>
+      previous.range === range && previous.percent === percent
+        ? previous
+        : { range, percent }
+    );
+  }, [mode, region, scrollPositions]);
+
   useLayoutEffect(() => {
     const el = viewport.current;
     if (!el) return;
     const position =
       fullKeys.find(key => key.midi === regionNote)?.position ?? 0;
-    const centre = () => {
-      const keyWidth = (el.scrollWidth - 10) / 52;
-      el.scrollLeft = 5 + position * keyWidth - el.clientWidth / 4;
-    };
-    centre();
+    function restore() {
+      const whiteWidth =
+        (board.current?.getBoundingClientRect().width ?? 0) / whiteKeys.length;
+      if (!el?.clientWidth || !whiteWidth) return;
+      const remembered = scrollPositions.current[mode];
+      el.scrollLeft =
+        remembered?.region === region
+          ? remembered.firstWhite * whiteWidth
+          : position * whiteWidth - (wide ? 0 : el.clientWidth / 4);
+      updateRange();
+    }
+    restore();
     const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(centre);
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(restore);
     observer?.observe(el);
     return () => observer?.disconnect();
-  }, [zoom, regionNote]);
+  }, [mode, region, regionNote, scrollPositions, updateRange, wide, zoom]);
+
   return (
     <section className="instrument">
-      <div className="piano-settings">
-        <label>
-          <input
-            type="checkbox"
-            checked={labels}
-            onChange={event =>
-              changeSettings({ labels: event.currentTarget.checked })
-            }
-          />
-          Tên nốt
-        </label>
-        <label className="piano-level" title="Âm lượng tổng">
-          <Volume2 aria-hidden="true" />
-          <MasterVolumeSlider master={master} />
-        </label>
-        <label title="Thu phóng">
-          <ZoomIn className="piano-setting-icon" aria-hidden="true" />
-          <span className="piano-setting-label">Thu phóng</span>
-          <select
-            aria-label="Thu phóng"
-            value={zoom}
-            onChange={event =>
-              changeSettings({ zoom: Number(event.currentTarget.value) })
-            }
-          >
-            {[1, 1.5, 2, 3].map(value => (
-              <option key={value} value={value}>
-                {value}×
-              </option>
-            ))}
-          </select>
-        </label>
-        <label title="Vùng đàn">
-          <Music2 className="piano-setting-icon" aria-hidden="true" />
-          <span className="piano-setting-label">Vùng đàn</span>
-          <select
-            aria-label="Vùng đàn"
-            value={region}
-            onChange={event => {
-              const el = viewport.current;
-              changeSettings({
-                region: Number(event.currentTarget.value),
-                zoom:
-                  zoom === 1 &&
-                  el &&
-                  el.clientWidth > 0 &&
-                  el.scrollWidth <= el.clientWidth
-                    ? 2
-                    : zoom,
-              });
-            }}
-          >
-            {Array.from({ length: 9 }, (_, n) => (
-              <option value={n} key={n}>
-                {n ? "Đô" + n : "La0"}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div ref={viewport} className="piano-scroll">
+      {!wide && (
+        <PianoToolSettings
+          settings={settings}
+          changeSettings={changeSettings}
+          master={master}
+        />
+      )}
+      <div ref={viewport} className="piano-scroll" onScroll={updateRange}>
         <div
+          ref={board}
           style={{
-            width: zoom * 100 + "%",
-            minWidth: "calc(var(--min-white) * " + 52 * zoom + ")",
+            width:
+              (wide ? whiteKeys.length / wideWhiteKeys : 1) * zoom * 100 + "%",
+            minWidth:
+              "calc(var(--min-white) * " + whiteKeys.length * zoom + ")",
           }}
         >
           <Keyboard
@@ -212,26 +325,54 @@ export function PianoTool({
           />
         </div>
       </div>
-      <div className="switches">
-        <span>Đánh dấu</span>
-        {[0, 2, 3].map(n => (
-          <button
-            type="button"
-            key={n}
-            aria-pressed={group === n}
-            onClick={() => changeSettings({ group: n })}
-          >
-            {n ? n + " phím đen" : "Tắt"}
-          </button>
-        ))}
+      {!wide && (
+        <div className="switches">
+          <span>Đánh dấu</span>
+          {[0, 2, 3].map(n => (
+            <button
+              type="button"
+              key={n}
+              aria-pressed={group === n}
+              onClick={() => changeSettings({ group: n })}
+            >
+              {n ? n + " phím đen" : "Tắt"}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="piano-footer">
+        {wide && (
+          <div className="piano-position">
+            <output aria-label="Dải phím đang thấy" aria-live="off">
+              {visible.range}
+            </output>
+            <input
+              type="range"
+              aria-label="Cuộn dải phím"
+              aria-valuetext={visible.range || undefined}
+              min={0}
+              max={100}
+              value={visible.percent}
+              onChange={event => {
+                const el = viewport.current;
+                if (!el) return;
+                el.scrollLeft =
+                  ((el.scrollWidth - el.clientWidth) *
+                    event.currentTarget.valueAsNumber) /
+                  100;
+                updateRange();
+              }}
+            />
+          </div>
+        )}
+        <p className="audio-credit">
+          <a href="https://github.com/Tonejs/audio/tree/master/salamander">
+            Salamander Grand Piano
+          </a>
+          {" · Alexander Holm · "}
+          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>
+        </p>
       </div>
-      <p className="audio-credit">
-        <a href="https://github.com/Tonejs/audio/tree/master/salamander">
-          Salamander Grand Piano
-        </a>
-        {" · Alexander Holm · "}
-        <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>
-      </p>
     </section>
   );
 }

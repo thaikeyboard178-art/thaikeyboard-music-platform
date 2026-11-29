@@ -2,6 +2,7 @@
 import React from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { MetronomeMeter } from "./metronome-meters";
 import {
   createMetronomeTransport,
   MetronomeTransportContext,
@@ -9,6 +10,7 @@ import {
 } from "./tempo-metronome";
 
 type FakeClick = {
+  frequency: { value: number };
   start: ReturnType<typeof vi.fn<(at: number) => void>>;
   stop: ReturnType<typeof vi.fn<(at: number) => void>>;
   disconnect: ReturnType<typeof vi.fn>;
@@ -115,6 +117,68 @@ test.each([40, 60, 65, 70, 75, 80, 85, 90, 95, 100, 208])(
     expect(starts()).toHaveLength(5);
   }
 );
+
+test.each([
+  ["2/4", 2],
+  ["3/4", 3],
+  ["4/4", 4],
+  ["3/8", 3],
+  ["6/8", 2],
+  ["9/8", 3],
+  ["12/8", 4],
+] as const)(
+  "%s at 60 BPM schedules %i main beats per bar with only the downbeat accented",
+  async (meter, beats) => {
+    const onBeat = vi.fn();
+    const { result } = renderHook(() =>
+      useTempoMetronome({ ...initial, meter, onBeat })
+    );
+    await act(async () => result.current.start());
+    advance(2 * beats * 1000 + 40);
+    const times = starts();
+    expect(times).toHaveLength(2 * beats + 1);
+    for (let index = 1; index < times.length; index++)
+      expect(times[index] - times[index - 1]).toBeCloseTo(1, 12);
+    const accents = getAudio().clicks.flatMap((click, index) =>
+      click.frequency.value > 1250 ? [index] : []
+    );
+    expect(accents).toEqual([0, beats, 2 * beats]);
+    expect(onBeat.mock.calls.flat()).toHaveLength(times.length);
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => result.current.stop());
+    advance(2000);
+    expect(starts()).toEqual(times);
+  }
+);
+
+test("changing to a meter with the same number of main beats cancels queued audio and starts at a new downbeat", async () => {
+  const { result, rerender } = renderHook(useTempoMetronome, {
+    initialProps: { ...initial, meter: "2/4" as MetronomeMeter },
+  });
+  await act(async () => result.current.start());
+  advance(940);
+  expect(starts()).toHaveLength(2);
+  const canceled = getAudio().clicks[1];
+  expect(canceled.start.mock.calls[0][0]).toBeGreaterThan(0.94);
+  await act(async () => rerender({ ...initial, meter: "6/8" }));
+  expect(canceled.disconnect).toHaveBeenCalledOnce();
+  expect(canceled.stop).toHaveBeenLastCalledWith(0.94);
+  expect(result.current.beat).toBeNull();
+  expect(result.current.playing).toBe(true);
+  expect(getAudio().clicks[2].frequency.value).toBe(1680);
+  advance(1060);
+  expect(result.current.beat).toBe(1);
+  expect(starts()[3] - starts()[2]).toBeCloseTo(1, 12);
+  expect(vi.getTimerCount()).toBe(1);
+  expect(FakeAudioContext.instances).toHaveLength(1);
+
+  act(() => result.current.stop());
+  const count = starts().length;
+  rerender({ ...initial, meter: "9/8" });
+  advance(2500);
+  expect(starts()).toHaveLength(count);
+  expect(vi.getTimerCount()).toBe(0);
+});
 
 test("retimes on the same clock, cancels a click already in the lookahead and follows Player mute", async () => {
   const { result, rerender } = renderHook(useTempoMetronome, {

@@ -284,6 +284,7 @@ test("one master level mutes metronome without changing tempo and restores the l
 test("the Piano retains settings and releases notes when minimized or closed", async () => {
   openPlayer();
   openPiano();
+  fireEvent.click(button("Chuyển sang Piano gọn"));
   fireEvent.change(pianoTool().getByLabelText("Thu phóng"), {
     target: { value: "3" },
   });
@@ -362,6 +363,96 @@ test("the Piano retains settings and releases notes when minimized or closed", a
       .getAttribute("aria-pressed")
   ).toBe("true");
   expect(pianoWindow().querySelector(".pa-key.down")).toBeNull();
+});
+
+test("Wide Piano starts at C2, preserves both mode regions, and retains the full keyboard", () => {
+  openPlayer();
+  openPiano();
+  expect(pianoWindow().getAttribute("data-wide")).toBe("true");
+  const region = () =>
+    pianoTool().getByLabelText<HTMLSelectElement>("Vùng đàn");
+  expect(region().value).toBe("2");
+  expect(
+    pianoWindow()
+      .querySelector(".pa-key[tabindex='0']")
+      ?.getAttribute("aria-label")
+  ).toBe("Đô2");
+  expect(pianoWindow().querySelectorAll(".pa-key.white")).toHaveLength(52);
+  expect(pianoWindow().querySelectorAll(".pa-key.black")).toHaveLength(36);
+  expect(
+    pianoTool().getByRole("button", { name: "La0" })
+  ).toBeTruthy();
+  expect(
+    pianoTool().getByRole("button", { name: "Đô8" })
+  ).toBeTruthy();
+
+  fireEvent.change(region(), { target: { value: "7" } });
+  fireEvent.change(pianoTool().getByLabelText("Đánh dấu nhóm phím đen"), {
+    target: { value: "3" },
+  });
+  fireEvent.click(button("Chuyển sang Piano gọn"));
+  expect(region().value).toBe("4");
+  expect(
+    pianoTool()
+      .getByRole("button", { name: "3 phím đen" })
+      .getAttribute("aria-pressed")
+  ).toBe("true");
+  fireEvent.click(button("Chuyển sang Piano rộng"));
+  fireEvent.click(button("Thu gọn Piano"));
+  fireEvent.click(button("Mở rộng Piano"));
+  expect(region().value).toBe("7");
+  fireEvent.click(button("Đóng Piano"));
+  openPiano();
+  expect(pianoWindow().getAttribute("data-wide")).toBe("true");
+  expect(region().value).toBe("7");
+});
+
+test("Metronome shows the right groups and unit and remembers them when reopened minimized", async () => {
+  openPlayer();
+  openMetronome();
+  const meter =
+    metronomeTool().getByLabelText<HTMLSelectElement>("Số chỉ nhịp");
+  const bpm = metronomeTool().getByLabelText("Tốc độ metronome (BPM)");
+  expect(meter.value).toBe("4/4");
+  for (const [value, beats, dots, unit] of [
+    ["2/4", 2, 0, "nốt đen"],
+    ["3/4", 3, 0, "nốt đen"],
+    ["4/4", 4, 0, "nốt đen"],
+    ["3/8", 3, 0, "móc đơn"],
+    ["6/8", 2, 6, "nốt đen chấm dôi"],
+    ["9/8", 3, 9, "nốt đen chấm dôi"],
+    ["12/8", 4, 12, "nốt đen chấm dôi"],
+  ] as const) {
+    fireEvent.change(meter, { target: { value } });
+    expect(metronomeWindow().querySelectorAll("[data-beat]")).toHaveLength(
+      beats
+    );
+    expect(
+      metronomeWindow().querySelectorAll(".tool-subdivision i")
+    ).toHaveLength(dots);
+    expect(
+      metronomeWindow().querySelector("[data-downbeat]")?.textContent
+    ).toBe("1");
+    expect(bpm.getAttribute("aria-valuetext")).toBe(`60 ${unit} mỗi phút`);
+  }
+  fireEvent.change(bpm, { target: { value: "93" } });
+  await play();
+  fireEvent.click(button("Thu gọn Metronome"));
+  fireEvent.click(button("Đóng Metronome"));
+  openMetronome();
+  expect(metronomeTool().queryByLabelText("Số chỉ nhịp")).toBeNull();
+  expect(
+    metronomeTool().queryByRole("button", { name: "Dừng metronome" })
+  ).toBeNull();
+  fireEvent.click(button("Mở rộng Metronome"));
+  expect(
+    metronomeTool().getByLabelText<HTMLSelectElement>("Số chỉ nhịp").value
+  ).toBe("12/8");
+  expect(
+    metronomeTool().getByLabelText<HTMLInputElement>("Tốc độ metronome (BPM)")
+      .value
+  ).toBe("93");
+  expect(metronomeTool().getByRole("button", { name: "Phát" })).toBeTruthy();
 });
 
 test("Escape closes a focused floating tool before Focus Mode and restores the opener", async () => {

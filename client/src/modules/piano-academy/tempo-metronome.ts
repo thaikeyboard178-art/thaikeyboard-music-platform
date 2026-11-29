@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { metronomeMeters, type MetronomeMeter } from "./metronome-meters";
 import { setAudioGain } from "./player-volume";
 
 const LOOK_AHEAD = 0.1;
@@ -21,6 +22,7 @@ type Options = {
   active: boolean;
   bpm: number;
   volume: number;
+  meter?: MetronomeMeter;
   beats?: number;
   onBeat?: (index: number) => void;
   onEnd?: () => void;
@@ -38,6 +40,7 @@ type Run = {
   audio?: Audio;
   length: number;
   bpm: number;
+  meter?: MetronomeMeter;
   nextIndex: number;
   nextAt: number;
   lastAudible?: Pulse;
@@ -110,12 +113,20 @@ function audibleTime(context: AudioContext) {
     : context.currentTime;
 }
 
-function scheduleClick({ context, master }: Audio, run: Run, at: number) {
+function scheduleClick(
+  { context, master }: Audio,
+  run: Run,
+  at: number,
+  index: number
+) {
   const source = context.createOscillator();
   const envelope = context.createGain();
+  const downbeat =
+    run.meter !== undefined &&
+    index % metronomeMeters[run.meter].beatsPerBar === 0;
   source.type = "triangle";
-  source.frequency.value = 1250;
-  envelope.gain.setValueAtTime(0.7, at);
+  source.frequency.value = downbeat ? 1680 : 1250;
+  envelope.gain.setValueAtTime(downbeat ? 1 : 0.7, at);
   envelope.gain.exponentialRampToValueAtTime(0.001, at + CLICK_LENGTH);
   source.connect(envelope).connect(master);
 
@@ -224,10 +235,11 @@ export function useTempoMetronome(options: Options) {
         // If the UI thread stalled longer than our lookahead, recover with a
         // fresh onset rather than releasing several overdue clicks at once.
         const at = Math.max(run.nextAt, now + 0.005);
+        const index = run.nextIndex++;
         run.pending.push({
           at,
-          index: run.nextIndex++,
-          cancel: scheduleClick(engine, run, at),
+          index,
+          cancel: scheduleClick(engine, run, at, index),
         });
         run.nextAt = at + 60 / run.bpm;
       }
@@ -237,12 +249,13 @@ export function useTempoMetronome(options: Options) {
 
   const start = useCallback(
     async (prepare?: () => Promise<unknown>) => {
-      const { active, bpm, volume, beats } = latest.current;
+      const { active, bpm, volume, beats, meter } = latest.current;
       if (!active || document.hidden || currentRun.current) return;
       const run: Run = {
         stop,
         length: beats ?? Infinity,
         bpm,
+        meter,
         nextIndex: 0,
         nextAt: 0,
         pending: [],
@@ -282,13 +295,22 @@ export function useTempoMetronome(options: Options) {
 
   useLayoutEffect(() => {
     latest.current = options;
-    if (!options.active) stop();
+    if (!options.active) {
+      stop();
+      return;
+    }
     const run = currentRun.current;
+    if (run && run.meter !== options.meter) {
+      // Restart on the new downbeat after disconnecting every pending click.
+      stop();
+      void start();
+      return;
+    }
     if (run?.audio && run.bpm !== options.bpm) {
       if (run.interval === undefined) run.bpm = options.bpm;
       else rescheduleAtTempo(run, run.audio.context.currentTime, options.bpm);
     }
-  }, [options, stop]);
+  }, [options, start, stop]);
 
   useLayoutEffect(() => {
     if (currentRun.current)

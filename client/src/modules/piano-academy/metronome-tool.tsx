@@ -1,5 +1,10 @@
 import React from "react";
 import {
+  metronomeMeters,
+  tempoUnits,
+  type MetronomeMeter,
+} from "./metronome-meters";
+import {
   MasterMuteButton,
   MasterVolumeSlider,
   type PlayerVolume,
@@ -30,19 +35,43 @@ const MAX_BPM = 208;
 export function MetronomeTool({
   bpm,
   setBpm,
+  meter,
+  setMeter,
   master,
   clock,
 }: {
   bpm: number;
   setBpm: (bpm: number) => void;
+  meter: MetronomeMeter;
+  setMeter: (meter: MetronomeMeter) => void;
   master: PlayerVolume;
   clock: ReturnType<typeof useTempoMetronome>;
 }) {
   const { playing, beat, error, start, stop } = clock;
+  const { beatsPerBar, subdivisions, unit } = metronomeMeters[meter];
+  const { symbol, name } = tempoUnits[unit];
   return (
     <section className="metronome-tool" aria-label="Điều khiển metronome">
       <div className="tool-transport">
-        <strong>{bpm} BPM</strong>
+        <select
+          aria-label="Số chỉ nhịp"
+          value={meter}
+          onChange={event =>
+            setMeter(event.currentTarget.value as MetronomeMeter)
+          }
+        >
+          {Object.keys(metronomeMeters).map(signature => (
+            <option key={signature}>{signature}</option>
+          ))}
+        </select>
+        <strong title={name} className="tool-tempo">
+          <span aria-hidden="true">
+            {symbol} = {bpm}
+          </span>
+          <span className="pa-sr-only">
+            {bpm} {name} mỗi phút
+          </span>
+        </strong>
         <button
           type="button"
           className="tool-play"
@@ -54,7 +83,36 @@ export function MetronomeTool({
           {playing ? "Dừng" : "Phát"}
         </button>
       </div>
-      <BeatCount beat={beat} />
+      <ol
+        className="tempo-count"
+        aria-label={`Nhịp ${meter} · ${beatsPerBar} phách${subdivisions === 3 ? ", mỗi phách chia ba móc đơn" : ""}`}
+        style={{
+          gridTemplateColumns: `repeat(${beatsPerBar}, minmax(0, 1fr))`,
+        }}
+      >
+        {Array.from({ length: beatsPerBar }, (_, index) => (
+          <li
+            key={index}
+            data-beat={index + 1}
+            data-downbeat={index === 0 || undefined}
+            aria-label={
+              index === 0 ? "Phách 1, đầu ô nhịp" : `Phách ${index + 1}`
+            }
+            aria-current={
+              beat !== null && beat % beatsPerBar === index ? "step" : undefined
+            }
+          >
+            {index + 1}
+            {subdivisions === 3 && (
+              <span className="tool-subdivision" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
       <div className="tool-bpm">
         <button
           type="button"
@@ -66,7 +124,7 @@ export function MetronomeTool({
         </button>
         <input
           aria-label="Tốc độ metronome (BPM)"
-          aria-valuetext={bpm + " BPM"}
+          aria-valuetext={`${bpm} ${name} mỗi phút`}
           type="range"
           min={MIN_BPM}
           max={MAX_BPM}

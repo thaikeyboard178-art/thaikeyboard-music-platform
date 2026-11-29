@@ -108,22 +108,28 @@ export function FloatingWindow({
   bounds,
   open,
   minimized,
+  wide = false,
   front,
   onRaise,
   onMinimize,
   onClose,
   minimizedAction,
+  titleAction,
+  toolbar,
   children,
 }: {
   tool: FloatingTool;
   bounds: Bounds | null;
   open: boolean;
   minimized: boolean;
+  wide?: boolean;
   front: boolean;
   onRaise: () => void;
   onMinimize: () => void;
   onClose: () => void;
   minimizedAction?: React.ReactNode;
+  titleAction?: React.ReactNode;
+  toolbar?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const title = titles[tool];
@@ -187,7 +193,7 @@ export function FloatingWindow({
       observer?.disconnect();
       endDrag();
     };
-  }, [open, minimized, place]);
+  }, [open, minimized, place, wide]);
 
   if (!open) return null;
   return (
@@ -196,6 +202,7 @@ export function FloatingWindow({
       className="floating-window"
       data-floating-tool={tool}
       data-minimized={minimized || undefined}
+      data-wide={wide || undefined}
       aria-labelledby={id}
       style={{ zIndex: front ? 1 : 0 }}
       onPointerDownCapture={onRaise}
@@ -259,6 +266,10 @@ export function FloatingWindow({
         <span className="pa-sr-only" id={id + "-move"}>
           Dùng các phím mũi tên để di chuyển. Nhấn Home để về vị trí ban đầu.
         </span>
+        {!minimized && toolbar && (
+          <div className="floating-toolbar">{toolbar}</div>
+        )}
+        {!minimized && titleAction}
         {minimized && minimizedAction}
         <button
           type="button"
