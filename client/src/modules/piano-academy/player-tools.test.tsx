@@ -517,4 +517,15 @@ test("pointer cancellation ends a drag, and keyboard movement clamps and resets 
   expect(position()).toEqual(["252px", "0px"]);
   fireEvent.keyDown(grip, { key: "Home" });
   expect(position()).toEqual(["0px", "210px"]);
+
+  view.rerender(
+    <div>
+      <FloatingWindow
+        {...props}
+        open
+        bounds={{ x: 0, y: 0, width: 350, height: 210 }}
+      />
+    </div>
+  );
+  expect(position()).toEqual(["0px", "70px"]);
 });

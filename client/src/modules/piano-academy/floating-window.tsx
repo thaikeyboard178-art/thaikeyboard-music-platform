@@ -133,26 +133,30 @@ export function FloatingWindow({
   const drag = useRef<Drag | null>(null);
   const left = bounds?.x ?? 0;
   const top = bounds?.y ?? 0;
+  const visibleWidth = bounds?.width;
+  const visibleHeight = bounds?.height;
 
   const place = useCallback(
     (target: Point | null) => {
-      const window = element.current;
-      const area = window?.parentElement;
-      if (!window || !area?.clientWidth || !area.clientHeight) return;
-      const maxX = area.clientWidth - window.offsetWidth;
-      const maxY = area.clientHeight - window.offsetHeight;
-      const defaultX =
-        tool === "metronome" ? maxX : area.clientWidth < 950 ? 0 : maxX / 2;
+      const toolElement = element.current;
+      const area = toolElement?.parentElement;
+      if (!toolElement || !area) return;
+      const width = visibleWidth ?? area.clientWidth;
+      const height = visibleHeight ?? area.clientHeight;
+      if (!width || !height) return;
+      const maxX = width - toolElement.offsetWidth;
+      const maxY = height - toolElement.offsetHeight;
+      const defaultX = tool === "metronome" ? maxX : width < 950 ? 0 : maxX / 2;
       const x = clamp(target ? target.x - left : defaultX, maxX);
       const y = clamp(
         target ? target.y - top : tool === "piano" ? maxY : 0,
         maxY
       );
       position.current = { x: x + left, y: y + top };
-      window.style.left = x + "px";
-      window.style.top = y + "px";
+      toolElement.style.left = x + "px";
+      toolElement.style.top = y + "px";
     },
-    [left, top, tool]
+    [left, top, tool, visibleWidth, visibleHeight]
   );
 
   function endDrag(pointerId?: number) {
@@ -168,20 +172,22 @@ export function FloatingWindow({
   }
 
   useLayoutEffect(() => {
-    const window = element.current;
-    if (!open || !window) return;
+    const toolElement = element.current;
+    const area = toolElement?.parentElement;
+    if (!open || !toolElement || !area) return;
     const constrain = () => place(position.current);
     constrain();
     const observer =
       typeof ResizeObserver === "undefined"
         ? null
         : new ResizeObserver(constrain);
-    observer?.observe(window);
+    observer?.observe(toolElement);
+    observer?.observe(area);
     return () => {
       observer?.disconnect();
       endDrag();
     };
-  }, [open, minimized, place, bounds?.width, bounds?.height]);
+  }, [open, minimized, place]);
 
   if (!open) return null;
   return (
