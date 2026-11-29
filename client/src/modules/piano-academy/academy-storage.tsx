@@ -26,10 +26,11 @@ const storesByScope = new Map<string, ScopedStores>();
 const Context = createContext({
   scope: "legacy",
   session: undefined as ScopedStores | undefined,
+  checkingIdentity: false,
 });
 
 export function useAcademyStorage(lesson: LessonMetadata) {
-  const { scope, session } = useContext(Context);
+  const { scope, session, checkingIdentity } = useContext(Context);
   let scoped = session ?? storesByScope.get(scope);
   if (!scoped) {
     scoped = new Map();
@@ -63,6 +64,7 @@ export function useAcademyStorage(lesson: LessonMetadata) {
     stores,
     progress: stores.progress.read(),
     quiz: stores.quiz.read(),
+    checkingIdentity,
   };
 }
 
@@ -150,7 +152,10 @@ export function AcademyStorage({ children }: { children: React.ReactNode }) {
           inert={checking}
           style={checking ? undefined : { display: "contents" }}
         >
-          <Context.Provider key={scope} value={{ scope, session }}>
+          <Context.Provider
+            key={scope}
+            value={{ scope, session, checkingIdentity: checking }}
+          >
             {children}
           </Context.Provider>
         </div>

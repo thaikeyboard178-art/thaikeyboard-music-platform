@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PianoAcademyPlayer } from "./index";
+import { AcademyStorage } from "./academy-storage";
 import { lessonOneDefinition } from "./lesson-one";
 import { FloatingWindow } from "./floating-window";
 
@@ -528,4 +529,33 @@ test("pointer cancellation ends a drag, and keyboard movement clamps and resets 
     </div>
   );
   expect(position()).toEqual(["0px", "70px"]);
+});
+
+test("focus returns to Tools after the Academy finishes rechecking identity", async () => {
+  const noMember = () => new Response(null, { status: 404 });
+  fetchSample.mockResolvedValueOnce(noMember());
+  await act(async () => {
+    render(
+      <AcademyStorage>
+        <PianoAcademyPlayer lesson={lessonOneDefinition} />
+      </AcademyStorage>
+    );
+  });
+  openMetronome();
+  const close = button("Đóng Metronome");
+  let finish!: (response: Response) => void;
+  fetchSample.mockImplementationOnce(
+    () =>
+      new Promise(resolve => {
+        finish = resolve;
+      })
+  );
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+    close.click();
+  });
+  expect(screen.getByRole("status").textContent).toContain("Đang mở dữ liệu");
+  await act(async () => finish(noMember()));
+  expect(screen.queryByRole("region", { name: "Metronome" })).toBeNull();
+  expect(document.activeElement).toBe(button("Công cụ"));
 });

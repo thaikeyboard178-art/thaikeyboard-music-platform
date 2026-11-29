@@ -147,7 +147,8 @@ function LessonPlayer({
   const restart = params.get("start") === "1";
   const reviewRequested = params.get("review") === "quiz";
   const resume = params.get("resume") === "1" || reviewRequested;
-  const { stores, progress, quiz } = useAcademyStorage(lesson);
+  const { stores, progress, quiz, checkingIdentity } =
+    useAcademyStorage(lesson);
   const [openQuiz] = useState(
     () =>
       reviewRequested &&
@@ -196,7 +197,10 @@ function LessonPlayer({
   const floatingOpeners = useRef<Partial<Record<FloatingTool, HTMLElement>>>(
     {}
   );
-  const focusRequest = useRef<FloatingTool | null>(null);
+  const focusRequest = useRef<{
+    tool: FloatingTool;
+    target: "window" | "opener";
+  } | null>(null);
 
   const leaveScreen = useCallback(() => {
     stopAudio();
@@ -230,7 +234,7 @@ function LessonPlayer({
 
   function openFloating(tool: FloatingTool, trigger?: HTMLElement) {
     floatingOpeners.current[tool] = trigger ?? toolsButton.current ?? undefined;
-    focusRequest.current = tool;
+    focusRequest.current = { tool, target: "window" };
     setFront(tool);
     setFloating(state => ({
       ...state,
@@ -247,10 +251,7 @@ function LessonPlayer({
 
   function closeFloating(tool: FloatingTool) {
     if (tool === "metronome") clock.stop();
-    const trigger = floatingOpeners.current[tool];
-    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-    if (document.activeElement !== trigger)
-      toolsButton.current?.focus({ preventScroll: true });
+    focusRequest.current = { tool, target: "opener" };
     setFloating(state => ({
       ...state,
       [tool]: { open: false, minimized: false },
@@ -267,17 +268,22 @@ function LessonPlayer({
 
   useLayoutEffect(() => {
     const element = dialog.current;
-    if (!element) return;
+    if (!element || checkingIdentity) return;
     if (!panel) {
       if (element.open) element.close();
       const trigger = opener.current;
       opener.current = null;
-      const tool = focusRequest.current;
+      const request = focusRequest.current;
       focusRequest.current = null;
-      if (tool) {
-        floatingWindow(tool)
+      if (request?.target === "window") {
+        floatingWindow(request.tool)
           ?.querySelector<HTMLButtonElement>(".floating-handle")
           ?.focus({ preventScroll: true });
+      } else if (request?.target === "opener") {
+        const launcher = floatingOpeners.current[request.tool];
+        if (launcher?.isConnected) launcher.focus({ preventScroll: true });
+        if (document.activeElement !== launcher)
+          toolsButton.current?.focus({ preventScroll: true });
       } else if (trigger?.isConnected) {
         trigger.focus({ preventScroll: true });
       }
@@ -292,7 +298,7 @@ function LessonPlayer({
             `[data-tool="${panel.focusTool}"]`
           );
     target?.focus({ preventScroll: true });
-  }, [panel, floating]);
+  }, [panel, floating, checkingIdentity]);
 
   useEffect(() => {
     const media = window.matchMedia?.(rotateGuideMedia);
