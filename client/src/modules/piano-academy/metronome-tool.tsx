@@ -4,11 +4,6 @@ import {
   tempoUnits,
   type MetronomeMeter,
 } from "./metronome-meters";
-import {
-  MasterMuteButton,
-  MasterVolumeSlider,
-  type PlayerVolume,
-} from "./player-volume";
 import type { useTempoMetronome } from "./tempo-metronome";
 
 export function BeatCount({ beat }: { beat: number | null }) {
@@ -37,14 +32,12 @@ export function MetronomeTool({
   setBpm,
   meter,
   setMeter,
-  master,
   clock,
 }: {
   bpm: number;
   setBpm: (bpm: number) => void;
   meter: MetronomeMeter;
   setMeter: (meter: MetronomeMeter) => void;
-  master: PlayerVolume;
   clock: ReturnType<typeof useTempoMetronome>;
 }) {
   const { playing, beat, error, start, stop } = clock;
@@ -139,10 +132,6 @@ export function MetronomeTool({
         >
           +
         </button>
-      </div>
-      <div className="tool-volume">
-        <MasterMuteButton master={master} />
-        <MasterVolumeSlider master={master} />
       </div>
       {error && <p role="status">{error}</p>}
     </section>

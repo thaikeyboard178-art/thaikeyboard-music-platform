@@ -248,7 +248,7 @@ test("one master level mutes metronome without changing tempo and restores the l
   const [clock] = TestAudio.instances;
   const gain = clock.masters[0].gain;
   expect(gain.value).toBeCloseTo(0.42 * 0.26);
-  const volume = metronomeTool().getByRole<HTMLInputElement>("slider", {
+  const volume = screen.getByRole<HTMLInputElement>("slider", {
     name: "Âm lượng tổng",
   });
   fireEvent.change(volume, { target: { value: "0" } });
@@ -256,7 +256,7 @@ test("one master level mutes metronome without changing tempo and restores the l
   expect(bpm.value).toBe("207");
   await advance(340);
   expect(clock.clicks).toHaveLength(2);
-  fireEvent.click(metronomeTool().getByRole("button", { name: "Bật tiếng" }));
+  fireEvent.click(button("Bật tiếng"));
   expect(volume.value).toBe("42");
   expect(gain.value).toBeCloseTo(0.42 * 0.26);
   await play("Dừng");
@@ -281,6 +281,40 @@ test("one master level mutes metronome without changing tempo and restores the l
   expect(metronomeTool().getByRole("button", { name: "Phát" })).toBeTruthy();
 });
 
+test("the sole Player volume controls live Piano and metronome gains together", async () => {
+  openPlayer();
+  openTools();
+  expect(tool().queryByRole("slider", { name: "Âm lượng tổng" })).toBeNull();
+  hidePanel();
+  openPiano();
+  openMetronome();
+  await play();
+  await act(async () => {
+    fireEvent.keyDown(pianoTool().getByRole("button", { name: "Đô2" }), {
+      key: "Enter",
+    });
+  });
+  const [clock, piano] = TestAudio.instances;
+  expect(clock.clicks.length).toBeGreaterThan(0);
+  expect(piano.notes).toHaveLength(1);
+  const volume = screen.getByRole<HTMLInputElement>("slider", {
+    name: "Âm lượng tổng",
+  });
+  const expectLevel = (level: number) => {
+    expect(clock.masters[0].gain.value).toBeCloseTo(level * 0.26);
+    expect(piano.masters[0].gain.value).toBeCloseTo(level * 0.48);
+  };
+  for (const percent of [0, 100, 50]) {
+    fireEvent.change(volume, { target: { value: String(percent) } });
+    expectLevel(percent / 100);
+  }
+  fireEvent.click(button("Tắt tiếng"));
+  expectLevel(0);
+  fireEvent.click(button("Bật tiếng"));
+  expectLevel(0.5);
+  expect(volume.value).toBe("50");
+});
+
 test("the Piano retains settings and releases notes when minimized or closed", async () => {
   openPlayer();
   openPiano();
@@ -302,7 +336,7 @@ test("the Piano retains settings and releases notes when minimized or closed", a
     fireEvent(key, new MouseEvent("pointerdown", { bubbles: true, button: 0 }));
     return key;
   }
-  const volume = pianoTool().getByRole<HTMLInputElement>("slider", {
+  const volume = screen.getByRole<HTMLInputElement>("slider", {
     name: "Âm lượng tổng",
   });
   fireEvent.change(volume, { target: { value: "36" } });
@@ -379,12 +413,8 @@ test("Wide Piano starts at C2, preserves both mode regions, and retains the full
   ).toBe("Đô2");
   expect(pianoWindow().querySelectorAll(".pa-key.white")).toHaveLength(52);
   expect(pianoWindow().querySelectorAll(".pa-key.black")).toHaveLength(36);
-  expect(
-    pianoTool().getByRole("button", { name: "La0" })
-  ).toBeTruthy();
-  expect(
-    pianoTool().getByRole("button", { name: "Đô8" })
-  ).toBeTruthy();
+  expect(pianoTool().getByRole("button", { name: "La0" })).toBeTruthy();
+  expect(pianoTool().getByRole("button", { name: "Đô8" })).toBeTruthy();
 
   fireEvent.change(region(), { target: { value: "7" } });
   fireEvent.change(pianoTool().getByLabelText("Đánh dấu nhóm phím đen"), {

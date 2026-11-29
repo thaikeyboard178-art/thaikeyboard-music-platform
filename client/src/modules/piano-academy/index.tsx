@@ -627,7 +627,6 @@ function LessonPlayer({
                 tool === "piano" &&
                 widePiano && (
                   <PianoToolSettings
-                    master={master}
                     settings={pianoSettings}
                     changeSettings={changePianoSettings}
                   />
@@ -666,7 +665,6 @@ function LessonPlayer({
                   setBpm={setToolBpm}
                   meter={toolMeter}
                   setMeter={setToolMeter}
-                  master={master}
                   clock={clock}
                 />
               )}
@@ -786,7 +784,6 @@ function LessonPlayer({
           ) : panel?.name === "tools" ? (
             <ToolsMenu
               open={openTool}
-              master={master}
               shortcuts={shortcuts}
               setShortcuts={setShortcuts}
             />

@@ -76,14 +76,12 @@
   margin: 0;
 }
 
-.pa .tool-entry svg,
-.pa .tool-volume svg {
+.pa .tool-entry svg {
   flex: none;
   width: 18px;
   height: 18px;
 }
 
-.pa .tool-master-level,
 .pa .tool-shortcuts label {
   display: flex;
   align-items: center;
@@ -92,8 +90,6 @@
   font-size: 0.875rem;
 }
 
-.pa .tool-master-level input,
-.pa .tool-volume input,
 .pa .tool-bpm input {
   min-width: 0;
   min-height: 44px;
@@ -112,8 +108,7 @@
 }
 
 .pa .tool-transport,
-.pa .tool-bpm,
-.pa .tool-volume {
+.pa .tool-bpm {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -379,11 +374,6 @@
   background: white;
 }
 
-.pa .piano-level input[type="range"] {
-  width: 66px;
-  min-width: 0;
-}
-
 .pa .piano-scroll {
   --min-white: 28px;
   max-width: 100%;
@@ -486,28 +476,12 @@
     gap: 4px;
   }
 
-  .pa .piano-level input[type="range"] {
-    width: 48px;
-  }
-
   .pa .piano-setting-label {
     display: none;
   }
 
   .pa .piano-setting-icon {
     display: block;
-  }
-}
-
-@container (min-width: 275px) and (max-width: 415px) {
-  .pa .piano-settings {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
-  }
-
-  .pa .piano-level input[type="range"] {
-    width: 100%;
-    max-width: 66px;
   }
 }
 

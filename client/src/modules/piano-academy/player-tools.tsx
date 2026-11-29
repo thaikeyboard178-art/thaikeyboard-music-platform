@@ -1,8 +1,8 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { Music2, Piano, Timer, Volume2, ZoomIn } from "lucide-react";
+import { Music2, Piano, Timer, ZoomIn } from "lucide-react";
 import type { FloatingTool } from "./floating-window";
 import { fullKeys, Keyboard } from "./keyboard";
-import { MasterVolumeSlider, type PlayerVolume } from "./player-volume";
+import { type PlayerVolume } from "./player-volume";
 
 export const glossaryTitles = {
   2: "Nhóm hai phím đen",
@@ -17,12 +17,10 @@ export type Tool = GlossaryTool | FloatingTool;
 
 export function ToolsMenu({
   open,
-  master,
   shortcuts,
   setShortcuts,
 }: {
   open: (tool: Tool) => void;
-  master: PlayerVolume;
   shortcuts: boolean;
   setShortcuts: (enabled: boolean) => void;
 }) {
@@ -52,9 +50,6 @@ export function ToolsMenu({
           </button>
         </section>
       </div>
-      <label className="tool-master-level">
-        Âm lượng tổng <MasterVolumeSlider master={master} />
-      </label>
       <section>
         <h3>Tra cứu kiến thức</h3>
         <div className="tool-terms">
@@ -119,13 +114,11 @@ export const defaultPianoSettings: PianoSettings = {
 type PianoToolProps = {
   settings: PianoSettings;
   changeSettings: (change: Partial<PianoSettings>) => void;
-  master: PlayerVolume;
 };
 
 export function PianoToolSettings({
   settings,
   changeSettings,
-  master,
 }: PianoToolProps) {
   const { labels, zoom, group, mode, regions } = settings;
   return (
@@ -139,10 +132,6 @@ export function PianoToolSettings({
           }
         />
         Tên nốt
-      </label>
-      <label className="piano-level" title="Âm lượng tổng">
-        <Volume2 aria-hidden="true" />
-        <MasterVolumeSlider master={master} />
       </label>
       <label title="Thu phóng">
         <ZoomIn className="piano-setting-icon" aria-hidden="true" />
@@ -232,6 +221,7 @@ export function PianoTool({
   master,
   scrollPositions,
 }: PianoToolProps & {
+  master: PlayerVolume;
   scrollPositions: React.RefObject<PianoScrollPositions>;
 }) {
   const { group, labels, zoom, mode, regions } = settings;
@@ -303,7 +293,6 @@ export function PianoTool({
         <PianoToolSettings
           settings={settings}
           changeSettings={changeSettings}
-          master={master}
         />
       )}
       <div ref={viewport} className="piano-scroll" onScroll={updateRange}>
