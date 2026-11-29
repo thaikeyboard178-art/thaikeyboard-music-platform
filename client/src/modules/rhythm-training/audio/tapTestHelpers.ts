@@ -170,7 +170,7 @@ export function createCanonicalTapStressExercise(
   input: import("../exercises/tapRhythm").CreateTapRhythmExerciseInput
 ): TapRhythmExercise {
   const pattern = requireValidRhythmPattern(input.pattern);
-  const gridTicks = input.track === 5 ? 120 : 240;
+  const gridTicks = input.track === 6 ? 120 : 240;
   return Object.freeze({
     id: input.id ?? `tap-${String(input.track)}-${pattern.id}`,
     kind: "tap-rhythm",

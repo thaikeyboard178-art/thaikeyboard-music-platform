@@ -16,6 +16,7 @@ type TapResultNotationProps = Readonly<{
   liveRounds?: readonly [TapRoundResult | null, TapRoundResult | null];
   currentRound?: 1 | 2 | null;
   isLive?: boolean;
+  tapGroups?: boolean;
 }>;
 
 type RenderState = "loading" | "ready" | "error";
@@ -258,6 +259,7 @@ export function TapResultNotation({
   liveRounds,
   currentRound = null,
   isLive = false,
+  tapGroups = true,
 }: TapResultNotationProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const markerVisibilityRef = useRef(true);
@@ -293,7 +295,7 @@ export function TapResultNotation({
         const rendered = renderRhythmNotation(host, exercise.pattern, {
           width,
           measuresPerRow: width < 560 ? 1 : 2,
-          tapGroups: true,
+          tapGroups,
         });
         const viewBox = rendered.svg.getAttribute("viewBox");
         const viewBoxParts = viewBox?.trim().split(/[ ,]+/);
@@ -357,7 +359,7 @@ export function TapResultNotation({
       observer?.disconnect();
       window.removeEventListener("resize", draw);
     };
-  }, [contextMatches, exercise, result, rounds]);
+  }, [contextMatches, exercise, result, rounds, tapGroups]);
 
   useEffect(() => {
     const layer = hostRef.current?.querySelector<SVGSVGElement>(

@@ -1,6 +1,10 @@
+import { QuestionDetails } from "@/features/training/ResultDetails";
+import { LevelSelector, QuestionCount, SettingsButtonGroup, SettingsLayout, SettingsToggle, StartButton } from "@/features/settings/Settings";
+import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
+import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toTrainingResult } from "@/features/training/session";
-import { RhythmQuizNotation } from "../quiz/RhythmQuizNotation";
+import { RhythmQuizNotation, RhythmQuizPrompt, RhythmQuizPhraseStaff } from "../quiz/RhythmQuizNotation";
 import {
   createQuizRun,
   DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT,
@@ -26,16 +30,16 @@ export type RhythmQuizScreenState =
   | "technical-error";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
-export const RHYTHM_QUIZ_AUTO_NEXT_DELAY_MS = 2000;
+import { AUTO_ADVANCE_DELAY_MS } from "@/features/training/useAutoAdvance";
 
 type RhythmQuizScreenProps = {
-  onBack: () => void;
+  resumeConfiguration?: Record<string, unknown> | null;
   screen?: RhythmQuizScreenState;
   onScreenChange?: (screen: RhythmQuizScreenState) => void;
 };
 
 export default function RhythmQuizScreen({
-  onBack,
+  resumeConfiguration,
   screen: controlledScreen,
   onScreenChange,
 }: RhythmQuizScreenProps) {
@@ -59,6 +63,21 @@ export default function RhythmQuizScreen({
   const [runNumber, setRunNumber] = useState(0);
   const [technicalError, setTechnicalError] = useState<string | null>(null);
   const [skipDialogOpen, setSkipDialogOpen] = useState(false);
+  const memberOwner = useRef<Promise<string | null>>(Promise.resolve(null));
+  const memberId = useRef<string | null>(null);
+  const answers = useRef<Record<string, string>>({});
+  useEffect(() => {
+    if (!resumeConfiguration) return;
+    if (resumeConfiguration.learningMode === "scored") return;
+    const track = QUIZ_TRACKS.find(item => item.id === resumeConfiguration.track)?.id;
+    const count = resumeConfiguration.questionCount;
+    if (track === undefined || typeof count !== "number" || !Number.isInteger(count) ||
+        !(RHYTHM_QUIZ_QUESTION_COUNTS.some(n => n === count) || count === getAvailableQuizQuestionCount(track)) ||
+        count <= 0 || count > getAvailableQuizQuestionCount(track)) return;
+    setSelectedTrack(track);
+    setSelectedQuestionCount(count);
+    if (typeof resumeConfiguration.autoNext === "boolean") setAutoNext(resumeConfiguration.autoNext);
+  }, [resumeConfiguration]);
   const questionStartedAt = useRef(Date.now());
   const skipLockRef = useRef(false);
   const advanceLockRef = useRef<string | null>(null);
@@ -75,6 +94,9 @@ export default function RhythmQuizScreen({
     ) => {
       const deck = createQuizRun(track, undefined, questionCount);
       setSelectedTrack(track);
+      memberOwner.current = capturePracticeOwner();
+      memberId.current = crypto.randomUUID();
+      answers.current = {};
       setQuestions(deck);
       setSession(createRhythmQuizSession(track, deck, nextRun));
       setSelectedOptionId(null);
@@ -100,6 +122,7 @@ export default function RhythmQuizScreen({
   const chooseAnswer = (optionId: string) => {
     if (!session || selectedOptionId !== null || session.hasAnsweredCurrent)
       return;
+    answers.current[session.currentExercise.id] = optionId;
     setSelectedOptionId(optionId);
     setSession(
       submitRhythmQuizAnswer(
@@ -144,7 +167,7 @@ export default function RhythmQuizScreen({
     if (!autoNext || screen !== "quiz" || !session?.hasAnsweredCurrent) return;
     const timer = window.setTimeout(
       advance,
-      RHYTHM_QUIZ_AUTO_NEXT_DELAY_MS
+      AUTO_ADVANCE_DELAY_MS
     );
     return () => window.clearTimeout(timer);
   }, [autoNext, advance, screen, session]);
@@ -170,6 +193,31 @@ export default function RhythmQuizScreen({
     else questionStartedAt.current = Date.now();
   };
 
+  function persistQuiz(current: RhythmQuizSession, status: "completed" | "ended-early") {
+    if (!memberId.current) return;
+    const id = memberId.current;
+    memberId.current = null;
+    const seen = new Set(current.seenQuestionIds);
+    void savePractice({
+      id, module: "rhythm-training", mode: "rhythm-quiz", level: String(selectedTrack),
+      startedAt: current.startedAt, completedAt: current.completedAt ?? Date.now(), status,
+      total: current.runQuestionIds.length, answered: current.questionsAnswered,
+      correct: current.correctAnswers, skipped: current.skippedQuestionIds.length,
+      score: current.questionsAnswered ? current.accuracy : null, scoringVersion: "rhythm-quiz-accuracy-v1",
+      configuration: { rhythmLevelOrder: 2, learningMode: "practice", track: selectedTrack, questionCount: current.runQuestionIds.length, autoNext },
+      details: {
+        points: current.totalScore, pointsDeducted: current.pointsDeducted,
+        answers: questions.filter(q => seen.has(q.id)).map(q => ({
+          id: q.id, prompt: q.prompt, answer: q.options.find(o => o.id === q.correctOptionId)?.label,
+          choice: q.options.find(o => o.id === answers.current[q.id])?.label ?? null,
+          skipped: current.skippedQuestionIds.includes(q.id),
+        })),
+      },
+    }, memberOwner.current);
+  }
+  useEffect(() => {
+    if (session && session.completedAt !== null) persistQuiz(session, "completed");
+  }, [session]);
   const currentQuestion = session?.currentExercise ?? null;
   const result = session ? toTrainingResult(session) : null;
   const availableQuestionCount = getAvailableQuizQuestionCount(selectedTrack);
@@ -184,137 +232,56 @@ export default function RhythmQuizScreen({
 
   return (
     <div className="rhythm-quiz-app">
-      <main className="rhythm-quiz-main">
+      <div className="rhythm-quiz-main">
         <div className="rhythm-quiz-shell">
           <div className="rhythm-quiz-topline">
             <p className="rhythm-quiz-kicker">Rhythm Training · Quiz</p>
-            {screen === "select" ? (
+            {screen !== "select" && (
               <button
                 type="button"
                 className="rhythm-quiz-back"
-                onClick={onBack}
+                onClick={() => {
+                  if (screen === "quiz" && session && session.completedAt === null &&
+                      (session.questionsAnswered || session.skippedQuestionIds.length)) persistQuiz(session, "ended-early");
+                  setScreen("select");
+                }}
               >
-                Quay lại Rhythm Training
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="rhythm-quiz-back"
-                onClick={() => setScreen("select")}
-              >
-                Thoát Quiz
+                {screen === "quiz" ? "Về thiết lập" : "Thoát Quiz"}
               </button>
             )}
           </div>
 
           {screen === "select" && (
-            <section aria-labelledby="rhythm-quiz-title">
-              <h1 id="rhythm-quiz-title" className="rhythm-quiz-heading">
-                Trắc nghiệm kiến thức nhịp điệu
-              </h1>
-              <p className="rhythm-quiz-intro">
-                Nhìn khuông nhạc, đọc câu hỏi và chọn đáp án. Mỗi lượt tạo đúng
-                số câu đã chọn từ câu hỏi curriculum hiện có. Quiz chỉ dùng hình
-                ảnh — không cần nghe hoặc gõ nhịp.
-              </p>
-              <div
-                className="rhythm-quiz-track-list"
-                role="group"
-                aria-label="Chọn cấp độ Quiz"
-              >
-                {QUIZ_TRACKS.map(track => (
-                  <button
-                    key={String(track.id)}
-                    type="button"
-                    className="rhythm-quiz-track"
-                    aria-pressed={selectedTrack === track.id}
-                    onClick={() => {
-                      const nextAvailable = getAvailableQuizQuestionCount(track.id);
-                      setSelectedTrack(track.id);
-                      setSelectedQuestionCount(previous => {
-                        if (previous >= 5 && previous <= nextAvailable)
-                          return previous;
-                        if (nextAvailable < 5) return nextAvailable;
-                        return nextAvailable >= DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT
-                          ? DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT
-                          : 5;
-                      });
-                    }}
-                  >
-                    <span
-                      className="rhythm-quiz-track-index"
-                      aria-hidden="true"
-                    >
-                      {track.id === "bonus"
-                        ? "2/2"
-                        : track.id === "mixed"
-                          ? "ALL"
-                          : String(track.id).padStart(2, "0")}
-                    </span>
-                    <span className="rhythm-quiz-track-copy">
-                      <strong>{track.title}</strong>
-                      <small>{track.description}</small>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div
-                className="rhythm-quiz-count-group"
-                role="group"
-                aria-label="Số câu trong Quiz"
-              >
-                <span>Số câu mỗi lượt</span>
-                <div className="rhythm-quiz-count-options">
-                  {RHYTHM_QUIZ_QUESTION_COUNTS.map(count => (
-                    <button
-                      key={count}
-                      type="button"
-                      className="rhythm-quiz-count-option"
-                      aria-pressed={selectedQuestionCount === count}
-                      disabled={count > availableQuestionCount}
-                      onClick={() => setSelectedQuestionCount(count)}
-                    >
-                      {count} câu
-                    </button>
-                  ))}
-                  {availableQuestionCount > 0 && availableQuestionCount < 5 && (
-                    <button
-                      type="button"
-                      className="rhythm-quiz-count-option"
-                      aria-pressed={
-                        selectedQuestionCount === availableQuestionCount
-                      }
-                      onClick={() =>
-                        setSelectedQuestionCount(availableQuestionCount)
-                      }
-                    >
-                      {availableQuestionCount} câu hiện có
-                    </button>
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={autoNext}
-                aria-label="Tự động chuyển câu hỏi (Auto Next)"
-                className={`rhythm-quiz-auto-next ${autoNext ? "is-on" : ""}`}
-                onClick={() => setAutoNext(enabled => !enabled)}
-              >
-                <span className="rhythm-quiz-auto-next-copy">
-                  <strong>Tự động chuyển câu hỏi (Auto Next)</strong>
-                  <small>
-                    {autoNext
-                      ? "Bật · Phản hồi hiển thị 2 giây rồi chuyển câu."
-                      : "Tắt · Giữ phản hồi đến khi bạn chọn câu tiếp theo."}
-                  </small>
-                </span>
-                <span className="rhythm-quiz-auto-next-state">
-                  {autoNext ? "Bật" : "Tắt"}
-                </span>
-              </button>
-              {questionCountAvailable ? (
-                <p className="rhythm-quiz-note" role="status">
+            <LearningSetup exam="rhythm-quiz" onPracticeStart={() => startRun()}
+              settings={{ level: typeof selectedTrack === "number" ? selectedTrack : 0,
+                configuration: { track: typeof selectedTrack === "number" ? selectedTrack : 1, questionCount: 10, autoAdvance: autoNext } }}
+              resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}>
+              {actions => <SettingsLayout label="Thiết lập Rhythm Quiz">
+                <h1>Trắc nghiệm kiến thức nhịp điệu</h1>
+                <LevelSelector label="Chọn cấp độ Quiz" value={selectedTrack}
+                  options={QUIZ_TRACKS.filter(track => !actions.scored || typeof track.id === "number")
+                    .map(track => ({ value: track.id, label: track.title, description: track.description }))}
+                  onChange={track => {
+                    setSelectedTrack(track);
+                    if (actions.scored) return;
+                    const available = getAvailableQuizQuestionCount(track);
+                    setSelectedQuestionCount(previous => {
+                      if (previous >= 5 && previous <= available) return previous;
+                      if (available < 5) return available;
+                      return available >= DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT ? DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT : 5;
+                    });
+                  }} />
+                {actions.scored && typeof selectedTrack !== "number" && <p>Chọn Level 1–6 để chấm điểm. Hỗn hợp dành cho Luyện tập.</p>}
+                <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={autoNext} onChange={setAutoNext} />
+                <QuestionCount scored={actions.scored}>
+                  <SettingsButtonGroup label="Số câu trong Quiz" value={selectedQuestionCount} onChange={setSelectedQuestionCount}
+                    options={[
+                      ...RHYTHM_QUIZ_QUESTION_COUNTS.map(count => ({ value: count, label: `${count} câu`, disabled: count > availableQuestionCount })),
+                      ...(availableQuestionCount > 0 && availableQuestionCount < 5 ? [{ value: availableQuestionCount, label: `${availableQuestionCount} câu hiện có`, disabled: false }] : []),
+                    ]} />
+                </QuestionCount>
+                {actions.scored ? null : questionCountAvailable ? (
+<p className="rhythm-quiz-note" role="status">
                   Ngân hàng có {availableQuestionCount} câu khác nhau; lượt này
                   sẽ có đúng {selectedQuestionCount} câu.
                 </p>
@@ -324,23 +291,13 @@ export default function RhythmQuizScreen({
                   đủ {selectedQuestionCount} câu. Hãy chọn mức ngắn hơn hoặc dùng
                   toàn bộ số câu khả dụng.
                 </p>
-              )}
-              <div className="rhythm-quiz-action-row">
-                <button
-                  type="button"
-                  className="rhythm-quiz-primary"
-                  disabled={!questionCountAvailable}
-                  onClick={() => startRun()}
-                >
-                  Bắt đầu Quiz
-                </button>
-              </div>
-              <p className="rhythm-quiz-note">
-                Chọn một cấp độ hoặc Hỗn hợp — All Levels để bắt đầu lượt Quiz.
-              </p>
-            </section>
+              ) }
+                <StartButton actions={actions} disabled={!actions.scored && !questionCountAvailable}>Bắt đầu Quiz</StartButton>
+              </SettingsLayout>}
+            </LearningSetup>
           )}
 
+          {screen === "quiz" && session && currentQuestion && <ModeStatus mode="practice" />}
           {screen === "quiz" && session && currentQuestion && (
             <section
               aria-labelledby="rhythm-quiz-question"
@@ -382,8 +339,9 @@ export default function RhythmQuizScreen({
                 />
               </div>
               <h1 id="rhythm-quiz-question" className="rhythm-quiz-question">
-                {currentQuestion.prompt}
+                <RhythmQuizPrompt prompt={currentQuestion.prompt} />
               </h1>
+              {!currentQuestion.notation && <RhythmQuizPhraseStaff prompt={currentQuestion.prompt} onRenderError={onNotationFailure} />}
               {currentQuestion.notation && (
                 <RhythmQuizNotation
                   notation={currentQuestion.notation}
@@ -501,8 +459,8 @@ export default function RhythmQuizScreen({
                   {autoNext && (
                     <small className="rhythm-quiz-auto-next-hint">
                       {session.completedAt !== null
-                        ? "Tổng kết sẽ tự mở sau 2 giây."
-                        : "Câu tiếp theo sẽ tự mở sau 2 giây."}
+                        ? "Tổng kết sẽ tự mở sau 0,9 giây."
+                        : "Câu tiếp theo sẽ tự mở sau 0,9 giây."}
                     </small>
                   )}
                 </div>
@@ -523,6 +481,7 @@ export default function RhythmQuizScreen({
             </section>
           )}
 
+          {screen === "summary" && <XPResultView />}
           {screen === "summary" && result && session && (
             <section
               className="rhythm-quiz-summary"
@@ -588,6 +547,12 @@ export default function RhythmQuizScreen({
                   <span>Quiz run · chỉ số giao diện</span>
                 </div>
               </div>
+              <QuestionDetails rows={questions.filter(q => session.seenQuestionIds.includes(q.id)).map(q => {
+                const choiceId = answers.current[q.id];
+                return {prompt: q.prompt, explanation: q.explanation, answer: q.options.find(o => o.id === q.correctOptionId)?.label,
+                  choice: q.options.find(o => o.id === choiceId)?.label,
+                  status: session.skippedQuestionIds.includes(q.id) ? "skipped" : choiceId === q.correctOptionId ? "correct" : "incorrect"};
+              })} />
               <div className="rhythm-quiz-action-row">
                 <button
                   type="button"
@@ -602,13 +567,6 @@ export default function RhythmQuizScreen({
                   onClick={() => setScreen("select")}
                 >
                   Chọn cấp độ khác
-                </button>
-                <button
-                  type="button"
-                  className="rhythm-quiz-secondary"
-                  onClick={onBack}
-                >
-                  Quay về Rhythm Training
                 </button>
               </div>
             </section>
@@ -647,7 +605,7 @@ export default function RhythmQuizScreen({
             </section>
           )}
         </div>
-      </main>
+      </div>
     </div>
   );
 }

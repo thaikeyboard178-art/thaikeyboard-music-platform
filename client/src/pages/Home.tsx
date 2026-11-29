@@ -1,31 +1,127 @@
-import React from "react";
-import { ArrowRight, BookOpen, CheckCircle2, Sparkles } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowRight, Medal, Trophy } from "lucide-react";
 import { Link } from "wouter";
-import { getActiveTrainingModules, getTrainingModules } from "@/app/moduleRegistry";
+import { AcademyIntroduction, AcademyBanner } from "@/modules/piano-academy/platform-entry";
+import { getTrainingModules } from "@/app/moduleRegistry";
 import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
+import { loginUrl, useAccount } from "@/features/member/account";
 import { readPracticeProgress } from "@/features/training/progress";
 
+type LeaderboardRow = {
+  rank: number;
+  name: string;
+  score: number;
+  detail: Record<string, ExamLeaderboardDetail | { score: number; detail: Record<string, ExamLeaderboardDetail> }>;
+};
+type ExamLeaderboardDetail = { score: number; masteredLevels: number[]; levelScores: { level: number; masteryScore: number | null; mastered: boolean }[] };
+type LeaderboardData = {
+  leaderboardVersion: number;
+  disclaimer: string;
+  generatedAt: number;
+  tabs: Record<string, LeaderboardRow[]>;
+};
+const leaderboardTabs = [
+  ["overall", "Điểm tổng hợp"],
+  ["note", "Note Reading"],
+  ["rhythm", "Rhythm Training"],
+  ["chord", "Chord Recognition"],
+  ["pitch", "Pitch & Interval"],
+] as const;
+const examNames: Record<string, string> = {
+  "note-reading": "Note Reading",
+  "tap-rhythm": "Tap Rhythm",
+  "rhythm-quiz": "Rhythm Quiz",
+  "chord-visual": "Chord Visual",
+  "chord-ear": "Chord Ear",
+  "pitch-visual": "Pitch Visual",
+  "pitch-ear": "Pitch Ear",
+};
+
+function levelDetails(row: LeaderboardRow) {
+  const segments: string[] = [];
+  for (const [key, value] of Object.entries(row.detail)) {
+    const appendExam = (exam: string, detail: ExamLeaderboardDetail) => {
+      const levels = detail.levelScores.filter(level => level.mastered && level.masteryScore !== null).map(level => `L${level.level} (${level.masteryScore}%)`).join(", ");
+      segments.push(`${examNames[exam] ?? exam} · ${levels}`);
+    };
+    if ("masteredLevels" in value) appendExam(key, value);
+    else for (const [exam, detail] of Object.entries(value.detail)) {
+      appendExam(exam, detail);
+    }
+  }
+  return segments.join("  ·  ");
+}
+
+function Leaderboard() {
+  const account = useAccount();
+  const [selected, setSelected] = useState("overall");
+  const [data, setData] = useState<LeaderboardData | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/leaderboard", { credentials: "same-origin", cache: "no-cache" })
+      .then(response => {
+        if (!response.ok) throw new Error("unavailable");
+        return response.json();
+      })
+      .then(result => { if (active) setData(result as LeaderboardData); })
+      .catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, []);
+  const rows = data?.tabs[selected] ?? [];
+  return (
+    <section className="leaderboard-section" aria-labelledby="leaderboard-title">
+      <div className="leaderboard-heading">
+        <div><span className="leaderboard-kicker">THAIKEYBOARD · MUSIC TRAINING</span><h2 id="leaderboard-title">Bảng xếp hạng TOP 10</h2><p>{data?.disclaimer ?? "Điểm được tính từ các Level đã thành thạo, có trọng số tăng theo độ khó."}</p></div>
+      </div>
+      <label className="leaderboard-filter">
+        <span>Bảng xếp hạng</span>
+        <select value={selected} onChange={event => setSelected(event.target.value)}>
+          {leaderboardTabs.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+        </select>
+      </label>
+      <div aria-live="polite">
+      {error ? <p className="leaderboard-empty" role="status">Bảng xếp hạng hiện chưa tải được. Hãy thử làm mới trang.</p> : !data ? <p className="leaderboard-empty" role="status">Đang tải bảng xếp hạng…</p> : rows.length === 0 ? <div className="leaderboard-empty leaderboard-empty-state">
+        <Trophy aria-hidden="true" />
+        <div><strong>Chưa có học viên đủ điều kiện</strong><p>Thi Scored để đạt Level thành thạo, sau đó bật tham gia và đặt tên công khai trong hồ sơ.</p>
+        {account.status === "ready" && (account.user
+          ? <Link href="/member/profile">Mở hồ sơ thành viên</Link>
+          : <a href={loginUrl("/member/profile")} target="_top">Đăng nhập để tham gia</a>)}</div>
+      </div> : (
+        <>
+        <div className="leaderboard-column-headings"><span>Học viên · Level đã thành thạo</span><strong>Điểm xếp hạng</strong></div>
+        <ol className="leaderboard-list">
+          {rows.map((row, index) => <li key={index} className={row.rank <= 3 ? `leaderboard-place place-${row.rank}` : "leaderboard-place"}>
+            <span className="leaderboard-rank" aria-label={`Hạng ${row.rank}`}>{row.rank <= 3 && <Medal aria-hidden="true" />}{row.rank}</span>
+            <span className="leaderboard-person"><strong>{row.name}</strong><small>{levelDetails(row)}</small></span>
+            <strong className="leaderboard-score">{row.score.toFixed(2)}<small>/100</small></strong>
+          </li>)}
+        </ol>
+        </>
+      )}
+      </div>
+      {rows.length > 0 && account.user && <p className="leaderboard-opt-in-note">Quản lý tham gia trong <Link href="/member/profile">Hồ sơ thành viên</Link>.</p>}
+    </section>
+  );
+}
+
 export default function Home() {
+  const account = useAccount();
   const progress = readPracticeProgress();
   const accuracy = progress.questionsAnswered ? Math.round(progress.correctAnswers / progress.questionsAnswered * 100) : 0;
   const modules = getTrainingModules();
-  const activeModules = getActiveTrainingModules();
-  const featuredModule = activeModules[0];
-
   return (
     <div className="training-app landing-app">
       <TrainingHeader />
       <main className="landing-main">
         <section className="landing-hero">
           <div className="hero-copy">
-            <span className="module-kicker"><span className="eyebrow-dot" /> MUSIC TRAINING · HỌC NHẠC THEO NHỊP CỦA BẠN</span>
-            <h1>Nhìn nốt.<br />Gọi tên.<br /><em>Chơi đúng.</em></h1>
-            <p>Rèn khả năng đọc nhạc bằng bài tập rõ ràng, chuẩn xác và hoàn toàn miễn phí. Bắt đầu ngay, không cần tài khoản.</p>
-            {featuredModule && <Link href={featuredModule.path} className="hero-cta">Bắt đầu luyện <ArrowRight size={18} /></Link>}
-            <div className="hero-trust"><span><CheckCircle2 size={15} /> Không giới hạn</span><span><CheckCircle2 size={15} /> Không cần đăng ký</span><span><CheckCircle2 size={15} /> Miễn phí</span></div>
+            <h1>Học nhạc cùng <em>THAIKEYBOARD</em></h1>
+            <p>Tập đọc nốt trên khuông, gõ tiết tấu theo nhịp và luyện tai nghe qua các bài nhận biết hợp âm, cao độ và quãng nhạc.</p>
+            <AcademyIntroduction />
           </div>
           <div className="hero-notation" aria-hidden="true">
-            <div className="notation-note-label">ÂM NHẠC BẮT ĐẦU TỪ MỘT NỐT</div>
+
             <svg viewBox="0 0 520 270" role="presentation">
               <g className="hero-staff-lines"><line x1="22" y1="75" x2="485" y2="75" /><line x1="22" y1="99" x2="485" y2="99" /><line x1="22" y1="123" x2="485" y2="123" /><line x1="22" y1="147" x2="485" y2="147" /><line x1="22" y1="171" x2="485" y2="171" /></g>
               <text x="36" y="164" className="hero-treble-clef">𝄞</text>
@@ -36,35 +132,42 @@ export default function Home() {
               <text x="369" y="213" className="hero-note-name">Mi₄</text>
               <path d="M347 212 C379 231 427 230 448 204" className="hero-swoosh" />
             </svg>
-            <span className="hero-notation-caption">ĐỌC ĐÚNG TỪ NỀN TẢNG</span>
+
           </div>
         </section>
 
+        <Leaderboard />
+
         <section className="module-section" id="modules" aria-labelledby="modules-title">
-          <div className="section-heading"><div><span className="module-kicker">BẮT ĐẦU HỌC</span><h2 id="modules-title">Chọn một bài học</h2></div><span className="section-aside">{activeModules.length} bài sẵn sàng · {modules.length - activeModules.length} Coming Soon</span></div>
-          {progress.questionsAnswered > 0 && (
+          <h2 id="modules-title">Chọn một bài học</h2>
+          {account.status === "ready" && !account.user && progress.questionsAnswered > 0 && (
             <div className="platform-progress" aria-label="Tiến trình luyện tập tổng hợp">
               <span>TIẾN TRÌNH LUYỆN TẬP CỦA BẠN</span><strong>{progress.questionsAnswered} <small>câu đã luyện</small></strong><small>{progress.sessionsCompleted} lượt hoàn thành · {accuracy}% câu trả lời đúng</small>
             </div>
           )}
           <div className="module-catalog">
-            {modules.map((module, index) => (
-              <article key={module.id} className={`module-card ${module.status === "coming-soon" ? "is-coming-soon" : ""}`} aria-labelledby={`module-${module.id}`}>
-                <div className="module-card-icon"><module.Icon size={28} /></div>
-                <div className="module-card-main"><span className="module-number">MODULE {String(index + 1).padStart(2, "0")} · {module.englishName}</span><h3 id={`module-${module.id}`}>{module.name}</h3><p>{module.description}</p><div className="module-tags">{module.tags.map((tag) => <span key={tag}>{tag}</span>)}</div></div>
-                <div className="module-card-aside">
-                  {module.status === "active" ? (
-                    <><div className="progress-summary new-learner"><span><Sparkles size={14} /> SẴN SÀNG BẮT ĐẦU</span><strong>Luyện theo nhịp riêng</strong><small>Nhận phản hồi ngay sau mỗi câu</small></div><Link href={module.path} className="module-open-button">{progress.questionsAnswered > 0 && activeModules.length === 1 ? "Tiếp tục luyện" : "Mở bài học"}<ArrowRight size={17} /></Link></>
-                  ) : (
-                    <><span className="coming-soon-badge">Coming Soon</span><p className="coming-soon-note">Sắp ra mắt · Chưa có bài luyện</p></>
-                  )}
+            {modules.map(module => {
+              const content = <>
+                <span className="module-card-icon"><module.Icon size={26} aria-hidden="true" /></span>
+                <div className="module-card-main">
+                  <h3 id={module.id}>{module.name}</h3>
+                  <p>{module.description}</p>
                 </div>
-              </article>
-            ))}
+              </>;
+              return (
+                <article key={module.id} aria-labelledby={module.id}>
+                  {module.status === "active" ? (
+                    <Link href={module.path} className="catalog-tile" aria-labelledby={module.id}>
+                      {content}<ArrowRight size={18} aria-hidden="true" />
+                    </Link>
+                  ) : <div className="catalog-tile">{content}<small>Sắp ra mắt</small></div>}
+                </article>
+              );
+            })}
           </div>
         </section>
 
-        <section className="landing-bottom" id="about"><div className="landing-note"><BookOpen size={21} /><p><strong>Học nhạc theo cách thực tế.</strong><br />Nhận phản hồi ngay sau mỗi câu và luyện lại bao nhiêu lần bạn muốn.</p></div><span className="free-statement">HAI NĂM ĐẦU MIỄN PHÍ · KHÔNG QUẢNG CÁO · KHÔNG TÀI KHOẢN</span></section>
+        <AcademyBanner />
         <TrainingFooter />
       </main>
     </div>

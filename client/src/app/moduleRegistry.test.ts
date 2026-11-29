@@ -6,9 +6,9 @@ import { noteReadingModule } from "../modules/note-reading/module";
 
 const active = getActiveTrainingModules()[0];
 describe("explicit module catalog", () => {
-  it("has three real active modules", () => {
-    expect(getTrainingModules().map(({ id, status }) => [id, status])).toEqual([["note-reading", "active"], ["rhythm-training", "active"], ["chord-recognition", "active"]]);
-    expect(getActiveTrainingModules().map(({ path }) => path)).toEqual(["/note-reading", "/rhythm-training", "/chord-recognition"]);
+  it("has four real active modules", () => {
+    expect(getTrainingModules().map(({ id, status }) => [id, status])).toEqual([["note-reading", "active"], ["rhythm-training", "active"], ["chord-recognition", "active"], ["pitch-interval", "active"]]);
+    expect(getActiveTrainingModules().map(({ path }) => path)).toEqual(["/note-reading", "/rhythm-training", "/chord-recognition", "/pitch-interval"]);
     expect(active.id).toBe(noteReadingModule.id);
     for (const module of getTrainingModules().filter((m) => m.status === "coming-soon")) {
       expect("Page" in module).toBe(false);

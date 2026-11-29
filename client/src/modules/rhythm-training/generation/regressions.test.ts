@@ -68,7 +68,7 @@ describe("Phase2 generator integration regressions", () => {
     for (let index = 0; index < 40; index++) {
       const input = {
         seed: `integrated-${index}`,
-        level: 5 as const,
+        level: 6 as const,
         meter: { numerator: 4 as const, denominator: 4 as const },
         bars: 2 as const,
         pulseBpm: 72,
@@ -83,12 +83,12 @@ describe("Phase2 generator integration regressions", () => {
       ).not.toThrow();
     }
   });
-  it("combines adjacent sixteenth notes with ties in the Level 5 advanced vocabulary", () => {
+  it("combines adjacent sixteenth notes with ties in the Level 6 advanced vocabulary", () => {
     let pattern: RhythmPattern | undefined;
     for (let seed = 0; seed < 100 && !pattern; seed += 1) {
       const candidate = generateRhythmPattern({
         seed: `level5-integrated-tie-${seed}`,
-        level: 5,
+        level: 6,
         meter: { numerator: 4, denominator: 4 },
       });
       const metrics = patternMetrics(candidate);
@@ -118,7 +118,7 @@ describe("Phase2 generator integration regressions", () => {
       true
     );
   });
-  it("rejects three interacting difficulty sources in the Level 5 integrated budget", () => {
+  it("rejects three interacting difficulty sources in the Level 6 integrated budget", () => {
     const input: RhythmPattern = {
       id: "three-sources",
       meter: { numerator: 4, denominator: 4 },
@@ -155,7 +155,7 @@ describe("Phase2 generator integration regressions", () => {
     expect(() =>
       assertLevelConstraints(input, {
         seed: "audit",
-        level: 5,
+        level: 6,
         meter: input.meter,
         pulseBpm: 60,
       })
@@ -182,19 +182,19 @@ describe("Phase2 generator integration regressions", () => {
     expect(() =>
       assertLevelConstraints(input, {
         seed: "audit",
-        level: 6,
+        level: 5,
         meter: input.meter,
         pulseBpm: 60,
       })
     ).not.toThrow();
   });
-  it("reuses ties in Level 5 syncopation items without exceeding one syncopated attack", () => {
+  it("reuses ties in Level 6 syncopation items without exceeding one syncopated attack", () => {
     let tied = false;
     let untied = false;
     for (let seed = 0; seed < 40; seed++) {
       const pattern = generateRhythmPattern({
         seed: `sync-ties-${seed}`,
-        level: 5,
+        level: 6,
         meter: { numerator: 4, denominator: 4 },
         pulseBpm: 60,
         focus: "syncopation",

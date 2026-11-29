@@ -15,20 +15,15 @@ Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
 });
 
 describe("Note Reading browser interactions", () => {
-  it("lets a learner configure the bass clef, extended range, and timed speed mode", async () => {
+  it("lets a learner choose the Bass clef ledger Level and thinking time", async () => {
     const user = userEvent.setup();
     render(<NoteReadingPage />);
 
-    const bass = screen.getByRole("button", { name: /Khóa Fa/ });
+    const bass = screen.getByRole("button", { name: "Level 5" });
     await user.click(bass);
     expect(bass.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/Khóa Fa · Ngoài khuông/)).toBeTruthy();
 
-    await user.selectOptions(screen.getByLabelText("Dòng phụ phía trên"), "4");
-    await user.selectOptions(screen.getByLabelText("Dòng phụ phía dưới"), "4");
-    expect((screen.getByLabelText("Dòng phụ phía trên") as HTMLSelectElement).value).toBe("4");
-    expect((screen.getByLabelText("Dòng phụ phía dưới") as HTMLSelectElement).value).toBe("4");
-
-    await user.click(screen.getByRole("button", { name: /Luyện tốc độ/ }));
     const fiveSeconds = screen.getByRole("button", { name: "5 giây" });
     await user.click(fiveSeconds);
     expect(fiveSeconds.getAttribute("aria-pressed")).toBe("true");

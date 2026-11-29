@@ -25,7 +25,7 @@ export function ChordQuestionView({ session, onAnswer, onNext, onSkip, onStop, o
     </div> : <div className="chord-ear-stage">
       <div className="chord-listen-mark"><Headphones size={40} /></div>
       <p>Nghe cao độ và màu sắc của hợp âm, rồi chọn đáp án.</p>
-      <div className="chord-actions"><button className="chord-primary" disabled={busy || plays > 0 && remaining === 0} onClick={onPlay}><Play size={16} />{plays === 0 ? "Phát hợp âm" : "Nghe lại"}</button><button className="chord-secondary" disabled={!busy} onClick={onStopAudio}><Square size={14} />Dừng phát</button></div>
+      <div className="chord-actions"><button className="chord-primary" disabled={busy || plays > 0 && remaining === 0} onClick={onPlay}><Play size={16} />Phát hợp âm bí ẩn</button><button className="chord-secondary" disabled={!busy} onClick={onStopAudio}><Square size={14} />Dừng phát</button></div>
       <p className="chord-muted" aria-live="polite">{plays === 0 ? "Lượt phát đầu tiên miễn phí." : remaining === null ? "Nghe lại không giới hạn." : `Còn ${remaining} lần nghe lại.`}</p>
       <details className="chord-playback-details"><summary>Tùy chỉnh cách nghe</summary><PlaybackControls value={playback} onChange={setPlayback} disabled={busy} /></details>
     </div>}

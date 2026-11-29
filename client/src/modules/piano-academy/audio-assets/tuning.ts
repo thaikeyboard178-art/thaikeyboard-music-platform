@@ -1,0 +1,36 @@
+/** Attack tuning of the bundled Salamander MP3s relative to A4 = 440 Hz.
+ * Values are cents sharp (negative means flat). Apply the inverse at playback.
+ * See CREDITS.md for the measurement method and source.
+ */
+export const rootDetuneCents: Readonly<Record<number, number>> = {
+  21: -24.6,
+  24: -23,
+  27: -15.1,
+  30: -9,
+  33: -7.6,
+  36: -10.3,
+  39: -6,
+  42: -5,
+  45: -5,
+  48: -6.9,
+  51: -1.3,
+  54: -3,
+  57: 0.3,
+  60: -1.9,
+  63: 1,
+  66: -2.6,
+  69: 2,
+  72: 3.1,
+  75: 3.3,
+  78: 4.8,
+  81: 7.3,
+  84: 9,
+  87: 10.1,
+  90: 11.8,
+  93: 11.3,
+  96: 18.5,
+  99: 18.5,
+  102: 26,
+  105: 38.5,
+  108: 89.8,
+};

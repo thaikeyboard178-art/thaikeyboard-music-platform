@@ -9,7 +9,7 @@ const QUALITY_CHOICE_COUNT = 4;
 
 type Candidate = Readonly<{ chord: CanonicalChord; answer: ChordAnswer }>;
 
-function validateConfig(config: ChordConfiguration): void {
+export function validateChordConfiguration(config: ChordConfiguration): void {
   if (!config || typeof config !== "object") throw new TypeError("Chord configuration is required");
   if (config.method !== "visual" && config.method !== "ear") throw new RangeError("Invalid chord method");
   if (!isChordLevel(config.level)) throw new RangeError("Invalid chord level");
@@ -72,6 +72,22 @@ function candidateFor(root: string, quality: QualityId, inversion: number, confi
 function makeChoices(correct: Candidate, config: ChordConfiguration, random: () => number): readonly ChordAnswer[] {
   const permitted = eligibleQualities(config.level);
   const correctSet = pitchSetSignature(correct.chord);
+  if (config.method === "ear") {
+    // Level 1 only tests major/minor. Borrow one triad as a foil so all
+    // three choices remain plausible from the number of sounding notes.
+    const pool = config.level === 1 ? eligibleQualities(2) : permitted;
+    const peers = pool.filter(quality =>
+      quality.id !== correct.chord.quality &&
+      quality.intervals.length === correct.chord.pitches.length && pitchSetSignature(createChord(correct.chord.root.name, quality.id, {octave:config.register})) !== correctSet
+    );
+    const inLevel = shuffle(peers.filter(q => q.level <= config.level), random);
+    const extra = shuffle(peers.filter(q => q.level > config.level), random);
+    const alternatives = [...inLevel, ...extra].slice(0, 2).map(quality =>
+      answerFor(createChord(correct.chord.root.name, quality.id, { octave: 4 }), config.answerMode)
+    );
+    if (alternatives.length !== 2) throw new Error(`Missing same-size Ear Training choices for ${correct.chord.quality}`);
+    return Object.freeze(shuffle([correct.answer, ...alternatives], random));
+  }
   if (config.answerMode === "quality") {
     const alternatives = permitted.filter((quality) => {
       if (quality.id === correct.chord.quality) return false;
@@ -106,8 +122,8 @@ function validateAnswerSet(question: ChordQuestion): void {
  * their pitch-class sets are rotationally symmetric, so generated questions never ask learners to infer
  * an arbitrary root from an inversion. Full-name distractors also remain on the correct root.
  */
-export function generateChordQuestions(config: ChordConfiguration, seed: number, count?: number): readonly ChordQuestion[] {
-  validateConfig(config);
+export function generateChordQuestions(config: ChordConfiguration, seed: number, count?: number, roots: readonly string[] = ROOT_NAMES): readonly ChordQuestion[] {
+  validateChordConfiguration(config);
   if (!Number.isSafeInteger(seed)) throw new RangeError("Seed must be a safe integer");
   const requested = count ?? config.questionCount ?? 30;
   if (!Number.isSafeInteger(requested) || requested < 1 || requested > MAX_GENERATED_QUESTIONS) {
@@ -124,7 +140,7 @@ export function generateChordQuestions(config: ChordConfiguration, seed: number,
       ? Array.from({ length: quality.intervals.length }, (_, index) => index)
       : [0];
     const group: Candidate[] = [];
-    for (const root of ROOT_NAMES) {
+    for (const root of roots) {
       for (const inversion of inversions) {
         const candidate = candidateFor(root, quality.id, inversion, config);
         if (candidate) group.push(candidate);

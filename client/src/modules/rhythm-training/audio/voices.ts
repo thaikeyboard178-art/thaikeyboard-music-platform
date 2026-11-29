@@ -9,6 +9,7 @@ export type RhythmVoiceSettings = Readonly<{
     edgeSeconds: number;
     /** Opt-in real instrument sample; when present, no pattern oscillator is used. */
     pianoBuffer?: AudioBuffer;
+    playbackRate?: number;
     /** Optional caller-owned lane gain/output (for example, an independent volume control). */
     output?: AudioNode;
   }>;
@@ -70,7 +71,8 @@ function scheduleBufferVoice(
   level: number,
   edgeSeconds: number,
   output: AudioNode | undefined,
-  onEnded: () => void
+  onEnded: () => void,
+  playbackRate = 1
 ): RhythmVoiceHandle {
   let source: AudioBufferSourceNode | undefined;
   let gain: GainNode | undefined;
@@ -104,8 +106,9 @@ function scheduleBufferVoice(
     source = context.createBufferSource();
     gain = context.createGain();
     source.buffer = buffer;
+    if (playbackRate !== 1) source.playbackRate.value = playbackRate;
     if (
-      gateEnd - startTime > buffer.duration &&
+      (gateEnd - startTime) * playbackRate > buffer.duration &&
       PIANO_LOOP_END_SECONDS < buffer.duration
     ) {
       // Sustains long notes without restarting the piano's recorded attack.
@@ -518,7 +521,8 @@ export function scheduleRhythmVoice(
       boundedPianoLevel(settings.pattern.pianoBuffer, settings.pattern.level),
       settings.pattern.edgeSeconds,
       settings.pattern.output,
-      onEnded
+      onEnded,
+      settings.pattern.playbackRate
     );
   }
 

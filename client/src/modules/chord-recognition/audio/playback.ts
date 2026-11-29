@@ -284,7 +284,8 @@ export class ChordAudioPlayer {
   private cancelPendingResume: (() => void) | undefined;
 
   public constructor(
-    private readonly contextFactory?: ChordAudioContextFactory
+    private readonly contextFactory?: ChordAudioContextFactory,
+    private readonly loadPiano?: (context: AudioContext) => Promise<AudioBuffer>
   ) {}
 
   public async play(
@@ -320,6 +321,8 @@ export class ChordAudioPlayer {
         "The shared AudioContext did not enter the running state."
       );
     }
+    const pianoBuffer = this.loadPiano ? await this.loadPiano(context) : undefined;
+    if (generation !== this.generation) throw makeAbortError();
     const audioStart = context.currentTime + AUDIO_START_LEAD_SECONDS;
     if (!Number.isFinite(context.currentTime) || context.currentTime < 0) {
       throw new RangeError(
@@ -360,6 +363,7 @@ export class ChordAudioPlayer {
           ...settings,
           pattern: {
             ...settings.pattern,
+            ...(pianoBuffer && { pianoBuffer, playbackRate: 2 ** ((note.midi - 60) / 12) }),
             frequencyHz: 440 * 2 ** ((note.midi - 69) / 12),
           },
         };

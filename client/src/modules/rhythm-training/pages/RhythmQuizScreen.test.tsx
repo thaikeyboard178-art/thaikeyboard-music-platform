@@ -3,7 +3,9 @@ import React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import RhythmQuizScreen from "./RhythmQuizScreen";
-import { RhythmQuizNotation } from "../quiz/RhythmQuizNotation";
+import { RhythmQuizNotation, RhythmQuizPrompt, RhythmQuizPhraseStaff } from "../quiz/RhythmQuizNotation";
+import { drawQuizPhrase } from "../quiz/drawQuizPhrase";
+import { readQuizPhrase } from "../quiz/phraseNotation";
 import type { RhythmPattern } from "../types";
 import {
   createQuizRun,
@@ -37,7 +39,7 @@ function bank(track: QuizTrack): readonly QuizQuestion[] {
 }
 
 describe("Rhythm Quiz tiered visual question bank", () => {
-  it("keeps the exact concepts inside each Level 1–6 and Bonus boundary", () => {
+  it("keeps the exact concepts inside each Level 1–6 boundary", () => {
     const concepts = (track: QuizTrack) =>
       new Set(bank(track).map(question => question.concept));
     expect(concepts(1)).toEqual(
@@ -68,11 +70,12 @@ describe("Rhythm Quiz tiered visual question bank", () => {
       new Set([
         "sixteenth-subdivision",
         "sixteenth-rest",
-        "approved-note-values",
+        "snap",
+        "sandwich",
       ])
     );
-    expect(concepts(5)).toEqual(new Set(["complex-rhythm-combinations"]));
-    expect(concepts(6)).toEqual(
+    expect(concepts(6)).toEqual(new Set(["complex-rhythm-combinations"]));
+    expect(concepts(5)).toEqual(
       new Set([
         "eighth-metronome-count",
         "grouping-in-threes",
@@ -80,9 +83,6 @@ describe("Rhythm Quiz tiered visual question bank", () => {
         "meter-identification",
         "incomplete-bar-fill",
       ])
-    );
-    expect(concepts("bonus")).toEqual(
-      new Set(["2-2-meter", "half-note-pulse", "meter-identification"])
     );
     expect(
       bank(1).every(
@@ -117,57 +117,37 @@ describe("Rhythm Quiz tiered visual question bank", () => {
       ).toBe(`simple-pulses-${pulses}`);
     }
     expect(
-      bank(6).find(question => question.id === "l6-3-8-eighth-beats")
+      bank(5).find(question => question.id === "l6-3-8-eighth-beats")
         ?.correctOptionId
     ).toBe("eighth-count-3");
     expect(
-      bank(6).find(question => question.id === "l6-6-8-eighth-beats")
+      bank(5).find(question => question.id === "l6-6-8-eighth-beats")
         ?.correctOptionId
     ).toBe("eighth-count-6");
     expect(
-      bank(6).find(question => question.id === "l6-9-8-eighth-beats")
+      bank(5).find(question => question.id === "l6-9-8-eighth-beats")
         ?.correctOptionId
     ).toBe("eighth-count-9");
     expect(
-      bank(6).find(question => question.id === "l6-6-8-grouping")
+      bank(5).find(question => question.id === "l6-6-8-grouping")
         ?.correctOptionId
     ).toBe("groups-3-3");
     expect(
-      bank(6).find(question => question.id === "l6-9-8-grouping")
+      bank(5).find(question => question.id === "l6-9-8-grouping")
         ?.correctOptionId
     ).toBe("groups-3-3-3");
     expect(
-      bank(6).find(question => question.id === "l6-six-eight-medium")
+      bank(5).find(question => question.id === "l6-six-eight-medium")
         ?.correctOptionId
     ).toBe("medium-eighth-4");
     expect(
-      bank(6).find(question => question.id === "l6-nine-eight-medium")
+      bank(5).find(question => question.id === "l6-nine-eight-medium")
         ?.correctOptionId
     ).toBe("medium-eighths-4-7");
-    expect(
-      bank("bonus").find(
-        question => question.id === "bonus-two-two-pulse-count"
-      )?.correctOptionId
-    ).toBe("bonus-pulses-2");
-    expect(
-      bank("bonus").find(question => question.id === "bonus-two-two-pulse-unit")
-        ?.correctOptionId
-    ).toBe("bonus-unit-half");
-    const unitQuestion = bank("bonus").find(
-      question => question.id === "bonus-two-two-versus-four"
-    )!;
-    expect(
-      unitQuestion.options.find(
-        option => option.id === unitQuestion.correctOptionId
-      )?.label
-    ).toBe("Hai phách nốt trắng, không phải một phách nốt tròn");
-    expect(unitQuestion.explanation).toContain(
-      "tổng trường độ toàn ô đúng bằng một nốt tròn"
-    );
   });
 
   it("uses stable question/option identities and deterministic seeded shuffles; labels and positions are not keys", () => {
-    for (const track of [1, 2, 3, 4, 5, 6, "bonus"] as const) {
+    for (const track of [1, 2, 3, 4, 5, 6] as const) {
       for (const question of bank(track)) {
         expect(
           new Set(question.options.map(candidate => candidate.id)).size
@@ -232,7 +212,7 @@ describe("Rhythm Quiz tiered visual question bank", () => {
   });
 
   it("ships a separate quiz-specific incomplete 3/8 illustration, never as canonical pattern data", () => {
-    const question = bank(6).find(
+    const question = bank(5).find(
       item => item.id === "l6-3-8-incomplete-fill"
     )!;
     expect(question.notation?.kind).toBe("illustrative-3-8-partial");
@@ -354,14 +334,40 @@ describe("shared in-memory Rhythm Quiz session", () => {
 });
 
 describe("RhythmQuizScreen visual-only flow", () => {
+  it("engraves every bank phrase at a phone width, including ties and groups of three", () => {
+    const host = document.createElement("div");
+    let rendered = 0;
+    for (const q of Object.values(QUIZ_QUESTION_BANK).flat()) {
+      if (!q.id.startsWith("rq-")) continue;
+      const phrase = readQuizPhrase(q.prompt)!;
+      drawQuizPhrase(host, phrase, 272);
+      expect(host.querySelectorAll(".vf-tuplet").length).toBe(phrase.codes.filter(c => c === "a" || c === "b").length);
+      expect(host.querySelectorAll(".vf-stavetie").length).toBe(phrase.codes.filter(c => c === "T" || c === "t").length);
+      expect(host.querySelectorAll(".vf-stavenote").length).toBeGreaterThan(0);
+      rendered++;
+    }
+    expect(rendered).toBe(536);
+  }, 30000);
+
+  it("draws both triplets in the dotted Level 6 example with a short instruction", () => {
+    const prompt = "Nhịp 4/4, đọc từ đầu ô nhịp: (liên ba nốt đen) → móc đơn chấm dôi → móc đơn chấm dôi → đen chấm dôi → (liên ba móc đơn). Nếu metronome gõ theo nốt đen, có bao nhiêu lần bắt đầu âm trùng với tiếng click?";
+    const onError = vi.fn();
+    const { container } = render(<><h1><RhythmQuizPrompt prompt={prompt} /></h1><RhythmQuizPhraseStaff prompt={prompt} onRenderError={onError} /></>);
+    expect(onError).not.toHaveBeenCalled();
+    expect(container.querySelector("h1")?.textContent).toBe(prompt.split(". ")[1]);
+    expect(container.querySelectorAll("svg .vf-tuplet")).toHaveLength(2);
+    expect(container.querySelectorAll("svg .vf-stavenote")).toHaveLength(9);
+    expect(container.querySelector("svg")?.textContent).toContain("Ô 2");
+  });
+
   it("works without AudioContext and exposes no Listen, Tap, Lesson, or audio control", () => {
     vi.stubGlobal("AudioContext", undefined);
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+    const { container } = render(<RhythmQuizScreen />);
     expect(
       screen.getByRole("heading", { name: "Trắc nghiệm kiến thức nhịp điệu" })
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Level 1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Bonus · 2\/2/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Bonus · 2\/2/ })).toBeNull();
     expect(
       container.querySelector(
         "audio, audio + *, button[aria-label*='nghe' i], button[aria-label*='tap' i]"
@@ -374,7 +380,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
 
   it("renders actual VexFlow SVG for complete staff questions and for the partial-bar illustration", () => {
     let renderedStaffQuestions = 0;
-    for (const track of [1, 2, 3, 4, 5, 6, "bonus"] as const) {
+    for (const track of [1, 2, 3, 4, 5, 6] as const) {
       for (const question of bank(track)) {
         if (question.notation?.kind !== "canonical") continue;
         const errors = vi.fn();
@@ -420,7 +426,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
     ).toBeTruthy();
     expect(container.querySelector("svg .vf-stave")).toBeTruthy();
     expect(errors).not.toHaveBeenCalled();
-    const partial = bank(6).find(
+    const partial = bank(5).find(
       item => item.id === "l6-3-8-incomplete-fill"
     )!.notation!;
     rerender(<RhythmQuizNotation notation={partial!} onRenderError={errors} />);
@@ -450,11 +456,10 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("completes a finite run with unique question IDs, visible A–D labels, canonical option mapping, and a fresh retry", () => {
-    const onBack = vi.fn();
-    const { container } = render(<RhythmQuizScreen onBack={onBack} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
-        name: "Tự động chuyển câu hỏi (Auto Next)",
+        name: "Tự động chuyển câu tiếp theo",
       })
     );
     fireEvent.click(screen.getByRole("button", { name: /^Level 1/ }));
@@ -464,8 +469,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     const seenQuestionIds = new Set<string>();
     for (let index = 0; index < plannedCount; index += 1) {
       const prompt =
-        container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-      const question = bank(1).find(candidate => candidate.prompt === prompt);
+        container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+      const question = bank(1).find(candidate => candidate.id === prompt);
       expect(question).toBeTruthy();
       expect(seenQuestionIds.has(question!.id)).toBe(false);
       seenQuestionIds.add(question!.id);
@@ -522,34 +527,33 @@ describe("RhythmQuizScreen visual-only flow", () => {
       )
     ).toBe(true);
     expect(screen.getByText("Quiz run · chỉ số giao diện")).toBeTruthy();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Quay về Rhythm Training" })
-    );
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
+    ).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Làm lại lượt này" }));
     const secondPrompt =
-      container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    expect(bank(1).some(candidate => candidate.prompt === secondPrompt)).toBe(
+      container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    expect(bank(1).some(candidate => candidate.id === secondPrompt)).toBe(
       true
     );
     expect(screen.getByText(/Quiz run 2/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Thoát Quiz" }));
+    fireEvent.click(screen.getByRole("button", { name: "Về thiết lập" }));
     expect(
       screen.getByRole("heading", { name: "Trắc nghiệm kiến thức nhịp điệu" })
     ).toBeTruthy();
   });
 
   it("reports the correct displayed letter and canonical answer after an incorrect selection", () => {
-    render(<RhythmQuizScreen onBack={vi.fn()} />);
+    render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
-        name: "Tự động chuyển câu hỏi (Auto Next)",
+        name: "Tự động chuyển câu tiếp theo",
       })
     );
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
     const prompt =
-      document.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    const question = bank(1).find(candidate => candidate.prompt === prompt)!;
+      document.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    const question = bank(1).find(candidate => candidate.id === prompt)!;
     const answerButtons = Array.from(
       document.querySelectorAll<HTMLButtonElement>(".rhythm-quiz-option")
     );
@@ -569,12 +573,12 @@ describe("RhythmQuizScreen visual-only flow", () => {
     expect(wrongButton.disabled).toBe(true);
   });
 
-  it("keeps correct feedback for two seconds, advances once, and opens final results automatically", () => {
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+  it("keeps correct feedback for 900 milliseconds, advances once, and opens final results automatically", () => {
+    const { container } = render(<RhythmQuizScreen />);
     expect(
       screen
         .getByRole("switch", {
-          name: "Tự động chuyển câu hỏi (Auto Next)",
+          name: "Tự động chuyển câu tiếp theo",
         })
         .getAttribute("aria-checked")
     ).toBe("true");
@@ -585,8 +589,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     const seen = new Set<string>();
     for (let index = 0; index < plannedCount; index += 1) {
       const prompt =
-        container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-      const question = bank(1).find(candidate => candidate.prompt === prompt)!;
+        container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+      const question = bank(1).find(candidate => candidate.id === prompt)!;
       expect(seen.has(question.id)).toBe(false);
       seen.add(question.id);
       const incorrectOptionId = question.options.find(
@@ -604,7 +608,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
         String(index + 1)
       );
       if (index === 0) {
-        act(() => vi.advanceTimersByTime(1999));
+        act(() => vi.advanceTimersByTime(899));
         expect(
           container.querySelector(".rhythm-quiz-runline")?.textContent
         ).toContain("Câu 1 / 5");
@@ -614,17 +618,17 @@ describe("RhythmQuizScreen visual-only flow", () => {
           container.querySelector(".rhythm-quiz-runline")?.textContent
         ).toContain("Câu 2 / 5");
       } else if (index === plannedCount - 1) {
-        act(() => vi.advanceTimersByTime(1999));
+        act(() => vi.advanceTimersByTime(899));
         expect(
           screen.queryByRole("heading", { name: "Tổng kết Quiz" })
         ).toBeNull();
-        expect(screen.getByText("Tổng kết sẽ tự mở sau 2 giây.")).toBeTruthy();
+        expect(screen.getByText("Tổng kết sẽ tự mở sau 0,9 giây.")).toBeTruthy();
         act(() => vi.advanceTimersByTime(1));
         expect(
           screen.getByRole("heading", { name: "Tổng kết Quiz" })
         ).toBeTruthy();
       } else {
-        act(() => vi.advanceTimersByTime(2000));
+        act(() => vi.advanceTimersByTime(900));
         expect(
           container.querySelector(".rhythm-quiz-runline")?.textContent
         ).toContain(`Câu ${index + 2} / ${plannedCount}`);
@@ -638,17 +642,17 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("keeps the answered question and feedback available when Auto Next is off", () => {
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
-        name: "Tự động chuyển câu hỏi (Auto Next)",
+        name: "Tự động chuyển câu tiếp theo",
       })
     );
     fireEvent.click(screen.getByRole("button", { name: "5 câu" }));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
     vi.useFakeTimers();
-    const prompt = container.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    const question = bank(1).find(candidate => candidate.prompt === prompt)!;
+    const prompt = container.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    const question = bank(1).find(candidate => candidate.id === prompt)!;
     fireEvent.click(
       container.querySelector<HTMLButtonElement>(
         `.rhythm-quiz-option[data-option-id="${question.correctOptionId}"]`
@@ -666,7 +670,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("does not auto-advance a confirmed Skip when Auto Next is on", () => {
-    const { container } = render(<RhythmQuizScreen onBack={vi.fn()} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(screen.getByRole("button", { name: "5 câu" }));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
     vi.useFakeTimers();
@@ -683,7 +687,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("shows Mixed origin and creates a full 30-question run with no repeated source question", () => {
-    render(<RhythmQuizScreen onBack={vi.fn()} />);
+    render(<RhythmQuizScreen />);
     fireEvent.click(screen.getByRole("button", { name: /Hỗn hợp.*All Levels/i }));
     fireEvent.click(screen.getByRole("button", { name: "30 câu" }));
     fireEvent.click(screen.getByRole("button", { name: "Bắt đầu Quiz" }));
@@ -693,11 +697,10 @@ describe("RhythmQuizScreen visual-only flow", () => {
   });
 
   it("confirms Skip once, keeps cancelled skips untouched, and reports all result score fields", () => {
-    const onBack = vi.fn();
-    const { container } = render(<RhythmQuizScreen onBack={onBack} />);
+    const { container } = render(<RhythmQuizScreen />);
     fireEvent.click(
       screen.getByRole("switch", {
-        name: "Tự động chuyển câu hỏi (Auto Next)",
+        name: "Tự động chuyển câu tiếp theo",
       })
     );
     fireEvent.click(screen.getByRole("button", { name: /^Level 1/ }));
@@ -712,8 +715,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bỏ qua câu hỏi" }));
     fireEvent.click(screen.getByRole("button", { name: /Xác nhận bỏ qua/ }));
     expect(screen.getByText("Câu 2 / 5")).toBeTruthy();
-    const secondPrompt = document.querySelector(".rhythm-quiz-question")?.textContent ?? "";
-    const secondQuestion = bank(1).find(question => question.prompt === secondPrompt)!;
+    const secondPrompt = document.querySelector("[data-question-id]")?.getAttribute("data-question-id") ?? "";
+    const secondQuestion = bank(1).find(question => question.id === secondPrompt)!;
     fireEvent.click(
       document.querySelector<HTMLButtonElement>(
         `.rhythm-quiz-option[data-option-id="${secondQuestion.correctOptionId}"]`
@@ -732,20 +735,19 @@ describe("RhythmQuizScreen visual-only flow", () => {
     expect(summaryStats).toContain("10Điểm cộng từ câu đúng");
     expect(summaryStats).toContain("10Điểm thực tế bị trừ khi bỏ qua");
     expect(summaryStats).toContain("0Tổng điểm cuối");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Quay về Rhythm Training" })
-    );
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
+    ).toBeNull();
   });
 
-  it("uses a short bank's exact available count instead of capping silently", () => {
-    render(<RhythmQuizScreen onBack={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Level 5/ }));
+  it("offers the full 50-question practice run at Level 6", () => {
+    render(<RhythmQuizScreen />);
+    fireEvent.click(screen.getByRole("button", { name: /^Level 6/ }));
     expect(screen.getByRole("status").textContent).toContain(
-      `đúng ${bank(5).length} câu`
+      `Ngân hàng có ${bank(6).length} câu`
     );
     expect(
-      screen.getByRole("button", { name: `${bank(5).length} câu hiện có` })
+      screen.getByRole("button", { name: "50 câu" })
     ).toBeTruthy();
     expect(
       (screen.getByRole("button", { name: "Bắt đầu Quiz" }) as HTMLButtonElement)

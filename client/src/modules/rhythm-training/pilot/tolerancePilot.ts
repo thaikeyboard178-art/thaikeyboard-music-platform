@@ -140,7 +140,7 @@ export const PILOT_METERS: readonly PilotMeterCase[] = Object.freeze(
       slowBpm: compoundGrouping || allaBreve ? 40 : 50,
       mediumBpm: compoundGrouping || allaBreve ? 56 : 79,
       fastBpm: compoundGrouping || allaBreve ? 72 : 108,
-      // Level 5 permits sixteenths in simple meters; Level 6/Bonus remain eighth-grid.
+      // Level 6 permits sixteenths in simple meters; Level 5/Bonus remain eighth-grid.
       legalGridTicks: compoundGrouping || allaBreve ? 240 : 120,
     });
   })
@@ -228,8 +228,8 @@ export function densePilotPattern(
 
 /**
  * Build actual onset coordinates only through production validator/timeline.
- * Pattern mixes dotted-eighth + sixteenth, rest, and a cross-bar tie. For Level 6
- * meters, this is a canonical stress fixture, not a claim that Level 6 teaches
+ * Pattern mixes dotted-eighth + sixteenth, rest, and a cross-bar tie. For Level 5
+ * meters, this is a canonical stress fixture, not a claim that Level 5 teaches
  * sixteenths or dotted-eighths.
  */
 export function pilotOnsets(

@@ -32,7 +32,7 @@ describe("Phase5 approved Lessons are ungraded worked examples", () => {
         track,
         section: "lessons",
         meter:
-          track === 6
+          track === 5
             ? { numerator: 6, denominator: 8 }
             : { numerator: 4, denominator: 4 },
         bars: 1,
