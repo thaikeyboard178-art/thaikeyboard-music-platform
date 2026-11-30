@@ -15,6 +15,11 @@ import PianoAcademy from "./index";
 import { createAcademyStores } from "./academy-storage";
 import { lessonOneDefinition } from "./lesson-one";
 import { lessonTwoDefinition } from "./lesson-two";
+import {
+  createPage12PracticeStore,
+  generateSupplement,
+  isSupplement,
+} from "./page12-practice";
 import { lessonPath } from "./paths";
 import {
   practiceExercises,
@@ -63,11 +68,16 @@ const click = (name: string | RegExp) =>
   fireEvent.click(within(panel()).getByRole("button", { name }));
 const tab = (name: string) =>
   fireEvent.click(screen.getByRole("tab", { name }));
-const practiceButton = (name: string) =>
+const action = (name: string) =>
   within(
-    screen.getByRole("group", { name: "Chọn và xác nhận bài tập" })
+    panel().closest("section.piano-reading")!
   ).getByRole<HTMLButtonElement>("button", { name });
-const practiceClick = (name: string) => fireEvent.click(practiceButton(name));
+const practiceClick = (name: string) => fireEvent.click(action(name));
+const scoreSignature = () =>
+  [...panel().querySelectorAll("[data-score-note]")].map(note => [
+    note.getAttribute("data-pitch"),
+    note.getAttribute("data-note-value"),
+  ]);
 const systems = () => [...panel().querySelectorAll("[data-system]")];
 const pageText = (text: string) =>
   within(panel().closest("section.piano-reading")!).getByText(text);
@@ -125,29 +135,19 @@ test.each([
     score: scoreOne,
     id: "page-03",
     expected: melodies[0],
-    tabName: "Bài mẫu 01",
-    exercise: undefined,
-  },
-  {
-    score: scoreTwo,
-    id: "page-04",
-    expected: melodies[1],
-    tabName: "Bài mẫu 02",
-    exercise: undefined,
+    tabName: "Bài tập",
   },
   ...practiceExercises.map(({ label, score }, index) => ({
     score,
     id: "page-04",
     expected: practiceMelodies[index],
-    tabName: "Tự luyện",
-    exercise: label,
+    tabName: label,
   })),
 ])(
-  "engraves and plays exact 2/4 bars for $tabName $exercise without retriggering half notes",
-  async ({ score, id, expected, tabName, exercise }) => {
+  "engraves and plays exact 2/4 bars for $tabName without retriggering half notes",
+  async ({ score, id, expected, tabName }) => {
     await open(id);
     tab(tabName);
-    if (exercise) practiceClick(exercise);
     expect(
       score.bars.map(bar => bar.map(([pitch]) => pitch).join(" "))
     ).toEqual(expected);
@@ -265,15 +265,13 @@ test.each([
 
 test("stops on tab and page changes and keeps mute and the selected note independent of score playback", async () => {
   await open("page-04");
-  vi.useFakeTimers();
-  await act(async () => {
-    click("Nghe mẫu");
-    await vi.advanceTimersByTimeAsync(0);
-  });
+  vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+  await act(async () => click("Nghe mẫu"));
+  expect(audio.start).toHaveLength(1);
   fireEvent.click(screen.getByRole("button", { name: "Tắt tiếng" }));
   expect(audio.volume).toHaveBeenLastCalledWith(0);
   await act(async () => {
-    tab("Tự luyện");
+    tab("Bài tập 02");
     await vi.advanceTimersByTimeAsync(3000);
   });
   expect(audio.start).toHaveLength(1);
@@ -284,7 +282,7 @@ test("stops on tab and page changes and keeps mute and the selected note indepen
   });
   expect(
     panel().querySelector("[data-selected='true']")?.getAttribute("data-pitch")
-  ).toBe("E4");
+  ).toBe("C4");
   expect(panel().querySelector("[data-playing='true']")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Trang trước" }));
   await act(async () => {
@@ -294,7 +292,7 @@ test("stops on tab and page changes and keeps mute and the selected note indepen
   expect(audio.release).toHaveLength(2);
 });
 
-test("saves page 11 after its activities and page 12 after exploration and three separate self-confirmations", async () => {
+test("saves page 11 after its activities and page 12 only after three separate self-confirmations", async () => {
   const first = createAcademyStores(lessonOneDefinition).progress;
   first.mark("page-04", true);
   const earlier = first.read();
@@ -319,7 +317,7 @@ test("saves page 11 after its activities and page 12 after exploration and three
   tab("Nhịp 2/4");
   click("1 phách");
   expect(progress.read().passedExercisePageIds).toEqual(["page-02"]);
-  tab("Bài mẫu 01");
+  tab("Bài tập");
   await act(async () => {
     click(/Ô 1, nốt 1/);
     await vi.advanceTimersByTimeAsync(0);
@@ -342,64 +340,67 @@ test("saves page 11 after its activities and page 12 after exploration and three
   expect(
     within(panel()).getAllByText("Bạn nhớ đọc tên nốt nhạc trước khi đàn nhé!")
   ).toHaveLength(1);
-  tab("Tự luyện");
-  expect(
-    within(panel()).getAllByText("Bạn nhớ đọc tên nốt nhạc trước khi đàn nhé!")
-  ).toHaveLength(1);
   expect(practiceExercises[0].score).toBe(scoreTwo);
+  expect(screen.getAllByRole("tab").map(item => item.textContent)).toEqual([
+    "Bài tập 01",
+    "Bài tập 02",
+    "Bài tập 03",
+    "Bài tập bổ sung",
+  ]);
   expect(
-    screen.getAllByRole("button", { name: /^Bài tập 0[1-3]$/ })
-  ).toHaveLength(3);
+    screen
+      .getByRole("tab", { name: "Bài tập 01" })
+      .getAttribute("aria-selected")
+  ).toBe("true");
   click(/Ô 1, nốt 1/);
   click(/Ô 2, nốt 1/);
-  expect(pageText("Đã xác nhận 0/3 bài")).toBeTruthy();
-  expect(within(panel()).queryByText(/Chạm nốt|Câu tiếp theo/)).toBeNull();
-  practiceClick("Tôi đã luyện tập");
-  expect(practiceButton("Tôi đã luyện tập").disabled).toBe(true);
-  practiceClick("Bài tập 02");
-  expect(practiceButton("Tôi đã luyện tập").disabled).toBe(false);
-  practiceClick("Tôi đã luyện tập");
-  practiceClick("Bài tập 01");
-  expect(practiceButton("Tôi đã luyện tập").disabled).toBe(true);
-  expect(pageText("Đã xác nhận 2/3 bài")).toBeTruthy();
-  expect(progress.read().passedExercisePageIds).toEqual(["page-02", "page-03"]);
-  practiceClick("Bài tập 03");
-  practiceClick("Tôi đã luyện tập");
-  expect(pageText("Đã xác nhận 3/3 bài")).toBeTruthy();
-  expect(progress.read().passedExercisePageIds).toEqual(["page-02", "page-03"]);
   await act(async () => {
     click("Nghe mẫu");
     await vi.advanceTimersByTimeAsync(16000);
   });
+  expect(pageText("Đã xác nhận 0/3 bài")).toBeTruthy();
+  expect(within(panel()).queryByText(/Chạm nốt|Câu tiếp theo/)).toBeNull();
+  practiceClick("Tôi đã luyện tập");
+  expect(action("Đã luyện").disabled).toBe(true);
+  tab("Bài tập 02");
+  expect(action("Tôi đã luyện tập").disabled).toBe(false);
+  practiceClick("Tôi đã luyện tập");
+  expect(pageText("Đã xác nhận 2/3 bài")).toBeTruthy();
   expect(progress.read().passedExercisePageIds).toEqual(["page-02", "page-03"]);
-  tab("Bài mẫu 02");
-  await act(async () => {
-    click(/Ô 1, nốt 1/);
-    await vi.advanceTimersByTimeAsync(0);
-  });
+  vi.useRealTimers();
+  view.unmount();
+
+  const resumed = await open();
+  await waitFor(() => expect(pageText("Đã xác nhận 2/3 bài")).toBeTruthy());
+  expect(screen.getByText("Trang 12 / 16")).toBeTruthy();
+  expect(action("Đã luyện").disabled).toBe(true);
+  tab("Bài tập bổ sung");
+  practiceClick("Tôi đã luyện bài này");
+  expect(progress.read().passedExercisePageIds).toEqual(["page-02", "page-03"]);
+  tab("Bài tập 02");
+  expect(action("Đã luyện").disabled).toBe(true);
+  tab("Bài tập 03");
+  practiceClick("Tôi đã luyện tập");
+  await waitFor(() => expect(pageText("Đã xác nhận 3/3 bài")).toBeTruthy());
   expect(progress.read().pages["page-04"].status).toBe("completed");
   expect(progress.read().pages["page-01"].status).toBe("completed");
   expect(first.read()).toEqual(earlier);
-  vi.useRealTimers();
-  view.unmount();
+  resumed.unmount();
+
   await open();
-  await waitFor(() => expect(pageText("Đã học xong trang này.")).toBeTruthy());
-  expect(screen.getByText("Trang 12 / 16")).toBeTruthy();
-  tab("Tự luyện");
-  expect(pageText("Đã xác nhận 0/3 bài")).toBeTruthy();
   expect(pageText("Đã học xong trang này.")).toBeTruthy();
+  expect(pageText("Đã xác nhận 3/3 bài")).toBeTruthy();
 });
 
 test("switching exercises cancels playback before the next note and starts the new score independently", async () => {
   await open("page-04");
-  tab("Tự luyện");
   vi.useFakeTimers();
   await act(async () => {
     click("Nghe mẫu");
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(audio.start.map(note => note.midi)).toEqual([60]);
-  practiceClick("Bài tập 02");
+  tab("Bài tập 02");
   expect(panel().querySelector("[data-playing='true']")).toBeNull();
   await act(async () => {
     await vi.advanceTimersByTimeAsync(2500);
@@ -411,5 +412,112 @@ test("switching exercises cancels playback before the next note and starts the n
     await vi.advanceTimersByTimeAsync(0);
   });
   expect(audio.start.map(note => note.midi)).toEqual([60, 64]);
+  expect(pageText("Đã xác nhận 0/3 bài")).toBeTruthy();
+});
+
+test("generates valid 2/4 scores, validates stored records and avoids exact repeats", () => {
+  let seed = 42;
+  const rng = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  for (let i = 0; i < 1000; i++) {
+    const generated = generateSupplement(undefined, rng);
+    expect(isSupplement(generated)).toBe(true);
+    expect(generated.meter).toBe("2/4");
+    expect(generated.bars).toHaveLength(8);
+    for (const bar of generated.bars) {
+      expect(bar.map(([, beats]) => beats)).toEqual(
+        bar.length === 1 ? [2] : [1, 1]
+      );
+      for (const [pitch] of bar) expect(["C4", "D4", "E4"]).toContain(pitch);
+    }
+  }
+  const first = generateSupplement(undefined, () => 0);
+  expect(generateSupplement(first.bars, () => 0)).not.toEqual(first);
+  expect(isSupplement({ ...first, generatorVersion: 2 })).toBe(false);
+  expect(isSupplement({ ...first, meter: "3/4" })).toBe(false);
+  expect(isSupplement({ ...first, bars: first.bars.slice(1) })).toBe(false);
+  expect(
+    isSupplement({ ...first, bars: [[["F4", 2]], ...first.bars.slice(1)] })
+  ).toBe(false);
+  expect(
+    isSupplement({ ...first, bars: [[["C4", 1]], ...first.bars.slice(1)] })
+  ).toBe(false);
+});
+
+test("retains legacy page completion and isolates independent confirmations by storage scope", async () => {
+  const { progress } = createAcademyStores(lessonTwoDefinition);
+  progress.passExercise("page-04");
+  await open("page-04");
+  expect(pageText("Đã học xong trang này.")).toBeTruthy();
+  expect(pageText("Đã xác nhận 3/3 bài")).toBeTruthy();
+  expect(action("Đã luyện").disabled).toBe(true);
+
+  const storeA = createPage12PracticeStore("account:qa-a");
+  const secondTabA = createPage12PracticeStore("account:qa-a");
+  const storeB = createPage12PracticeStore("account:qa-b");
+  storeA.confirm("exercise-01");
+  secondTabA.confirm("exercise-02");
+  storeA.openSupplement();
+  expect(secondTabA.read().confirmed).toEqual(["exercise-01", "exercise-02"]);
+  expect(secondTabA.read().random?.score).toEqual(storeA.read().random?.score);
+  expect(storeB.read().confirmed).toEqual([]);
+  expect(storeB.read().random).toBeNull();
+});
+
+test("restores the random score and its practiced flag, with confirmation before replacement", async () => {
+  const initial = await open("page-04");
+  tab("Bài tập bổ sung");
+  const original = scoreSignature();
+  expect(original.length).toBeGreaterThanOrEqual(8);
+  expect(panel().querySelectorAll("[data-bar]")).toHaveLength(8);
+  expect(
+    panel().querySelector("[data-clef='bass'] [data-score-note]")
+  ).toBeNull();
+  click("Ẩn số ngón");
+  expect(scoreSignature()).toEqual(original);
+  click("Hiện số ngón");
+
+  vi.useFakeTimers();
+  await act(async () => {
+    click("Nghe mẫu");
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  const expectedPitch = original[0][0] as keyof typeof readingPitches;
+  expect(audio.start[0].midi).toBe(readingPitches[expectedPitch].midi);
+  expect(
+    panel().querySelector("[data-playing='true'] + .reading-finger")
+      ?.textContent
+  ).toBe(fingers[expectedPitch]);
+  expect(
+    panel()
+      .querySelector("[data-playing-bar]")
+      ?.getAttribute("data-playing-bar")
+  ).toBe("1");
+  click("Dừng");
+  practiceClick("Tôi đã luyện bài này");
+  vi.useRealTimers();
+
+  initial.unmount();
+  await open("page-04");
+  tab("Bài tập bổ sung");
+  expect(scoreSignature()).toEqual(original);
+  expect(action("Đã luyện").disabled).toBe(true);
+  practiceClick("Tạo bài mới");
+  let dialog = screen.getByRole("dialog", { name: "Thay bài tập bổ sung?" });
+  const cancel = within(dialog).getByRole("button", {
+    name: "Giữ bài hiện tại",
+  });
+  expect(document.activeElement).toBe(cancel);
+  fireEvent.click(cancel);
+  expect(scoreSignature()).toEqual(original);
+  expect(document.activeElement).toBe(action("Tạo bài mới"));
+  practiceClick("Tạo bài mới");
+  dialog = screen.getByRole("dialog", { name: "Thay bài tập bổ sung?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Tạo bài mới" }));
+  expect(scoreSignature()).not.toEqual(original);
+  expect(action("Tôi đã luyện bài này").disabled).toBe(false);
+  tab("Bài tập 01");
   expect(pageText("Đã xác nhận 0/3 bài")).toBeTruthy();
 });

@@ -280,12 +280,13 @@
     display: none;
   }
 
+  .pa .reading-exercise-page .reading-tabs button,
   .pa .piano-reading .reading-practice-controls button {
     padding-inline: 7px;
     font-size: 0.875rem;
   }
 
-  .pa .reading-practice-controls {
+  .pa .piano-reading :is(.reading-tabs, .reading-practice-controls) {
     column-gap: 5px;
   }
 }
@@ -294,4 +295,11 @@
   .pa .reading-score-controls h2 {
     flex-basis: 100%;
   }
+}
+
+.pa .reading-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }

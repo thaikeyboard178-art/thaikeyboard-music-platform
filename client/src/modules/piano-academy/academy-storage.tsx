@@ -29,6 +29,11 @@ const Context = createContext({
   checkingIdentity: false,
 });
 
+export function useAcademyStorageScope() {
+  const { scope, session } = useContext(Context);
+  return { scope, persistent: !session };
+}
+
 export function useAcademyStorage(lesson: LessonMetadata) {
   return useAcademyBookStorage([lesson])[0];
 }

@@ -7,7 +7,7 @@ export const readingPitches = {
 export type ReadingPitch = keyof typeof readingPitches;
 export type NoteBeats = 1 | 2;
 
-type ReadingBar =
+export type ReadingBar =
   | readonly [[ReadingPitch, 1], [ReadingPitch, 1]]
   | readonly [[ReadingPitch, 2]];
 
@@ -26,7 +26,7 @@ export type ReadingScore = {
 };
 
 export const scoreOne = {
-  title: "Bài mẫu 01 — Đô, Rê, Mi",
+  title: "Đô, Rê, Mi",
   bars: [
     [
       ["C4", 1],
@@ -52,7 +52,7 @@ export const scoreOne = {
 } as const satisfies ReadingScore;
 
 export const scoreTwo = {
-  title: "Bài mẫu 02 — Luyện đọc Đô, Rê, Mi",
+  title: "Luyện đọc Đô, Rê, Mi",
   bars: [
     [
       ["C4", 1],
@@ -77,12 +77,10 @@ export const scoreTwo = {
   ],
 } as const satisfies ReadingScore;
 
-export const practiceExercises: readonly {
-  label: string;
-  score: ReadingScore;
-}[] = [
-  { label: "Bài tập 01", score: scoreTwo },
+export const practiceExercises = [
+  { id: "exercise-01", label: "Bài tập 01", score: scoreTwo },
   {
+    id: "exercise-02",
     label: "Bài tập 02",
     score: {
       title: "Giai điệu Mi, Rê, Đô",
@@ -111,6 +109,7 @@ export const practiceExercises: readonly {
     },
   },
   {
+    id: "exercise-03",
     label: "Bài tập 03",
     score: {
       title: "Luyện chuyển ngón",
@@ -138,7 +137,9 @@ export const practiceExercises: readonly {
       ],
     },
   },
-];
+] as const satisfies readonly { id: string; label: string; score: ReadingScore }[];
+
+export type RequiredPracticeId = (typeof practiceExercises)[number]["id"];
 
 export type ReadingNote = {
   pitch: ReadingPitch;

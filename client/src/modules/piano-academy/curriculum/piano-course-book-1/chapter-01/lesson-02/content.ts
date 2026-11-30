@@ -41,7 +41,7 @@ export const lessonTwo = {
     {
       id: "page-03",
       pageNumber: 3,
-      title: "Nốt đen, nốt trắng và Bài mẫu 01",
+      title: "Nốt đen, nốt trắng và bài tập đầu tiên",
       text: "Nghe hai trường độ và đọc bài Piano đầu tiên trong nhịp 2/4.",
       status: "available",
       completion: "exercise",
@@ -49,8 +49,8 @@ export const lessonTwo = {
     {
       id: "page-04",
       pageNumber: 4,
-      title: "Bài mẫu 02 và luyện đọc nhạc",
-      text: "Đọc Đô, Rê, Mi trên khuông khóa Sol và đếm hai phách trong mỗi ô nhịp.",
+      title: "Luyện tập Piano — Tay phải",
+      text: "Luyện đọc nốt nhạc và phối hợp các ngón tay phải thông qua ba bài tập bắt buộc. Bạn có thể luyện thêm với bài tập ngẫu nhiên.",
       status: "available",
       completion: "exercise",
     },

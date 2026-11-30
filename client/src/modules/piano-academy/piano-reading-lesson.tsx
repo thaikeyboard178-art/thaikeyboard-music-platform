@@ -8,6 +8,8 @@ import React, {
   useState,
 } from "react";
 import { CircleHelp } from "lucide-react";
+import { UnsavedProgress } from "./academy-storage";
+import { usePage12Practice } from "./page12-practice";
 import type { PageRendererProps } from "./lesson-definition";
 import { LessonHeading } from "./lesson-heading";
 import { navigateLessonTabs } from "./lesson-tabs";
@@ -20,22 +22,23 @@ import {
   practiceExercises,
   readingNotes,
   scoreOne,
-  scoreTwo,
   type NoteBeats,
   type ReadingNote,
+  type RequiredPracticeId,
 } from "./piano-reading-scores";
 import "./piano-reading-lesson.css";
 
 const valuesTabs = [
   { id: "values", label: "Trường độ" },
   { id: "meter", label: "Nhịp 2/4" },
-  { id: "sample", label: "Bài mẫu 01" },
+  { id: "sample", label: "Bài tập" },
 ] as const;
 const readingTabs = [
-  { id: "sample", label: "Bài mẫu 02" },
-  { id: "practice", label: "Tự luyện" },
+  ...practiceExercises,
+  { id: "random", label: "Bài tập bổ sung" },
 ] as const;
 type Tab = (typeof valuesTabs | typeof readingTabs)[number]["id"];
+type ReadingDialog = { kind: "duration" } | { kind: "replace"; id: string };
 const durationLabel = { 1: "Nốt đen", 2: "Nốt trắng" } as const;
 const durationHelp = "Vì sao nốt trắng kéo dài hai phách?";
 
@@ -51,15 +54,13 @@ export function PianoReadingLesson({
   const titleId = useId();
   const tabs = introduceValues ? valuesTabs : readingTabs;
   const [tab, setTab] = useState<Tab>(tabs[0].id);
-  const [exercise, setExercise] = useState(0);
-  const [practiced, setPracticed] = useState<number[]>([]);
-  const practice = tab === "practice";
-  const score = introduceValues
-    ? scoreOne
-    : practice
-      ? practiceExercises[exercise].score
-      : scoreTwo;
-  const notes = useMemo(() => readingNotes(score), [score]);
+  const { store, snapshot, persistent } = usePage12Practice(!introduceValues);
+  const exercise = practiceExercises.find(item => item.id === tab);
+  const random = snapshot?.random;
+  const randomTab = tab === "random";
+  const score =
+    tab === "sample" ? scoreOne : randomTab ? random?.score : exercise?.score;
+  const notes = useMemo(() => (score ? readingNotes(score) : []), [score]);
   const [bpm, setBpm] = useState(60);
   const [system, setSystem] = useState<0 | 1>(0);
   const [showFingering, setShowFingering] = useState(true);
@@ -68,7 +69,7 @@ export function PianoReadingLesson({
   const [durationAnswer, setDurationAnswer] = useState<NoteBeats | null>(null);
   const [meterAnswer, setMeterAnswer] = useState<NoteBeats | null>(null);
   const [explored, setExplored] = useState(false);
-  const [help, setHelp] = useState(false);
+  const [help, setHelp] = useState<ReadingDialog | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -76,16 +77,32 @@ export function PianoReadingLesson({
   const playback = usePianoReadingPlayback(active && !help, volume);
 
   const complete = progress.passedExercisePageIds.includes(page.id);
-  const qualified =
-    explored &&
-    (introduceValues
-      ? listened.length === 2 && durationAnswer === 2 && meterAnswer === 1
-      : practiced.length === practiceExercises.length);
+  const confirmed: readonly RequiredPracticeId[] =
+    complete && !introduceValues
+      ? practiceExercises.map(item => item.id)
+      : (snapshot?.confirmed ?? []);
+  const qualified = introduceValues
+    ? explored &&
+      listened.length === 2 &&
+      durationAnswer === 2 &&
+      meterAnswer === 1
+    : confirmed.length === practiceExercises.length &&
+      (snapshot?.saved || !persistent);
   const playingScore = playback.kind === "score";
   const visibleSystem =
     playingScore && playback.note ? Math.floor(playback.note.bar / 4) : system;
-  const confirmedExercise = practiced.includes(exercise);
-  const showingScore = tab === "sample" || practice;
+  const confirmedExercise = exercise && confirmed.includes(exercise.id);
+  const randomId = random?.id;
+  const visibleRandom = useRef(randomId);
+
+  useLayoutEffect(() => {
+    if (randomTab && visibleRandom.current !== randomId) {
+      playback.stop();
+      setSystem(0);
+      setSelected(null);
+    }
+    visibleRandom.current = randomId;
+  }, [randomTab, randomId, playback.stop]);
 
   useEffect(() => {
     if (active && !complete && qualified) onPass();
@@ -107,12 +124,12 @@ export function PianoReadingLesson({
   useEffect(() => {
     if (!help) return;
     if (!active) {
-      setHelp(false);
+      setHelp(null);
       return;
     }
     const portrait = window.matchMedia?.(rotateGuideMedia);
     const rotate = () => {
-      if (portrait?.matches) setHelp(false);
+      if (portrait?.matches) setHelp(null);
     };
     portrait?.addEventListener?.("change", rotate);
     return () => portrait?.removeEventListener?.("change", rotate);
@@ -121,6 +138,7 @@ export function PianoReadingLesson({
   function changeTab(next: Tab) {
     if (next === tab) return;
     playback.stop();
+    if (next === "random") store?.openSupplement();
     setTab(next);
     if (!introduceValues) {
       setSystem(0);
@@ -128,20 +146,25 @@ export function PianoReadingLesson({
     }
   }
 
-  function changeExercise(next: number) {
-    if (next === exercise) return;
-    playback.stop();
-    setExercise(next);
-    setSystem(0);
-    setSelected(null);
-  }
-
-  function explain(button: HTMLButtonElement) {
+  function openDialog(button: HTMLButtonElement, content: ReadingDialog) {
     playback.stop();
     // Match the existing lesson dialogs: a floating Stop control is covered.
     metronome?.stop();
     opener.current = button;
-    setHelp(true);
+    setHelp(content);
+  }
+
+  function createNewSupplement(button: HTMLButtonElement) {
+    if (!random) {
+      store?.openSupplement();
+      return;
+    }
+    if (random.practiced) {
+      openDialog(button, { kind: "replace", id: random.id });
+      return;
+    }
+    playback.stop();
+    store?.replaceSupplement(random.id);
   }
 
   function listenDuration(beats: NoteBeats) {
@@ -155,7 +178,7 @@ export function PianoReadingLesson({
   function listenScore() {
     setSystem(0);
     void playback.play("score", notes, bpm, () => {
-      if (introduceValues || score === scoreTwo) setExplored(true);
+      if (introduceValues) setExplored(true);
       setSystem(1);
     });
   }
@@ -173,7 +196,13 @@ export function PianoReadingLesson({
   };
 
   return (
-    <section className="piano-reading">
+    <section
+      className={
+        introduceValues
+          ? "piano-reading"
+          : "piano-reading reading-exercise-page"
+      }
+    >
       <LessonHeading
         number={bookPageNumber}
         title={page.title}
@@ -186,62 +215,66 @@ export function PianoReadingLesson({
           aria-label="Nội dung luyện đọc Piano"
           onKeyDown={navigateLessonTabs}
         >
-          {tabs.map(item => (
-            <button
-              key={item.id}
-              id={titleId + item.id}
-              type="button"
-              role="tab"
-              aria-controls={titleId + "-panel"}
-              aria-selected={tab === item.id}
-              tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => changeTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        {practice && (
-          <div
-            className="reading-practice-controls"
-            role="group"
-            aria-label="Chọn và xác nhận bài tập"
-          >
-            {practiceExercises.map((item, index) => (
+          {tabs.map(item => {
+            const required = "score" in item;
+            const done = required && confirmed.includes(item.id);
+            return (
               <button
-                key={item.label}
+                key={item.id}
+                id={titleId + item.id}
                 type="button"
-                aria-pressed={exercise === index}
+                role="tab"
+                aria-controls={titleId + "-panel"}
+                aria-selected={tab === item.id}
                 aria-description={
-                  practiced.includes(index)
-                    ? "Đã xác nhận luyện tập"
-                    : undefined
+                  required
+                    ? done
+                      ? "Bắt buộc · Đã luyện"
+                      : "Bắt buộc · Chưa luyện"
+                    : item.id === "random"
+                      ? "Không bắt buộc"
+                      : undefined
                 }
-                onClick={() => changeExercise(index)}
+                tabIndex={tab === item.id ? 0 : -1}
+                onClick={() => changeTab(item.id)}
               >
                 {item.label}
-                {practiced.includes(index) && (
-                  <span aria-hidden="true"> ✓</span>
-                )}
+                {done && <span aria-hidden="true"> ✓</span>}
               </button>
-            ))}
+            );
+          })}
+        </div>
+        {exercise && (
+          <div className="reading-practice-controls">
             <button
               type="button"
-              aria-pressed={confirmedExercise}
               disabled={confirmedExercise}
-              onClick={() =>
-                setPracticed(previous =>
-                  previous.includes(exercise)
-                    ? previous
-                    : [...previous, exercise]
-                )
-              }
+              onClick={() => store?.confirm(exercise.id)}
             >
-              Tôi đã luyện tập
+              {confirmedExercise ? "Đã luyện" : "Tôi đã luyện tập"}
             </button>
           </div>
         )}
-        {complete && !practice && (
+        {randomTab && (
+          <div className="reading-practice-controls">
+            <button
+              type="button"
+              onClick={event => createNewSupplement(event.currentTarget)}
+            >
+              Tạo bài mới
+            </button>
+            {random && (
+              <button
+                type="button"
+                disabled={random.practiced}
+                onClick={() => store?.confirmSupplement(random.id)}
+              >
+                {random.practiced ? "Đã luyện" : "Tôi đã luyện bài này"}
+              </button>
+            )}
+          </div>
+        )}
+        {complete && introduceValues && (
           <span className="reading-done" role="status">
             Đã học xong trang này.
           </span>
@@ -333,10 +366,16 @@ export function PianoReadingLesson({
             </div>
           </>
         )}
-        {showingScore && (
+        {score && (
           <>
             <div className="reading-score-controls">
-              <h2>{score.title}</h2>
+              <h2>
+                {randomTab
+                  ? "Không bắt buộc"
+                  : exercise
+                    ? "Bắt buộc"
+                    : score.title}
+              </h2>
               <div className="reading-playback-controls">
                 <button
                   type="button"
@@ -397,17 +436,17 @@ export function PianoReadingLesson({
                 className="reading-help"
                 type="button"
                 aria-label={durationHelp}
-                onClick={event => explain(event.currentTarget)}
+                onClick={event =>
+                  openDialog(event.currentTarget, { kind: "duration" })
+                }
               >
                 <CircleHelp aria-hidden="true" />
                 <span>{durationHelp}</span>
               </button>
             </div>
-            {!introduceValues && (
-              <p className="reading-note-reminder">
-                Bạn nhớ đọc tên nốt nhạc trước khi đàn nhé!
-              </p>
-            )}
+            <p className="reading-note-reminder">
+              Bạn nhớ đọc tên nốt nhạc trước khi đàn nhé!
+            </p>
             {([0, 1] as const).map(index => (
               <ReadingSystem
                 key={index}
@@ -424,9 +463,9 @@ export function PianoReadingLesson({
               <p className="reading-fingering-guide">
                 Tay phải: Đô dùng ngón 1, Rê dùng ngón 2, Mi dùng ngón 3.
               </p>
-              {practice && (
+              {exercise && (
                 <span className="reading-practice-count" role="status">
-                  Đã xác nhận {practiced.length}/{practiceExercises.length} bài
+                  Đã xác nhận {confirmed.length}/{practiceExercises.length} bài
                 </span>
               )}
               {(playingScore ? playback.note : selected) && (
@@ -436,21 +475,14 @@ export function PianoReadingLesson({
                 </span>
               )}
             </div>
-            {practice &&
-              (complete ? (
-                <p className="reading-done" role="status">
-                  Đã học xong trang này.
-                </p>
-              ) : (
-                practiced.length === practiceExercises.length && (
-                  <p className="reading-intro">
-                    Bạn đã xác nhận đủ ba bài. Hãy khám phá Bài mẫu 02 để hoàn
-                    thành trang.
-                  </p>
-                )
-              ))}
+            {complete && !introduceValues && (
+              <p className="reading-done" role="status">
+                Đã học xong trang này.
+              </p>
+            )}
           </>
         )}
+        {snapshot && !snapshot.saved && <UnsavedProgress />}
         {playback.error && (
           <p role="status">Chưa phát được mẫu Piano. Bạn hãy thử lại.</p>
         )}
@@ -461,25 +493,48 @@ export function PianoReadingLesson({
         aria-labelledby={titleId + "-help"}
         onCancel={event => {
           event.preventDefault();
-          setHelp(false);
+          setHelp(null);
         }}
         onKeyDown={event => {
           if (event.key !== "Escape") return;
           event.preventDefault();
           event.stopPropagation();
-          setHelp(false);
+          setHelp(null);
         }}
       >
-        <header>
-          <h2 id={titleId + "-help"}>{durationHelp}</h2>
-          <button ref={close} type="button" onClick={() => setHelp(false)}>
-            Đóng
-          </button>
-        </header>
-        <p>
-          Nốt trắng có trường độ bằng hai nốt đen. Trong nhịp 2/4, một nốt trắng
-          chiếm trọn một ô nhịp.
-        </p>
+        {help?.kind === "replace" ? (
+          <>
+            <h2 id={titleId + "-help"}>Thay bài tập bổ sung?</h2>
+            <p>Bạn đã luyện bài hiện tại. Bài mới sẽ thay thế bản nhạc này.</p>
+            <div className="reading-dialog-actions">
+              <button ref={close} type="button" onClick={() => setHelp(null)}>
+                Giữ bài hiện tại
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  store?.replaceSupplement(help.id);
+                  setHelp(null);
+                }}
+              >
+                Tạo bài mới
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <header>
+              <h2 id={titleId + "-help"}>{durationHelp}</h2>
+              <button ref={close} type="button" onClick={() => setHelp(null)}>
+                Đóng
+              </button>
+            </header>
+            <p>
+              Nốt trắng có trường độ bằng hai nốt đen. Trong nhịp 2/4, một nốt
+              trắng chiếm trọn một ô nhịp.
+            </p>
+          </>
+        )}
       </dialog>
     </section>
   );
