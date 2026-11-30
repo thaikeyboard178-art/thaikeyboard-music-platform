@@ -30,18 +30,26 @@ const Context = createContext({
 });
 
 export function useAcademyStorage(lesson: LessonMetadata) {
+  return useAcademyBookStorage([lesson])[0];
+}
+
+export function useAcademyBookStorage(lessons: readonly LessonMetadata[]) {
   const { scope, session, checkingIdentity } = useContext(Context);
   let scoped = session ?? storesByScope.get(scope);
   if (!scoped) {
     scoped = new Map();
     storesByScope.set(scope, scoped);
   }
-  const key = lessonStorageKey(lesson);
-  let stores = scoped.get(key);
-  if (!stores) {
-    stores = createAcademyStores(lesson, scope, !session);
-    scoped.set(key, stores);
-  }
+  const activeStores = scoped;
+  const entries = lessons.map(lesson => {
+    const key = lessonStorageKey(lesson);
+    let stores = activeStores.get(key);
+    if (!stores) {
+      stores = createAcademyStores(lesson, scope, !session);
+      activeStores.set(key, stores);
+    }
+    return { lesson, stores };
+  });
   const [, invalidate] = useReducer(version => version + 1, 0);
   useEffect(() => {
     function onStorage(event: StorageEvent) {
@@ -59,13 +67,14 @@ export function useAcademyStorage(lesson: LessonMetadata) {
       window.removeEventListener("pageshow", invalidate);
       window.removeEventListener("focus", invalidate);
     };
-  }, [stores]);
-  return {
+  }, [activeStores]);
+  return entries.map(({ lesson, stores }) => ({
+    lesson,
     stores,
     progress: stores.progress.read(),
     quiz: stores.quiz.read(),
     checkingIdentity,
-  };
+  }));
 }
 
 export function AcademyStorage({ children }: { children: React.ReactNode }) {

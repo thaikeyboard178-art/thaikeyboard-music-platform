@@ -7,11 +7,11 @@ export const book = {
   chapters: [
     {
       id: "chapter-01",
-      title: "Làm quen với đàn",
+      title: "Làm quen với Piano",
       lessons: [
         {
           id: "lesson-01",
-          title: "Khám phá bàn phím",
+          title: "Khám phá đàn Piano",
           pages: [
             {
               id: "page-01",
@@ -89,9 +89,14 @@ export const lessonOne = {
   ...chapter.lessons[0],
   bookId: book.id,
   chapterId: chapter.id,
-  playerTitle: "Bài 01. Làm quen với Piano",
-  homeTitle: "Bài 01 — Làm quen với Piano",
-  tocLabel: "Bài 01 · Khám phá bàn phím",
+  playerTitle: "Bài 01. Khám phá đàn Piano",
+  homeTitle: "Bài 01 — Khám phá đàn Piano",
+  tocLabel: "Bài 01 — Khám phá đàn Piano",
+  contentsTitles: {
+    5: "Tư thế ngồi và đặt tay",
+    6: "Số ngón tay và vị trí đặt tay",
+    8: "Tổng kết Bài 01",
+  },
   visibility: "published",
   storageCompatibility: "pa-10a",
   discoveryPageId: "page-01",
@@ -107,12 +112,12 @@ export const lessonOne = {
     subtitle: "Căn bản nhập môn",
     playerLabel: "Tập 1 – Căn bản nhập môn",
     description:
-      "Làm quen với bàn phím, nhận biết nhóm phím đen và tìm nốt Đô đầu tiên trên đàn.",
+      "Làm quen với đàn Piano, đọc nốt nhạc, luyện ngón, nhịp điệu và từng bước thực hành những bài nhạc đầu tiên.",
   },
   chapter: {
     title: chapter.title,
-    tocLabel: "Chương 01 · Làm quen với đàn",
-    homeLabel: "Chương I · Làm quen với đàn",
+    tocLabel: "Chương I — Làm quen với Piano",
+    homeLabel: "Chương I — Làm quen với Piano",
   },
 } satisfies LessonMetadata;
 

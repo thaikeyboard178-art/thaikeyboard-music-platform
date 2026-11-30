@@ -21,6 +21,8 @@ import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01
 import { lessonOneQuiz } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/quiz";
 const { questions } = lessonOneQuiz;
 import { firstLessonPath } from "./paths";
+import { lessonPath } from "./paths";
+import { lessonTwo } from "./curriculum/piano-course-book-1/chapter-01/lesson-02/content";
 
 const key = "thaikeyboard:piano-academy:piano-course-book-1:lesson-01";
 const answers = (points: number) =>
@@ -55,7 +57,9 @@ test("Home keeps learning available at 8/8 until the quiz passes and syncs acros
     screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
   ).toBe(firstLessonPath + "?review=quiz");
   act(() => stores.quiz.submit(answers(7)));
-  expect(screen.getByText("Đã hoàn thành")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
+  ).toBe(lessonPath(lessonTwo) + "?page=page-01");
   act(() => {
     stores.quiz.submit(answers(6));
     stores.progress.mark("page-05", false);
@@ -63,9 +67,11 @@ test("Home keeps learning available at 8/8 until the quiz passes and syncs acros
   expect(screen.queryByText("Đã hoàn thành")).toBeNull();
   expect(
     screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
-  ).toBe(firstLessonPath + "?resume=1");
+  ).toBe(firstLessonPath + "?page=page-05");
   act(() => stores.progress.mark("page-05", true));
-  expect(screen.getByText("Đã hoàn thành")).toBeTruthy();
+  expect(
+    screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
+  ).toBe(lessonPath(lessonTwo) + "?page=page-01");
 });
 
 test.each([
@@ -142,31 +148,37 @@ test("verified accounts switch scopes without adopting anyone else's local legac
     )
   );
   const view = render(<AcademyHome />);
-  expect(await screen.findByText(/Đã học xong 1\/8/)).toBeTruthy();
+  expect(
+    await screen.findByRole("link", { name: /Trang 05.*đã học xong/ })
+  ).toBeTruthy();
   expect(
     createAcademyStores(lesson, "account:user-A").quiz.read().result
   ).toBeNull();
   user = { id: "user-B" };
   act(() => window.dispatchEvent(new Event("focus")));
-  const firstLessonCard = await screen.findByRole("region", {
-    name: lesson.homeTitle,
-  });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("link", { name: /Trang 05.*đã học xong/ })
+    ).toBeNull()
+  );
   expect(
-    within(firstLessonCard).getByRole("link", { name: "Bắt đầu học" })
+    await screen.findByRole("link", { name: "Tiếp tục học" })
   ).toBeTruthy();
   view.unmount();
   render(<AcademyHome />);
   expect(
-    within(
-      await screen.findByRole("region", { name: lesson.homeTitle })
-    ).getByRole("link", { name: "Bắt đầu học" })
-  ).toBeTruthy();
+    (await screen.findByRole("link", { name: "Tiếp tục học" })).getAttribute(
+      "href"
+    )
+  ).toBe(firstLessonPath + "?page=page-01");
   expect(
     createAcademyStores(lesson, "account:user-B").progress.read().pages
   ).toEqual({});
   user = null;
   act(() => window.dispatchEvent(new Event("focus")));
-  await waitFor(() => expect(screen.getByText("Đã hoàn thành")).toBeTruthy());
+  expect(
+    await screen.findByRole("link", { name: /Trang 05.*đã học xong/ })
+  ).toBeTruthy();
   expect(local.quiz.read().result?.passed).toBe(true);
 });
 

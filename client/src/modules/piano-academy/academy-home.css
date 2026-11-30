@@ -217,3 +217,43 @@
 .academy-lesson p {
   margin: 2px 0;
 }
+
+.academy-volume-copy h1 {
+  margin: 0 0 16px;
+}
+.academy-book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 1.5rem;
+}
+.academy-book-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 1px solid #dfd4ca;
+  border-radius: 0.55rem;
+  font-weight: 700;
+}
+.academy-book-actions a:first-child {
+  background: #ff583b;
+  border-color: #ff583b;
+  color: #271710;
+}
+.academy-resume {
+  margin-top: 0.8rem;
+  font-size: 0.95rem;
+}
+.academy-book-contents {
+  margin-top: 24px;
+  padding: clamp(18px, 4vw, 44px);
+  background: #fffdf8;
+  border: 1px solid #ded8cb;
+  border-radius: 18px;
+}
+.academy-book-contents h2 {
+  margin: 0 0 1.1rem;
+  font-size: 1.45rem;
+  font-weight: 700;
+}

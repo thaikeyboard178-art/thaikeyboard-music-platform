@@ -197,7 +197,7 @@ test("both drawers, illustrated glossary, page turns and pitched key activation"
         ).toBe("✓");
         expect(
           host.querySelector('.entry[aria-current="page"]')?.textContent
-        ).toBe("Trang 08 — Tổng kết bài học");
+        ).toBe("Trang 08 — Tổng kết Bài 01");
         click('button[aria-label="Đóng"]');
       }
     }

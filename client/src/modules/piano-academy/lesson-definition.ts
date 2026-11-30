@@ -44,6 +44,7 @@ export type LessonMetadata = ProgressDefinition & {
   visibility: "published" | "draft";
   revision?: string;
   plannedPageCount?: number;
+  contentsTitles?: Readonly<Partial<Record<number, string>>>;
   completionPolicy: CompletionPolicy;
   book: {
     route: string;
@@ -59,6 +60,7 @@ export type LessonMetadata = ProgressDefinition & {
 
 export type PageRendererProps = {
   page: LessonPage;
+  bookPageNumber?: number;
   active: boolean;
   volume: number;
   progress: LessonProgress;

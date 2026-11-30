@@ -1,5 +1,5 @@
-import React, { useId } from "react";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import React from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
 import { lessonPath } from "./paths";
 import { lessonRegistry } from "./lesson-registry";
@@ -8,8 +8,10 @@ import { getLessonCompletionStatus } from "./lesson-progress";
 import {
   AcademyStorage,
   UnsavedProgress,
-  useAcademyStorage,
+  useAcademyBookStorage,
 } from "./academy-storage";
+import { BookContents } from "./book-contents";
+import { bookPageLink, bookPlan } from "./book-plan";
 import "./academy-home.css";
 
 const volumes = [1, 2, 3, 4] as const;
@@ -38,34 +40,11 @@ export function AcademyHomeContent({
         </Link>
       </header>
       <main className="academy-shelf">
-        <h1>Hành trình học Piano của bạn</h1>
-        {[...books].map(([bookId, book]) => (
-          <section
-            key={bookId}
-            className="academy-volume"
-            aria-labelledby={bookId + "-title"}
-          >
-            <div className="academy-cover" aria-hidden="true">
-              <small>THAIKEYBOARD</small>
-              <strong>
-                Piano
-                <br />
-                Course Book
-              </strong>
-              <b>{book.number}</b>
-              <div className="academy-cover-keys" />
-            </div>
-            <div className="academy-volume-copy">
-              <p className="academy-series">Piano Course Book {book.number}</p>
-              <h2 id={bookId + "-title"}>{book.subtitle}</h2>
-              <p>{book.description}</p>
-              {published
-                .filter(lesson => lesson.bookId === bookId)
-                .map(lesson => (
-                  <LessonCard key={lessonPath(lesson)} lesson={lesson} />
-                ))}
-            </div>
-          </section>
+        {[...books.keys()].map(id => (
+          <BookCover
+            key={id}
+            lessons={published.filter(lesson => lesson.bookId === id)}
+          />
         ))}
         <div className="academy-upcoming">
           {volumes
@@ -90,74 +69,92 @@ export function AcademyHomeContent({
   );
 }
 
-function LessonCard({ lesson }: { lesson: LessonMetadata }) {
-  const titleId = useId();
-  const { stores, progress, quiz } = useAcademyStorage(lesson);
-  const storedStatus = getLessonCompletionStatus(lesson, progress, quiz.result);
-  const pageCount = lesson.plannedPageCount ?? lesson.pages.length;
-  const hasUnpublishedPages = lesson.pages.length < pageCount;
-  const status =
-    hasUnpublishedPages && storedStatus === "completed"
-      ? "in-progress"
-      : storedStatus;
-  const resume = lesson.pages.find(
-    page => page.id === stores.progress.nextPage(progress)
-  );
-  const path = lessonPath(lesson);
-  const finishedAvailablePages =
-    status === "in-progress" && !resume && hasUnpublishedPages;
+function BookCover({ lessons }: { lessons: readonly LessonMetadata[] }) {
+  const states = useAcademyBookStorage(lessons);
+  const pages = bookPlan(lessons);
+  const { book, bookId } = lessons[0];
+  const targets = states
+    .flatMap(({ lesson, stores, progress, quiz }) => {
+      const status = getLessonCompletionStatus(lesson, progress, quiz.result);
+      if (status === "completed") return [];
+      const policy = lesson.completionPolicy;
+      const quizPage =
+        status === "quiz-required" && policy.type === "all-pages-and-quiz"
+          ? policy.pageId
+          : undefined;
+      const last = progress.lastVisitedPageId;
+      const pageId =
+        quizPage ??
+        (last && progress.pages[last]?.status === "in_progress"
+          ? last
+          : stores.progress.nextPage(progress));
+      const page = pages.find(
+        page =>
+          page.lesson === lesson && page.pageId === pageId && page.available
+      );
+      if (!page) return [];
+      return [
+        {
+          page,
+          recent: progress.updatedAt ?? "",
+          href: quizPage
+            ? lessonPath(lesson) + "?review=quiz"
+            : bookPageLink(page),
+        },
+      ];
+    })
+    .sort((a, b) => b.recent.localeCompare(a.recent));
+  const target = targets[0];
+  const first = pages.find(page => page.available);
+  const contentsId = bookId + "-contents";
   return (
-    <section className="academy-lesson" aria-labelledby={titleId}>
-      <small>{lesson.chapter.homeLabel}</small>
-      <strong id={titleId}>{lesson.homeTitle}</strong>
-      {(!progress.saved || !quiz.saved) && <UnsavedProgress />}
-      {status !== "not-started" && (
-        <p>
-          {status === "completed" ? (
-            "Đã hoàn thành"
-          ) : (
-            <>
-              Đã học xong {stores.progress.completedCount(progress)}/{pageCount}{" "}
-              trang
-              {status === "quiz-required" && (
-                <>
-                  <br />
-                  Tiếp tục với bài kiểm tra kiến thức cuối bài.
-                </>
-              )}
-              {resume && (
-                <>
-                  <br />
-                  Trang {resume.pageNumber} · {resume.title}
-                </>
-              )}
-            </>
+    <>
+      <section className="academy-volume" aria-labelledby={bookId + "-title"}>
+        <div className="academy-cover" aria-hidden="true">
+          <small>THAIKEYBOARD</small>
+          <strong>
+            Piano
+            <br />
+            Course Book
+          </strong>
+          <b>{book.number}</b>
+          <div className="academy-cover-keys" />
+        </div>
+        <div className="academy-volume-copy">
+          <p className="academy-series">Piano Course Book {book.number}</p>
+          <h1 id={bookId + "-title"}>{book.subtitle}</h1>
+          <p>{book.description}</p>
+          {states.some(
+            ({ progress, quiz }) => !progress.saved || !quiz.saved
+          ) && <UnsavedProgress />}
+          <div className="academy-book-actions">
+            {(target || first) && (
+              <Link href={target?.href ?? bookPageLink(first!)}>
+                {target ? "Tiếp tục học" : "Xem lại"}
+              </Link>
+            )}
+            <a href={"#" + contentsId}>Mục lục</a>
+          </div>
+          {target?.recent && (
+            <p className="academy-resume">
+              Trang {String(target.page.bookPageNumber).padStart(2, "0")} ·{" "}
+              {target.page.title}
+            </p>
           )}
-        </p>
-      )}
-      <div className="academy-lesson-actions">
-        <Link
-          href={
-            status === "quiz-required"
-              ? path + "?review=quiz"
-              : status === "in-progress" && !finishedAvailablePages
-                ? path + "?resume=1"
-                : status === "not-started"
-                  ? path
-                  : path + "?start=1"
-          }
-        >
-          {status === "not-started"
-            ? "Bắt đầu học"
-            : status === "completed" || finishedAvailablePages
-              ? "Xem lại"
-              : "Tiếp tục học"}
-          <ArrowUpRight size={19} />
-        </Link>
-        {status !== "not-started" && !finishedAvailablePages && (
-          <Link href={path + "?start=1"}>Học lại từ đầu</Link>
-        )}
-      </div>
-    </section>
+        </div>
+      </section>
+      <section
+        id={contentsId}
+        className="academy-book-contents"
+        aria-labelledby={contentsId + "-title"}
+      >
+        <h2 id={contentsId + "-title"}>Mục lục</h2>
+        <BookContents
+          lessons={lessons}
+          pages={pages}
+          defaultLesson={target?.page.lesson}
+        />
+      </section>
+    </>
   );
 }

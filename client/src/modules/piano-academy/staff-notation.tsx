@@ -13,8 +13,13 @@ export type StaffNote = {
 const WIDTH = 360;
 const STEPS = Array.from({ length: 9 }, (_, step) => step);
 const LINES = STEPS.filter(step => step % 2 === 0);
-const ROWS = { height: 232, bottom: 212, step: 24 };
-const SCORE = { height: 164, bottom: 110, step: 8 };
+export const staffSpace = 16;
+const halfSpace = staffSpace / 2;
+const bottom = 102;
+const height = 140;
+const staffY = (step: number) => bottom - step * halfSpace;
+const rowX = (step: number) =>
+  (step % 2 === 0 ? 23 : 57) + (Math.floor(step / 2) % 3) * 8;
 
 // Bravura's SMuFL treble clef (U+E050), from the font bundled with VexFlow.
 // Copyright © 2021 Steinberg Media Technologies GmbH, SIL Open Font License 1.1.
@@ -24,7 +29,7 @@ const TREBLE_PATH =
 
 export function staffStepLabel(step: number) {
   return step % 2 === 0
-    ? `Dòng số ${step / 2 + 1}`
+    ? `Dòng kẻ số ${step / 2 + 1}`
     : `Khe số ${(step + 1) / 2}`;
 }
 
@@ -40,98 +45,136 @@ export function StaffNotation({
   notes = [],
   selectedStep = null,
   onSelectStep,
+  showGuides = !!onSelectStep,
   notationLabel = "Khuông nhạc năm dòng",
 }: {
   clef?: boolean;
   notes?: readonly StaffNote[];
   selectedStep?: number | null;
   onSelectStep?: (step: number) => void;
+  showGuides?: boolean;
   notationLabel?: string;
 }) {
-  const rows = onSelectStep !== undefined;
-  const interactive = rows || notes.some(note => note.onSelect);
-  const grid = rows ? ROWS : SCORE;
-  const y = (step: number) => grid.bottom - step * grid.step;
-  const left = (x: number) => `${(x / WIDTH) * 100}%`;
-  const top = (position: number) => `${(position / grid.height) * 100}%`;
-  const clefScale = (grid.step * 2) / 250;
+  const interactive = !!onSelectStep || notes.some(note => note.onSelect);
+  const clefScale = staffSpace / 250;
 
   function pickRow(event: MouseEvent<SVGSVGElement>) {
-    // The centre of the staff also responds directly to taps. Edge controls
-    // give each row a full-sized target without covering the neighbouring row.
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (!rect.height) return;
-    const staffY = ((event.clientY - rect.top) * grid.height) / rect.height;
-    const step = Math.round((grid.bottom - staffY) / grid.step);
-    onSelectStep?.(Math.max(0, Math.min(8, step)));
+    const position =
+      event.clientY - event.currentTarget.getBoundingClientRect().top;
+    const step = Math.round((bottom - position) / halfSpace);
+    if (step >= 0 && step <= 8) onSelectStep?.(step);
   }
 
   return (
     <div
-      className={rows ? "pa-staff pa-staff-rows" : "pa-staff"}
-      style={{ aspectRatio: `${WIDTH} / ${grid.height}` }}
+      className={onSelectStep ? "pa-staff pa-staff-rows" : "pa-staff"}
+      style={{ height }}
       role={interactive ? "group" : undefined}
       aria-label={interactive ? notationLabel : undefined}
     >
       <svg
         className="pa-staff-svg figure"
         data-staff
-        viewBox={`0 0 ${WIDTH} ${grid.height}`}
+        width="100%"
+        height={height}
         aria-hidden={interactive || undefined}
         aria-label={interactive ? undefined : notationLabel}
         role={interactive ? undefined : "img"}
-        onClick={rows ? pickRow : undefined}
+        onClick={onSelectStep ? pickRow : undefined}
       >
-        {rows && <rect width={WIDTH} height={grid.height} fill="transparent" />}
-        {onSelectStep && selectedStep !== null && selectedStep % 2 === 1 && (
+        {onSelectStep && (
+          <rect width="100%" height={height} fill="transparent" />
+        )}
+        {selectedStep !== null && selectedStep % 2 === 1 && (
           <rect
             className="pa-staff-space-selected"
-            x={32}
-            y={y(selectedStep) - grid.step}
-            width={296}
-            height={grid.step * 2}
+            x="2%"
+            y={staffY(selectedStep) - halfSpace}
+            width="96%"
+            height={staffSpace}
           />
         )}
         {LINES.map(step => (
           <line
+            key={step}
             className={selectedStep === step ? "pa-staff-selected" : undefined}
             data-staff-line={step / 2 + 1}
-            key={step}
-            x1={32}
-            x2={328}
-            y1={y(step)}
-            y2={y(step)}
+            x1="2%"
+            x2="98%"
+            y1={staffY(step)}
+            y2={staffY(step)}
           />
         ))}
         {clef && (
-          <path
-            data-staff-clef="treble"
-            d={TREBLE_PATH}
-            transform={`translate(42 ${y(2)}) scale(${clefScale} ${-clefScale})`}
-          />
+          <svg x="5%" width="1" height={height} overflow="visible">
+            <path
+              data-staff-clef="treble"
+              d={TREBLE_PATH}
+              transform={`translate(0 ${staffY(2)}) scale(${clefScale} ${-clefScale})`}
+            />
+          </svg>
         )}
         {notes.map(({ step, x = 180, active }, i) => (
-          <g key={i} className={active ? "pa-staff-note-active" : undefined}>
-            {ledgerSteps(step).map(ledger => (
-              <line
-                data-staff-ledger={ledger}
-                key={ledger}
-                x1={x - 18}
-                x2={x + 18}
-                y1={y(ledger)}
-                y2={y(ledger)}
+          <svg
+            key={i}
+            x={`${(x / WIDTH) * 100}%`}
+            width="1"
+            height={height}
+            overflow="visible"
+          >
+            <g className={active ? "pa-staff-note-active" : undefined}>
+              {ledgerSteps(step).map(ledger => (
+                <line
+                  key={ledger}
+                  data-staff-ledger={ledger}
+                  x1={-18}
+                  x2={18}
+                  y1={staffY(ledger)}
+                  y2={staffY(ledger)}
+                />
+              ))}
+              <ellipse
+                data-staff-note={step}
+                cx={0}
+                cy={staffY(step)}
+                rx={10.4}
+                ry={7.1}
+                transform={`rotate(-18 0 ${staffY(step)})`}
               />
-            ))}
-            <ellipse
-              data-staff-note={step}
-              cx={x}
-              cy={y(step)}
-              rx={10.4}
-              ry={7.1}
-              transform={`rotate(-18 ${x} ${y(step)})`}
-            />
-          </g>
+            </g>
+          </svg>
         ))}
+        {showGuides && (
+          <>
+            <text className="pa-staff-legend" x="31%" y="18">
+              Dòng kẻ
+            </text>
+            <text className="pa-staff-legend" x="65%" y="18">
+              Khe
+            </text>
+            {STEPS.map(step => (
+              <svg
+                key={step}
+                x={`${rowX(step)}%`}
+                width="1"
+                height={height}
+                overflow="visible"
+              >
+                <ellipse
+                  className={`pa-staff-guide ${step % 2 === 0 ? "guide-line" : "guide-space"}`}
+                  data-staff-guide={step}
+                  cx={0}
+                  cy={staffY(step)}
+                  rx={12}
+                  ry={9}
+                />
+                <text className="pa-staff-guide-number" x={0} y={staffY(step)}>
+                  {Math.floor(step / 2) + 1}
+                </text>
+              </svg>
+            ))}
+          </>
+        )}
       </svg>
       {onSelectStep &&
         STEPS.map(step => (
@@ -140,9 +183,13 @@ export function StaffNotation({
             className="pa-staff-row-hit"
             type="button"
             data-staff-step={step}
-            aria-label={staffStepLabel(step)}
+            aria-label={
+              showGuides
+                ? staffStepLabel(step)
+                : `Vị trí trên khuông ${String.fromCharCode(65 + step)}`
+            }
             aria-pressed={selectedStep === step}
-            style={{ top: top(y(step)) }}
+            style={{ left: `${rowX(step)}%`, top: staffY(step) }}
             onClick={() => onSelectStep(step)}
           />
         ))}
@@ -150,7 +197,7 @@ export function StaffNotation({
         ({ step, x = 180, label, symbol, onSelect, active = false }, i) =>
           onSelect && (
             <button
-              key={i}
+              key={symbol ?? label ?? i}
               className={
                 symbol
                   ? "pa-staff-note-hit pa-staff-note-choice"
@@ -159,7 +206,10 @@ export function StaffNotation({
               type="button"
               aria-label={label ?? symbol}
               aria-pressed={active}
-              style={{ left: left(x), top: symbol ? 0 : top(y(step)) }}
+              style={{
+                left: `${(x / WIDTH) * 100}%`,
+                top: symbol ? 0 : staffY(step),
+              }}
               onClick={onSelect}
             >
               {symbol && <span aria-hidden="true">{symbol}</span>}

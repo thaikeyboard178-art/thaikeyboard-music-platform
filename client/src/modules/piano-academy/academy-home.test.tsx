@@ -14,7 +14,6 @@ import { TrainingRouter } from "@/App";
 import { academyPath, firstLessonPath } from "./paths";
 import { createAcademyStores } from "./academy-storage";
 import { lessonOne as lesson } from "./curriculum/piano-course-book-1/chapter-01/lesson-01/content";
-import { lessonTwo } from "./curriculum/piano-course-book-1/chapter-01/lesson-02/content";
 
 beforeEach(() => {
   localStorage.clear();
@@ -61,13 +60,19 @@ it.each(["Khóa học", "Khám phá khóa học", "Bắt đầu học"])(
     }
     fireEvent.click(entry);
     await screen.findByRole("heading", {
-      name: "Hành trình học Piano của bạn",
+      name: "Căn bản nhập môn",
     });
     expect(screen.getAllByText("Sắp ra mắt")).toHaveLength(3);
-    expect(screen.getAllByRole("link")).toHaveLength(3);
+    const contents = within(
+      screen.getByRole("navigation", { name: "Mục lục sách" })
+    );
+    expect(contents.getByText("Bài 01 — Khám phá đàn Piano")).toBeTruthy();
     expect(
-      screen.getByRole("region", { name: lessonTwo.homeTitle })
+      contents.getByText("Bài 02 — Đọc nốt nhạc trên khuông nhạc")
     ).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Tiếp tục học" })).toHaveLength(
+      1
+    );
     fireEvent.click(
       screen.getByRole("link", { name: /Trang chủ Music Platform/ })
     );
@@ -88,9 +93,8 @@ it("opens the existing first lesson from its published book", async () => {
         <TrainingRouter />
       </Router>
     );
-    const first = await screen.findByRole("region", { name: lesson.homeTitle });
-    const start = within(first).getByRole("link", { name: "Bắt đầu học" });
-    expect(start.getAttribute("href")).toBe(firstLessonPath);
+    const start = await screen.findByRole("link", { name: "Tiếp tục học" });
+    expect(start.getAttribute("href")).toBe(firstLessonPath + "?page=page-01");
     fireEvent.click(start);
     expect(
       await screen.findByRole("heading", { name: "Khám phá đàn Piano" })

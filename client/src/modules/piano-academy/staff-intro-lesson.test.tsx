@@ -140,13 +140,21 @@ test("staff geometry has five equally spaced lines, four spaces and a ledger lin
     [0, 1, 2, 3, 4].map(index => bottom - index * spacing)
   );
 
+  const guides = [...staff.querySelectorAll("ellipse[data-staff-guide]")];
+  expect(guides).toHaveLength(9);
+  for (const [step, guide] of guides.entries()) {
+    expect(y(guide, "cy")).toBe(bottom - (step * spacing) / 2);
+    expect(guide.nextElementSibling?.textContent).toBe(
+      String(Math.floor(step / 2) + 1)
+    );
+  }
   const hitTargets = [...container.querySelectorAll("[data-staff-step]")];
   const steps = hitTargets.map(target =>
     Number(target.getAttribute("data-staff-step"))
   );
   expect(steps.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
   for (const number of [1, 2, 3, 4, 5]) {
-    click(`Dòng số ${number}`);
+    click(`Dòng kẻ số ${number}`);
     expect(choose).toHaveBeenLastCalledWith((number - 1) * 2);
   }
   for (const number of [1, 2, 3, 4]) {
@@ -188,23 +196,31 @@ test("Bài 02 is registered, discoverable from Academy Home, and opens directly 
       <AcademyHomeContent />
     </Router>
   );
+  const second = screen
+    .getByText("Bài 02 — Đọc nốt nhạc trên khuông nhạc")
+    .closest("details")!;
+  second.open = true;
   expect(
     screen
       .getAllByRole<HTMLAnchorElement>("link")
       .map(link => link.getAttribute("href"))
-  ).toContain(path);
+  ).toContain(path + "?page=page-01");
   home.unmount();
 
   const view = await openLesson(path + "?page=page-01");
   expect(
     screen.getByRole("heading", { name: /làm quen với khuông nhạc/i })
   ).toBeTruthy();
-  expect(button("Trang trước").disabled).toBe(true);
+  expect(button("Trang trước").disabled).toBe(false);
+  expect(screen.getByText("Trang 09 / 16")).toBeTruthy();
+  expect(
+    screen.getByRole("heading", { level: 1 }).querySelector("em")?.textContent
+  ).toBe("09.");
   expect(button("Trang sau").disabled).toBe(true);
   const select = screen.queryByRole<HTMLSelectElement>("combobox", {
     name: "Chọn trang",
   });
-  if (select) expect(Array.from(select.options)).toHaveLength(1);
+  if (select) expect(Array.from(select.options)).toHaveLength(9);
   view.unmount();
 
   const reopened = await openLesson(path);
@@ -227,15 +243,26 @@ test("staff discovery, wrong-answer retry, popup dismissal and tab changes retai
   expect(screen.getAllByRole("tab")).toHaveLength(3);
   expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
 
-  click("Dòng số 1");
-  expect(button("Dòng số 1").getAttribute("aria-pressed")).toBe("true");
+  click("Dòng kẻ số 1");
+  expect(button("Dòng kẻ số 1").getAttribute("aria-pressed")).toBe("true");
   click("Khe số 4");
   expect(button("Khe số 4").getAttribute("aria-pressed")).toBe("true");
   click("Bắt đầu kiểm tra");
 
   const prompt = () => screen.getByText("Chọn dòng kẻ số 3.");
   expect(prompt()).toBeTruthy();
-  click("Dòng số 1");
+  expect(screen.getByText(/Khuông nhạc gồm 5 dòng kẻ và 4 khe/)).toBeTruthy();
+  expect(document.querySelectorAll("[data-staff-guide]")).toHaveLength(0);
+  expect(screen.queryByRole("button", { name: "Dòng kẻ số 3" })).toBeNull();
+  expect(button("Vị trí trên khuông E").getAttribute("aria-pressed")).toBe(
+    "false"
+  );
+  click("Hiện gợi ý");
+  expect(document.querySelectorAll("[data-staff-guide]")).toHaveLength(9);
+  expect(screen.queryByRole("button", { name: "Tiếp theo" })).toBeNull();
+  click("Ẩn gợi ý");
+  expect(document.querySelectorAll("[data-staff-guide]")).toHaveLength(0);
+  click("Vị trí trên khuông A");
   click("Toàn màn hình");
   expect(button("Thoát chế độ tập trung")).toBeTruthy();
   const why = button("Vì sao?");
@@ -254,7 +281,9 @@ test("staff discovery, wrong-answer retry, popup dismissal and tab changes retai
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(why);
   expect(prompt()).toBeTruthy();
-  expect(button("Dòng số 1").getAttribute("aria-pressed")).toBe("true");
+  expect(button("Vị trí trên khuông A").getAttribute("aria-pressed")).toBe(
+    "true"
+  );
 
   const staff = tab("Khuông nhạc");
   staff.focus();
@@ -264,8 +293,10 @@ test("staff discovery, wrong-answer retry, popup dismissal and tab changes retai
   expect(screen.queryByText("Chọn dòng kẻ số 3.")).toBeNull();
   selectTab("Khuông nhạc");
   expect(prompt()).toBeTruthy();
-  expect(button("Dòng số 1").getAttribute("aria-pressed")).toBe("true");
-  click("Dòng số 3");
+  expect(button("Vị trí trên khuông A").getAttribute("aria-pressed")).toBe(
+    "true"
+  );
+  click("Vị trí trên khuông E");
   click("Tiếp theo");
   expect(screen.getByText("Chọn khe số 2.")).toBeTruthy();
 });
@@ -327,9 +358,9 @@ test("page progress persists only after all three activities and stays isolated 
 
   click("Bắt đầu kiểm tra");
   for (const [index, answer] of [
-    "Dòng số 3",
-    "Khe số 2",
-    "Dòng số 5",
+    "Vị trí trên khuông E",
+    "Vị trí trên khuông D",
+    "Vị trí trên khuông I",
   ].entries()) {
     click(answer);
     if (index < 2) click("Tiếp theo");
@@ -367,15 +398,74 @@ test("page progress persists only after all three activities and stays isolated 
   click("Mục lục");
   const contents = within(screen.getByRole("dialog"));
   expect(
-    contents.getByRole("button", { name: /Trang 01.*đã học xong/i })
+    contents.getByRole("button", { name: /Trang 09.*đã học xong/i })
   ).toBeTruthy();
   reopened.unmount();
 
   render(<AcademyHomeContent />);
-  const card = within(
-    screen.getByRole("region", { name: /Bài 02.*Làm quen với khuông nhạc/i })
+  const contentsHome = within(
+    screen.getByRole("navigation", { name: "Mục lục sách" })
   );
-  expect(card.getByText(/Đã học xong 1\/8 trang/)).toBeTruthy();
-  expect(card.queryByText("Đã hoàn thành")).toBeNull();
-  expect(card.getByRole("link", { name: "Xem lại" })).toBeTruthy();
+  expect(
+    contentsHome.getByText(/Trang 09 — Làm quen với khuông nhạc/i).parentElement
+      ?.textContent
+  ).toContain("✓");
+  expect(
+    contentsHome
+      .getByText(/Trang 10 — Bảy nốt nhạc trên khóa Sol/)
+      .parentElement?.getAttribute("aria-disabled")
+  ).toBe("true");
+  expect(
+    screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
+  ).toBe(lessonPath(lessonOneDefinition) + "?page=page-01");
+});
+
+test("Book 1 navigates between Pages 08 and 09 with one TOC and seven unavailable pages", async () => {
+  const view = await openLesson();
+  expect(screen.getByText("Trang 09 / 16")).toBeTruthy();
+  click("Mục lục");
+  const contents = within(screen.getByRole("dialog"));
+  const second = contents
+    .getByText("Bài 02 — Đọc nốt nhạc trên khuông nhạc")
+    .closest("details")!;
+  expect(second.open).toBe(true);
+  expect(
+    contents
+      .getByRole("button", { name: /Trang 09/ })
+      .getAttribute("aria-current")
+  ).toBe("page");
+  const pending = [...second.querySelectorAll('[aria-disabled="true"]')];
+  expect(
+    pending.map(entry => entry.textContent?.match(/Trang (\d+)/)?.[1])
+  ).toEqual(["10", "11", "12", "13", "14", "15", "16"]);
+  click("Đóng");
+  click("Trang trước");
+  await waitFor(() => {
+    expect(screen.getByText("Trang 08 / 16")).toBeTruthy();
+    expect(window.location.pathname).toBe(lessonPath(lessonOneDefinition));
+    expect(window.location.search).toBe("");
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "Trang sau" }));
+  await waitFor(() => {
+    expect(screen.getByText("Trang 09 / 16")).toBeTruthy();
+    expect(window.location.pathname).toBe(path);
+    expect(window.location.search).toBe("");
+  });
+  click("Mục lục");
+  const first = screen
+    .getByText("Bài 01 — Khám phá đàn Piano")
+    .closest("details")!;
+  first.open = true;
+  click(/Trang 03 — Bảy nốt nhạc/);
+  await screen.findByText("Trang 03 / 16");
+  await waitFor(() => {
+    expect(
+      createAcademyStores(lessonOneDefinition).progress.read().lastVisitedPageId
+    ).toBe("page-03");
+  });
+  expect(
+    createAcademyStores(lessonRegistry.resolve(path)!).progress.read()
+      .lastVisitedPageId
+  ).toBe("page-01");
+  view.unmount();
 });

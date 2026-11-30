@@ -60,12 +60,17 @@ const positionQuestions = [
 ] as const;
 
 type PositionAnswer = (typeof positionQuestions)[number]["answer"];
-type Help = { title: string; explanation: string; detail?: string };
+type Help = {
+  title: string;
+  explanation: string;
+  detail?: string;
+  diagram: "count" | "ledger" | "middle-c";
+};
 
 const ledgerHelp =
-  "Khi nốt nằm ngoài năm dòng kẻ, ta sử dụng những dòng ngắn bổ sung để xác định vị trí nốt.";
+  "Khi nốt nhạc nằm ngoài năm dòng kẻ, ta dùng những dòng ngắn bổ sung để xác định vị trí nốt.";
 const middleCHelp =
-  "Đô giữa C4 nằm trên dòng kẻ phụ đầu tiên phía dưới khuông khóa Sol.";
+  "Đô giữa C4 nằm trên dòng kẻ phụ đầu tiên bên dưới khuông khóa Sol.";
 const middleCStep = -2;
 const middleCMidi = 60;
 
@@ -149,6 +154,7 @@ function useMiddleCSample(active: boolean, volume: number) {
 
 export function StaffIntroLesson({
   page,
+  bookPageNumber = page.pageNumber,
   active,
   progress,
   volume,
@@ -158,6 +164,7 @@ export function StaffIntroLesson({
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("staff");
   const [exploredStep, setExploredStep] = useState<number | null>(null);
   const [staffQuiz, setStaffQuiz] = useState(false);
+  const [hints, setHints] = useState(false);
   const [staffIndex, setStaffIndex] = useState(0);
   const [staffChoice, setStaffChoice] = useState<number | null>(null);
   const [positionIndex, setPositionIndex] = useState(0);
@@ -260,7 +267,7 @@ export function StaffIntroLesson({
     <section className="staff-intro">
       <div className="staff-intro-heading">
         <LessonHeading
-          number={page.pageNumber}
+          number={bookPageNumber}
           title={page.title}
           intro={page.text}
         />
@@ -296,23 +303,22 @@ export function StaffIntroLesson({
       >
         {tab === "staff" && (
           <div className="staff-intro-content">
+            <p className="staff-intro-knowledge">
+              Khuông nhạc gồm 5 dòng kẻ và 4 khe. Các dòng kẻ và khe được đánh
+              số thứ tự từ dưới lên trên.
+            </p>
             <div className="staff-intro-visual">
               <StaffNotation
                 notationLabel="Khuông nhạc năm dòng và bốn khe"
                 selectedStep={staffQuiz ? staffChoice : exploredStep}
                 onSelectStep={chooseStaffStep}
+                showGuides={!staffQuiz || hints}
               />
             </div>
             <div className="staff-intro-controls">
               <h2 ref={questionHeading} tabIndex={-1}>
                 {staffQuiz ? staffQuestion.prompt : "Khuông nhạc"}
               </h2>
-              {!staffQuiz && (
-                <p>
-                  Khuông nhạc có 5 dòng kẻ và 4 khe. Các dòng và khe được đếm từ
-                  dưới lên.
-                </p>
-              )}
               <p
                 className="staff-intro-feedback"
                 role="status"
@@ -329,32 +335,51 @@ export function StaffIntroLesson({
               <div className="staff-intro-actions">
                 <button
                   type="button"
-                  onClick={() => moveQuestion(() => setStaffQuiz(!staffQuiz))}
+                  onClick={() =>
+                    moveQuestion(() => {
+                      setHints(false);
+                      setStaffQuiz(!staffQuiz);
+                    })
+                  }
                 >
                   {staffQuiz ? "Khám phá" : "Bắt đầu kiểm tra"}
                 </button>
-                {staffQuiz && staffChoice !== null && (
+                {staffQuiz && (
                   <button
                     type="button"
-                    onClick={event =>
-                      showHelp(
-                        {
-                          title: "Vì sao?",
-                          explanation: staffQuestion.explanation,
-                        },
-                        event.currentTarget
-                      )
-                    }
+                    onClick={() => setHints(!hints)}
+                    aria-pressed={hints}
                   >
-                    Vì sao?
+                    {hints ? "Ẩn gợi ý" : "Hiện gợi ý"}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={event =>
+                    showHelp(
+                      {
+                        title: "Cách đếm dòng và khe",
+                        explanation:
+                          "Khuông nhạc có 5 dòng kẻ và 4 khe. Ta đếm các dòng và khe từ dưới lên. Dòng dưới cùng là dòng số 1, khe dưới cùng là khe số 1.",
+                        detail:
+                          staffQuiz && staffChoice !== null
+                            ? staffQuestion.explanation
+                            : undefined,
+                        diagram: "count",
+                      },
+                      event.currentTarget
+                    )
+                  }
+                >
+                  Vì sao?
+                </button>
                 {staffQuiz && staffCorrect && !staffFinal && (
                   <button
                     type="button"
                     onClick={() =>
                       moveQuestion(() => {
                         setStaffChoice(null);
+                        setHints(false);
                         setStaffIndex(staffIndex + 1);
                       })
                     }
@@ -412,8 +437,9 @@ export function StaffIntroLesson({
                   onClick={event =>
                     showHelp(
                       {
-                        title: "Dòng kẻ phụ là gì?",
+                        title: "Dòng kẻ phụ",
                         explanation: ledgerHelp,
+                        diagram: "ledger",
                         detail:
                           positionChoice === null
                             ? undefined
@@ -549,8 +575,9 @@ export function StaffIntroLesson({
                     onClick={event =>
                       showHelp(
                         {
-                          title: "Vì sao?",
+                          title: "Đô giữa",
                           explanation: middleCHelp,
+                          diagram: "middle-c",
                         },
                         event.currentTarget
                       )
@@ -601,6 +628,13 @@ export function StaffIntroLesson({
         <div className="panel-body">
           <p>{help?.explanation}</p>
           {help?.detail && <p>{help.detail}</p>}
+          {help && (
+            <StaffNotation
+              showGuides={help.diagram === "count"}
+              clef={help.diagram === "middle-c"}
+              notes={help.diagram === "count" ? [] : [{ step: middleCStep }]}
+            />
+          )}
         </div>
       </dialog>
     </section>

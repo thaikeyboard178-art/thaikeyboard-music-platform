@@ -283,42 +283,42 @@ test("shared Player resolves three pages, scopes TOC and state, and handles brow
   const picker = () => screen.getByRole("combobox", { name: "Chọn trang" });
   const next = () =>
     screen.getByRole("button", { name: "Trang sau" }) as HTMLButtonElement;
-  await screen.findByText("Trang 8 / 8");
-  expect(next().disabled).toBe(true);
+  await screen.findByText("Trang 08 / 11");
+  expect(next().disabled).toBe(false);
   await waitFor(() => expect(window.location.search).toBe(""));
   fireEvent.click(screen.getByRole("link", { name: "Open fixture" }), {
     button: 0,
   });
   expect(window.location.pathname).toBe(lessonPath(fixture));
-  await screen.findByText("Trang 1 / 3");
+  await screen.findByText("Trang 09 / 11");
   expect(
     (screen.getByRole("button", { name: "Trang trước" }) as HTMLButtonElement)
       .disabled
-  ).toBe(true);
+  ).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "Fixture state: 0" }));
   fireEvent.click(screen.getByRole("button", { name: "Mục lục" }));
   expect(
-    within(screen.getByRole("dialog")).getAllByRole("button", {
-      name: /^Trang /,
-    })
-  ).toHaveLength(3);
+    within(screen.getByRole("dialog"))
+      .getByText("Mục lục fixture")
+      .closest("details")?.open
+  ).toBe(true);
   fireEvent.click(
-    screen.getByRole("button", { name: "Trang 03 — Fixture trang 3" })
+    screen.getByRole("button", { name: "Trang 11 — Fixture trang 3" })
   );
-  expect(screen.getByText("Trang 3 / 3")).toBeTruthy();
+  expect(screen.getByText("Trang 11 / 11")).toBeTruthy();
   expect(next().disabled).toBe(true);
   expect(cleanupAudio).toHaveBeenCalledWith("page-01");
   act(() => history.back());
-  await screen.findByText("Trang 8 / 8");
+  await screen.findByText("Trang 08 / 11");
   expect(cleanupAudio).toHaveBeenCalledWith("page-03");
   act(() => history.forward());
-  await screen.findByText("Trang 3 / 3");
-  fireEvent.change(picker(), { target: { value: "0" } });
+  await screen.findByText("Trang 11 / 11");
+  fireEvent.change(picker(), { target: { value: "8" } });
   expect(screen.getByRole("button", { name: "Fixture state: 0" })).toBeTruthy();
-  fireEvent.change(picker(), { target: { value: "1" } });
+  fireEvent.change(picker(), { target: { value: "9" } });
   view.unmount();
   app();
-  await screen.findByText("Trang 2 / 3");
+  await screen.findByText("Trang 10 / 11");
   expect(createAcademyStores(first).progress.read().lastVisitedPageId).toBe(
     "page-08"
   );
@@ -327,26 +327,21 @@ test("shared Player resolves three pages, scopes TOC and state, and handles brow
   ).toBe("skipped");
 });
 
-test("Home lists published definitions and keeps each lesson CTA independent", async () => {
+test("Home resumes the current lesson in a book with differently sized lessons", async () => {
   const fixtureStore = createAcademyStores(registered);
   fixtureStore.progress.visit("page-01");
   render(<AcademyHomeContent lessons={[first, registered, draft]} />);
-  expect(screen.queryByText(draft.homeTitle)).toBeNull();
-  expect(
-    screen.getByRole("link", { name: "Bắt đầu học" }).getAttribute("href")
-  ).toBe(lessonPath(first));
+  expect(screen.getAllByText(draft.tocLabel)).toHaveLength(1);
   expect(
     screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
-  ).toBe(lessonPath(fixture) + "?resume=1");
+  ).toBe(lessonPath(fixture) + "?page=page-01");
+  expect(screen.getByText("Trang 11 — Fixture trang 3")).toBeTruthy();
   act(() => {
     for (const p of registered.pages) fixtureStore.progress.mark(p.id, true);
   });
   await waitFor(() =>
     expect(
-      screen.getByRole("link", { name: "Xem lại" }).getAttribute("href")
-    ).toBe(lessonPath(fixture) + "?start=1")
+      screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
+    ).toBe(lessonPath(first) + "?page=page-01")
   );
-  expect(
-    screen.getByRole("link", { name: "Học lại từ đầu" }).getAttribute("href")
-  ).toBe(lessonPath(fixture) + "?start=1");
 });

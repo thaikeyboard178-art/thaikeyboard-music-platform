@@ -1,0 +1,53 @@
+.book-contents h3 {
+  margin: 0 0 0.8rem;
+  font-size: 1rem;
+}
+.book-contents details {
+  border-block-start: 1px solid #e0d8d0;
+}
+.book-contents summary {
+  padding-block: 0.75rem;
+  cursor: pointer;
+  font-weight: 700;
+}
+.book-contents ul {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+.book-contents .entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  border-radius: 0.45rem;
+}
+.book-contents a.entry:hover {
+  background: #fce8e1;
+}
+.book-contents .entry[aria-current="page"] {
+  background: #ff583b;
+  color: #251710;
+}
+.book-contents .entry[aria-disabled="true"] {
+  color: #625952;
+}
+.book-contents .entry small {
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+.book-contents [data-status="completed"] {
+  color: #176636;
+}
+.book-contents [data-status="skipped"] {
+  color: #a02620;
+}
+
+.pa .book-contents .entry[aria-current="page"] {
+  background: #ff583b;
+  color: #251710;
+}

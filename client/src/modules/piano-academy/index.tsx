@@ -6,7 +6,6 @@ import React, {
   useCallback,
 } from "react";
 import {
-  BookOpen,
   List,
   SlidersHorizontal,
   LogOut,
@@ -18,7 +17,9 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { academyPath, lessonPath } from "./paths";
-import type { LessonDefinition } from "./lesson-definition";
+import type { LessonDefinition, LessonMetadata } from "./lesson-definition";
+import { BookContents } from "./book-contents";
+import { bookPageLink, bookPlan, type BookPage } from "./book-plan";
 import { createLessonRegistry, lessonRegistry } from "./lesson-registry";
 import { PlayerKeyboardReleases } from "./keyboard";
 import {
@@ -82,7 +83,10 @@ export default function PianoAcademy({
   const lesson = registry.resolve(location);
   if (
     !lesson ||
-    (requested !== null && !lesson.pages.some(page => page.id === requested))
+    (requested !== null &&
+      !lesson.pages.some(
+        page => page.id === requested && page.status === "available"
+      ))
   ) {
     return (
       <main>
@@ -95,7 +99,13 @@ export default function PianoAcademy({
   }
   return (
     <AcademyStorage key={lessonPath(lesson)}>
-      <PlayerSession lesson={lesson} master={master} />
+      <PlayerSession
+        lesson={lesson}
+        master={master}
+        bookLessons={registry.published.filter(
+          item => item.bookId === lesson.bookId
+        )}
+      />
     </AcademyStorage>
   );
 }
@@ -105,9 +115,13 @@ export function PianoAcademyPlayer({ lesson }: { lesson: LessonDefinition }) {
   return <PlayerSession lesson={lesson} master={master} />;
 }
 
-type PlayerSessionProps = { lesson: LessonDefinition; master: PlayerVolume };
+type PlayerSessionProps = {
+  lesson: LessonDefinition;
+  master: PlayerVolume;
+  bookLessons?: readonly LessonMetadata[];
+};
 
-function PlayerSession({ lesson, master }: PlayerSessionProps) {
+function PlayerSession({ lesson, master, bookLessons }: PlayerSessionProps) {
   const [metronome] = useState(createMetronomeTransport);
   const [keyboards] = useState(() => new Set<() => void>());
   const releaseKeyboards = useCallback(() => {
@@ -126,6 +140,7 @@ function PlayerSession({ lesson, master }: PlayerSessionProps) {
         <LessonPlayer
           lesson={lesson}
           master={master}
+          bookLessons={bookLessons}
           stopAudio={stopAudio}
           releaseKeyboards={releaseKeyboards}
         />
@@ -137,6 +152,7 @@ function PlayerSession({ lesson, master }: PlayerSessionProps) {
 function LessonPlayer({
   lesson,
   master,
+  bookLessons = [lesson],
   stopAudio,
   releaseKeyboards,
 }: PlayerSessionProps & {
@@ -365,7 +381,25 @@ function LessonPlayer({
     reader.current?.scrollTo(0, 0);
   }
   const item = lesson.pages[page];
-  const pageCount = lesson.plannedPageCount ?? lesson.pages.length;
+  const bookPages = bookPlan(bookLessons);
+  const current = bookPages.find(
+    entry => entry.lesson === lesson && entry.pageId === item.id
+  )!;
+  const readable = bookPages.filter(entry => entry.available);
+  const currentIndex = readable.indexOf(current);
+  const previous = readable[currentIndex - 1];
+  const following = readable[currentIndex + 1];
+  const pageCount = bookPages.length;
+  const displayNumber = String(current.bookPageNumber).padStart(2, "0");
+  function goTo(target: BookPage | undefined) {
+    if (!target?.available || target === current) return;
+    if (target.lesson === lesson) {
+      go(lesson.pages.findIndex(entry => entry.id === target.pageId));
+    } else {
+      leaveScreen();
+      navigate(bookPageLink(target));
+    }
+  }
   const fullButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
@@ -394,10 +428,10 @@ function LessonPlayer({
         return;
       switch (e.key.toLowerCase()) {
         case "arrowright":
-          go(Math.min(page + 1, lesson.pages.length - 1));
+          goTo(following);
           break;
         case "arrowleft":
-          go(Math.max(page - 1, 0));
+          goTo(previous);
           break;
         case "f":
           fullButton.current?.click();
@@ -412,7 +446,17 @@ function LessonPlayer({
     }
     document.addEventListener("keydown", shortcut);
     return () => document.removeEventListener("keydown", shortcut);
-  }, [page, panel, master, shortcuts, clock.playing]);
+  }, [
+    page,
+    panel,
+    master,
+    shortcuts,
+    clock.playing,
+    current,
+    previous,
+    following,
+    navigate,
+  ]);
   return (
     <div className="pa pa-focus" ref={container}>
       <header className="bar">
@@ -435,7 +479,12 @@ function LessonPlayer({
         </div>
         <span className="volume">{lesson.book.playerLabel}</span>
         <strong className="lesson-name">{lesson.playerTitle}</strong>
-        <strong className="focus-title">{item.focusTitle ?? item.title}</strong>
+        <strong className="focus-title">
+          {current.bookPageNumber !== item.pageNumber
+            ? `${displayNumber}. `
+            : ""}
+          {item.focusTitle ?? item.title}
+        </strong>
         <div
           className="page-controls"
           role="group"
@@ -443,36 +492,36 @@ function LessonPlayer({
         >
           <button
             aria-label="Trang trước"
-            disabled={!page}
-            onClick={() => go(page - 1)}
+            disabled={!previous}
+            onClick={() => goTo(previous)}
           >
             <ChevronLeft />
           </button>
           <label className="page-picker">
             <span>
-              Trang {item.pageNumber} / {pageCount}
+              Trang {displayNumber} / {pageCount}
             </span>
             <select
               aria-label="Chọn trang"
-              value={page}
-              onChange={e => go(Number(e.target.value))}
+              value={current.bookPageNumber - 1}
+              onChange={e => goTo(bookPages[Number(e.target.value)])}
             >
-              {lesson.pages.map((p, i) => (
-                <option key={p.id} value={i}>
-                  Trang {p.pageNumber} · {p.title}
+              {readable.map(p => (
+                <option key={p.bookPageNumber} value={p.bookPageNumber - 1}>
+                  Trang {String(p.bookPageNumber).padStart(2, "0")} · {p.title}
                 </option>
               ))}
             </select>
             <progress
-              aria-label="Vị trí trong bài"
-              value={item.pageNumber}
+              aria-label="Vị trí trong sách"
+              value={current.bookPageNumber}
               max={pageCount}
             />
           </label>
           <button
             aria-label="Trang sau"
-            disabled={page === lesson.pages.length - 1}
-            onClick={() => go(page + 1)}
+            disabled={!following}
+            onClick={() => goTo(following)}
           >
             <ChevronRight />
           </button>
@@ -564,6 +613,13 @@ function LessonPlayer({
               ) : (
                 <Render
                   page={definition}
+                  bookPageNumber={
+                    bookPages.find(
+                      entry =>
+                        entry.lesson === lesson &&
+                        entry.pageId === definition.id
+                    )?.bookPageNumber
+                  }
                   active={active}
                   volume={master.level}
                   progress={progress}
@@ -749,46 +805,15 @@ function LessonPlayer({
         </header>
         <div className="panel-body" ref={panelBody}>
           {panel?.name === "contents" ? (
-            <>
-              <h3>
-                <BookOpen /> {lesson.book.title}
-              </h3>
-              <p>{lesson.chapter.tocLabel}</p>
-              <h3>{lesson.tocLabel}</h3>
-              {lesson.pages.map((p, i) => {
-                const title = `Trang ${String(p.pageNumber).padStart(2, "0")} — ${p.title}`;
-                const status = progress.pages[p.id]?.status;
-                const symbol =
-                  status === "completed"
-                    ? "✓"
-                    : status === "skipped"
-                      ? "✕"
-                      : null;
-                const description =
-                  status === "completed" ? "đã học xong" : "đã bỏ qua";
-                return (
-                  <button
-                    className="entry"
-                    data-pending={p.status === "pending" ? true : undefined}
-                    key={p.id}
-                    aria-current={page === i ? "page" : undefined}
-                    aria-label={symbol ? `${title}, ${description}` : title}
-                    onClick={() => go(i)}
-                  >
-                    <span>{title}</span>
-                    {symbol && (
-                      <span
-                        aria-hidden="true"
-                        className="lesson-page-symbol"
-                        data-status={status}
-                      >
-                        {symbol}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </>
+            <BookContents
+              lessons={bookLessons}
+              pages={bookPages}
+              current={current}
+              onPage={target => {
+                if (target === current) setPanel(null);
+                else goTo(target);
+              }}
+            />
           ) : panel?.name === "tools" ? (
             <ToolsMenu
               open={openTool}
