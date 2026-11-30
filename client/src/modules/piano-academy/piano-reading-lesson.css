@@ -286,7 +286,15 @@
     font-size: 0.875rem;
   }
 
-  .pa .piano-reading :is(.reading-tabs, .reading-practice-controls) {
+  .pa
+    .reading-exercise-page
+    :is(
+      .reading-tabs,
+      .reading-practice-controls,
+      .reading-score-controls,
+      .reading-playback-controls,
+      .reading-system-picker
+    ) {
     column-gap: 5px;
   }
 }
