@@ -107,6 +107,7 @@ const melodies = [
   ["C4 C4", "C4", "D4 D4", "D4", "E4 E4", "D4", "D4 D4", "C4"],
   ["C4 D4", "E4", "D4 C4", "D4", "C4 E4", "D4", "E4 D4", "C4"],
 ];
+const fingers = { C4: "1", D4: "2", E4: "3" };
 
 test.each([
   {
@@ -173,6 +174,19 @@ test.each([
     expect(
       panel().querySelectorAll("[data-note-value='half'] .reading-note-paper")
     ).toHaveLength(4);
+    const fingerFor = (note: Element) =>
+      note.parentElement?.querySelector(".reading-finger")?.textContent;
+    expect(scoreNotes.map(fingerFor)).toEqual(
+      readingNotes(score).map(note => fingers[note.pitch])
+    );
+    expect(
+      panel().querySelector("[data-clef='bass'] .reading-finger")
+    ).toBeNull();
+    expect(
+      within(panel()).getByText(
+        "Tay phải: Đô dùng ngón 1, Rê dùng ngón 2, Mi dùng ngón 3."
+      )
+    ).toBeTruthy();
 
     vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
     await act(async () => {
@@ -184,6 +198,10 @@ test.each([
         .querySelector("[data-playing='true']")
         ?.getAttribute("data-score-note")
     ).toBe("0-0");
+    click("Ẩn số ngón");
+    expect(panel().querySelectorAll(".reading-finger")).toHaveLength(0);
+    expect(panel().querySelectorAll("[data-score-note]")).toHaveLength(12);
+    click("Hiện số ngón");
     let elapsed = 0;
     for (const [index, item] of readingNotes(score).entries()) {
       expect(audio.start[index]).toEqual({
@@ -195,6 +213,10 @@ test.each([
           .querySelector("[data-playing='true']")
           ?.getAttribute("data-score-note")
       ).toBe(item.id);
+      expect(
+        panel().querySelector("[data-playing='true'] + .reading-finger")
+          ?.textContent
+      ).toBe(fingers[item.pitch]);
       expect(
         panel()
           .querySelector("[data-playing-bar]")

@@ -147,6 +147,23 @@
   fill: currentColor;
 }
 
+.pa .reading-finger {
+  fill: #433a32;
+  text-anchor: middle;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pa .reading-engraved-note[data-playing="true"] + .reading-finger {
+  fill: #bc3514;
+  font-weight: 800;
+}
+
+.pa .reading-score-notes .reading-fingering-guide {
+  margin: 0;
+  line-height: 1.25;
+}
+
 .pa .reading-note-paper {
   fill: var(--reading-paper);
 }

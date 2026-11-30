@@ -20,6 +20,8 @@ const hollowBackground = halfHead.split("ZM")[0] + "Z";
 const upper = 92;
 const lower = 184;
 const scoreHeight = 191;
+// The strip above the treble staff also clears the longest upward stem.
+const fingeringBaseline = staffY(8, upper) - 7;
 const firstBar = 17;
 const barWidth = (98 - firstBar) / 4;
 const notePosition = (note: ReadingNote) =>
@@ -95,6 +97,7 @@ export function ReadingSystem({
   notes,
   selected,
   playing,
+  showFingering,
   onChoose,
 }: {
   system: 0 | 1;
@@ -102,6 +105,7 @@ export function ReadingSystem({
   notes: readonly ReadingNote[];
   selected: ReadingNote | null;
   playing: ReadingNote | null;
+  showFingering: boolean;
   onChoose: (note: ReadingNote) => void;
 }) {
   const start = system * 4;
@@ -198,6 +202,15 @@ export function ReadingSystem({
                     )}
                     <NoteHead beats={item.beats} />
                   </g>
+                  {showFingering && (
+                    <text
+                      className="reading-finger"
+                      x={0}
+                      y={fingeringBaseline}
+                    >
+                      {readingPitches[item.pitch].rightHandFinger}
+                    </text>
+                  )}
                 </svg>
               ))}
           </g>
@@ -248,6 +261,11 @@ export function ReadingSystem({
             top: staffY(readingPitches[item.pitch].step, upper),
           }}
           aria-label={`Ô ${item.bar + 1}, nốt ${item.offset + 1}: ${item.pitch}, ${item.beats} phách`}
+          aria-description={
+            showFingering
+              ? `Tay phải, ngón ${readingPitches[item.pitch].rightHandFinger}`
+              : undefined
+          }
           aria-pressed={selected?.id === item.id}
           onClick={() => onChoose(item)}
         />

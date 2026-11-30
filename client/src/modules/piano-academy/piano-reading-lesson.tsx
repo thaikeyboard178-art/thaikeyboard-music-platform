@@ -58,6 +58,7 @@ export function PianoReadingLesson({
   const [tab, setTab] = useState<Tab>(tabs[0].id);
   const [bpm, setBpm] = useState(60);
   const [system, setSystem] = useState<0 | 1>(0);
+  const [showFingering, setShowFingering] = useState(true);
   const [selected, setSelected] = useState<ReadingNote | null>(null);
   const [listened, setListened] = useState<NoteBeats[]>([]);
   const [durationAnswer, setDurationAnswer] = useState<NoteBeats | null>(null);
@@ -229,7 +230,8 @@ export function PianoReadingLesson({
               ))}
             </div>
             <p className="reading-intro">
-              Trong ví dụ này, nốt đen là đơn vị phách. Nghe cả hai mẫu để so sánh.
+              Trong ví dụ này, nốt đen là đơn vị phách. Nghe cả hai mẫu để so
+              sánh.
             </p>
             <div className="reading-question">
               <strong>Nốt nào được giữ trong hai phách?</strong>
@@ -338,6 +340,12 @@ export function PianoReadingLesson({
                 ))}
               </div>
               <button
+                type="button"
+                onClick={() => setShowFingering(visible => !visible)}
+              >
+                {showFingering ? "Ẩn số ngón" : "Hiện số ngón"}
+              </button>
+              <button
                 className="reading-help"
                 type="button"
                 aria-label={durationHelp}
@@ -377,10 +385,14 @@ export function PianoReadingLesson({
                 notes={notes}
                 selected={selected}
                 playing={playingScore ? playback.note : null}
+                showFingering={showFingering}
                 onChoose={chooseNote}
               />
             ))}
             <div className="reading-score-notes">
+              <p className="reading-fingering-guide">
+                Tay phải: Đô dùng ngón 1, Rê dùng ngón 2, Mi dùng ngón 3.
+              </p>
               {(playingScore ? playback.note : selected) && (
                 <span role="status">
                   {playingScore ? "Đang phát" : "Đã chọn"} ·{" "}

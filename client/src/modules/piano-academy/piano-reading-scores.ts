@@ -1,7 +1,7 @@
 export const readingPitches = {
-  C4: { name: "Đô", midi: 60, step: -2 },
-  D4: { name: "Rê", midi: 62, step: -1 },
-  E4: { name: "Mi", midi: 64, step: 0 },
+  C4: { name: "Đô", midi: 60, step: -2, rightHandFinger: 1 },
+  D4: { name: "Rê", midi: 62, step: -1, rightHandFinger: 2 },
+  E4: { name: "Mi", midi: 64, step: 0, rightHandFinger: 3 },
 } as const;
 
 export type ReadingPitch = keyof typeof readingPitches;
