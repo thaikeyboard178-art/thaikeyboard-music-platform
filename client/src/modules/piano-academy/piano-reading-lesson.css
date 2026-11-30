@@ -18,7 +18,7 @@
     .reading-practice-controls,
     .reading-score-notes
   ),
-.pa .piano-reading :is(.reading-playback-controls, .reading-system-picker) {
+.pa .piano-reading .reading-playback-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -55,10 +55,6 @@
   color: var(--pa-active-ink);
 }
 
-.pa .piano-reading .reading-system-picker {
-  display: none;
-}
-
 .pa .reading-concepts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -85,11 +81,12 @@
 .pa .piano-reading .reading-concepts p,
 .pa .piano-reading .reading-intro,
 .pa .piano-reading .reading-note-reminder,
+.pa .piano-reading .reading-hand-guide,
 .pa .piano-reading .reading-hand-placement {
   margin: 0;
 }
 
-.pa .reading-note-reminder {
+.pa :is(.reading-note-reminder, .reading-hand-guide) {
   color: #633a24;
   line-height: 1.25;
 }
@@ -113,20 +110,13 @@
   position: relative;
   min-width: 0;
   width: 100%;
-  height: 191px;
   background: var(--reading-paper);
 }
 
 .pa .piano-reading .reading-staves {
   display: block;
   width: 100%;
-  height: 191px;
   fill: currentColor;
-}
-
-.pa .piano-reading .reading-staves svg {
-  width: 1px;
-  height: 191px;
 }
 
 .pa .piano-reading .reading-symbol {
@@ -257,16 +247,13 @@
   .pa .reading-score-controls,
   .pa .reading-note-reminder,
   .pa .reading-hand-placement,
+  .pa .reading-hand-guide,
   .pa .reading-score-notes {
     font-size: 0.9rem;
   }
 
-  .pa .piano-reading .reading-system-picker {
-    display: flex;
-  }
-
-  .pa .reading-system[data-current="false"] {
-    display: none;
+  .pa .reading-hand-guide {
+    line-height: 1.1;
   }
 
   .pa .reading-score-controls h2 {
@@ -294,8 +281,7 @@
       .reading-tabs,
       .reading-practice-controls,
       .reading-score-controls,
-      .reading-playback-controls,
-      .reading-system-picker
+      .reading-playback-controls
     ) {
     column-gap: 5px;
   }

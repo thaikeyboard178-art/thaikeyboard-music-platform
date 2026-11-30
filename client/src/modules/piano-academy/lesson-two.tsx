@@ -45,5 +45,10 @@ export const lessonTwoDefinition: LessonDefinition = {
       className: "piano-reading-page",
       Render: props => <PianoReadingLesson {...props} hand="left" />,
     },
+    {
+      ...lessonTwo.pages[7],
+      className: "piano-reading-page",
+      Render: props => <PianoReadingLesson {...props} mode="alternating" />,
+    },
   ],
 };

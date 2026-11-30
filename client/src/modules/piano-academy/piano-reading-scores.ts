@@ -19,19 +19,27 @@ export type ReadingBar =
   | readonly [[ReadingPitch, 1], [ReadingPitch, 1]]
   | readonly [[ReadingPitch, 2]];
 
-export type ReadingScore = {
+export type EightMeasures<T> = readonly [T, T, T, T, T, T, T, T];
+
+export type ReadingScore = { title: string; bars: EightMeasures<ReadingBar> };
+export type ReadingMeasure =
+  | { staff: "treble"; hand: "right"; notes: ReadingBar }
+  | { staff: "bass"; hand: "left"; notes: ReadingBar };
+
+export type TwoClefScore = {
   title: string;
-  bars: readonly [
-    ReadingBar,
-    ReadingBar,
-    ReadingBar,
-    ReadingBar,
-    ReadingBar,
-    ReadingBar,
-    ReadingBar,
-    ReadingBar,
-  ];
+  measures: EightMeasures<ReadingMeasure>;
 };
+export type PianoScore = ReadingScore | TwoClefScore;
+
+export function readingMeasure(
+  hand: ReadingHand,
+  notes: ReadingBar
+): ReadingMeasure {
+  return hand === "left"
+    ? { staff: "bass", hand, notes }
+    : { staff: "treble", hand, notes };
+}
 
 export const scoreOne = {
   title: "Đô, Rê, Mi",
@@ -262,27 +270,140 @@ export const leftPracticeExercises = practiceExercises.map(exercise => ({
   score: leftPracticeScores[exercise.id],
 }));
 
+const right = (notes: ReadingBar) => readingMeasure("right", notes);
+const left = (notes: ReadingBar) => readingMeasure("left", notes);
+
+const twoClefScores: Record<RequiredPracticeId, TwoClefScore> = {
+  "exercise-01": {
+    title: "Đô giữa trên hai khóa",
+    measures: [
+      right([
+        ["C4", 1],
+        ["C4", 1],
+      ]),
+      left([["C4", 2]]),
+      right([
+        ["C4", 1],
+        ["C4", 1],
+      ]),
+      left([["C4", 2]]),
+      right([
+        ["C4", 1],
+        ["C4", 1],
+      ]),
+      left([["C4", 2]]),
+      right([
+        ["C4", 1],
+        ["C4", 1],
+      ]),
+      left([["C4", 2]]),
+    ],
+  },
+  "exercise-02": {
+    title: "Si, Đô, Rê trên hai khóa",
+    measures: [
+      right([
+        ["C4", 1],
+        ["D4", 1],
+      ]),
+      left([
+        ["C4", 1],
+        ["B3", 1],
+      ]),
+      right([["D4", 2]]),
+      left([["B3", 2]]),
+      right([
+        ["D4", 1],
+        ["C4", 1],
+      ]),
+      left([
+        ["B3", 1],
+        ["C4", 1],
+      ]),
+      right([["C4", 2]]),
+      left([["C4", 2]]),
+    ],
+  },
+  "exercise-03": {
+    title: "Năm nốt La3 đến Mi4",
+    measures: [
+      right([
+        ["C4", 1],
+        ["E4", 1],
+      ]),
+      left([
+        ["C4", 1],
+        ["A3", 1],
+      ]),
+      right([["D4", 2]]),
+      left([["B3", 2]]),
+      right([
+        ["E4", 1],
+        ["D4", 1],
+      ]),
+      left([
+        ["A3", 1],
+        ["B3", 1],
+      ]),
+      right([["C4", 2]]),
+      left([["C4", 2]]),
+    ],
+  },
+};
+
+export const twoClefPracticeExercises = practiceExercises.map(exercise => ({
+  ...exercise,
+  score: twoClefScores[exercise.id],
+}));
+
 export type ReadingNote = {
   pitch: ReadingPitch;
   beats: NoteBeats;
   bar: number;
   offset: number;
   id: string;
+  staff: ReadingMeasure["staff"];
+  hand: ReadingHand;
 };
 
-export function readingNotes(score: ReadingScore): ReadingNote[] {
-  return score.bars.flatMap((bar, barIndex) =>
-    bar.map(([pitch, beats], offset) => ({
+export function readingNotes(
+  score: PianoScore,
+  hand: ReadingHand = "right"
+): ReadingNote[] {
+  const measures =
+    "measures" in score
+      ? score.measures
+      : score.bars.map(bar => readingMeasure(hand, bar));
+  return measures.flatMap(({ staff, hand, notes }, barIndex) =>
+    notes.map(([pitch, beats], offset) => ({
       pitch,
       beats,
       offset,
       bar: barIndex,
+      staff,
+      hand,
       id: `${barIndex}-${offset}`,
     }))
   );
 }
 
 export const givenNotes: Record<NoteBeats, ReadingNote> = {
-  1: { pitch: "C4", beats: 1, offset: 0, bar: 0, id: "quarter" },
-  2: { pitch: "C4", beats: 2, offset: 0, bar: 0, id: "half" },
+  1: {
+    pitch: "C4",
+    beats: 1,
+    offset: 0,
+    bar: 0,
+    id: "quarter",
+    staff: "treble",
+    hand: "right",
+  },
+  2: {
+    pitch: "C4",
+    beats: 2,
+    offset: 0,
+    bar: 0,
+    id: "half",
+    staff: "treble",
+    hand: "right",
+  },
 };

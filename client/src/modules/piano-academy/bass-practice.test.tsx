@@ -194,7 +194,12 @@ test.each(melodies.map((bars, index) => ({ bars, index })))(
     );
     expect(
       document.querySelectorAll("article:not([hidden]) [data-meter='2/4']")
-    ).toHaveLength(4);
+    ).toHaveLength(2);
+    const space = Number(
+      document
+        .querySelector("article:not([hidden]) [data-staff-space]")!
+        .getAttribute("data-staff-space")
+    );
     for (const el of score) {
       const pitch = el.getAttribute("data-pitch")!;
       const staff = el.closest("[data-clef]")!;
@@ -203,11 +208,13 @@ test.each(melodies.map((bars, index) => ({ bars, index })))(
         staff.querySelector(".reading-staff-line")!.getAttribute("y1")
       );
       expect(el.getAttribute("transform")).toBe(
-        `translate(0 ${baseline - steps[pitch] * 8})`
+        `translate(0 ${baseline - (steps[pitch] * space) / 2})`
       );
       expect(!!el.querySelector("[data-ledger]")).toBe(pitch === "C4");
       expect(el.nextElementSibling?.textContent).toBe(fingers[pitch]);
-      expect(el.querySelector(".reading-stem")?.getAttribute("y2")).toBe("51");
+      expect(el.querySelector(".reading-stem")?.getAttribute("y2")).toBe(
+        String(space * (51 / 16))
+      );
     }
   }
 );

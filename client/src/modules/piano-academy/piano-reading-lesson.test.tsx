@@ -17,6 +17,8 @@ import { lessonOneDefinition } from "./lesson-one";
 import { lessonTwoDefinition } from "./lesson-two";
 import {
   createReadingPracticeStore,
+  generateAlternatingSupplement,
+  isAlternatingSupplement,
   generateSupplement,
   isSupplement,
 } from "./reading-practice";
@@ -166,12 +168,12 @@ test.each([
       [1, 1],
       [2],
     ]);
-    expect(systems()).toHaveLength(2);
+    expect(systems()).toHaveLength(1);
     expect(
       systems().map(system => system.querySelectorAll("[data-bar]").length)
-    ).toEqual([4, 4]);
+    ).toEqual([8]);
     expect(panel().querySelectorAll(".reading-final-barline")).toHaveLength(1);
-    expect(panel().querySelectorAll("[data-meter='2/4']")).toHaveLength(4);
+    expect(panel().querySelectorAll("[data-meter='2/4']")).toHaveLength(2);
     for (const system of systems()) {
       expect(
         system.querySelectorAll("[data-clef='bass'] .reading-staff-line")
@@ -184,11 +186,17 @@ test.each([
     expect(scoreNotes.map(el => el.getAttribute("data-pitch"))).toEqual(
       readingNotes(score).map(note => note.pitch)
     );
+    const svg = panel().querySelector("[data-staff-space]")!;
+    const space = Number(svg.getAttribute("data-staff-space"));
+    expect(space).toBeGreaterThanOrEqual(12);
     expect(scoreNotes.map(el => el.getAttribute("transform"))).toEqual(
       readingNotes(score).map(
-        note => `translate(0 ${92 - readingPitches[note.pitch].step * 8})`
+        note =>
+          `translate(0 ${6 * space - (readingPitches[note.pitch].step * space) / 2})`
       )
     );
+    expect(panel().querySelectorAll("[data-staff-clef]")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Ô [15]–[48]$/ })).toBeNull();
     expect(panel().querySelectorAll("[data-ledger='C4']").length).toBe(
       scoreNotes.filter(el => el.getAttribute("data-pitch") === "C4").length
     );
@@ -520,4 +528,200 @@ test("restores the random score and its practiced flag, with confirmation before
   expect(action("Tôi đã luyện bài này").disabled).toBe(false);
   tab("Bài tập 01");
   expect(pageText("Đã xác nhận 0/3 bài")).toBeTruthy();
+});
+
+const twoClefMelodies = [
+  ["C4 C4", "C4", "C4 C4", "C4", "C4 C4", "C4", "C4 C4", "C4"],
+  ["C4 D4", "C4 B3", "D4", "B3", "D4 C4", "B3 C4", "C4", "C4"],
+  ["C4 E4", "C4 A3", "D4", "B3", "E4 D4", "A3 B3", "C4", "C4"],
+];
+
+const engravedNotes = (bar: number) => [
+  ...panel().querySelectorAll(`[data-score-note^="${bar}-"]`),
+];
+
+test.each(twoClefMelodies.map((bars, index) => ({ bars, index })))(
+  "page 16 keeps the exact measures and fingering of exercise $index in one system",
+  async ({ bars, index }) => {
+    await open("page-08");
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(
+      screen
+        .getByRole("tab", { name: "Bài tập 01" })
+        .getAttribute("aria-selected")
+    ).toBe("true");
+    tab("Bài tập 0" + (index + 1));
+    expect(systems()).toHaveLength(1);
+    expect(panel().querySelectorAll("[data-bar]")).toHaveLength(8);
+    expect(panel().querySelectorAll("[data-staff-clef]")).toHaveLength(2);
+    expect(panel().querySelectorAll("[data-meter]")).toHaveLength(2);
+    const space = Number(
+      panel()
+        .querySelector("[data-staff-space]")
+        ?.getAttribute("data-staff-space")
+    );
+    for (const [bar, expected] of bars.entries()) {
+      const hand = bar % 2 === 0 ? "right" : "left";
+      const staff = hand === "right" ? "treble" : "bass";
+      const notes = engravedNotes(bar);
+      expect(notes.map(n => n.getAttribute("data-pitch")).join(" ")).toBe(
+        expected
+      );
+      expect(notes.map(n => n.getAttribute("data-beats"))).toEqual(
+        notes.length === 2 ? ["1", "1"] : ["2"]
+      );
+      for (const note of notes) {
+        const pitch = note.getAttribute(
+          "data-pitch"
+        ) as keyof typeof readingPitches;
+        expect(note.closest("[data-clef]")?.getAttribute("data-clef")).toBe(
+          staff
+        );
+        expect(note.getAttribute("data-hand")).toBe(hand);
+        expect(note.nextElementSibling?.textContent).toBe(fingers[pitch]);
+        if (pitch === "C4") {
+          const bass = staff === "bass";
+          const lines = note
+            .closest("[data-clef]")!
+            .querySelectorAll(".reading-staff-line");
+          const line = Number(lines[bass ? 4 : 0].getAttribute("y1"));
+          const head = Number(
+            note.getAttribute("transform")?.match(/translate\(0 (.+)\)/)?.[1]
+          );
+          expect(head - line).toBeCloseTo(bass ? -space : space);
+          expect(note.querySelector("[data-ledger=C4]")).toBeTruthy();
+        }
+      }
+    }
+  }
+);
+
+test("page 16 plays one note at a time and moves the highlight between the two staves", async () => {
+  await open("page-08");
+  const question = "Vì sao Đô4 xuất hiện ở hai vị trí khác nhau?";
+  click(question);
+  const dialog = screen.getByRole("dialog", { name: question });
+  expect(
+    within(dialog).getByText(/Cả hai đều là cùng một nốt Đô4/)
+  ).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "Đóng" }));
+  tab("Bài tập 03");
+
+  vi.useFakeTimers({ toFake: ["performance", "setTimeout", "clearTimeout"] });
+  await act(async () => click("Nghe mẫu"));
+  let elapsed = 0;
+  for (const [bar, expected] of twoClefMelodies[2].entries()) {
+    const pitches = expected.split(" ") as Array<keyof typeof readingPitches>;
+    const duration = (2 / pitches.length) * 1000;
+    for (const [index, pitch] of pitches.entries()) {
+      const highlighted = panel().querySelector("[data-playing='true']");
+      expect(highlighted?.getAttribute("data-score-note")).toBe(
+        bar + "-" + index
+      );
+      expect(highlighted?.nextElementSibling?.textContent).toBe(fingers[pitch]);
+      expect(
+        panel()
+          .querySelector("[data-playing-bar]")
+          ?.getAttribute("data-playing-staff")
+      ).toBe(bar % 2 === 0 ? "treble" : "bass");
+      expect(audio.start.at(-1)).toEqual({
+        midi: readingPitches[pitch].midi,
+        at: elapsed,
+      });
+      expect(audio.start.length - audio.release.length).toBe(1);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(duration);
+      });
+      elapsed += duration;
+    }
+  }
+  expect(elapsed).toBe(16000);
+  expect(audio.start).toHaveLength(12);
+  expect(audio.release).toHaveLength(12);
+  expect(
+    createAcademyStores(lessonTwoDefinition).progress.read()
+      .passedExercisePageIds
+  ).not.toContain("page-08");
+});
+
+test("validates 1,000 alternating scores and rejects swapped hands and out-of-range pitches", () => {
+  let seed = 1602;
+  const rng = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  for (let i = 0; i < 1000; i++) {
+    const score = generateAlternatingSupplement(undefined, rng);
+    expect(isAlternatingSupplement(score)).toBe(true);
+    expect(score.measures).toHaveLength(8);
+    for (const [index, measure] of score.measures.entries()) {
+      const right = index % 2 === 0;
+      expect(measure.staff).toBe(right ? "treble" : "bass");
+      expect(measure.hand).toBe(right ? "right" : "left");
+      expect(measure.notes.map(([, beats]) => beats)).toEqual(
+        measure.notes.length === 2 ? [1, 1] : [2]
+      );
+      const allowed = right ? ["C4", "D4", "E4"] : ["A3", "B3", "C4"];
+      for (const [pitch] of measure.notes) expect(allowed).toContain(pitch);
+    }
+  }
+  const first = generateAlternatingSupplement(undefined, () => 0);
+  expect(generateAlternatingSupplement(first.measures, () => 0)).not.toEqual(
+    first
+  );
+  expect(
+    isAlternatingSupplement({
+      ...first,
+      measures: [...first.measures].reverse(),
+    })
+  ).toBe(false);
+  expect(
+    isAlternatingSupplement({
+      ...first,
+      measures: [
+        { ...first.measures[0], notes: [["A3", 2]] },
+        ...first.measures.slice(1),
+      ],
+    })
+  ).toBe(false);
+});
+
+test("page 16 restores its independent random exercise and only three self-confirmations count", async () => {
+  const { progress } = createAcademyStores(lessonTwoDefinition);
+  const right = createReadingPracticeStore("legacy");
+  const left = createReadingPracticeStore("legacy", true, "left");
+  right.openSupplement();
+  left.openSupplement();
+  const originalRight = right.read();
+  const originalLeft = left.read();
+  const view = await open("page-08");
+  click(/Ô 1, nốt 1/);
+  expect(progress.read().passedExercisePageIds).toEqual([]);
+  practiceClick("Tôi đã luyện tập");
+  tab("Bài tập bổ sung");
+  const original = scoreSignature();
+  click("Ẩn số ngón");
+  expect(scoreSignature()).toEqual(original);
+  click("Hiện số ngón");
+  practiceClick("Tôi đã luyện bài này");
+  expect(progress.read().passedExercisePageIds).toEqual([]);
+  practiceClick("Tạo bài mới");
+  const dialog = screen.getByRole("dialog", { name: "Thay bài tập bổ sung?" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Tạo bài mới" }));
+  const replacement = scoreSignature();
+  expect(replacement).not.toEqual(original);
+  view.unmount();
+
+  await open("page-08");
+  expect(action("Đã luyện").disabled).toBe(true);
+  tab("Bài tập bổ sung");
+  expect(scoreSignature()).toEqual(replacement);
+  tab("Bài tập 02");
+  practiceClick("Tôi đã luyện tập");
+  expect(progress.read().passedExercisePageIds).toEqual([]);
+  tab("Bài tập 03");
+  practiceClick("Tôi đã luyện tập");
+  expect(progress.read().passedExercisePageIds).toEqual(["page-08"]);
+  expect(right.read()).toEqual(originalRight);
+  expect(left.read()).toEqual(originalLeft);
 });

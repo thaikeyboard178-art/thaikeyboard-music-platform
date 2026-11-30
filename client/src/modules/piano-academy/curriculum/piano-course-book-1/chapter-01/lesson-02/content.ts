@@ -13,9 +13,7 @@ export const lessonTwo = {
   completionPolicy: { type: "all-pages" },
   plannedPageCount: 8,
   // Backlog Bài 02: luyện Random tay phải C4–G4. Chưa gán số trang.
-  contentsTitles: {
-    8: "Tổng kết Bài 02",
-  },
+  // Backlog Bài 02: trang tổng kết. Chưa gán số trang.
   book: lessonOne.book,
   chapter: lessonOne.chapter,
   pages: [
@@ -72,6 +70,14 @@ export const lessonTwo = {
       pageNumber: 7,
       title: "Luyện tập Piano — Tay trái",
       text: "Luyện đọc khóa Fa và phối hợp ba ngón tay trái trên các phím La3, Si3 và Đô4.",
+      status: "available",
+      completion: "exercise",
+    },
+    {
+      id: "page-08",
+      pageNumber: 8,
+      title: "Luyện tập luân phiên hai khóa",
+      text: "Luyện đọc nhạc trên hai khuông khóa Sol và khóa Fa, lần lượt sử dụng tay phải và tay trái.",
       status: "available",
       completion: "exercise",
     },
