@@ -170,12 +170,12 @@ it("starts the Book accordion closed and only exposes the links in the expanded 
   fireEvent.click(second);
   expect(first.getAttribute("aria-expanded")).toBe("false");
   expect(second.getAttribute("aria-expanded")).toBe("true");
-  expect(toc.getAllByRole("link")).toHaveLength(2);
+  expect(toc.getAllByRole("link")).toHaveLength(4);
   expect(
     toc.getByRole("link", { name: /Trang 10/ }).getAttribute("href")
   ).toMatch(/lesson-02\?page=page-02$/);
   expect(
-    toc.getByText(/Trang 11/).parentElement?.getAttribute("aria-disabled")
+    toc.getByText(/Trang 13/).parentElement?.getAttribute("aria-disabled")
   ).toBe("true");
 
   fireEvent.click(second);

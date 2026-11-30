@@ -184,7 +184,7 @@ test("Bài 02 is registered, discoverable from Academy Home, and opens directly 
     lesson?.pages
       .filter(page => page.status === "available")
       .map(page => page.id)
-  ).toEqual(["page-01", "page-02"]);
+  ).toEqual(["page-01", "page-02", "page-03", "page-04"]);
   expect(lessonRegistry.resolve(path + "/")?.id).toBe(lesson?.id);
   expect(
     lessonRegistry.resolve(lessonPath(lessonOneDefinition))?.pages
@@ -217,14 +217,14 @@ test("Bài 02 is registered, discoverable from Academy Home, and opens directly 
   const select = screen.queryByRole<HTMLSelectElement>("combobox", {
     name: "Chọn trang",
   });
-  if (select) expect(Array.from(select.options)).toHaveLength(10);
+  if (select) expect(Array.from(select.options)).toHaveLength(12);
   view.unmount();
 
   const reopened = await openLesson(path);
   expect(tab("Khuông nhạc").getAttribute("aria-selected")).toBe("true");
   reopened.unmount();
 
-  history.replaceState(null, "", path + "?page=page-03");
+  history.replaceState(null, "", path + "?page=page-05");
   render(
     <Router>
       <PianoAcademy />
@@ -410,7 +410,7 @@ test("page progress persists only after all three activities and stays isolated 
   ).toContain("✓");
   expect(
     contentsHome
-      .getByText(/Trang 11 — Nốt đen và nốt trắng/)
+      .getByText(/Trang 13 — Làm quen với khóa Fa/)
       .parentElement?.getAttribute("aria-disabled")
   ).toBe("true");
   expect(
@@ -418,7 +418,7 @@ test("page progress persists only after all three activities and stays isolated 
   ).toBe(path + "?page=page-02");
 });
 
-test("Book 1 navigates between Pages 08, 09 and 10 with one TOC and six unavailable pages", async () => {
+test("Book 1 navigates across lessons with one TOC and pages 13–16 unavailable", async () => {
   const view = await openLesson();
   expect(screen.getByText("Trang 09 / 16")).toBeTruthy();
   click("Mục lục");
@@ -435,7 +435,7 @@ test("Book 1 navigates between Pages 08, 09 and 10 with one TOC and six unavaila
   const pending = [...second.querySelectorAll('[aria-disabled="true"]')];
   expect(
     pending.map(entry => entry.textContent?.match(/Trang (\d+)/)?.[1])
-  ).toEqual(["11", "12", "13", "14", "15", "16"]);
+  ).toEqual(["13", "14", "15", "16"]);
   click("Đóng");
   click("Trang trước");
   await waitFor(() => {
@@ -451,7 +451,13 @@ test("Book 1 navigates between Pages 08, 09 and 10 with one TOC and six unavaila
   });
   click("Trang sau");
   expect(screen.getByText("Trang 10 / 16")).toBeTruthy();
+  click("Trang sau");
+  expect(screen.getByText("Trang 11 / 16")).toBeTruthy();
+  click("Trang sau");
+  expect(screen.getByText("Trang 12 / 16")).toBeTruthy();
   expect(button("Trang sau").disabled).toBe(true);
+  click("Trang trước");
+  click("Trang trước");
   click("Trang trước");
   expect(screen.getByText("Trang 09 / 16")).toBeTruthy();
   click("Mục lục");
