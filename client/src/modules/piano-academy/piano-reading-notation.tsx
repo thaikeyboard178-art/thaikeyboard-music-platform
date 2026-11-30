@@ -184,7 +184,6 @@ export function ReadingSystem({
         aria-hidden="true"
         width="100%"
         style={{ height }}
-        viewBox={`0 0 ${width} ${height}`}
         data-staff-space={space}
       >
         {currentMeasure && (
