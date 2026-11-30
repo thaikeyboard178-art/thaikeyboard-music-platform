@@ -6,6 +6,7 @@ export type StaffNote = {
   x?: number;
   active?: boolean;
   label?: string;
+  caption?: string;
   symbol?: string;
   onSelect?: () => void;
 };
@@ -18,6 +19,7 @@ const halfSpace = staffSpace / 2;
 const bottom = 102;
 const height = 140;
 const staffY = (step: number) => bottom - step * halfSpace;
+const staffX = (x: number) => `${(x / WIDTH) * 100}%`;
 const rowX = (step: number) =>
   (step % 2 === 0 ? 23 : 57) + (Math.floor(step / 2) % 3) * 8;
 
@@ -45,13 +47,15 @@ export function StaffNotation({
   notes = [],
   selectedStep = null,
   onSelectStep,
-  showGuides = !!onSelectStep,
+  stepTargets,
+  showGuides = !!onSelectStep && !stepTargets,
   notationLabel = "Khuông nhạc năm dòng",
 }: {
   clef?: boolean;
   notes?: readonly StaffNote[];
   selectedStep?: number | null;
   onSelectStep?: (step: number) => void;
+  stepTargets?: readonly { step: number; x: number }[];
   showGuides?: boolean;
   notationLabel?: string;
 }) {
@@ -62,7 +66,12 @@ export function StaffNotation({
     const position =
       event.clientY - event.currentTarget.getBoundingClientRect().top;
     const step = Math.round((bottom - position) / halfSpace);
-    if (step >= 0 && step <= 8) onSelectStep?.(step);
+    if (
+      stepTargets
+        ? stepTargets.some(target => target.step === step)
+        : STEPS.includes(step)
+    )
+      onSelectStep?.(step);
   }
 
   return (
@@ -85,7 +94,7 @@ export function StaffNotation({
         {onSelectStep && (
           <rect width="100%" height={height} fill="transparent" />
         )}
-        {selectedStep !== null && selectedStep % 2 === 1 && (
+        {!stepTargets && selectedStep !== null && selectedStep % 2 === 1 && (
           <rect
             className="pa-staff-space-selected"
             x="2%"
@@ -97,7 +106,11 @@ export function StaffNotation({
         {LINES.map(step => (
           <line
             key={step}
-            className={selectedStep === step ? "pa-staff-selected" : undefined}
+            className={
+              !stepTargets && selectedStep === step
+                ? "pa-staff-selected"
+                : undefined
+            }
             data-staff-line={step / 2 + 1}
             x1="2%"
             x2="98%"
@@ -114,10 +127,10 @@ export function StaffNotation({
             />
           </svg>
         )}
-        {notes.map(({ step, x = 180, active }, i) => (
+        {notes.map(({ step, x = 180, active, caption }, i) => (
           <svg
             key={i}
-            x={`${(x / WIDTH) * 100}%`}
+            x={staffX(x)}
             width="1"
             height={height}
             overflow="visible"
@@ -142,6 +155,11 @@ export function StaffNotation({
                 transform={`rotate(-18 0 ${staffY(step)})`}
               />
             </g>
+            {caption && (
+              <text className="pa-staff-caption" x={0} y={height - 2}>
+                {caption}
+              </text>
+            )}
           </svg>
         ))}
         {showGuides && (
@@ -177,7 +195,10 @@ export function StaffNotation({
         )}
       </svg>
       {onSelectStep &&
-        STEPS.map(step => (
+        (
+          stepTargets ??
+          STEPS.map(step => ({ step, x: (rowX(step) * WIDTH) / 100 }))
+        ).map(({ step, x }, index) => (
           <button
             key={step}
             className="pa-staff-row-hit"
@@ -186,12 +207,16 @@ export function StaffNotation({
             aria-label={
               showGuides
                 ? staffStepLabel(step)
-                : `Vị trí trên khuông ${String.fromCharCode(65 + step)}`
+                : `Vị trí trên khuông ${String.fromCharCode(65 + index)}`
             }
             aria-pressed={selectedStep === step}
-            style={{ left: `${rowX(step)}%`, top: staffY(step) }}
+            style={{ left: staffX(x), top: staffY(step) }}
             onClick={() => onSelectStep(step)}
-          />
+          >
+            {stepTargets && (
+              <span className="pa-staff-target" aria-hidden="true" />
+            )}
+          </button>
         ))}
       {notes.map(
         ({ step, x = 180, label, symbol, onSelect, active = false }, i) =>
@@ -207,7 +232,7 @@ export function StaffNotation({
               aria-label={label ?? symbol}
               aria-pressed={active}
               style={{
-                left: `${(x / WIDTH) * 100}%`,
+                left: staffX(x),
                 top: symbol ? 0 : staffY(step),
               }}
               onClick={onSelect}

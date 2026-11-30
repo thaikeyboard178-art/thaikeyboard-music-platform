@@ -65,6 +65,7 @@ export function Keyboard({
   teaching = false,
   selected = [],
   onChoose,
+  onAudition,
   onPress,
   volume = 1,
   enabled = true,
@@ -82,6 +83,7 @@ export function Keyboard({
   teaching?: boolean;
   selected?: number[];
   onChoose?: (note: number) => void;
+  onAudition?: (note: number) => void;
   onPress?: (black: boolean, simultaneous: boolean) => void;
   volume?: number;
   enabled?: boolean;
@@ -157,6 +159,10 @@ export function Keyboard({
     const request = ++requests.current;
     onChoose?.(note);
     setActive(old => [...old.filter(n => n !== note), note]);
+    if (onAudition) {
+      onAudition(note);
+      return;
+    }
     void engine
       .press(note, () => setStatus("Đang tải mẫu Piano…"))
       .then(result => {

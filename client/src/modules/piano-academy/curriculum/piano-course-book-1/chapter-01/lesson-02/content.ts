@@ -13,7 +13,6 @@ export const lessonTwo = {
   completionPolicy: { type: "all-pages" },
   plannedPageCount: 8,
   contentsTitles: {
-    2: "Bảy nốt nhạc trên khóa Sol",
     3: "Nốt đen và nốt trắng",
     4: "Luyện đọc nhạc tay phải — Khóa Sol",
     5: "Làm quen với khóa Fa",
@@ -29,6 +28,14 @@ export const lessonTwo = {
       pageNumber: 1,
       title: "Làm quen với khuông nhạc",
       text: "Khám phá khuông nhạc, khóa Sol và vị trí nốt Đô giữa.",
+      status: "available",
+      completion: "exercise",
+    },
+    {
+      id: "page-02",
+      pageNumber: 2,
+      title: "Bảy nốt nhạc trên khóa Sol",
+      text: "Khám phá vị trí bảy nốt Đô, Rê, Mi, Fa, Sol, La, Si trên khuông nhạc và nghe âm thanh tương ứng trên đàn Piano.",
       status: "available",
       completion: "exercise",
     },

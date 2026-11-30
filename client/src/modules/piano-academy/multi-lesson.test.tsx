@@ -331,11 +331,17 @@ test("Home resumes the current lesson in a book with differently sized lessons",
   const fixtureStore = createAcademyStores(registered);
   fixtureStore.progress.visit("page-01");
   render(<AcademyHomeContent lessons={[first, registered, draft]} />);
-  expect(screen.getAllByText(draft.tocLabel)).toHaveLength(1);
+  const fixtureGroup = screen.getByRole("button", {
+    name: `${fixture.tocLabel} (09–11)`,
+  });
+  expect(fixtureGroup.getAttribute("aria-expanded")).toBe("false");
   expect(
     screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
   ).toBe(lessonPath(fixture) + "?page=page-01");
-  expect(screen.getByText("Trang 11 — Fixture trang 3")).toBeTruthy();
+  fireEvent.click(fixtureGroup);
+  expect(
+    screen.getByRole("link", { name: "Trang 11 — Fixture trang 3" })
+  ).toBeTruthy();
   act(() => {
     for (const p of registered.pages) fixtureStore.progress.mark(p.id, true);
   });

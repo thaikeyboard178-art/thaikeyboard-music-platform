@@ -152,7 +152,8 @@ function BookCover({ lessons }: { lessons: readonly LessonMetadata[] }) {
         <BookContents
           lessons={lessons}
           pages={pages}
-          defaultLesson={target?.page.lesson}
+          current={target?.recent ? target.page : undefined}
+          accordion
         />
       </section>
     </>

@@ -66,9 +66,11 @@ it.each(["Khóa học", "Khám phá khóa học", "Bắt đầu học"])(
     const contents = within(
       screen.getByRole("navigation", { name: "Mục lục sách" })
     );
-    expect(contents.getByText("Bài 01 — Khám phá đàn Piano")).toBeTruthy();
     expect(
-      contents.getByText("Bài 02 — Đọc nốt nhạc trên khuông nhạc")
+      contents.getByRole("button", { name: /Bài 01.*01–08/ })
+    ).toBeTruthy();
+    expect(
+      contents.getByRole("button", { name: /Bài 02.*09–16/ })
     ).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Tiếp tục học" })).toHaveLength(
       1
@@ -132,4 +134,53 @@ it("uses the missing page if a quiz link becomes stale before the Player opens",
   } finally {
     Reflect.deleteProperty(dialog, "close");
   }
+});
+
+it("starts the Book accordion closed and only exposes the links in the expanded lesson", async () => {
+  const route = memoryLocation({ path: academyPath });
+  const progress = createAcademyStores(lesson).progress;
+  progress.mark("page-01", true);
+  progress.visit("page-02");
+  render(
+    <Router hook={route.hook}>
+      <TrainingRouter />
+    </Router>
+  );
+  const toc = within(
+    await screen.findByRole("navigation", { name: "Mục lục sách" })
+  );
+  const first = toc.getByRole("button", { name: /Bài 01.*01–08/ });
+  const second = toc.getByRole("button", { name: /Bài 02.*09–16/ });
+  expect(first.getAttribute("aria-expanded")).toBe("false");
+  expect(second.getAttribute("aria-expanded")).toBe("false");
+  expect(toc.queryAllByRole("link")).toHaveLength(0);
+
+  first.focus();
+  expect(document.activeElement).toBe(first);
+  fireEvent.click(first);
+  expect(first.getAttribute("aria-expanded")).toBe("true");
+  expect(toc.getAllByRole("link")).toHaveLength(8);
+  expect(
+    toc.getByRole("link", { name: /Trang 01.*đã học xong/ }).textContent
+  ).toContain("✓");
+  expect(
+    toc.getByRole("link", { name: /Trang 02/ }).getAttribute("aria-current")
+  ).toBe("page");
+
+  fireEvent.click(second);
+  expect(first.getAttribute("aria-expanded")).toBe("false");
+  expect(second.getAttribute("aria-expanded")).toBe("true");
+  expect(toc.getAllByRole("link")).toHaveLength(2);
+  expect(
+    toc.getByRole("link", { name: /Trang 10/ }).getAttribute("href")
+  ).toMatch(/lesson-02\?page=page-02$/);
+  expect(
+    toc.getByText(/Trang 11/).parentElement?.getAttribute("aria-disabled")
+  ).toBe("true");
+
+  fireEvent.click(second);
+  expect(toc.queryAllByRole("link")).toHaveLength(0);
+  expect(
+    screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
+  ).toBe(firstLessonPath + "?page=page-02");
 });

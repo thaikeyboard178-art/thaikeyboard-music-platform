@@ -184,7 +184,7 @@ test("Bài 02 is registered, discoverable from Academy Home, and opens directly 
     lesson?.pages
       .filter(page => page.status === "available")
       .map(page => page.id)
-  ).toEqual(["page-01"]);
+  ).toEqual(["page-01", "page-02"]);
   expect(lessonRegistry.resolve(path + "/")?.id).toBe(lesson?.id);
   expect(
     lessonRegistry.resolve(lessonPath(lessonOneDefinition))?.pages
@@ -196,10 +196,7 @@ test("Bài 02 is registered, discoverable from Academy Home, and opens directly 
       <AcademyHomeContent />
     </Router>
   );
-  const second = screen
-    .getByText("Bài 02 — Đọc nốt nhạc trên khuông nhạc")
-    .closest("details")!;
-  second.open = true;
+  click(/Bài 02 — Đọc nốt nhạc/);
   expect(
     screen
       .getAllByRole<HTMLAnchorElement>("link")
@@ -216,18 +213,18 @@ test("Bài 02 is registered, discoverable from Academy Home, and opens directly 
   expect(
     screen.getByRole("heading", { level: 1 }).querySelector("em")?.textContent
   ).toBe("09.");
-  expect(button("Trang sau").disabled).toBe(true);
+  expect(button("Trang sau").disabled).toBe(false);
   const select = screen.queryByRole<HTMLSelectElement>("combobox", {
     name: "Chọn trang",
   });
-  if (select) expect(Array.from(select.options)).toHaveLength(9);
+  if (select) expect(Array.from(select.options)).toHaveLength(10);
   view.unmount();
 
   const reopened = await openLesson(path);
   expect(tab("Khuông nhạc").getAttribute("aria-selected")).toBe("true");
   reopened.unmount();
 
-  history.replaceState(null, "", path + "?page=page-02");
+  history.replaceState(null, "", path + "?page=page-03");
   render(
     <Router>
       <PianoAcademy />
@@ -406,21 +403,22 @@ test("page progress persists only after all three activities and stays isolated 
   const contentsHome = within(
     screen.getByRole("navigation", { name: "Mục lục sách" })
   );
+  click(/Bài 02 — Đọc nốt nhạc/);
   expect(
     contentsHome.getByText(/Trang 09 — Làm quen với khuông nhạc/i).parentElement
       ?.textContent
   ).toContain("✓");
   expect(
     contentsHome
-      .getByText(/Trang 10 — Bảy nốt nhạc trên khóa Sol/)
+      .getByText(/Trang 11 — Nốt đen và nốt trắng/)
       .parentElement?.getAttribute("aria-disabled")
   ).toBe("true");
   expect(
     screen.getByRole("link", { name: "Tiếp tục học" }).getAttribute("href")
-  ).toBe(lessonPath(lessonOneDefinition) + "?page=page-01");
+  ).toBe(path + "?page=page-02");
 });
 
-test("Book 1 navigates between Pages 08 and 09 with one TOC and seven unavailable pages", async () => {
+test("Book 1 navigates between Pages 08, 09 and 10 with one TOC and six unavailable pages", async () => {
   const view = await openLesson();
   expect(screen.getByText("Trang 09 / 16")).toBeTruthy();
   click("Mục lục");
@@ -437,7 +435,7 @@ test("Book 1 navigates between Pages 08 and 09 with one TOC and seven unavailabl
   const pending = [...second.querySelectorAll('[aria-disabled="true"]')];
   expect(
     pending.map(entry => entry.textContent?.match(/Trang (\d+)/)?.[1])
-  ).toEqual(["10", "11", "12", "13", "14", "15", "16"]);
+  ).toEqual(["11", "12", "13", "14", "15", "16"]);
   click("Đóng");
   click("Trang trước");
   await waitFor(() => {
@@ -451,6 +449,11 @@ test("Book 1 navigates between Pages 08 and 09 with one TOC and seven unavailabl
     expect(window.location.pathname).toBe(path);
     expect(window.location.search).toBe("");
   });
+  click("Trang sau");
+  expect(screen.getByText("Trang 10 / 16")).toBeTruthy();
+  expect(button("Trang sau").disabled).toBe(true);
+  click("Trang trước");
+  expect(screen.getByText("Trang 09 / 16")).toBeTruthy();
   click("Mục lục");
   const first = screen
     .getByText("Bài 01 — Khám phá đàn Piano")

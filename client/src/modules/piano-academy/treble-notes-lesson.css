@@ -1,0 +1,156 @@
+.pa .treble-notes-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.pa .treble-notes-panel > .pa-staff,
+.pa .treble-principle {
+  grid-column: 1 / -1;
+}
+
+.pa .treble-principle {
+  margin: 0 2%;
+  line-height: 1.35;
+}
+
+.pa .treble-explore-keyboard,
+.pa .treble-result-keyboard {
+  width: min(100%, 430px);
+  margin-inline: auto;
+}
+
+.pa .treble-explore-keyboard .pa-keys {
+  height: clamp(64px, 12dvh, 112px);
+}
+
+.pa .treble-result-keyboard .pa-keys {
+  height: clamp(50px, 9dvh, 90px);
+}
+
+.pa .treble-notes .pa-key {
+  min-height: 0;
+}
+
+.pa .treble-notes .pa-key.white.chosen {
+  background: #ff997b;
+}
+
+.pa .treble-explore-controls > p,
+.pa .treble-practice-controls p {
+  margin: 0;
+}
+
+.pa .treble-practice-controls {
+  grid-column: 1 / -1;
+  padding-inline: 2%;
+}
+
+.pa
+  .treble-notes-panel[data-activity="position"]:has(.treble-result-keyboard)
+  .treble-practice-controls {
+  grid-column: 1;
+}
+
+.pa .treble-practice-controls h2 {
+  margin: 0 0 5px;
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+}
+
+.pa .treble-name-answers button {
+  min-width: var(--pa-touch-size);
+}
+
+.pa .treble-feedback-actions {
+  margin-top: 5px;
+}
+
+.pa .treble-notes .treble-explanation-trigger {
+  text-align: start;
+}
+
+.pa .treble-audio-status {
+  margin-block: 3px 0;
+}
+
+.pa .pa-staff-caption {
+  text-anchor: middle;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.pa .pa-staff-target {
+  display: block;
+  width: 12px;
+  height: 10px;
+  margin: auto;
+  border: 1.5px dashed #68564a;
+  border-radius: 2px;
+  background: #fffbf6;
+}
+
+.pa .pa-staff-row-hit[aria-pressed="true"] .pa-staff-target {
+  border-color: #ad361f;
+}
+
+.pa .pa-staff-note-active ~ .pa-staff-caption {
+  fill: #ad361f;
+}
+
+@media (max-width: 650px) {
+  .pa .treble-notes-panel:not([data-activity="name"]) {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 651px) {
+  .pa .treble-notes-panel {
+    gap: 4px 10px;
+  }
+
+  .pa .treble-principle {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+
+  .pa .treble-notes-panel[data-activity="explore"] > .pa-staff {
+    margin-top: -12px;
+  }
+
+  .pa .treble-explore-controls .staff-intro-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pa .treble-explore-controls .staff-intro-actions button:not(.pa-key) {
+    font-size: 0.875rem;
+    line-height: 1.16;
+    padding: 4px 8px;
+  }
+
+  .pa .treble-explore-controls > p {
+    line-height: 1.22;
+  }
+
+  .pa .treble-notes-panel[data-activity="name"] .treble-practice-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 12px;
+  }
+
+  .pa .treble-name-answers {
+    flex: 1;
+  }
+
+  .pa .treble-notes-panel[data-activity="name"] .treble-feedback-actions {
+    flex-basis: 100%;
+    margin-top: 0;
+  }
+
+  .pa .treble-notes .staff-intro-complete {
+    margin-block: 4px 0;
+    font-size: 0.9375rem;
+  }
+}

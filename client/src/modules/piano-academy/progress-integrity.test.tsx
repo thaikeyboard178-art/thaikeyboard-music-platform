@@ -7,7 +7,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import AcademyHome, { AcademyHomeContent } from "./academy-home";
@@ -147,7 +146,12 @@ test("verified accounts switch scopes without adopting anyone else's local legac
         })
     )
   );
+  const openFirstLesson = async () => {
+    const group = await screen.findByRole("button", { name: /Bài 01.*01–08/ });
+    fireEvent.click(group);
+  };
   const view = render(<AcademyHome />);
+  await openFirstLesson();
   expect(
     await screen.findByRole("link", { name: /Trang 05.*đã học xong/ })
   ).toBeTruthy();
@@ -156,11 +160,11 @@ test("verified accounts switch scopes without adopting anyone else's local legac
   ).toBeNull();
   user = { id: "user-B" };
   act(() => window.dispatchEvent(new Event("focus")));
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("link", { name: /Trang 05.*đã học xong/ })
-    ).toBeNull()
-  );
+  await openFirstLesson();
+  expect(await screen.findByRole("link", { name: /Trang 05/ })).toBeTruthy();
+  expect(
+    screen.queryByRole("link", { name: /Trang 05.*đã học xong/ })
+  ).toBeNull();
   expect(
     await screen.findByRole("link", { name: "Tiếp tục học" })
   ).toBeTruthy();
@@ -176,6 +180,7 @@ test("verified accounts switch scopes without adopting anyone else's local legac
   ).toEqual({});
   user = null;
   act(() => window.dispatchEvent(new Event("focus")));
+  await openFirstLesson();
   expect(
     await screen.findByRole("link", { name: /Trang 05.*đã học xong/ })
   ).toBeTruthy();
