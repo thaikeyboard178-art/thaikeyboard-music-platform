@@ -15,7 +15,7 @@ export function LessonHeading({
       <h1>
         <em aria-hidden="true">{String(number).padStart(2, "0")}.</em> {title}
       </h1>
-      <p className="book-intro">{intro}</p>
+      {intro && <p className="book-intro">{intro}</p>}
     </header>
   );
 }

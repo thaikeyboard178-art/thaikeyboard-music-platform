@@ -283,6 +283,7 @@ export function Keyboard({
               aria-pressed={
                 selectable ||
                 octave === "practice" ||
+                !!onAudition ||
                 (teaching && (k.black || selected.includes(k.midi)))
                   ? selected.includes(k.midi)
                   : undefined

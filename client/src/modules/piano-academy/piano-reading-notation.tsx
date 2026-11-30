@@ -12,16 +12,13 @@ import {
   readingPitches,
   type NoteBeats,
   type ReadingNote,
+  type ReadingHand,
 } from "./piano-reading-scores";
 
 const scale = staffSpace / 250;
 const headTransform = `scale(${scale} ${-scale}) translate(-147.5 0)`;
 const hollowBackground = halfHead.split("ZM")[0] + "Z";
-const upper = 92;
-const lower = 184;
 const scoreHeight = 191;
-// The strip above the treble staff also clears the longest upward stem.
-const fingeringBaseline = staffY(8, upper) - 7;
 const firstBar = 17;
 const barWidth = (98 - firstBar) / 4;
 const notePosition = (note: ReadingNote) =>
@@ -32,10 +29,23 @@ const notePosition = (note: ReadingNote) =>
 const percent = (number: number) => `${number}%`;
 const lines = [0, 2, 4, 6, 8];
 
-function NoteHead({ beats }: { beats: NoteBeats }) {
+function NoteHead({
+  beats,
+  stemDown = false,
+}: {
+  beats: NoteBeats;
+  stemDown?: boolean;
+}) {
+  const stemX = stemDown ? -8.5 : 8.5;
   return (
     <g data-note-value={beats === 1 ? "quarter" : "half"}>
-      <line className="reading-stem" x1={8.5} x2={8.5} y1={-2} y2={-51} />
+      <line
+        className="reading-stem"
+        x1={stemX}
+        x2={stemX}
+        y1={stemDown ? 2 : -2}
+        y2={stemDown ? 51 : -51}
+      />
       {beats === 2 && (
         <path
           className="reading-note-paper"
@@ -99,6 +109,7 @@ export function ReadingSystem({
   playing,
   showFingering,
   onChoose,
+  hand = "right",
 }: {
   system: 0 | 1;
   current: boolean;
@@ -107,7 +118,17 @@ export function ReadingSystem({
   playing: ReadingNote | null;
   showFingering: boolean;
   onChoose: (note: ReadingNote) => void;
+  hand?: ReadingHand;
 }) {
+  const left = hand === "left";
+  const upper = left ? 87 : 92;
+  const lower = left ? 178 : 184;
+  const fingeringBaseline = left ? 190 : staffY(8, upper) - 7;
+  const noteY = (item: ReadingNote) =>
+    staffY(
+      left && item.pitch === "C4" ? 10 : readingPitches[item.pitch].step,
+      left ? lower : upper
+    );
   const start = system * 4;
   const bars = [0, 1, 2, 3];
   const visible = notes.filter(
@@ -172,7 +193,7 @@ export function ReadingSystem({
                 center={235}
               />
             </g>
-            {i === 0 &&
+            {i === (left ? 1 : 0) &&
               visible.map(item => (
                 <svg
                   key={item.id}
@@ -183,7 +204,7 @@ export function ReadingSystem({
                 >
                   <g
                     className="reading-engraved-note"
-                    transform={`translate(0 ${staffY(readingPitches[item.pitch].step, upper)})`}
+                    transform={`translate(0 ${noteY(item)})`}
                     data-score-note={item.id}
                     data-pitch={item.pitch}
                     data-beats={item.beats}
@@ -200,7 +221,7 @@ export function ReadingSystem({
                         y2={0}
                       />
                     )}
-                    <NoteHead beats={item.beats} />
+                    <NoteHead beats={item.beats} stemDown={left} />
                   </g>
                   {showFingering && (
                     <text
@@ -208,14 +229,19 @@ export function ReadingSystem({
                       x={0}
                       y={fingeringBaseline}
                     >
-                      {readingPitches[item.pitch].rightHandFinger}
+                      {readingPitches[item.pitch].finger}
                     </text>
                   )}
                 </svg>
               ))}
           </g>
         ))}
-        <Glyph x="0.6%" y={lower} path={brace} size={(staffSpace * 10) / 997} />
+        <Glyph
+          x="0.6%"
+          y={lower}
+          path={brace}
+          size={(lower - staffY(8, upper) + 4) / 997}
+        />
         <line
           className="reading-barline"
           x1="2.8%"
@@ -258,12 +284,12 @@ export function ReadingSystem({
           className="reading-note-hit"
           style={{
             left: percent(notePosition(item)),
-            top: staffY(readingPitches[item.pitch].step, upper),
+            top: noteY(item),
           }}
           aria-label={`Ô ${item.bar + 1}, nốt ${item.offset + 1}: ${item.pitch}, ${item.beats} phách`}
           aria-description={
             showFingering
-              ? `Tay phải, ngón ${readingPitches[item.pitch].rightHandFinger}`
+              ? `Tay ${left ? "trái" : "phải"}, ngón ${readingPitches[item.pitch].finger}`
               : undefined
           }
           aria-pressed={selected?.id === item.id}

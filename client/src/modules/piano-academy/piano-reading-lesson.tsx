@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import { CircleHelp } from "lucide-react";
 import { UnsavedProgress } from "./academy-storage";
-import { usePage12Practice } from "./page12-practice";
+import { useReadingPractice } from "./reading-practice";
 import type { PageRendererProps } from "./lesson-definition";
 import { LessonHeading } from "./lesson-heading";
 import { navigateLessonTabs } from "./lesson-tabs";
@@ -19,11 +19,14 @@ import { usePianoReadingPlayback } from "./piano-reading-playback";
 import { ReadingNoteSymbol, ReadingSystem } from "./piano-reading-notation";
 import {
   givenNotes,
+  firstLeftScore,
+  leftPracticeExercises,
   practiceExercises,
   readingNotes,
   scoreOne,
   type NoteBeats,
   type ReadingNote,
+  type ReadingHand,
   type RequiredPracticeId,
 } from "./piano-reading-scores";
 import "./piano-reading-lesson.css";
@@ -33,11 +36,8 @@ const valuesTabs = [
   { id: "meter", label: "Nhịp 2/4" },
   { id: "sample", label: "Bài tập" },
 ] as const;
-const readingTabs = [
-  ...practiceExercises,
-  { id: "random", label: "Bài tập bổ sung" },
-] as const;
-type Tab = (typeof valuesTabs | typeof readingTabs)[number]["id"];
+const optionalTab = { id: "random", label: "Bài tập bổ sung" } as const;
+type Tab = (typeof valuesTabs)[number]["id"] | RequiredPracticeId | "random";
 type ReadingDialog = { kind: "duration" } | { kind: "replace"; id: string };
 const durationLabel = { 1: "Nốt đen", 2: "Nốt trắng" } as const;
 const durationHelp = "Vì sao nốt trắng kéo dài hai phách?";
@@ -49,17 +49,32 @@ export function PianoReadingLesson({
   volume,
   progress,
   onPass,
-  introduceValues = false,
-}: PageRendererProps & { introduceValues?: boolean }) {
+  mode = "practice",
+  hand = "right",
+}: PageRendererProps & {
+  mode?: "values" | "first" | "practice";
+  hand?: ReadingHand;
+}) {
   const titleId = useId();
-  const tabs = introduceValues ? valuesTabs : readingTabs;
-  const [tab, setTab] = useState<Tab>(tabs[0].id);
-  const { store, snapshot, persistent } = usePage12Practice(!introduceValues);
-  const exercise = practiceExercises.find(item => item.id === tab);
+  const introduceValues = mode === "values";
+  const first = mode === "first";
+  const exercises = hand === "left" ? leftPracticeExercises : practiceExercises;
+  const tabs = introduceValues ? valuesTabs : [...exercises, optionalTab];
+  const [tab, setTab] = useState<Tab>(first ? "sample" : tabs[0].id);
+  const { store, snapshot, persistent } = useReadingPractice(
+    hand,
+    mode === "practice"
+  );
+  const exercise = exercises.find(item => item.id === tab);
   const random = snapshot?.random;
   const randomTab = tab === "random";
-  const score =
-    tab === "sample" ? scoreOne : randomTab ? random?.score : exercise?.score;
+  const score = first
+    ? firstLeftScore
+    : tab === "sample"
+      ? scoreOne
+      : randomTab
+        ? random?.score
+        : exercise?.score;
   const notes = useMemo(() => (score ? readingNotes(score) : []), [score]);
   const [bpm, setBpm] = useState(60);
   const [system, setSystem] = useState<0 | 1>(0);
@@ -78,15 +93,16 @@ export function PianoReadingLesson({
 
   const complete = progress.passedExercisePageIds.includes(page.id);
   const confirmed: readonly RequiredPracticeId[] =
-    complete && !introduceValues
-      ? practiceExercises.map(item => item.id)
+    complete && mode === "practice"
+      ? exercises.map(item => item.id)
       : (snapshot?.confirmed ?? []);
   const qualified = introduceValues
     ? explored &&
       listened.length === 2 &&
       durationAnswer === 2 &&
       meterAnswer === 1
-    : confirmed.length === practiceExercises.length &&
+    : mode === "practice" &&
+      confirmed.length === exercises.length &&
       (snapshot?.saved || !persistent);
   const playingScore = playback.kind === "score";
   const visibleSystem =
@@ -187,7 +203,7 @@ export function PianoReadingLesson({
     setSelected(note);
     setSystem(note.bar < 4 ? 0 : 1);
     void playback.play("audition", [note], bpm);
-    if (tab === "sample") setExplored(true);
+    if (introduceValues && tab === "sample") setExplored(true);
   }
 
   const clearPlayback = () => {
@@ -206,44 +222,55 @@ export function PianoReadingLesson({
       <LessonHeading
         number={bookPageNumber}
         title={page.title}
-        intro={page.text}
+        intro={first ? "" : page.text}
       />
       <div className="reading-navigation">
-        <div
-          role="tablist"
-          className="reading-tabs"
-          aria-label="Nội dung luyện đọc Piano"
-          onKeyDown={navigateLessonTabs}
-        >
-          {tabs.map(item => {
-            const required = "score" in item;
-            const done = required && confirmed.includes(item.id);
-            return (
-              <button
-                key={item.id}
-                id={titleId + item.id}
-                type="button"
-                role="tab"
-                aria-controls={titleId + "-panel"}
-                aria-selected={tab === item.id}
-                aria-description={
-                  required
-                    ? done
-                      ? "Bắt buộc · Đã luyện"
-                      : "Bắt buộc · Chưa luyện"
-                    : item.id === "random"
-                      ? "Không bắt buộc"
-                      : undefined
-                }
-                tabIndex={tab === item.id ? 0 : -1}
-                onClick={() => changeTab(item.id)}
-              >
-                {item.label}
-                {done && <span aria-hidden="true"> ✓</span>}
+        {first ? (
+          <>
+            <p className="reading-hand-placement">{page.text}</p>
+            <div className="reading-practice-controls">
+              <button type="button" disabled={complete} onClick={onPass}>
+                {complete ? "Đã luyện" : "Tôi đã luyện tập"}
               </button>
-            );
-          })}
-        </div>
+            </div>
+          </>
+        ) : (
+          <div
+            role="tablist"
+            className="reading-tabs"
+            aria-label="Nội dung luyện đọc Piano"
+            onKeyDown={navigateLessonTabs}
+          >
+            {tabs.map(item => {
+              const required = "score" in item;
+              const done = required && confirmed.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  id={titleId + item.id}
+                  type="button"
+                  role="tab"
+                  aria-controls={titleId + "-panel"}
+                  aria-selected={tab === item.id}
+                  aria-description={
+                    required
+                      ? done
+                        ? "Bắt buộc · Đã luyện"
+                        : "Bắt buộc · Chưa luyện"
+                      : item.id === "random"
+                        ? "Không bắt buộc"
+                        : undefined
+                  }
+                  tabIndex={tab === item.id ? 0 : -1}
+                  onClick={() => changeTab(item.id)}
+                >
+                  {item.label}
+                  {done && <span aria-hidden="true"> ✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {exercise && (
           <div className="reading-practice-controls">
             <button
@@ -282,8 +309,8 @@ export function PianoReadingLesson({
       </div>
       <div
         id={titleId + "-panel"}
-        role="tabpanel"
-        aria-labelledby={titleId + tab}
+        role={first ? undefined : "tabpanel"}
+        aria-labelledby={first ? undefined : titleId + tab}
       >
         {tab === "values" && (
           <>
@@ -457,15 +484,18 @@ export function PianoReadingLesson({
                 playing={playingScore ? playback.note : null}
                 showFingering={showFingering}
                 onChoose={chooseNote}
+                hand={hand}
               />
             ))}
             <div className="reading-score-notes">
               <p className="reading-fingering-guide">
-                Tay phải: Đô dùng ngón 1, Rê dùng ngón 2, Mi dùng ngón 3.
+                {hand === "left"
+                  ? "Tay trái: Đô4 dùng ngón 1, Si3 dùng ngón 2, La3 dùng ngón 3."
+                  : "Tay phải: Đô dùng ngón 1, Rê dùng ngón 2, Mi dùng ngón 3."}
               </p>
               {exercise && (
                 <span className="reading-practice-count" role="status">
-                  Đã xác nhận {confirmed.length}/{practiceExercises.length} bài
+                  Đã xác nhận {confirmed.length}/{exercises.length} bài
                 </span>
               )}
               {(playingScore ? playback.note : selected) && (

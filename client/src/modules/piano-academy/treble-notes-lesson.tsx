@@ -17,7 +17,7 @@ import { StaffNotation } from "./staff-notation";
 import { MetronomeTransportContext } from "./tempo-metronome";
 import "./treble-notes-lesson.css";
 
-const notes = [
+const trebleNotes = [
   {
     name: "Đô",
     pitch: "C4",
@@ -54,19 +54,110 @@ const notes = [
   { name: "La", pitch: "A4", midi: 69, step: 3, x: 292, place: "khe thứ hai" },
   { name: "Si", pitch: "B4", midi: 71, step: 4, x: 334, place: "dòng thứ ba" },
 ] as const;
-type NaturalNote = (typeof notes)[number];
+type NaturalNote = {
+  name: string;
+  pitch: string;
+  midi: number;
+  step: number;
+  x: number;
+  place: string;
+};
 
-const tabs = [
-  { id: "explore", label: "Khám phá 7 nốt" },
-  { id: "name", label: "Tìm tên nốt" },
-  { id: "position", label: "Tìm vị trí nốt" },
-] as const;
+const bassNotes = [
+  {
+    name: "Đô",
+    pitch: "C3",
+    midi: 48,
+    step: 3,
+    x: 76,
+    place: "khe thứ hai từ dưới lên",
+  },
+  {
+    name: "Rê",
+    pitch: "D3",
+    midi: 50,
+    step: 4,
+    x: 113,
+    place: "dòng thứ ba từ dưới lên",
+  },
+  {
+    name: "Mi",
+    pitch: "E3",
+    midi: 52,
+    step: 5,
+    x: 150,
+    place: "khe thứ ba từ dưới lên",
+  },
+  {
+    name: "Fa",
+    pitch: "F3",
+    midi: 53,
+    step: 6,
+    x: 187,
+    place: "dòng thứ tư từ dưới lên",
+  },
+  {
+    name: "Sol",
+    pitch: "G3",
+    midi: 55,
+    step: 7,
+    x: 224,
+    place: "khe thứ tư từ dưới lên",
+  },
+  {
+    name: "La",
+    pitch: "A3",
+    midi: 57,
+    step: 8,
+    x: 261,
+    place: "dòng thứ năm từ dưới lên",
+  },
+  {
+    name: "Si",
+    pitch: "B3",
+    midi: 59,
+    step: 9,
+    x: 298,
+    place: "khe ngay trên khuông",
+  },
+  {
+    name: "Đô",
+    pitch: "C4",
+    midi: 60,
+    step: 10,
+    x: 335,
+    place: "dòng kẻ phụ đầu tiên phía trên khuông",
+  },
+] as const satisfies readonly NaturalNote[];
 
-const questionOrder = {
-  name: [0, 3, 6, 1, 4, 2, 5],
-  position: [3, 0, 5, 2, 6, 4, 1],
+const lessonByClef = {
+  treble: {
+    notes: trebleNotes,
+    clefName: "khóa Sol",
+    tabLabel: "Nội dung bảy nốt trên khóa Sol",
+    staffLabel: "Bảy nốt tự nhiên trên khóa Sol",
+    keyboardOctave: "practice",
+    keyboardStart: 60,
+    questionOrder: {
+      name: [0, 3, 6, 1, 4, 2, 5],
+      position: [3, 0, 5, 2, 6, 4, 1],
+    },
+  },
+  bass: {
+    notes: bassNotes,
+    clefName: "khóa Fa",
+    tabLabel: "Nội dung tám nốt trên khóa Fa",
+    staffLabel: "Tám nốt tự nhiên trên khóa Fa",
+    keyboardOctave: "discovery",
+    keyboardStart: 48,
+    questionOrder: {
+      name: [0, 3, 6, 1, 4, 7, 2, 5],
+      position: [3, 7, 0, 5, 2, 6, 4, 1],
+    },
+  },
 } as const;
-type PracticeMode = keyof typeof questionOrder;
+type StaffClef = keyof typeof lessonByClef;
+type PracticeMode = "name" | "position";
 type Round = { index: number; chosen: NaturalNote | null };
 const freshRound: Round = { index: 0, chosen: null };
 const explorationHelp = "Vì sao các nốt nằm xen kẽ trên dòng và khe?";
@@ -135,6 +226,7 @@ function useStaffAudition(enabled: boolean, volume: number) {
 }
 
 function Practice({
+  clef,
   mode,
   round,
   setRound,
@@ -143,6 +235,7 @@ function Practice({
   onCompleted,
   explain,
 }: {
+  clef: StaffClef;
   mode: PracticeMode;
   round: Round;
   setRound: (round: Round) => void;
@@ -151,6 +244,9 @@ function Practice({
   onCompleted: () => void;
   explain: (note: NaturalNote, button: HTMLButtonElement) => void;
 }) {
+  const { questionOrder, clefName, keyboardOctave, keyboardStart } =
+    lessonByClef[clef];
+  const notes: readonly NaturalNote[] = lessonByClef[clef].notes;
   const askingName = mode === "name";
   const answer = notes[questionOrder[mode][round.index]];
   const correct = round.chosen === answer;
@@ -174,7 +270,7 @@ function Practice({
   return (
     <>
       <StaffNotation
-        clef
+        clef={clef}
         notes={
           askingName
             ? [{ step: answer.step }]
@@ -184,8 +280,8 @@ function Practice({
         }
         notationLabel={
           askingName
-            ? "Khuông khóa Sol có một nốt"
-            : "Chọn một vị trí trên khuông khóa Sol"
+            ? `Khuông ${clefName} có một nốt`
+            : `Chọn một vị trí trên khuông ${clefName}`
         }
         stepTargets={askingName ? undefined : notes}
         selectedStep={askingName ? null : round.chosen?.step}
@@ -214,7 +310,9 @@ function Practice({
                 aria-pressed={round.chosen === note}
                 onClick={() => choose(note)}
               >
-                {note.name}
+                {clef === "bass" && note.name === "Đô"
+                  ? note.name + note.pitch.slice(1)
+                  : note.name}
               </button>
             ))}
           </div>
@@ -228,7 +326,7 @@ function Practice({
             >
               {correct
                 ? last
-                  ? "Đã trả lời đúng cả 7 câu."
+                  ? `Đã trả lời đúng cả ${notes.length} câu.`
                   : "Đúng rồi!"
                 : "Chưa đúng. Bạn thử lại nhé."}
             </p>
@@ -255,7 +353,8 @@ function Practice({
         >
           <Keyboard
             group={0}
-            octave="practice"
+            octave={keyboardOctave}
+            octaveStart={keyboardStart}
             silent
             selected={[answer.midi]}
           />
@@ -265,14 +364,36 @@ function Practice({
   );
 }
 
-export function TrebleNotesLesson({
+export function TrebleNotesLesson(props: PageRendererProps) {
+  return <StaffNotesLesson {...props} clef="treble" />;
+}
+
+export function BassNotesLesson(props: PageRendererProps) {
+  return <StaffNotesLesson {...props} clef="bass" />;
+}
+
+function StaffNotesLesson({
   page,
   bookPageNumber = page.pageNumber,
   active,
   volume,
   progress,
   onPass,
-}: PageRendererProps) {
+  clef,
+}: PageRendererProps & { clef: StaffClef }) {
+  const {
+    notes,
+    clefName,
+    tabLabel,
+    staffLabel,
+    keyboardOctave,
+    keyboardStart,
+  } = lessonByClef[clef];
+  const tabs = [
+    { id: "explore", label: `Khám phá ${notes.length} nốt` },
+    { id: "name", label: "Tìm tên nốt" },
+    { id: "position", label: "Tìm vị trí nốt" },
+  ] as const;
   const id = useId();
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("explore");
   const [labels, setLabels] = useState(true);
@@ -301,7 +422,7 @@ export function TrebleNotesLesson({
       passed.position
     )
       onPass();
-  }, [active, complete, explored.length, onPass, passed]);
+  }, [active, complete, explored.length, notes.length, onPass, passed]);
 
   useLayoutEffect(() => {
     const dialog = shown.current;
@@ -354,18 +475,24 @@ export function TrebleNotesLesson({
   }
 
   return (
-    <section className="staff-intro treble-notes">
+    <section
+      className={
+        clef === "bass"
+          ? "staff-intro treble-notes bass-notes"
+          : "staff-intro treble-notes"
+      }
+    >
       <div className="staff-intro-heading">
         <LessonHeading
           number={bookPageNumber}
           title={page.title}
-          intro={page.text}
+          intro={clef === "bass" ? "" : page.text}
         />
       </div>
       <div
         className="staff-intro-tabs"
         role="tablist"
-        aria-label="Nội dung bảy nốt trên khóa Sol"
+        aria-label={tabLabel}
         onKeyDown={navigateLessonTabs}
       >
         {tabs.map(({ id: key, label }) => (
@@ -396,12 +523,13 @@ export function TrebleNotesLesson({
         {tab === "explore" ? (
           <>
             <p className="treble-principle">
-              Các nốt nhạc được viết lần lượt trên dòng kẻ và trong khe. Đi lên
-              một vị trí trên khuông nhạc tương ứng với đi lên một bậc tên nốt.
+              {clef === "bass"
+                ? page.text
+                : "Các nốt nhạc được viết lần lượt trên dòng kẻ và trong khe. Đi lên một vị trí trên khuông nhạc tương ứng với đi lên một bậc tên nốt."}
             </p>
             <StaffNotation
-              clef
-              notationLabel="Bảy nốt tự nhiên trên khóa Sol"
+              clef={clef}
+              notationLabel={staffLabel}
               notes={notes.map((note, index) => ({
                 ...note,
                 active: selected === note,
@@ -413,7 +541,8 @@ export function TrebleNotesLesson({
             <div className="treble-explore-keyboard">
               <Keyboard
                 group={0}
-                octave="practice"
+                octave={keyboardOctave}
+                octaveStart={keyboardStart}
                 enabled={active && !help}
                 onAudition={selectNote}
                 selected={selected ? [selected.midi] : []}
@@ -422,7 +551,7 @@ export function TrebleNotesLesson({
             <div className="treble-explore-controls">
               <p role="status">
                 {selected ? label(selected) + " · " : ""}Đã khám phá{" "}
-                {complete ? notes.length : explored.length}/7 nốt
+                {complete ? notes.length : explored.length}/{notes.length} nốt
               </p>
               <div className="staff-intro-actions">
                 <button
@@ -445,6 +574,7 @@ export function TrebleNotesLesson({
         ) : (
           <Practice
             key={tab}
+            clef={clef}
             mode={tab}
             round={rounds[tab]}
             setRound={round =>
@@ -487,7 +617,9 @@ export function TrebleNotesLesson({
       >
         <header>
           <h2 id={id + "-help"}>
-            {help?.note ? label(help.note) + " trên khóa Sol" : explorationHelp}
+            {help?.note
+              ? label(help.note) + " trên " + clefName
+              : explorationHelp}
           </h2>
           <div className="panel-actions">
             <button type="button" ref={close} onClick={() => setHelp(null)}>
@@ -503,11 +635,11 @@ export function TrebleNotesLesson({
                 : "Khi đi lên hoặc xuống một bậc tên nốt, vị trí ký âm cũng dịch lên hoặc xuống một bậc: từ dòng sang khe, hoặc từ khe sang dòng."}
             </p>
             <StaffNotation
-              clef
+              clef={clef}
               notationLabel={
                 help.note
                   ? `${label(help.note)} ở ${help.note.place}`
-                  : "Đô C4, Rê D4 và Mi E4"
+                  : notes.slice(0, 3).map(label).join(", ")
               }
               notes={
                 help.note

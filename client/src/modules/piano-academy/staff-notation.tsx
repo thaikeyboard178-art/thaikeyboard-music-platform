@@ -1,4 +1,5 @@
 import React, { type MouseEvent } from "react";
+import { bassClef } from "./reading-glyphs";
 
 export type StaffNote = {
   /** Diatonic steps relative to the bottom line. C4 in treble clef is −2. */
@@ -52,7 +53,7 @@ export function StaffNotation({
   showGuides = !!onSelectStep && !stepTargets,
   notationLabel = "Khuông nhạc năm dòng",
 }: {
-  clef?: boolean;
+  clef?: boolean | "treble" | "bass";
   notes?: readonly StaffNote[];
   selectedStep?: number | null;
   onSelectStep?: (step: number) => void;
@@ -62,6 +63,7 @@ export function StaffNotation({
 }) {
   const interactive = !!onSelectStep || notes.some(note => note.onSelect);
   const clefScale = staffSpace / 250;
+  const bass = clef === "bass";
 
   function pickRow(event: MouseEvent<SVGSVGElement>) {
     const position =
@@ -122,9 +124,9 @@ export function StaffNotation({
         {clef && (
           <svg x="5%" width="1" height={height} overflow="visible">
             <path
-              data-staff-clef="treble"
-              d={TREBLE_PATH}
-              transform={`translate(0 ${staffY(2)}) scale(${clefScale} ${-clefScale})`}
+              data-staff-clef={bass ? "bass" : "treble"}
+              d={bass ? bassClef : TREBLE_PATH}
+              transform={`translate(0 ${staffY(bass ? 6 : 2)}) scale(${clefScale} ${-clefScale})`}
             />
           </svg>
         )}

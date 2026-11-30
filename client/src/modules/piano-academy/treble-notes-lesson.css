@@ -149,6 +149,15 @@
     margin-top: 0;
   }
 
+  .pa .bass-notes [data-activity="name"] .treble-practice-controls {
+    margin-top: -14px;
+  }
+
+  .pa .bass-notes [data-activity="name"] .treble-practice-controls h2 {
+    flex-basis: 100%;
+    margin-bottom: 0;
+  }
+
   .pa .treble-notes .staff-intro-complete {
     margin-block: 4px 0;
     font-size: 0.9375rem;

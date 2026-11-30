@@ -16,10 +16,10 @@ import { createAcademyStores } from "./academy-storage";
 import { lessonOneDefinition } from "./lesson-one";
 import { lessonTwoDefinition } from "./lesson-two";
 import {
-  createPage12PracticeStore,
+  createReadingPracticeStore,
   generateSupplement,
   isSupplement,
-} from "./page12-practice";
+} from "./reading-practice";
 import { lessonPath } from "./paths";
 import {
   practiceExercises,
@@ -128,7 +128,7 @@ const practiceMelodies = [
   ["E4 D4", "C4", "D4 E4", "C4", "C4 D4", "E4", "D4 C4", "C4"],
   ["C4 E4", "D4", "E4 C4", "D4", "D4 E4", "C4", "E4 D4", "C4"],
 ];
-const fingers = { C4: "1", D4: "2", E4: "3" };
+const fingers = { C4: "1", D4: "2", E4: "3", A3: "3", B3: "2" };
 
 test.each([
   {
@@ -454,9 +454,9 @@ test("retains legacy page completion and isolates independent confirmations by s
   expect(pageText("Đã xác nhận 3/3 bài")).toBeTruthy();
   expect(action("Đã luyện").disabled).toBe(true);
 
-  const storeA = createPage12PracticeStore("account:qa-a");
-  const secondTabA = createPage12PracticeStore("account:qa-a");
-  const storeB = createPage12PracticeStore("account:qa-b");
+  const storeA = createReadingPracticeStore("account:qa-a");
+  const secondTabA = createReadingPracticeStore("account:qa-a");
+  const storeB = createReadingPracticeStore("account:qa-b");
   storeA.confirm("exercise-01");
   secondTabA.confirm("exercise-02");
   storeA.openSupplement();

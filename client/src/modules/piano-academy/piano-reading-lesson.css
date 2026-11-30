@@ -84,7 +84,8 @@
 
 .pa .piano-reading .reading-concepts p,
 .pa .piano-reading .reading-intro,
-.pa .piano-reading .reading-note-reminder {
+.pa .piano-reading .reading-note-reminder,
+.pa .piano-reading .reading-hand-placement {
   margin: 0;
 }
 
@@ -255,6 +256,7 @@
 
   .pa .reading-score-controls,
   .pa .reading-note-reminder,
+  .pa .reading-hand-placement,
   .pa .reading-score-notes {
     font-size: 0.9rem;
   }

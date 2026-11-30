@@ -1,10 +1,18 @@
 export const readingPitches = {
-  C4: { name: "Đô", midi: 60, step: -2, rightHandFinger: 1 },
-  D4: { name: "Rê", midi: 62, step: -1, rightHandFinger: 2 },
-  E4: { name: "Mi", midi: 64, step: 0, rightHandFinger: 3 },
+  C4: { name: "Đô", midi: 60, step: -2, finger: 1 },
+  D4: { name: "Rê", midi: 62, step: -1, finger: 2 },
+  E4: { name: "Mi", midi: 64, step: 0, finger: 3 },
+  A3: { name: "La", midi: 57, step: 8, finger: 3 },
+  B3: { name: "Si", midi: 59, step: 9, finger: 2 },
 } as const;
 
 export type ReadingPitch = keyof typeof readingPitches;
+export type ReadingHand = "left" | "right";
+export const practicePitches: Record<ReadingHand, readonly ReadingPitch[]> = {
+  right: ["C4", "D4", "E4"],
+  left: ["A3", "B3", "C4"],
+};
+
 export type NoteBeats = 1 | 2;
 
 export type ReadingBar =
@@ -137,9 +145,122 @@ export const practiceExercises = [
       ],
     },
   },
-] as const satisfies readonly { id: string; label: string; score: ReadingScore }[];
+] as const satisfies readonly {
+  id: string;
+  label: string;
+  score: ReadingScore;
+}[];
 
 export type RequiredPracticeId = (typeof practiceExercises)[number]["id"];
+
+export const firstLeftScore: ReadingScore = {
+  title: "Đô, Si, La",
+  bars: [
+    [
+      ["C4", 1],
+      ["C4", 1],
+    ],
+    [["C4", 2]],
+    [
+      ["B3", 1],
+      ["B3", 1],
+    ],
+    [["B3", 2]],
+    [
+      ["A3", 1],
+      ["A3", 1],
+    ],
+    [["B3", 2]],
+    [
+      ["B3", 1],
+      ["B3", 1],
+    ],
+    [["C4", 2]],
+  ],
+};
+
+const leftPracticeScores: Record<RequiredPracticeId, ReadingScore> = {
+  "exercise-01": {
+    title: "Luyện đọc Đô, Si, La",
+    bars: [
+      [
+        ["C4", 1],
+        ["B3", 1],
+      ],
+      [["A3", 2]],
+      [
+        ["B3", 1],
+        ["C4", 1],
+      ],
+      [["B3", 2]],
+      [
+        ["C4", 1],
+        ["A3", 1],
+      ],
+      [["B3", 2]],
+      [
+        ["A3", 1],
+        ["B3", 1],
+      ],
+      [["C4", 2]],
+    ],
+  },
+  "exercise-02": {
+    title: "Giai điệu La, Si, Đô",
+    bars: [
+      [
+        ["A3", 1],
+        ["B3", 1],
+      ],
+      [["C4", 2]],
+      [
+        ["B3", 1],
+        ["A3", 1],
+      ],
+      [["C4", 2]],
+      [
+        ["C4", 1],
+        ["B3", 1],
+      ],
+      [["A3", 2]],
+      [
+        ["B3", 1],
+        ["C4", 1],
+      ],
+      [["C4", 2]],
+    ],
+  },
+  "exercise-03": {
+    title: "Luyện chuyển ngón tay trái",
+    bars: [
+      [
+        ["C4", 1],
+        ["A3", 1],
+      ],
+      [["B3", 2]],
+      [
+        ["A3", 1],
+        ["C4", 1],
+      ],
+      [["B3", 2]],
+      [
+        ["B3", 1],
+        ["A3", 1],
+      ],
+      [["C4", 2]],
+      [
+        ["A3", 1],
+        ["B3", 1],
+      ],
+      [["C4", 2]],
+    ],
+  },
+};
+
+export const leftPracticeExercises = practiceExercises.map(exercise => ({
+  ...exercise,
+  score: leftPracticeScores[exercise.id],
+}));
 
 export type ReadingNote = {
   pitch: ReadingPitch;
