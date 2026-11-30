@@ -344,6 +344,6 @@ test("page five switches posture and hand illustrations and completes guided sel
     fireEvent.click(screen.getByRole("button", { name: label }));
   expect(finish.disabled).toBe(false);
   fireEvent.click(finish);
-  expect(screen.getByText("Em đã sẵn sàng bắt đầu luyện tập!")).toBeTruthy();
+  expect(screen.getByText("Bạn đã sẵn sàng bắt đầu luyện tập!")).toBeTruthy();
   expect(complete).toHaveBeenCalledTimes(1);
 });

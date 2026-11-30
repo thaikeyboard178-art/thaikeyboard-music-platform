@@ -55,7 +55,7 @@ export function DiscoveryLesson({
         <div className="discovery-next">
           <p aria-live="polite">
             {completed.length === tasks.length &&
-              "Em đã khám phá những âm thanh đầu tiên trên đàn Piano!"}
+              "Bạn đã khám phá những âm thanh đầu tiên trên đàn Piano!"}
           </p>
           <div className="task-actions">
             <button type="button" onClick={next}>

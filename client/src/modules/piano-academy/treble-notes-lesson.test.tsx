@@ -201,7 +201,7 @@ test("practises the two seven-question rounds without revealing answers, persist
     group().queryByRole("button", { name: /C4|D4|E4|F4|G4|A4|B4/ })
   ).toBeNull();
   choose("Si");
-  expect(group().getByText("Chưa đúng. Em thử lại nhé.")).toBeTruthy();
+  expect(group().getByText("Chưa đúng. Bạn thử lại nhé.")).toBeTruthy();
   const why = button("Vì sao?");
   why.focus();
   fireEvent.click(why);
@@ -212,7 +212,7 @@ test("practises the two seven-question rounds without revealing answers, persist
   expect(group().getByRole("heading").textContent).toContain("Câu 1/7");
   switchTo("Tìm vị trí nốt");
   switchTo("Tìm tên nốt");
-  expect(group().getByText("Chưa đúng. Em thử lại nhé.")).toBeTruthy();
+  expect(group().getByText("Chưa đúng. Bạn thử lại nhé.")).toBeTruthy();
 
   const base = Number(
     diagram().querySelector("[data-staff-line='1']")?.getAttribute("y1")
@@ -241,7 +241,7 @@ test("practises the two seven-question rounds without revealing answers, persist
   ).toBe(true);
   choose("Vị trí trên khuông A");
   expect(heads()).toHaveLength(0);
-  expect(group().getByText("Chưa đúng. Em thử lại nhé.")).toBeTruthy();
+  expect(group().getByText("Chưa đúng. Bạn thử lại nhé.")).toBeTruthy();
   const seenPositions = new Set<string>();
   for (let index = 0; index < 7; index++) {
     const question = group().getByRole("heading").textContent!;
@@ -272,7 +272,7 @@ test("practises the two seven-question rounds without revealing answers, persist
   await open(path);
   expect(
     within(screen.getByRole("tabpanel").closest("section")!).getByText(
-      "Em đã hoàn thành trang này."
+      "Bạn đã hoàn thành trang này."
     )
   ).toBeTruthy();
 });

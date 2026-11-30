@@ -126,7 +126,7 @@ export function ReviewLesson({
           ))}
         </div>
         <section id="review-goals" aria-labelledby="review-goals-title">
-          <h2 id="review-goals-title">Những gì em đã học</h2>
+          <h2 id="review-goals-title">Những gì bạn đã học</h2>
           <ul className="review-goals">
             {objectives.map(objective => (
               <li key={objective.title}>
@@ -188,7 +188,7 @@ export function ReviewLesson({
                       Câu {missedQuestion + 1}. {correction.prompt}
                     </h3>
                     <p>
-                      Em chọn:{" "}
+                      Bạn chọn:{" "}
                       {correction.choices[result.latestAnswers[missedQuestion]]}
                     </p>
                     <p>
@@ -304,7 +304,7 @@ export function ReviewLesson({
           {complete ? (
             <>
               <p className="review-congrats">
-                Chúc mừng! Em đã hoàn thành Bài 01 — Làm quen với đàn Piano.
+                Chúc mừng! Bạn đã hoàn thành Bài 01 — Làm quen với đàn Piano.
               </p>
               <div className="review-actions">
                 <Link href={academyPath}>Về trang khóa học</Link>
@@ -316,7 +316,7 @@ export function ReviewLesson({
           ) : (
             <p className="review-completion-hint">
               {completion === "quiz-required"
-                ? "Em đã học đủ 8 trang. Hãy đạt bài kiểm tra để hoàn thành Bài 01."
+                ? "Bạn đã học đủ 8 trang. Hãy đạt bài kiểm tra để hoàn thành Bài 01."
                 : "Hoàn thành đủ 8 trang và đạt bài kiểm tra để kết thúc Bài 01."}
             </p>
           )}

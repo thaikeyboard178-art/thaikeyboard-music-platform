@@ -77,6 +77,69 @@ export const scoreTwo = {
   ],
 } as const satisfies ReadingScore;
 
+export const practiceExercises: readonly {
+  label: string;
+  score: ReadingScore;
+}[] = [
+  { label: "Bài tập 01", score: scoreTwo },
+  {
+    label: "Bài tập 02",
+    score: {
+      title: "Giai điệu Mi, Rê, Đô",
+      bars: [
+        [
+          ["E4", 1],
+          ["D4", 1],
+        ],
+        [["C4", 2]],
+        [
+          ["D4", 1],
+          ["E4", 1],
+        ],
+        [["C4", 2]],
+        [
+          ["C4", 1],
+          ["D4", 1],
+        ],
+        [["E4", 2]],
+        [
+          ["D4", 1],
+          ["C4", 1],
+        ],
+        [["C4", 2]],
+      ],
+    },
+  },
+  {
+    label: "Bài tập 03",
+    score: {
+      title: "Luyện chuyển ngón",
+      bars: [
+        [
+          ["C4", 1],
+          ["E4", 1],
+        ],
+        [["D4", 2]],
+        [
+          ["E4", 1],
+          ["C4", 1],
+        ],
+        [["D4", 2]],
+        [
+          ["D4", 1],
+          ["E4", 1],
+        ],
+        [["C4", 2]],
+        [
+          ["E4", 1],
+          ["D4", 1],
+        ],
+        [["C4", 2]],
+      ],
+    },
+  },
+];
+
 export type ReadingNote = {
   pitch: ReadingPitch;
   beats: NoteBeats;

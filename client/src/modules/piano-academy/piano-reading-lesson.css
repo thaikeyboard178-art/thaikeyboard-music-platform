@@ -11,10 +11,11 @@
 .pa
   .piano-reading
   :is(
+    .reading-navigation,
     .reading-tabs,
     .reading-question,
     .reading-score-controls,
-    .reading-practice,
+    .reading-practice-controls,
     .reading-score-notes
   ),
 .pa .piano-reading :is(.reading-playback-controls, .reading-system-picker) {
@@ -24,8 +25,12 @@
   gap: 5px 9px;
 }
 
-.pa .piano-reading .reading-tabs {
+.pa .piano-reading .reading-navigation {
   margin-bottom: 8px;
+}
+
+.pa .reading-practice-controls {
+  margin-inline-start: auto;
 }
 
 .pa .piano-reading button:not(.reading-note-hit),
@@ -79,8 +84,13 @@
 
 .pa .piano-reading .reading-concepts p,
 .pa .piano-reading .reading-intro,
-.pa .reading-practice p {
+.pa .piano-reading .reading-note-reminder {
   margin: 0;
+}
+
+.pa .reading-note-reminder {
+  color: #633a24;
+  line-height: 1.25;
 }
 
 .pa .piano-reading .reading-question {
@@ -239,12 +249,12 @@
     display: none;
   }
 
-  .pa .piano-reading .reading-tabs {
+  .pa .piano-reading .reading-navigation {
     margin-bottom: 3px;
   }
 
   .pa .reading-score-controls,
-  .pa .reading-practice,
+  .pa .reading-note-reminder,
   .pa .reading-score-notes {
     font-size: 0.9rem;
   }
@@ -270,8 +280,13 @@
     display: none;
   }
 
-  .pa .reading-practice button:not(.reading-note-hit) {
-    min-height: 32px;
+  .pa .piano-reading .reading-practice-controls button {
+    padding-inline: 7px;
+    font-size: 0.875rem;
+  }
+
+  .pa .reading-practice-controls {
+    column-gap: 5px;
   }
 }
 

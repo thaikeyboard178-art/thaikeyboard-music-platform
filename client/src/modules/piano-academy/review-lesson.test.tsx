@@ -47,7 +47,7 @@ test.each([6, 7, 8])(
     const onPage = vi.fn();
     render(<ReviewLesson progress={progress} onPage={onPage} />);
     const goals = within(
-      screen.getByRole("region", { name: "Những gì em đã học" })
+      screen.getByRole("region", { name: "Những gì bạn đã học" })
     );
     expect(goals.getAllByRole("heading", { level: 3 })).toHaveLength(6);
     fireEvent.click(goals.getByRole("button", { name: "Trang 02 · Bỏ qua" }));

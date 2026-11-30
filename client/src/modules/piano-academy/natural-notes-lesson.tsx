@@ -69,7 +69,7 @@ export function NaturalNotesLesson({
           <div className="natural-result" role="status">
             {selected.length}/3
             {result === "correct" &&
-              " Chính xác! Em đã tìm đúng Mi, Sol và Si."}
+              " Chính xác! Bạn đã tìm đúng Mi, Sol và Si."}
             {result === "incorrect" &&
               " Chưa chính xác. Hãy quan sát lại vị trí các phím."}
           </div>

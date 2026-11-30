@@ -76,7 +76,7 @@ const middleCMidi = 60;
 
 function answerFeedback(answered: boolean, correct: boolean) {
   if (!answered) return "";
-  return correct ? "Đúng rồi!" : "Chưa đúng. Em thử lại nhé.";
+  return correct ? "Đúng rồi!" : "Chưa đúng. Bạn thử lại nhé.";
 }
 
 function useMiddleCSample(active: boolean, volume: number) {
@@ -544,7 +544,7 @@ export function StaffIntroLesson({
                     Khóa Sol được đặt ở đầu khuông nhạc để xác định cao độ của
                     các nốt.
                   </p>
-                  <p>Đô giữa C4 là nốt em đã học ở Bài 01.</p>
+                  <p>Đô giữa C4 là nốt bạn đã học ở Bài 01.</p>
                 </>
               )}
               <p
@@ -593,7 +593,7 @@ export function StaffIntroLesson({
       </div>
       {complete && (
         <p className="staff-intro-complete" role="status">
-          Em đã hoàn thành trang này.
+          Bạn đã hoàn thành trang này.
         </p>
       )}
 

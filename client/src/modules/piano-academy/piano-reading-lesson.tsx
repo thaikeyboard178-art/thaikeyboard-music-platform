@@ -17,6 +17,7 @@ import { usePianoReadingPlayback } from "./piano-reading-playback";
 import { ReadingNoteSymbol, ReadingSystem } from "./piano-reading-notation";
 import {
   givenNotes,
+  practiceExercises,
   readingNotes,
   scoreOne,
   scoreTwo,
@@ -35,10 +36,6 @@ const readingTabs = [
   { id: "practice", label: "Tự luyện" },
 ] as const;
 type Tab = (typeof valuesTabs | typeof readingTabs)[number]["id"];
-const practiceQuestions = [
-  { prompt: "Chạm nốt Mi giữ hai phách ở hệ thứ nhất.", answer: "1-0" },
-  { prompt: "Chạm nốt Đô giữ hai phách ở hệ thứ hai.", answer: "7-0" },
-] as const;
 const durationLabel = { 1: "Nốt đen", 2: "Nốt trắng" } as const;
 const durationHelp = "Vì sao nốt trắng kéo dài hai phách?";
 
@@ -52,10 +49,17 @@ export function PianoReadingLesson({
   introduceValues = false,
 }: PageRendererProps & { introduceValues?: boolean }) {
   const titleId = useId();
-  const score = introduceValues ? scoreOne : scoreTwo;
-  const notes = useMemo(() => readingNotes(score), [score]);
   const tabs = introduceValues ? valuesTabs : readingTabs;
   const [tab, setTab] = useState<Tab>(tabs[0].id);
+  const [exercise, setExercise] = useState(0);
+  const [practiced, setPracticed] = useState<number[]>([]);
+  const practice = tab === "practice";
+  const score = introduceValues
+    ? scoreOne
+    : practice
+      ? practiceExercises[exercise].score
+      : scoreTwo;
+  const notes = useMemo(() => readingNotes(score), [score]);
   const [bpm, setBpm] = useState(60);
   const [system, setSystem] = useState<0 | 1>(0);
   const [showFingering, setShowFingering] = useState(true);
@@ -64,14 +68,10 @@ export function PianoReadingLesson({
   const [durationAnswer, setDurationAnswer] = useState<NoteBeats | null>(null);
   const [meterAnswer, setMeterAnswer] = useState<NoteBeats | null>(null);
   const [explored, setExplored] = useState(false);
-  const [checkpoint, setCheckpoint] = useState<0 | 1>(0);
-  const [readingAnswer, setReadingAnswer] = useState<string | null>(null);
-  const [read, setRead] = useState(false);
   const [help, setHelp] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
-  const prompt = useRef<HTMLParagraphElement>(null);
   const metronome = useContext(MetronomeTransportContext);
   const playback = usePianoReadingPlayback(active && !help, volume);
 
@@ -80,13 +80,12 @@ export function PianoReadingLesson({
     explored &&
     (introduceValues
       ? listened.length === 2 && durationAnswer === 2 && meterAnswer === 1
-      : read);
+      : practiced.length === practiceExercises.length);
   const playingScore = playback.kind === "score";
   const visibleSystem =
     playingScore && playback.note ? Math.floor(playback.note.bar / 4) : system;
-  const practice = practiceQuestions[checkpoint];
-  const correctReading = readingAnswer === practice.answer;
-  const showingScore = tab === "sample" || tab === "practice";
+  const confirmedExercise = practiced.includes(exercise);
+  const showingScore = tab === "sample" || practice;
 
   useEffect(() => {
     if (active && !complete && qualified) onPass();
@@ -123,7 +122,18 @@ export function PianoReadingLesson({
     if (next === tab) return;
     playback.stop();
     setTab(next);
-    if (next === "practice") setSystem(checkpoint);
+    if (!introduceValues) {
+      setSystem(0);
+      setSelected(null);
+    }
+  }
+
+  function changeExercise(next: number) {
+    if (next === exercise) return;
+    playback.stop();
+    setExercise(next);
+    setSystem(0);
+    setSelected(null);
   }
 
   function explain(button: HTMLButtonElement) {
@@ -145,8 +155,8 @@ export function PianoReadingLesson({
   function listenScore() {
     setSystem(0);
     void playback.play("score", notes, bpm, () => {
-      setExplored(true);
-      setSystem(tab === "practice" ? checkpoint : 1);
+      if (introduceValues || score === scoreTwo) setExplored(true);
+      setSystem(1);
     });
   }
 
@@ -155,10 +165,6 @@ export function PianoReadingLesson({
     setSystem(note.bar < 4 ? 0 : 1);
     void playback.play("audition", [note], bpm);
     if (tab === "sample") setExplored(true);
-    if (tab === "practice" && !correctReading) {
-      setReadingAnswer(note.id);
-      if (checkpoint === 1 && note.id === practice.answer) setRead(true);
-    }
   }
 
   const clearPlayback = () => {
@@ -173,27 +179,69 @@ export function PianoReadingLesson({
         title={page.title}
         intro={page.text}
       />
-      <div
-        role="tablist"
-        className="reading-tabs"
-        aria-label="Nội dung luyện đọc Piano"
-        onKeyDown={navigateLessonTabs}
-      >
-        {tabs.map(item => (
-          <button
-            key={item.id}
-            id={titleId + item.id}
-            type="button"
-            role="tab"
-            aria-controls={titleId + "-panel"}
-            aria-selected={tab === item.id}
-            tabIndex={tab === item.id ? 0 : -1}
-            onClick={() => changeTab(item.id)}
+      <div className="reading-navigation">
+        <div
+          role="tablist"
+          className="reading-tabs"
+          aria-label="Nội dung luyện đọc Piano"
+          onKeyDown={navigateLessonTabs}
+        >
+          {tabs.map(item => (
+            <button
+              key={item.id}
+              id={titleId + item.id}
+              type="button"
+              role="tab"
+              aria-controls={titleId + "-panel"}
+              aria-selected={tab === item.id}
+              tabIndex={tab === item.id ? 0 : -1}
+              onClick={() => changeTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {practice && (
+          <div
+            className="reading-practice-controls"
+            role="group"
+            aria-label="Chọn và xác nhận bài tập"
           >
-            {item.label}
-          </button>
-        ))}
-        {complete && (
+            {practiceExercises.map((item, index) => (
+              <button
+                key={item.label}
+                type="button"
+                aria-pressed={exercise === index}
+                aria-description={
+                  practiced.includes(index)
+                    ? "Đã xác nhận luyện tập"
+                    : undefined
+                }
+                onClick={() => changeExercise(index)}
+              >
+                {item.label}
+                {practiced.includes(index) && (
+                  <span aria-hidden="true"> ✓</span>
+                )}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={confirmedExercise}
+              disabled={confirmedExercise}
+              onClick={() =>
+                setPracticed(previous =>
+                  previous.includes(exercise)
+                    ? previous
+                    : [...previous, exercise]
+                )
+              }
+            >
+              Tôi đã luyện tập
+            </button>
+          </div>
+        )}
+        {complete && !practice && (
           <span className="reading-done" role="status">
             Đã học xong trang này.
           </span>
@@ -355,27 +403,10 @@ export function PianoReadingLesson({
                 <span>{durationHelp}</span>
               </button>
             </div>
-            {tab === "practice" && (
-              <div className="reading-practice">
-                <p ref={prompt} tabIndex={-1}>
-                  <strong>{practice.prompt}</strong>
-                </p>
-                {readingAnswer && <Feedback correct={correctReading} />}
-                {correctReading && checkpoint === 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playback.stop();
-                      setCheckpoint(1);
-                      setSystem(1);
-                      setReadingAnswer(null);
-                      prompt.current?.focus({ preventScroll: true });
-                    }}
-                  >
-                    Câu tiếp theo
-                  </button>
-                )}
-              </div>
+            {!introduceValues && (
+              <p className="reading-note-reminder">
+                Bạn nhớ đọc tên nốt nhạc trước khi đàn nhé!
+              </p>
             )}
             {([0, 1] as const).map(index => (
               <ReadingSystem
@@ -393,6 +424,11 @@ export function PianoReadingLesson({
               <p className="reading-fingering-guide">
                 Tay phải: Đô dùng ngón 1, Rê dùng ngón 2, Mi dùng ngón 3.
               </p>
+              {practice && (
+                <span className="reading-practice-count" role="status">
+                  Đã xác nhận {practiced.length}/{practiceExercises.length} bài
+                </span>
+              )}
               {(playingScore ? playback.note : selected) && (
                 <span role="status">
                   {playingScore ? "Đang phát" : "Đã chọn"} ·{" "}
@@ -400,16 +436,23 @@ export function PianoReadingLesson({
                 </span>
               )}
             </div>
-            {tab === "practice" && (
-              <p className="reading-intro">
-                Nhìn khuông, đọc tên nốt và đếm hai phách mỗi ô. Nghe mẫu khi
-                cần rồi tập đàn theo công cụ Metronome.
-              </p>
-            )}
+            {practice &&
+              (complete ? (
+                <p className="reading-done" role="status">
+                  Đã học xong trang này.
+                </p>
+              ) : (
+                practiced.length === practiceExercises.length && (
+                  <p className="reading-intro">
+                    Bạn đã xác nhận đủ ba bài. Hãy khám phá Bài mẫu 02 để hoàn
+                    thành trang.
+                  </p>
+                )
+              ))}
           </>
         )}
         {playback.error && (
-          <p role="status">Chưa phát được mẫu Piano. Em hãy thử lại.</p>
+          <p role="status">Chưa phát được mẫu Piano. Bạn hãy thử lại.</p>
         )}
       </div>
       <dialog
@@ -445,7 +488,7 @@ export function PianoReadingLesson({
 function Feedback({ correct }: { correct: boolean }) {
   return (
     <span className="reading-feedback" data-correct={correct} role="status">
-      {correct ? "Đúng rồi!" : "Chưa đúng. Em thử lại nhé."}
+      {correct ? "Đúng rồi!" : "Chưa đúng. Bạn thử lại nhé."}
     </span>
   );
 }

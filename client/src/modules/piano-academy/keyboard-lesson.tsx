@@ -56,7 +56,7 @@ export function KeyboardLesson({
     setFeedback(
       stage === 2
         ? "Đúng rồi! Tiếp theo là nhóm ba."
-        : "Em đã tìm được cả hai kiểu nhóm phím đen."
+        : "Bạn đã tìm được cả hai kiểu nhóm phím đen."
     );
     if (stage === 3) onComplete?.();
     setStage(stage === 2 ? 3 : "done");

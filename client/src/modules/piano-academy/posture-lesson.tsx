@@ -312,7 +312,7 @@ export function PostureLesson({
           <div>
             <p className="posture-eyebrow">Tự quan sát có hướng dẫn</p>
             <h2 id="posture-check-title" ref={checklistTitle} tabIndex={-1}>
-              Em đã sẵn sàng chơi Piano chưa?
+              Bạn đã sẵn sàng chơi Piano chưa?
             </h2>
           </div>
           <p>
@@ -348,7 +348,7 @@ export function PostureLesson({
         <div className="posture-complete-row">
           <p aria-live="polite">
             {finished
-              ? "Em đã sẵn sàng bắt đầu luyện tập!"
+              ? "Bạn đã sẵn sàng bắt đầu luyện tập!"
               : "Đây là hoạt động tự kiểm tra; hệ thống không dùng camera để chấm tư thế."}
           </p>
           <button

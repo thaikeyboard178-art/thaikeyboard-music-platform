@@ -230,7 +230,7 @@ function Practice({
                 ? last
                   ? "Đã trả lời đúng cả 7 câu."
                   : "Đúng rồi!"
-                : "Chưa đúng. Em thử lại nhé."}
+                : "Chưa đúng. Bạn thử lại nhé."}
             </p>
             {correct ? (
               <button type="button" onClick={advance}>
@@ -466,7 +466,7 @@ export function TrebleNotesLesson({
       )}
       {complete && (
         <p className="staff-intro-complete" role="status">
-          Em đã hoàn thành trang này.
+          Bạn đã hoàn thành trang này.
         </p>
       )}
       <dialog

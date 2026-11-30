@@ -9,7 +9,7 @@ export const glossaryTitles = {
   3: "Nhóm ba phím đen",
 };
 const explanations = {
-  2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, em sẽ thấy một nhóm ba.",
+  2: "Tìm hai phím đen đứng cạnh nhau. Nhìn sang phải qua khoảng trống rộng hơn, bạn sẽ thấy một nhóm ba.",
   3: "Tìm ba phím đen đứng cạnh nhau. Qua khoảng trống tiếp theo, nhóm hai lại xuất hiện. Quy luật này lặp lại dọc bàn phím.",
 };
 export type GlossaryTool = keyof typeof glossaryTitles;

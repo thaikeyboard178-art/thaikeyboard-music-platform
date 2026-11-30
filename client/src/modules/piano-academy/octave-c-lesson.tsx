@@ -67,7 +67,7 @@ export function OctaveCLesson({
     const correct = cNotes.every(note => selected.includes(note));
     setFeedback(
       correct
-        ? "Chính xác! Em đã tìm được tám nốt Đô."
+        ? "Chính xác! Bạn đã tìm được tám nốt Đô."
         : "Chưa chính xác. Hãy quan sát lại các nhóm hai phím đen."
     );
     if (correct) onComplete();
@@ -137,7 +137,7 @@ export function OctaveCLesson({
               : mode === 1
                 ? "Các nốt Đô có cùng tên nhưng âm thanh thay đổi từ trầm đến cao."
                 : guidedOctave
-                  ? "Khi biết vị trí Đô, em có thể tìm các nốt còn lại trên những phím trắng."
+                  ? "Khi biết vị trí Đô, bạn có thể tìm các nốt còn lại trên những phím trắng."
                   : "Chạm một nốt Đô để nghe và chọn làm mốc."}
           </p>
           {guidedOctave && (

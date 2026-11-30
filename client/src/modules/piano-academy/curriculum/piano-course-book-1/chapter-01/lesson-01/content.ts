@@ -75,7 +75,7 @@ export const book = {
               title: "Tổng kết bài học",
               status: "available",
               component: "review",
-              text: "Cùng nhìn lại những gì em đã học và kiểm tra kiến thức trước khi hoàn thành Bài 01.",
+              text: "Cùng nhìn lại những gì bạn đã học và kiểm tra kiến thức trước khi hoàn thành Bài 01.",
             },
           ],
         },
