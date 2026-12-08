@@ -12,6 +12,8 @@ type Options = {
 };
 
 export function useAutoAdvance({ sessionId, exerciseId, answered, active, enabled, onAdvance }: Options) {
+  const advanceRef = useRef(onAdvance);
+  useEffect(() => { advanceRef.current = onAdvance; }, [onAdvance]);
   const timerRef = useRef<number | null>(null);
   const cancel = useCallback(() => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
@@ -24,10 +26,10 @@ export function useAutoAdvance({ sessionId, exerciseId, answered, active, enable
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       // The parent also guards identity to reject callbacks already in the queue.
-      onAdvance(sessionId, exerciseId);
+      advanceRef.current(sessionId, exerciseId);
     }, AUTO_ADVANCE_DELAY_MS);
     return cancel;
-  }, [sessionId, exerciseId, answered, active, enabled, onAdvance, cancel]);
+  }, [sessionId, exerciseId, answered, active, enabled, cancel]);
 
   return cancel;
 }

@@ -29,6 +29,7 @@ export type RhythmGenerationConfig = Readonly<{
   readonly bars?: 1 | 2 | 4;
   readonly pulseBpm?: number;
   readonly focus?:
+    | "rests"
     | "basic"
     | "dots"
     | "ties"
@@ -52,6 +53,7 @@ type Features = Readonly<{
   sixteenths: boolean;
   syncopation: boolean;
   tuplets: TupletKind | null;
+  review?: "dots" | "ties" | "sixteenths" | "snap" | "sandwich" | "syncopation";
 }>;
 type RawSegment = {
   kind: "note" | "rest";
@@ -62,6 +64,7 @@ type RawSegment = {
 type ResolvedConfig = Readonly<{
   policy: LevelPolicy;
   purpose?: "tap";
+  restStudy: boolean;
   meter: RhythmMeter;
   bars: 1 | 2 | 4;
   pulseBpm: number;
@@ -70,6 +73,7 @@ type ResolvedConfig = Readonly<{
 }>;
 
 const CONFIG_FOCI: readonly ConfigFocus[] = Object.freeze([
+  "rests",
   "basic",
   "dots",
   "ties",
@@ -147,7 +151,7 @@ function isSimpleMeterPolicy(policy: LevelPolicy): boolean {
   return policy.allowedMeters.every(meter => meter.denominator === 4);
 }
 
-function tapUsesExactRestQuota(
+function tapUsesSimpleGrouping(
   purpose: "tap" | undefined,
   meter: RhythmMeter
 ): boolean {
@@ -209,7 +213,6 @@ function combinedRequiresDotAndTie(policy: LevelPolicy): boolean {
 
 function enforcesPreIntroductionPulseSustain(policy: LevelPolicy): boolean {
   return (
-    policy.level !== "bonus" &&
     !policy.allowDots &&
     !policy.allowTies &&
     !policy.allowSixteenths
@@ -229,13 +232,12 @@ function validateBasicConfig(input: RhythmGenerationConfig): void {
     fail("Generation config purpose is unsupported.");
   }
   if (
-    input.level !== "bonus" &&
-    (typeof input.level !== "number" ||
+    typeof input.level !== "number" ||
       !Number.isInteger(input.level) ||
       input.level < 1 ||
-      input.level > 6)
+      input.level > 6
   ) {
-    fail("Generation config level must be 1 through 6 or the Bonus track.");
+    fail("Generation config level must be 1 through 6.");
   }
   if (
     input.bars !== undefined &&
@@ -302,20 +304,20 @@ function featureSet(
       };
     }
   }
-  if (purpose === "tap" && policy.level === 5) {
+  if (purpose === "tap" && policy.level === 6) {
     if (focus === "combined") {
       fail(
-        "Tap Level 5 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2. Choose a single inherited source with a triplet instead."
+        "Tap Level 6 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2. Choose a single inherited source with a triplet instead."
       );
     }
     if (focus === "snap") {
       fail(
-        "Tap Level 5 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+        "Tap Level 6 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
       );
     }
     if (focus === "syncopation") {
       fail(
-        "Tap Level 5 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+        "Tap Level 6 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
       );
     }
     if (focus === "dots")
@@ -358,6 +360,19 @@ function featureSet(
         syncopation: false,
         tuplets: "eighth",
       };
+    if (focus === "integrated" && meter.numerator !== 2) {
+      const reviews = ["dots", "ties", "sixteenths", "snap", "sandwich", "syncopation"] as const;
+      const review = reviews[Math.floor(random() * reviews.length)];
+      const fine = review === "sixteenths" || review === "snap" || review === "sandwich";
+      return {
+        review,
+        dots: review === "dots" || review === "snap",
+        ties: review === "ties",
+        sixteenths: fine,
+        syncopation: review === "syncopation",
+        tuplets: fine && random() < 0.5 ? "quarter" : "eighth",
+      };
+    }
     if (focus === "integrated" || focus === "triplet-combined") {
       const tupletKind: TupletKind =
         meter.numerator === 2 && meter.denominator === 4
@@ -535,7 +550,7 @@ function featureSet(
     source => selected.has(source)
   );
   if (
-    policy.level === 5 &&
+    policy.level === 6 &&
     selected.has("tuplets") &&
     !selectedOlderSource &&
     policy.allowSixteenths
@@ -599,7 +614,7 @@ function chooseMeter(
   }
 
   let choices = policy.allowedMeters;
-  if (purpose === "tap" && policy.level === 5) {
+  if (purpose === "tap" && policy.level === 6) {
     const meterRestriction =
       focus === "dots"
         ? (meter: RhythmMeter) =>
@@ -620,18 +635,18 @@ function chooseMeter(
                 ? "2/4 has no room for the sandwich, required triplet, and one rest"
                 : "2/4 quarter-note triplets fill the measure and leave no room for the required rest";
         fail(
-          `Tap Level 5 ${focus} focus is infeasible in ${meterKey(requested)}: ${supported}.`
+          `Tap Level 6 ${focus} focus is infeasible in ${meterKey(requested)}: ${supported}.`
         );
       }
       choices = choices.filter(meterRestriction);
     }
   }
-  if (policy.level === 6 && (focus === "dots" || focus === "combined")) {
+  if (policy.level === 5 && (focus === "dots" || focus === "combined")) {
     if (requested?.numerator === 3 && requested.denominator === 8) {
       fail(
         focus === "dots"
-          ? "Level 6 dots focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
-          : "Level 6 combined focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
+          ? "Level 5 dots focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
+          : "Level 5 combined focus is infeasible in 3/8: the taught dotted-quarter value fills the measure, leaving no room for the required rest; choose basic or ties focus, or use 6/8 or 9/8."
       );
     }
     if (requested === undefined)
@@ -689,10 +704,13 @@ function resolveConfig(
     policy.level === 3 &&
     config.meter?.numerator === 2 &&
     config.meter.denominator === 4;
+  const restStudy = config.focus === "rests";
+  if (restStudy && (config.purpose !== "tap" || (policy.level !== 1 && policy.level !== 2)))
+    fail("Chủ đề dấu lặng chỉ khả dụng ở Tap Rhythm Level 1–2.");
   const focus = (
     omittedFocusUsesDotsInTwoFour
       ? "dots"
-      : (config.focus ?? policy.defaultFocus)
+      : (restStudy ? "basic" : config.focus ?? policy.defaultFocus)
   ) as RhythmFocus;
   if (!policy.supportedFocus.includes(focus))
     fail("Focus is not configured for this level.");
@@ -703,20 +721,20 @@ function resolveConfig(
   }
   if (
     config.purpose === "tap" &&
-    policy.level === 5 &&
+    policy.level === 6 &&
     (focus === "combined" || focus === "snap" || focus === "syncopation")
   ) {
     // featureSet supplies the focus-specific, source-count explanation.
     if (focus === "combined")
       fail(
-        "Tap Level 5 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2. Choose a single inherited source with a triplet instead."
+        "Tap Level 6 combined focus is infeasible: dot + tie + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2. Choose a single inherited source with a triplet instead."
       );
     if (focus === "snap")
       fail(
-        "Tap Level 5 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+        "Tap Level 6 snap focus is infeasible: dot + sixteenth + required tuplet would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
       );
     fail(
-      "Tap Level 5 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 5 maximum of 2."
+      "Tap Level 6 syncopation focus is infeasible: syncopation + required tuplet + inherited Level 3/4 vocabulary would require 3 difficulty sources, exceeding the Level 6 maximum of 2."
     );
   }
   const bars = config.bars ?? 1;
@@ -742,6 +760,7 @@ function resolveConfig(
   );
   return Object.freeze({
     policy,
+    restStudy,
     ...(config.purpose === undefined ? {} : { purpose: config.purpose }),
     meter,
     bars,
@@ -780,7 +799,8 @@ function buildBar(
   resolved: ResolvedConfig,
   random: () => number,
   durations: readonly WrittenDuration[],
-  initialSegments: readonly RawSegment[] = []
+  initialSegments: readonly RawSegment[] = [],
+  tapRestTarget?: number
 ): RawSegment[] | null {
   const meter = deriveMeter(resolved.meter);
   const durationRows = durations.map(duration => ({
@@ -792,16 +812,22 @@ function buildBar(
   const pulseTicks = meter.pulseTicks;
   const fineFeature = resolved.features.sixteenths;
   const preservePulseBoundaries = !resolved.features.syncopation;
-  const exactTapRestQuota = tapUsesExactRestQuota(
+  const useSimpleGrouping = tapUsesSimpleGrouping(
     resolved.purpose,
     resolved.meter
   );
+  // The dotted-note lesson must fit within each half of a 4/4 bar
+  // so the score can keep its 2+2 grouping without adding ties.
+  const dottedStudyInFourFour =
+    resolved.purpose === "tap" &&
+    resolved.policy.level === 3 &&
+    resolved.focus === "dots" &&
+    resolved.meter.numerator === 4 &&
+    resolved.meter.denominator === 4;
   const permittedRestDurations = new Set(
     resolved.policy.restDurations.map(durationKey)
   );
-  const maxRestsPerBar = exactTapRestQuota
-    ? 1
-    : Math.min(resolved.policy.maxRestsPerBar, 2);
+  const maxRestsPerBar = tapRestTarget ?? Math.min(resolved.policy.maxRestsPerBar, 2);
   const preferFine =
     resolved.features.syncopation || resolved.features.sixteenths;
 
@@ -833,12 +859,10 @@ function buildBar(
           segment.kind === "note" && segment.duration.denominator === 16
       );
       return segments.some(segment => segment.kind === "note") &&
-        (exactTapRestQuota
-          ? restCount === 1
-          : restCount >= 1 && restCount <= 2) &&
+        (tapRestTarget === undefined ? restCount >= 1 && restCount <= 2 : restCount === tapRestTarget) &&
         (resolved.purpose !== "tap" ||
           resolved.policy.level !== 2 ||
-          (hasEighthNote && hasEighthRest)) &&
+          (hasEighthNote && (!tapRestTarget || hasEighthRest))) &&
         (resolved.purpose !== "tap" ||
           resolved.policy.level !== 4 ||
           hasSixteenthNote)
@@ -888,16 +912,16 @@ function buildBar(
       for (const kind of kinds) {
         if (kind === "rest" && previousWasRest) continue;
         if (
-          exactTapRestQuota &&
+          resolved.purpose === "tap" &&
           kind === "rest" &&
           offset === 0 &&
           segments.length === 0
         )
           continue;
         if (
-          exactTapRestQuota &&
+          useSimpleGrouping &&
           crossesTapGroupBoundary(offset, row.ticks, resolved.meter) &&
-          (kind === "rest" || (kind === "note" && !resolved.policy.allowTies))
+          (kind === "rest" || dottedStudyInFourFour || !resolved.policy.allowTies)
         )
           continue;
         if (
@@ -1190,8 +1214,36 @@ function requiredBarPrefix(
   resolved: ResolvedConfig,
   random: () => number
 ): readonly RawSegment[] {
+  if (resolved.purpose === "tap" && resolved.policy.level === 3 && resolved.focus === "dots") {
+    return [{ kind: "note", duration: { denominator: 4, dots: 1 } }];
+  }
   if (resolved.purpose === "tap" && resolved.policy.level === 2) {
     return [{ kind: "note", duration: { denominator: 8, dots: 0 } }];
+  }
+  // Reserve an aligned slot for the triplet, leaving the learned motif intact.
+  if (resolved.features.review) {
+    const tripletSlot: RawSegment = {
+      kind: "note",
+      duration: { denominator: resolved.features.tuplets === "quarter" ? 2 : 4, dots: 0 },
+    };
+    const note = (denominator: WrittenDuration["denominator"], dots: 0 | 1 = 0): RawSegment =>
+      ({ kind: "note", duration: { denominator, dots } });
+    switch (resolved.features.review) {
+      case "dots":
+        return resolved.meter.numerator === 4
+          ? [tripletSlot, note(4), note(4, 1), note(8)]
+          : [tripletSlot, note(4, 1), note(8)];
+      case "ties":
+        return [tripletSlot];
+      case "sixteenths":
+        return [tripletSlot, note(16)];
+      case "snap":
+        return [tripletSlot, note(8, 1), note(16)];
+      case "sandwich":
+        return [tripletSlot, note(16), note(8), note(16)];
+      case "syncopation":
+        return [tripletSlot, note(8), note(4), note(8)];
+    }
   }
   if (resolved.focus === "snap") {
     return [
@@ -1244,7 +1296,7 @@ function requiredBarPrefix(
   if (resolved.features.tuplets === "quarter") {
     return [
       { kind: "note", duration: { denominator: 2, dots: 0 } },
-      ...(resolved.policy.level === 5 && resolved.features.sixteenths
+      ...(resolved.policy.level === 6 && resolved.features.sixteenths
         ? [
             {
               kind: "note" as const,
@@ -1257,7 +1309,7 @@ function requiredBarPrefix(
   if (resolved.features.tuplets === "eighth") {
     return [
       { kind: "note", duration: { denominator: 4, dots: 0 } },
-      ...(resolved.policy.level === 5 && resolved.features.sixteenths
+      ...(resolved.policy.level === 6 && resolved.features.sixteenths
         ? [
             {
               kind: "note" as const,
@@ -1282,7 +1334,7 @@ function rawPattern(
       7
     )
     .toString(36);
-  const id = `rhythm-l${resolved.policy.level}-${hash}-${meterKey(resolved.meter)}-${resolved.bars}-${resolved.focus}`;
+  const id = `rhythm-l${resolved.policy.level}-${hash}-${meterKey(resolved.meter)}-${resolved.bars}-${resolved.restStudy ? "rests" : resolved.focus}`;
   return {
     id,
     meter: resolved.meter,
@@ -1444,6 +1496,18 @@ function patternFlags(pattern: RhythmPattern) {
   };
 }
 
+function difficultySourceCount(
+  flags: ReturnType<typeof patternFlags>,
+  resolved: ResolvedConfig,
+  count: number
+): number {
+  // Móc giật is one learned motif spelled with both a dot and a sixteenth.
+  const snapReview = resolved.purpose === "tap" && resolved.policy.level === 6 &&
+    resolved.focus === "integrated" && flags.hasSnap && flags.hasTuplets &&
+    !flags.hasTie && !flags.hasSyncopation;
+  return count - Number(snapReview);
+}
+
 function assertFeatures(
   flags: ReturnType<typeof patternFlags>,
   resolved: ResolvedConfig
@@ -1570,20 +1634,20 @@ function assertFeatures(
         focus === "triplet-combined"),
     flags.hasTuplets && (focus === "integrated" || features.tuplets !== null),
   ].filter(Boolean).length;
-  if (configuredSourceCount > policy.maxDifficultySources) {
+  if (difficultySourceCount(flags, resolved, configuredSourceCount) > policy.maxDifficultySources) {
     fail(
       `This curriculum track allows at most ${policy.maxDifficultySources} interacting difficulty sources.`
     );
   }
   if (
-    policy.level === 5 &&
+    policy.level === 6 &&
     !flags.hasDotConcept &&
     !flags.hasTie &&
     !flags.hasFine &&
     !flags.hasSyncopation
   ) {
     fail(
-      `Every Level 5 exercise must include Level 3 or Level 4 vocabulary; basic-only patterns are not allowed (dot=${flags.hasDotConcept}, tie=${flags.hasTie}, sixteenth=${flags.hasFine}, syncopation=${flags.hasSyncopation}, tuplet=${flags.hasTuplets}; configured=${JSON.stringify(features)}).`
+      `Every Level 6 exercise must include Level 3 or Level 4 vocabulary; basic-only patterns are not allowed (dot=${flags.hasDotConcept}, tie=${flags.hasTie}, sixteenth=${flags.hasFine}, syncopation=${flags.hasSyncopation}, tuplet=${flags.hasTuplets}; configured=${JSON.stringify(features)}).`
     );
   }
 }
@@ -1619,7 +1683,7 @@ function auditVocabulary(
         );
       }
       if (segment.tupletGroup !== undefined && !resolved.policy.allowTuplets) {
-        fail("Tuplets are only available in Level 5.");
+        fail("Tuplets are only available in Level 6.");
       }
       if (segment.kind === "rest" && segment.accent === "strong") {
         fail("A rest cannot carry a strong accent.");
@@ -1642,22 +1706,11 @@ function assertTapSpecificConstraints(
   resolved: ResolvedConfig
 ): void {
   if (resolved.purpose !== "tap") return;
-  if (
-    tapUsesExactRestQuota(resolved.purpose, pattern.meter) &&
-    flags.restsPerBar.some(count => count !== 1)
-  ) {
-    fail(
-      "Tap patterns in 2/4, 3/4, 4/4, and Bonus 2/2 require exactly one rest in every measure."
-    );
-  }
-  if (
-    tapUsesExactRestQuota(resolved.purpose, pattern.meter) &&
-    pattern.measures[0]?.segments[0]?.kind !== "note"
-  ) {
-    fail(
-      "The first Tap Rhythm measure must start with a sounding note on beat 1."
-    );
-  }
+  const restCount = flags.restsPerBar.reduce((sum, count) => sum + count, 0);
+  if (resolved.restStudy ? restCount < 2 || restCount > 3 : restCount > 1)
+    fail("Số dấu lặng trong mẫu Tap Rhythm không phù hợp với chủ đề.");
+  if (pattern.measures[0]?.segments[0]?.kind !== "note")
+    fail("The first Tap Rhythm measure must start with a sounding note on beat 1.");
   const segments = pattern.measures.flatMap(measure => measure.segments);
   if (
     resolved.policy.level === 2 &&
@@ -1690,17 +1743,18 @@ function assertTapSpecificConstraints(
     );
   }
   if (
-    resolved.policy.level === 5 &&
+    resolved.policy.level === 6 &&
     (!flags.hasTuplets ||
-      (!flags.hasDotConcept && !flags.hasTie && !flags.hasFine))
+      (!flags.hasDotConcept && !flags.hasTie && !flags.hasFine && !flags.hasSyncopation))
   ) {
     fail(
-      "Tap Level 5 requires a complete 3:2 quarter/eighth tuplet and actual inherited Level 3/4 vocabulary."
+      "Tap Level 6 requires a complete 3:2 quarter/eighth tuplet and actual inherited Level 3/4 vocabulary."
     );
   }
-  if (flags.sourceCount > resolved.policy.maxDifficultySources) {
+  const sourceCount = difficultySourceCount(flags, resolved, flags.sourceCount);
+  if (sourceCount > resolved.policy.maxDifficultySources) {
     fail(
-      `Tap Level ${String(resolved.policy.level)} pattern uses ${flags.sourceCount} actual difficulty sources; the maximum is ${resolved.policy.maxDifficultySources}.`
+      `Tap Level ${String(resolved.policy.level)} pattern uses ${sourceCount} actual difficulty sources; the maximum is ${resolved.policy.maxDifficultySources}.`
     );
   }
   const starts = simpleNotationGroupStarts(pattern.meter);
@@ -1786,15 +1840,15 @@ export function assertLevelConstraints(
   const flags = patternFlags(canonical);
   if (flags.timeline.onsets.length === 0)
     fail("All-rest patterns are not generated in V1.");
-  if (flags.restsPerBar.some(count => count > resolved.policy.maxRestsPerBar)) {
+  if (!resolved.restStudy && flags.restsPerBar.some(count => count > resolved.policy.maxRestsPerBar)) {
     fail("Pattern exceeds the level rest budget.");
   }
-  if (flags.restsPerBar.some(count => count > 2)) {
+  if (!resolved.restStudy && flags.restsPerBar.some(count => count > 2)) {
     fail("Pattern exceeds the level rest budget.");
   }
   assertTapSpecificConstraints(canonical, flags, resolved);
   if (flags.hasTuplets && !resolved.policy.allowTuplets) {
-    fail("Tuplets are only available in Level 5.");
+    fail("Tuplets are only available in Level 6.");
   }
   if (
     enforcesPreIntroductionPulseSustain(resolved.policy) &&
@@ -1821,8 +1875,8 @@ export function assertLevelConstraints(
     )
   ) {
     fail(
-      resolved.policy.level === 5
-        ? "Level 5 permits sixteenth-family notation in only one pulse per bar."
+      resolved.policy.level === 6
+        ? "Level 6 permits sixteenth-family notation in only one pulse per bar."
         : "Pattern exceeds the sixteenth-family density for this level."
     );
   }
@@ -1835,8 +1889,8 @@ export function assertLevelConstraints(
       "Pattern exceeds the syncopated-onset budget for this curriculum track."
     );
   }
-  if (resolved.policy.level === 6 && canonical.meter.denominator !== 8) {
-    fail("Level 6 supports only its approved 3/8, 6/8 and 9/8 meters.");
+  if (resolved.policy.level === 5 && canonical.meter.denominator !== 8) {
+    fail("Level 5 supports only its approved 3/8, 6/8 and 9/8 meters.");
   }
   const flat = canonical.measures.flatMap(measure => measure.segments);
   for (let index = 0; index < flat.length - 1; index += 1) {
@@ -1893,12 +1947,22 @@ export function generateRhythmPattern(
     const bars: RawSegment[][] = [];
     let complete = true;
     const prefix = requiredBarPrefix(resolved, random);
+    const tapRests = resolved.restStudy ? ((attempt + (random() < 0.5 ? 1 : 0)) % 2 ? 2 : 3)
+      : resolved.policy.level === 2 || (resolved.purpose === "tap" && (attempt % 4 === 3 || random() < 0.15)) ? 1 : 0;
+    const restTargets = Array<number>(resolved.bars).fill(0);
+    for (let i = 0; i < tapRests; i++) restTargets[(attempt + i) % resolved.bars]++;
+    // Level 2 requires an eighth rest and the first bar has an eighth-note prefix.
+    if (resolved.policy.level === 2 && !resolved.restStudy) {
+      restTargets.fill(0);
+      restTargets[0] = 1;
+    }
     for (let bar = 0; bar < resolved.bars; bar += 1) {
       const result = buildBar(
         resolved,
         random,
         durations,
-        bar === 0 ? prefix : undefined
+        bar === 0 ? prefix : undefined,
+        resolved.purpose === "tap" ? restTargets[bar] : undefined
       );
       if (result === null) {
         complete = false;
@@ -1927,7 +1991,7 @@ export function generateRhythmPattern(
     ) {
       // Tap Level 4 now always includes fine vocabulary. Retain cross-bar ties
       // only when its attack preserves pulse alignment: otherwise the tie
-      // adds syncopation as a third source. Never turn its sole rest into a note.
+      // adds syncopation as a third source. Preserve the candidate’s rests.
       const left = bars[0]?.at(-1);
       const right = bars[1]?.[0];
       const pulseTicks = deriveMeter(resolved.meter).pulseTicks;
@@ -1950,8 +2014,7 @@ export function generateRhythmPattern(
         const rests = bar.map(segment => segment.kind === "rest");
         const count = rests.filter(Boolean).length;
         return (
-          count >= 1 &&
-          count <= 2 &&
+          (resolved.purpose === "tap" || (count >= 1 && count <= 2)) &&
           !rests.some((isRest, index) => isRest && rests[index - 1])
         );
       })

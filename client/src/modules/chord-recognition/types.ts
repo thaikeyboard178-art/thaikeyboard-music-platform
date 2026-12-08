@@ -13,6 +13,7 @@ export type CanonicalChord = Readonly<{
 }>;
 export type PlaybackConfiguration = Readonly<{ mode: "melody" | "harmony" | "both"; direction: "ascending" | "descending" | "random"; spacingMs: number }>;
 export type ChordConfiguration = Readonly<{
+  autoAdvance?: boolean;
   method: ChordMethod; level: ChordLevel; questionCount: 10 | 20 | 30 | null;
   answerMode: "quality" | "full"; inversions: boolean;
   display: "staff" | "piano" | "both"; register: 3 | 4 | 5;

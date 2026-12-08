@@ -37,7 +37,7 @@ function pianoResponse() {
 
 function exerciseFor(index: number, bars: 1 | 2 | 4): TapRhythmExercise {
   const fixture = SEVEN_METER_RUNTIME_FIXTURES[index];
-  const track = index < 3 ? 3 : index === 6 ? "bonus" : 6;
+  const track = index < 3 ? 3 : 6;
   const initial = createCanonicalTapStressExercise({
     track,
     pattern: fixture.pattern,

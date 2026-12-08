@@ -1,6 +1,8 @@
 import React, { useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Home, Menu, X } from "lucide-react";
+import { academyPath } from "@/modules/piano-academy/paths";
+import { MemberMenu } from "@/features/member/MemberMenu";
 import { getTrainingModules } from "./moduleRegistry";
 
 export function TrainingHeader({ currentModuleId }: { currentModuleId?: string }) {
@@ -14,12 +16,14 @@ export function TrainingHeader({ currentModuleId }: { currentModuleId?: string }
         <button ref={toggleRef} type="button" className="module-menu-toggle" aria-label={expanded ? "Đóng menu bài học" : "Mở menu bài học"} aria-expanded={expanded} aria-controls={navigationId} onClick={() => setExpanded(!expanded)}>{expanded ? <X size={19} /> : <Menu size={19} />}</button>
         <nav id={navigationId} className={`platform-navigation ${expanded ? "is-expanded" : ""}`} aria-label="Điều hướng">
           <Link href="/" className={currentModuleId ? "nav-link" : "nav-current"} aria-current={currentModuleId ? undefined : "page"} onClick={() => setExpanded(false)}><Home size={15} /> Trang chủ</Link>
+          <Link href={academyPath} className="nav-link" onClick={() => setExpanded(false)}>Khóa học</Link>
           {getTrainingModules().map((module) => module.status === "active" ? (
             <Link key={module.id} href={module.path} className={currentModuleId === module.id ? "nav-current" : "nav-link"} aria-current={currentModuleId === module.id ? "page" : undefined} onClick={() => setExpanded(false)}>{module.navLabel}</Link>
           ) : (
             <span key={module.id} className="nav-coming-soon" aria-disabled="true" title={`${module.englishName} — Coming Soon`}>{module.navLabel}<small>Coming Soon</small></span>
           ))}
         </nav>
+        <MemberMenu />
       </div>
     </header>
   );

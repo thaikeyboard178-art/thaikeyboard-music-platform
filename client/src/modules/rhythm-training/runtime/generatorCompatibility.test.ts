@@ -8,7 +8,7 @@ describe("Seven-meter exact-union generator compatibility", () => {
     [3, { numerator: 2, denominator: 4 }],
     [3, { numerator: 3, denominator: 4 }],
     [3, { numerator: 4, denominator: 4 }],
-    [6, { numerator: 6, denominator: 8 }],
+    [5, { numerator: 6, denominator: 8 }],
   ] as const)(
     "preserves selected meter at legacy level %s: %j",
     (level, meter) => {

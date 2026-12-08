@@ -2,6 +2,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrowserAudioEngine, frequencyForMidiPitch, pianoTone } from "./audio";
 
+const { loadPianoBuffer, pianoBuffer } = vi.hoisted(() => {
+  const pianoBuffer = {};
+  return { pianoBuffer, loadPianoBuffer: vi.fn(async () => pianoBuffer) };
+});
+vi.mock("../../rhythm-training/audio/experienceAudio", () => ({ loadPianoBuffer }));
+
 const originalAudioContext = Object.getOwnPropertyDescriptor(window, "AudioContext");
 afterEach(() => {
   if (originalAudioContext) Object.defineProperty(window, "AudioContext", originalAudioContext);
@@ -17,16 +23,16 @@ describe("virtual piano pitch helpers", () => {
   });
 
   it("initializes audio only when play is requested, reuses the context, and closes it on cleanup", async () => {
-    const frequency = { setValueAtTime: vi.fn() };
+    const playbackRate = { setValueAtTime: vi.fn() };
     const gainParameter = { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() };
-    const oscillator = { type: "sine", frequency, connect: vi.fn(), start: vi.fn(), stop: vi.fn(), disconnect: vi.fn(), onended: null as (() => void) | null };
+    const source = { buffer: null, playbackRate, connect: vi.fn(), start: vi.fn(), stop: vi.fn(), disconnect: vi.fn(), onended: null as (() => void) | null };
     const gain = { gain: gainParameter, connect: vi.fn(), disconnect: vi.fn() };
     const context = {
       state: "suspended",
       currentTime: 2,
       destination: {},
       resume: vi.fn(async () => undefined),
-      createOscillator: vi.fn(() => oscillator),
+      createBufferSource: vi.fn(() => source),
       createGain: vi.fn(() => gain),
       close: vi.fn(async () => undefined),
     };
@@ -39,9 +45,11 @@ describe("virtual piano pitch helpers", () => {
     await engine.play(60);
     expect(AudioContextMock).toHaveBeenCalledTimes(1);
     expect(context.resume).toHaveBeenCalledTimes(2);
-    expect(context.createOscillator).toHaveBeenCalledTimes(2);
-    expect(frequency.setValueAtTime).toHaveBeenNthCalledWith(1, 440, 2);
-    expect(frequency.setValueAtTime).toHaveBeenNthCalledWith(2, frequencyForMidiPitch(60), 2);
+    expect(context.createBufferSource).toHaveBeenCalledTimes(2);
+    expect(loadPianoBuffer).toHaveBeenCalledWith(context);
+    expect(source.buffer).toBe(pianoBuffer);
+    expect(playbackRate.setValueAtTime).toHaveBeenNthCalledWith(1, 2 ** (9 / 12), 2);
+    expect(playbackRate.setValueAtTime).toHaveBeenNthCalledWith(2, 1, 2);
 
     await engine.close();
     expect(context.close).toHaveBeenCalledTimes(1);

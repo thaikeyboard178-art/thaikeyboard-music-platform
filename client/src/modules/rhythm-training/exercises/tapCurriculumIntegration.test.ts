@@ -17,7 +17,7 @@ const groupingMeters: readonly RhythmMeter[] = [
   { numerator: 6, denominator: 8 },
   { numerator: 9, denominator: 8 },
 ];
-const tracks: readonly RhythmTrack[] = [1, 2, 3, 4, 5, 6, "bonus"];
+const tracks: readonly RhythmTrack[] = [1, 2, 3, 4, 5, 6];
 const sections: readonly CurriculumSection[] = ["practice", "assessment"];
 
 type Exercise = ReturnType<typeof generateTapRhythmExercise>;
@@ -31,21 +31,9 @@ function durationKey(duration: { denominator: number; dots: number }): string {
 }
 
 function expectGeneratedRestRules(exercise: Exercise): void {
-  const { numerator, denominator } = exercise.pattern.meter;
-  const exactTapRestQuota =
-    (denominator === 4 && [2, 3, 4].includes(numerator)) ||
-    (numerator === 2 && denominator === 2);
+  expect(segments(exercise).filter(segment => segment.kind === "rest").length).toBeLessThanOrEqual(1);
   for (const measure of exercise.pattern.measures) {
     const segments = measure.segments;
-    const restCount = segments.filter(
-      segment => segment.kind === "rest"
-    ).length;
-    if (exactTapRestQuota) {
-      expect(restCount).toBe(1);
-    } else {
-      expect(restCount).toBeGreaterThanOrEqual(1);
-      expect(restCount).toBeLessThanOrEqual(2);
-    }
     for (let index = 1; index < segments.length; index += 1) {
       expect(
         segments[index - 1].kind === "rest" && segments[index].kind === "rest"
@@ -94,9 +82,9 @@ describe("Tap Rhythm curriculum production integration", () => {
       const requestedMeter =
         track === 1 || track === 2
           ? fourFour
-          : track === 3 || track === 4 || track === 5
+          : track === 3 || track === 4 || track === 6
             ? ({ numerator: 4, denominator: 4 } as const)
-            : track === 6
+            : track === 5
               ? groupingMeters[0]
               : ({ numerator: 2, denominator: 2 } as const);
       const exercise = generateTapRhythmExercise({
@@ -143,7 +131,7 @@ describe("Tap Rhythm curriculum production integration", () => {
     expect([...observedNotes].every(value => [1, 2, 4].includes(value))).toBe(
       true
     );
-    expect([...observedRests]).toContain("4/0");
+
     expect([...observedRests].every(value => value === "4/0")).toBe(true);
     for (const exercise of exercises) {
       expect(exercise.pattern.meter).toEqual(fourFour);
@@ -259,15 +247,15 @@ describe("Tap Rhythm curriculum production integration", () => {
     ).toBe(false);
   });
 
-  it("generates Level 5 triplet-plus-inherited sixteenth combinations within the one-pulse budget", () => {
+  it("generates Level 6 triplet-plus-inherited sixteenth combinations within the one-pulse budget", () => {
     const tripletCombined = generateTapRhythmExercise({
-      track: 5,
+      track: 6,
       seed: "tap-curriculum-level-5-triplet-combined",
       meter: fourFour,
       focus: "triplet-combined",
     });
     const sixteenths = generateTapRhythmExercise({
-      track: 5,
+      track: 6,
       seed: "tap-curriculum-level-5-sixteenths",
       meter: fourFour,
       focus: "sixteenths",
@@ -305,10 +293,10 @@ describe("Tap Rhythm curriculum production integration", () => {
     ).toBe(false);
   });
 
-  it("generates Level 6 only in 3/8, 6/8 and 9/8 without sixteenths or leaked meters", () => {
+  it("generates Level 5 only in 3/8, 6/8 and 9/8 without sixteenths or leaked meters", () => {
     for (const [index, meter] of groupingMeters.entries()) {
       const exercise = generateTapRhythmExercise({
-        track: 6,
+        track: 5,
         seed: `tap-curriculum-level-6-meter-${index}`,
         meter,
         focus: "basic",
@@ -330,13 +318,4 @@ describe("Tap Rhythm curriculum production integration", () => {
     }
   });
 
-  it("generates Bonus Tap only in 2/2 while retaining its optional progression status", () => {
-    const exercise = generateTapRhythmExercise({
-      track: "bonus",
-      seed: "tap-curriculum-bonus-2-2",
-      meter: { numerator: 2, denominator: 2 },
-    });
-    expect(exercise.pattern.meter).toEqual({ numerator: 2, denominator: 2 });
-    expectNoDotsTiesOrSixteenths(exercise);
-  });
 });

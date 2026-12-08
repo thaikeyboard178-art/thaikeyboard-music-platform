@@ -8,6 +8,7 @@ import { MAX_PULSE_BPM, MIN_PULSE_BPM } from "../rhythm/meters";
 
 export type { RhythmLevel, RhythmTrack } from "../types";
 export type RhythmFocus =
+  | "rests"
   | "basic"
   | "dots"
   | "ties"
@@ -67,7 +68,6 @@ const groupingMeters = freezeMeters([
   { numerator: 6, denominator: 8 },
   { numerator: 9, denominator: 8 },
 ]);
-const allaBreve = freezeMeters([{ numerator: 2, denominator: 2 }]);
 
 const whole: WrittenDuration = Object.freeze({ denominator: 1, dots: 0 });
 const half: WrittenDuration = Object.freeze({ denominator: 2, dots: 0 });
@@ -105,7 +105,7 @@ const levelPolicy = (policy: LevelPolicy): LevelPolicy =>
 
 /**
  * Curriculum runtime generation gates. The only numbered tracks are Levels
- * 1–6; the optional 2/2 progression is represented separately as Bonus.
+ * 1–6.
  */
 export const LEVEL_POLICIES: Readonly<Record<RhythmLevel, LevelPolicy>> =
   Object.freeze({
@@ -217,6 +217,35 @@ export const LEVEL_POLICIES: Readonly<Record<RhythmLevel, LevelPolicy>> =
     }),
     5: levelPolicy({
       level: 5,
+      allowedMeters: groupingMeters,
+      durations: durationList(half, quarter, eighth, dottedQuarter, dottedHalf),
+      restDurations: durationList(quarter, eighth, dottedQuarter, dottedHalf),
+      supportedFocus: focusList(
+        "basic",
+        "compound",
+        "dots",
+        "ties",
+        "combined"
+      ),
+      defaultFocus: "basic",
+      maxRestsPerBar: 2,
+      maxSyncopatedOnsetsPerBar: 0,
+      maxDifficultySources: 2,
+      allowDots: true,
+      allowTies: true,
+      allowCrossBarTies: true,
+      allowSixteenths: false,
+      allowSyncopation: false,
+      allowTuplets: false,
+      maxFinePulsesPerBar: 0,
+      tempo: {
+        simple: band(30, 300, "eighth"),
+        eighth: band(30, 300, "eighth"),
+        compound: band(30, 300, "eighth"),
+      },
+    }),
+    6: levelPolicy({
+      level: 6,
       allowedMeters: simpleMeters,
       durations: durationList(
         whole,
@@ -262,58 +291,10 @@ export const LEVEL_POLICIES: Readonly<Record<RhythmLevel, LevelPolicy>> =
       maxFinePulsesPerBar: 1,
       tempo: { simple: band(50, 108, "quarter") },
     }),
-    6: levelPolicy({
-      level: 6,
-      allowedMeters: groupingMeters,
-      durations: durationList(half, quarter, eighth, dottedQuarter, dottedHalf),
-      restDurations: durationList(quarter, eighth, dottedQuarter, dottedHalf),
-      supportedFocus: focusList(
-        "basic",
-        "compound",
-        "dots",
-        "ties",
-        "combined"
-      ),
-      defaultFocus: "basic",
-      maxRestsPerBar: 2,
-      maxSyncopatedOnsetsPerBar: 0,
-      maxDifficultySources: 2,
-      allowDots: true,
-      allowTies: true,
-      allowCrossBarTies: true,
-      allowSixteenths: false,
-      allowSyncopation: false,
-      allowTuplets: false,
-      maxFinePulsesPerBar: 0,
-      tempo: {
-        simple: band(30, 300, "eighth"),
-        eighth: band(30, 300, "eighth"),
-        compound: band(30, 300, "eighth"),
-      },
-    }),
   });
 
-/** Optional V1-supported Alla Breve progression; it is not a seventh Level. */
-export const BONUS_POLICY: LevelPolicy = levelPolicy({
-  level: "bonus",
-  allowedMeters: allaBreve,
-  durations: durationList(whole, half, quarter, eighth),
-  restDurations: durationList(quarter, eighth),
-  supportedFocus: focusList("basic"),
-  defaultFocus: "basic",
-  maxRestsPerBar: 2,
-  maxSyncopatedOnsetsPerBar: 0,
-  maxDifficultySources: 0,
-  allowDots: false,
-  allowTies: false,
-  allowCrossBarTies: false,
-  allowSixteenths: false,
-  allowSyncopation: false,
-  allowTuplets: false,
-  maxFinePulsesPerBar: 0,
-  tempo: { simple: band(40, 72, "half"), half: band(40, 72, "half") },
-});
-
 export function policyForLevel(level: RhythmTrack): LevelPolicy {
-  return level === "bonus" ? BONUS_POLICY : LEVEL_POLICIES[level];
+  if (!Object.hasOwn(LEVEL_POLICIES, level))
+    throw new RangeError("Rhythm Level must be 1 through 6.");
+  return LEVEL_POLICIES[level];
 }

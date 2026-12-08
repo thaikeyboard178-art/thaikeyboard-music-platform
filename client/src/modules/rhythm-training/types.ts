@@ -8,7 +8,7 @@ export type RhythmMeter =
   | Readonly<{ numerator: 2; denominator: 2 }>;
 
 export type RhythmLevel = 1 | 2 | 3 | 4 | 5 | 6;
-export type RhythmTrack = RhythmLevel | "bonus";
+export type RhythmTrack = RhythmLevel;
 export type RhythmExerciseKind =
   | "multiple-choice"
   | "tap-rhythm"

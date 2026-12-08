@@ -2,7 +2,11 @@
 
 Ngày kiểm tra: 13-11-2026. Đây là audit/schema readiness, không phải ngân hàng nội dung mới. Owner xây dựng Blueprint và nội dung riêng; không sinh hoặc nhân bản câu để đạt chỉ tiêu.
 
-## Tồn kho thực tế
+## Ngân hàng hiện hành
+
+Mỗi Level 1–6 có 100 câu, tổng cộng 600 câu. Mixed rút từ sáu nguồn này. Đề Chấm điểm lấy 10 câu khác nhau từ đúng Level đã chọn.
+
+## Tồn kho tại thời điểm audit 13-11-2026
 
 | Nguồn | Câu hiện có | Mục tiêu nội dung | Còn thiếu |
 |---|---:|---:|---:|

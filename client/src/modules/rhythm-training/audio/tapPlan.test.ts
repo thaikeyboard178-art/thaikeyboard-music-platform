@@ -26,7 +26,7 @@ describe("Tap plan composition", () => {
   )(
     "uses exact count-in and two continuous rounds for $fixture.name",
     ({ fixture, index }) => {
-      const track: RhythmTrack = index < 3 ? 3 : index === 6 ? "bonus" : 6;
+      const track: RhythmTrack = index < 3 ? 3 : 6;
       const exercise = createCanonicalTapStressExercise({
         track,
         pattern: fixture.pattern,

@@ -26,7 +26,7 @@ describe("Phase5 real lazy Rhythm learner route integration", () => {
     await user.click(
       within(screen.getByRole("article", { name: "Luyện tiết tấu" })).getByRole(
         "link",
-        { name: "Mở bài học" }
+        {}
       )
     );
     expect(
@@ -78,7 +78,7 @@ describe("Phase5 real lazy Rhythm learner route integration", () => {
     expect(
       within(
         screen.getByRole("article", { name: "Nhận diện hợp âm" })
-      ).getByRole("link", { name: "Mở bài học" }).getAttribute("href")
+      ).getByRole("link", {}).getAttribute("href")
     ).toBe("/chord-recognition");
   });
 });

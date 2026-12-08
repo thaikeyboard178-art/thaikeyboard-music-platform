@@ -70,6 +70,32 @@ describe("seeded chord question generation", () => {
     expect(new Set(positions).size).toBeGreaterThan(1);
   });
 
+  it.each([1, 2, 3, 4, 5, 6] as const)("gives Ear Level %i exactly three distinct, same-size choices on the same root", level => {
+    for (const answerMode of ["quality", "full"] as const) {
+      const questions = generateChordQuestions(configuration(level, { method: "ear", answerMode }), 317, 30);
+      for (const q of questions) {
+        expect(q.choices).toHaveLength(3);
+        expect(q.choices.filter(c => c.id === q.correctAnswer.id)).toHaveLength(1);
+        const chords = q.choices.map(c => {
+          const [root, id] = answerMode === "full" ? c.id.split("|") : [q.chord.root.name, c.id];
+          expect(root).toBe(q.chord.root.name);
+          return createChord(root, id as typeof q.chord.quality, { octave: 4 });
+        });
+        expect(new Set(chords.map(c => c.pitchClasses.join(","))).size).toBe(3);
+        expect(chords.every(c => c.pitches.length === q.chord.pitches.length)).toBe(true);
+        if (level === 1) {
+          expect(["major", "minor"]).toContain(q.chord.quality);
+          expect(chords.map(c => c.quality)).toEqual(expect.arrayContaining(["major", "minor"]));
+        }
+        const size = q.chord.pitches.length;
+        if (size >= 5) {
+          const family = ({ 5: "9", 6: "11", 7: "13" } as Record<number,string>)[size];
+          expect(chords.map(c => c.quality).sort()).toEqual(["dominant", "major", "minor"].map(name => name + family));
+        }
+      }
+    }
+  });
+
   it("gives Level 1 quality mode exactly two real choices", () => {
     const questions = generateChordQuestions(configuration(1, { answerMode: "quality", inversions: false }), 7, 20);
     expect(questions.every(({ choices }) => choices.length === 2)).toBe(true);
