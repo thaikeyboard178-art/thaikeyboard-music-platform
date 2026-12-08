@@ -311,14 +311,14 @@ test("saves page 11 after its activities and page 12 only after three separate s
   expect(progress.read().passedExercisePageIds).toEqual(["page-02"]);
 
   vi.useFakeTimers();
-  await act(async () => {
-    click("Nghe nốt đen");
-    await vi.advanceTimersByTimeAsync(1000);
-  });
-  await act(async () => {
-    click("Nghe nốt trắng");
-    await vi.advanceTimersByTimeAsync(2000);
-  });
+  for (const label of ["Nghe nốt đen", "Nghe nốt trắng"]) {
+    await act(async () => {
+      click(label);
+    });
+    await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+    });
+  }
   click("Nốt đen");
   expect(within(panel()).getByText("Chưa đúng. Bạn thử lại nhé.")).toBeTruthy();
   click("Nốt trắng");
