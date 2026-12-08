@@ -4,6 +4,7 @@ import { renderRhythmNotation } from "../notation/VexFlowRhythm";
 
 type RhythmNotationProps = Readonly<{
   pattern: RhythmPattern;
+  tapGroups?: boolean;
   onReady?: (ready: boolean) => void;
 }>;
 type RenderState = "loading" | "ready" | "error";
@@ -26,7 +27,7 @@ function notationLabel(pattern: RhythmPattern): string {
   return `Ký âm tiết tấu nhịp ${pattern.meter.numerator}/${pattern.meter.denominator}, ${pattern.measures.length} ô nhịp`;
 }
 
-export function RhythmNotation({ pattern, onReady }: RhythmNotationProps) {
+export function RhythmNotation({ pattern, tapGroups = true, onReady }: RhythmNotationProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   const lastWidthRef = useRef(0);
@@ -54,7 +55,7 @@ export function RhythmNotation({ pattern, onReady }: RhythmNotationProps) {
         const rendered = renderRhythmNotation(host, pattern, {
           width,
           measuresPerRow: width < 560 ? 1 : 0,
-          tapGroups: true,
+          tapGroups,
         });
         if (!host.contains(rendered.svg)) host.appendChild(rendered.svg);
         rendered.svg.setAttribute("role", "img");
@@ -97,7 +98,7 @@ export function RhythmNotation({ pattern, onReady }: RhythmNotationProps) {
       observer?.disconnect();
       window.removeEventListener("resize", draw);
     };
-  }, [pattern]);
+  }, [pattern, tapGroups]);
 
   return (
     <section className="rhythm-notation" aria-label="Ký âm bài tập">

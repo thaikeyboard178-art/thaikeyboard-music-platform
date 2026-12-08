@@ -1,3 +1,4 @@
+import { DetailTable } from "@/features/training/ResultDetails";
 import React from "react";
 import type { TapAttemptResult } from "../exercises/tapCompletion";
 import type { TapRoundResult } from "../exercises/tapRoundScoring";
@@ -82,86 +83,80 @@ export function RelativeTimingFeedbackPanel({
       aria-label="Bảng điểm chi tiết hai vòng"
       data-testid="tap-relative-feedback"
     >
-      <details
-        className="rhythm-relative-details"
-        data-testid="tap-detail-table-details"
+      <DetailTable
+        testId="tap-detail-table-details"
+        label="Kết quả từng đầu nốt qua hai vòng"
+        footer={
+          <p className="tap-extra-summary" data-testid="tap-extra-summary">
+            Chạm thừa riêng: Vòng 1 — {extraTapText(rounds[0])}; Vòng 2 —{" "}
+            {extraTapText(rounds[1])}.
+          </p>
+        }
       >
-        <summary>Bảng điểm chi tiết</summary>
-        <div className="tap-detail-table-scroll" tabIndex={0}>
-          <table
-            className="tap-detail-table"
-            aria-label="Kết quả từng đầu nốt qua hai vòng"
-            data-testid="tap-detail-table"
-          >
-            <caption className="sr-only">
-              Trạng thái và điểm mỗi đầu nốt ở từng vòng. Vòng đã bỏ qua không
-              có điểm.
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Đầu nốt</th>
-                <th scope="col">Kết quả vòng 1</th>
-                <th scope="col">Điểm vòng 1</th>
-                <th scope="col">Kết quả vòng 2</th>
-                <th scope="col">Điểm vòng 2</th>
-              </tr>
-            </thead>
-            <tbody>
-              {exercise.targets.map((target, targetIndex) => {
-                const measureNumber =
-                  Math.floor(target.tick / measureTicks) + 1;
-                const firstResult = resultText(rounds[0], targetIndex);
-                const secondResult = resultText(rounds[1], targetIndex);
-                return (
-                  <tr
-                    key={target.id}
-                    data-testid={`tap-detail-onset-${targetIndex}`}
+        <table
+          className="tap-detail-table"
+          aria-label="Kết quả từng đầu nốt qua hai vòng"
+          data-testid="tap-detail-table"
+        >
+          <caption className="sr-only">
+            Trạng thái và điểm mỗi đầu nốt ở từng vòng. Vòng đã bỏ qua không có
+            điểm.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Đầu nốt</th>
+              <th scope="col">Kết quả vòng 1</th>
+              <th scope="col">Điểm vòng 1</th>
+              <th scope="col">Kết quả vòng 2</th>
+              <th scope="col">Điểm vòng 2</th>
+            </tr>
+          </thead>
+          <tbody>
+            {exercise.targets.map((target, targetIndex) => {
+              const measureNumber = Math.floor(target.tick / measureTicks) + 1;
+              const firstResult = resultText(rounds[0], targetIndex);
+              const secondResult = resultText(rounds[1], targetIndex);
+              return (
+                <tr
+                  key={target.id}
+                  data-testid={`tap-detail-onset-${targetIndex}`}
+                >
+                  <th
+                    scope="row"
+                    aria-label={`Đầu nốt ${targetIndex + 1}, ô ${measureNumber}, tick ${target.tick}`}
                   >
-                    <th
-                      scope="row"
-                      aria-label={`Đầu nốt ${targetIndex + 1}, ô ${measureNumber}, tick ${target.tick}`}
-                    >
-                      Đầu nốt {targetIndex + 1}
-                      <span className="sr-only">
-                        {`, ô ${measureNumber}, tick ${target.tick}`}
-                      </span>
-                    </th>
-                    <td
-                      aria-label={`${firstResult}, điểm ${noteScoreText(rounds[0], targetIndex)}`}
-                    >
-                      {firstResult}
-                    </td>
-                    <td
-                      data-testid={`tap-round-1-note-accuracy-${targetIndex}`}
-                    >
-                      {noteScoreText(rounds[0], targetIndex)}
-                    </td>
-                    <td
-                      aria-label={`${secondResult}, điểm ${noteScoreText(rounds[1], targetIndex)}`}
-                    >
-                      {secondResult}
-                    </td>
-                    <td
-                      data-testid={`tap-round-2-note-accuracy-${targetIndex}`}
-                    >
-                      {noteScoreText(rounds[1], targetIndex)}
-                    </td>
-                  </tr>
-                );
-              })}
-              {exercise.targets.length === 0 && (
-                <tr>
-                  <td colSpan={5}>Bài không có đầu nốt để so sánh.</td>
+                    Đầu nốt {targetIndex + 1}
+                    <span className="sr-only">
+                      {`, ô ${measureNumber}, tick ${target.tick}`}
+                    </span>
+                  </th>
+                  <td
+                    aria-label={`${firstResult}, điểm ${noteScoreText(rounds[0], targetIndex)}`}
+                  >
+                    {firstResult}
+                  </td>
+                  <td data-testid={`tap-round-1-note-accuracy-${targetIndex}`}>
+                    {noteScoreText(rounds[0], targetIndex)}
+                  </td>
+                  <td
+                    aria-label={`${secondResult}, điểm ${noteScoreText(rounds[1], targetIndex)}`}
+                  >
+                    {secondResult}
+                  </td>
+                  <td data-testid={`tap-round-2-note-accuracy-${targetIndex}`}>
+                    {noteScoreText(rounds[1], targetIndex)}
+                  </td>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <p className="tap-extra-summary" data-testid="tap-extra-summary">
-          Chạm thừa riêng: Vòng 1 — {extraTapText(rounds[0])}; Vòng 2 —{" "}
-          {extraTapText(rounds[1])}.
-        </p>
-      </details>
+              );
+            })}
+            {exercise.targets.length === 0 && (
+              <tr>
+                <td colSpan={5}>Bài không có đầu nốt để so sánh.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </DetailTable>
     </section>
   );
 }

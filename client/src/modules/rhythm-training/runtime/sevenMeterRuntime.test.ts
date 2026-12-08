@@ -581,7 +581,7 @@ describe("Seven-meter runtime completion gate", () => {
   it("7M canonical endpoints align validation, duration, audio/count-in/reference and tap targets for 1/2/4 bars", () => {
     for (const f of SEVEN_METER_RUNTIME_FIXTURES) {
       const expected = expectedPulseData(f);
-      const track = f.name === "2/2" ? "bonus" : f.name.endsWith("/8") ? 6 : 3;
+      const track = f.name.endsWith("/8") ? 6 : 3;
       for (const pulseBpm of [30, getDefaultPulseBpm(f.pattern.meter), 300]) {
         for (const bars of [1, 2, 4] as const) {
           const pattern: RhythmPattern = {

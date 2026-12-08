@@ -66,18 +66,18 @@ describe("Owner-authored Quiz bank import and capacity", () => {
       expect(session.totalScore).toBe(500);
     }
   });
-  it("Mixed draws all 350 IDs exclusively from the seven supplied source banks", () => {
+  it("Mixed draws all 300 IDs exclusively from the six supplied source banks", () => {
     const banks = validateQuizBank(capacityFixture());
-    const deck = createQuizRun("mixed", "mixed-capacity", 350, banks);
-    expect(deck).toHaveLength(350);
-    expect(new Set(deck.map(question => question.id)).size).toBe(350);
+    const deck = createQuizRun("mixed", "mixed-capacity", 300, banks);
+    expect(deck).toHaveLength(300);
+    expect(new Set(deck.map(question => question.id)).size).toBe(300);
     expect(deck.every(question => question.track !== "mixed")).toBe(true);
-    expect(getAvailableQuizQuestionCount("mixed", banks)).toBe(350);
+    expect(getAvailableQuizQuestionCount("mixed", banks)).toBe(300);
     expect(Object.keys(banks)).not.toContain("mixed");
-    expect(() => createQuizRun("mixed", "mixed-capacity", 351, banks)).toThrow(
-      /350/
+    expect(() => createQuizRun("mixed", "mixed-capacity", 301, banks)).toThrow(
+      /300/
     );
-    expect(createQuizRun("mixed", "mixed-capacity", 350, banks)).toEqual(deck);
+    expect(createQuizRun("mixed", "mixed-capacity", 300, banks)).toEqual(deck);
   });
   it("rejects wrong tracks, unknown answer IDs, duplicate options, duplicate IDs and ID-only duplicated content", () => {
     const wrongTrack = capacityFixture();

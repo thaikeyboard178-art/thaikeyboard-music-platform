@@ -7,13 +7,21 @@ export type CapturedTap = Readonly<{
   arrivalMs: number;
   sequence: number;
   source: TapInputSource;
+  pointerType?: "mouse" | "touch" | "pen";
   generation: number;
+}>;
+
+export type TouchStartObservation = Readonly<{
+  rawTimestamp: number;
+  performanceMs: number | null;
+  arrivalMs: number;
 }>;
 
 export type NativeTapCaptureOptions = Readonly<{
   now?: () => number;
   timeOrigin?: () => number;
   onTap: (tap: CapturedTap) => void;
+  onTouchStart?: (observation: TouchStartObservation) => void;
   onAbort: (reason: string) => void;
   getGeneration: () => number;
 }>;
@@ -23,6 +31,7 @@ export class NativeTapCapture {
   private readonly now: () => number;
   private readonly timeOrigin: () => number;
   private readonly onTap: (tap: CapturedTap) => void;
+  private readonly onTouchStart: NativeTapCaptureOptions["onTouchStart"];
   private readonly onAbort: (reason: string) => void;
   private readonly getGeneration: () => number;
   private generation: number;
@@ -35,6 +44,7 @@ export class NativeTapCapture {
     this.now = options.now ?? (() => performance.now());
     this.timeOrigin = options.timeOrigin ?? (() => performance.timeOrigin);
     this.onTap = options.onTap;
+    this.onTouchStart = options.onTouchStart;
     this.onAbort = options.onAbort;
     this.getGeneration = options.getGeneration;
     this.generation = options.getGeneration();
@@ -57,11 +67,13 @@ export class NativeTapCapture {
       key?: string;
       repeat?: boolean;
       isPrimary?: boolean;
+      button?: number;
+      pointerType?: string;
     };
     let source: TapInputSource | null = null;
 
     if (type === "pointerdown") {
-      if (native.isPrimary !== true) return;
+      if (native.isPrimary !== true || (native.button ?? 0) !== 0) return;
       source = "pointer";
     } else if (type === "keydown") {
       if (native.repeat === true) return;
@@ -112,12 +124,15 @@ export class NativeTapCapture {
       return;
     }
 
+    const pointerType = native.pointerType;
     const tap: CapturedTap = Object.freeze({
       rawTimestamp,
       performanceMs,
       arrivalMs,
       sequence: this.nextSequence++,
       source,
+      ...(source === "pointer" && (pointerType === "touch" ||
+        pointerType === "mouse" || pointerType === "pen") ? { pointerType } : {}),
       generation,
     });
     this.lastPerformanceMs = performanceMs;
@@ -129,9 +144,22 @@ export class NativeTapCapture {
     this.handle(event, generation);
   }
 
-  /** Attach only pointerdown, Space keydown, and primary pointercancel listeners. */
+  /** Only pointerdown and Space keydown can record a tap. */
   bind(target: EventTarget): () => void {
     const listener: EventListener = event => this.handle(event);
+    const observeTouch: EventListener = event => {
+      const arrivalMs = this.now();
+      const rawTimestamp = event.timeStamp;
+      let performanceMs: number | null = null;
+      try {
+        performanceMs = normalizeEventTimestamp(rawTimestamp, arrivalMs, this.timeOrigin());
+      } catch {
+        // Retain raw timing evidence even when the browser timestamp is unusable.
+      }
+      this.onTouchStart?.({ rawTimestamp, performanceMs, arrivalMs });
+    };
+    if (this.onTouchStart)
+      target.addEventListener("touchstart", observeTouch, { passive: true });
     target.addEventListener("pointerdown", listener);
     target.addEventListener("keydown", listener);
     target.addEventListener("pointercancel", listener);
@@ -139,6 +167,7 @@ export class NativeTapCapture {
     return () => {
       if (!active) return;
       active = false;
+      if (this.onTouchStart) target.removeEventListener("touchstart", observeTouch);
       target.removeEventListener("pointerdown", listener);
       target.removeEventListener("keydown", listener);
       target.removeEventListener("pointercancel", listener);

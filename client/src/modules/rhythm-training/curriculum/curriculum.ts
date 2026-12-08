@@ -1,4 +1,4 @@
-import { BONUS_POLICY, LEVEL_POLICIES } from "../generation/levels";
+import { LEVEL_POLICIES } from "../generation/levels";
 import type {
   RhythmExerciseKind,
   RhythmLevel,
@@ -71,15 +71,6 @@ const fullKinds = Object.freeze([
   "listen-identify",
   "count-beat",
 ] as const);
-const bonusAssessmentKinds = Object.freeze([
-  "multiple-choice",
-  "listen-identify",
-  "count-beat",
-] as const);
-const bonusTapAssessmentKinds = Object.freeze([
-  ...bonusAssessmentKinds,
-  "tap-rhythm",
-] as const);
 const mcBasic = Object.freeze(["pattern", "note-rest", "duration"] as const);
 const mcSimple = Object.freeze([...mcBasic, "meter", "grouping"] as const);
 const mcDotsAndTies = Object.freeze([...mcSimple, "dot", "tie"] as const);
@@ -105,7 +96,7 @@ function makeLesson(
   concepts: readonly string[]
 ): CurriculumLesson {
   return Object.freeze({
-    id: `${track === "bonus" ? "bonus" : `level-${track}`}-lesson-${index}`,
+    id: `level-${track}-lesson-${index}`,
     title,
     objective,
     concepts: Object.freeze([...concepts]),
@@ -113,9 +104,7 @@ function makeLesson(
 }
 
 function policy(track: RhythmTrack) {
-  return track === "bonus"
-    ? BONUS_POLICY
-    : LEVEL_POLICIES[track as RhythmLevel];
+  return LEVEL_POLICIES[track];
 }
 
 function unit(
@@ -153,7 +142,7 @@ function unit(
 
 /**
  * Curriculum V1 as immutable runtime data. This deliberately contains no fixed
- * question quotas; Level 6 requires all four kinds while their allocation is
+ * question quotas; Level 5 requires all four kinds while their allocation is
  * still pending a separate technical specification and approval.
  */
 export const RHYTHM_CURRICULUM: readonly RhythmCurriculumUnit[] = Object.freeze(
@@ -372,6 +361,69 @@ export const RHYTHM_CURRICULUM: readonly RhythmCurriculumUnit[] = Object.freeze(
     }),
     unit({
       track: 5,
+      title: "Grouping in Threes: 3/8, 6/8, 9/8",
+      optional: false,
+      overview:
+        "Một unit thống nhất, tiến triển từ một, hai đến ba groups mà không nhập nhằng simple/compound pulse.",
+      objectives: [
+        "Giữ 3/8 là ba eighth pulses riêng; không biến thành một compound pulse.",
+        "Phân biệt 6/8 có hai dotted-quarter pulses với 9/8 có ba.",
+        "Combined assessment phải bao gồm cả bốn exercise kinds; quota/phân bổ chi tiết chưa được phê duyệt.",
+      ],
+      knowledge: [
+        "3/8",
+        "6/8",
+        "9/8",
+        "simple-triple",
+        "compound-duple",
+        "compound-triple",
+        "grouping-in-threes",
+        "dots",
+        "ties",
+      ],
+      lessons: [
+        makeLesson(
+          5,
+          1,
+          "One group of three eighths",
+          "Đếm ba eighth pulses độc lập trong 3/8.",
+          ["3/8", "simple-triple"]
+        ),
+        makeLesson(
+          5,
+          2,
+          "Two groups",
+          "Đếm hai dotted-quarter pulses 720 ticks trong 6/8.",
+          ["6/8", "compound-duple", "group-starts"]
+        ),
+        makeLesson(
+          5,
+          3,
+          "Three groups",
+          "Đếm ba dotted-quarter pulses 720 ticks trong 9/8.",
+          ["9/8", "compound-triple", "group-starts"]
+        ),
+        makeLesson(
+          5,
+          4,
+          "Compare and analyze",
+          "So sánh accents, rests, dots, ties và onset positions.",
+          ["meter-semantics", "rest", "dot", "tie"]
+        ),
+      ],
+      exerciseKinds: {
+        lessons: fullKinds,
+        practice: fullKinds,
+        assessment: fullKinds,
+      },
+      optionalExerciseKinds: [],
+      requiredAssessmentKinds: fullKinds,
+      assessmentAllocation: "pending-technical-specification",
+      multipleChoiceFocuses: mcDotsAndTies,
+      countBeatFocuses: countWithTies,
+    }),
+    unit({
+      track: 6,
       title: "Liên ba và tổ hợp tiết tấu phức tạp",
       optional: false,
       overview:
@@ -397,28 +449,28 @@ export const RHYTHM_CURRICULUM: readonly RhythmCurriculumUnit[] = Object.freeze(
       ],
       lessons: [
         makeLesson(
-          5,
+          6,
           1,
           "Quarter-note triplets",
           "Chia hai quarter pulses thành ba quarter-triplet onsets cách nhau 320 ticks.",
           ["quarter-triplet", "3:2", "320-ticks"]
         ),
         makeLesson(
-          5,
+          6,
           2,
           "Eighth-note triplets",
           "Chia một quarter pulse thành ba eighth-triplet onsets cách nhau 160 ticks.",
           ["eighth-triplet", "3:2", "160-ticks"]
         ),
         makeLesson(
-          5,
+          6,
           3,
           "Triplets with learned vocabulary",
         "Kết hợp một nhóm liên ba với một nguồn đã học (dot, tie hoặc móc kép); giữ ngân sách tối đa hai nguồn khó.",
           ["triplet-combined", "dot", "tie", "sixteenth"]
         ),
         makeLesson(
-          5,
+          6,
           4,
           "Progressive complex rhythms",
           "Tăng dần mật độ và kết hợp nhiều trường độ nhưng giữ đúng tỷ lệ 3:2.",
@@ -435,107 +487,6 @@ export const RHYTHM_CURRICULUM: readonly RhythmCurriculumUnit[] = Object.freeze(
       assessmentAllocation: "unspecified",
       multipleChoiceFocuses: mcDotsAndTies,
       countBeatFocuses: countWithTies,
-    }),
-    unit({
-      track: 6,
-      title: "Grouping in Threes: 3/8, 6/8, 9/8",
-      optional: false,
-      overview:
-        "Một unit thống nhất, tiến triển từ một, hai đến ba groups mà không nhập nhằng simple/compound pulse.",
-      objectives: [
-        "Giữ 3/8 là ba eighth pulses riêng; không biến thành một compound pulse.",
-        "Phân biệt 6/8 có hai dotted-quarter pulses với 9/8 có ba.",
-        "Combined assessment phải bao gồm cả bốn exercise kinds; quota/phân bổ chi tiết chưa được phê duyệt.",
-      ],
-      knowledge: [
-        "3/8",
-        "6/8",
-        "9/8",
-        "simple-triple",
-        "compound-duple",
-        "compound-triple",
-        "grouping-in-threes",
-        "dots",
-        "ties",
-      ],
-      lessons: [
-        makeLesson(
-          6,
-          1,
-          "One group of three eighths",
-          "Đếm ba eighth pulses độc lập trong 3/8.",
-          ["3/8", "simple-triple"]
-        ),
-        makeLesson(
-          6,
-          2,
-          "Two groups",
-          "Đếm hai dotted-quarter pulses 720 ticks trong 6/8.",
-          ["6/8", "compound-duple", "group-starts"]
-        ),
-        makeLesson(
-          6,
-          3,
-          "Three groups",
-          "Đếm ba dotted-quarter pulses 720 ticks trong 9/8.",
-          ["9/8", "compound-triple", "group-starts"]
-        ),
-        makeLesson(
-          6,
-          4,
-          "Compare and analyze",
-          "So sánh accents, rests, dots, ties và onset positions.",
-          ["meter-semantics", "rest", "dot", "tie"]
-        ),
-      ],
-      exerciseKinds: {
-        lessons: fullKinds,
-        practice: fullKinds,
-        assessment: fullKinds,
-      },
-      optionalExerciseKinds: [],
-      requiredAssessmentKinds: fullKinds,
-      assessmentAllocation: "pending-technical-specification",
-      multipleChoiceFocuses: mcDotsAndTies,
-      countBeatFocuses: countWithTies,
-    }),
-    unit({
-      track: "bonus",
-      title: "Bonus — 2/2 Alla Breve",
-      optional: true,
-      overview:
-        "Progression tùy chọn với hai half-note pulses; được hỗ trợ trong V1 nhưng không phải điều kiện tốt nghiệp.",
-      objectives: [
-        "Nhận diện hai half-note pulses tại tick 0 và 960 trong một bar 2/2.",
-        "So sánh pulse half của 2/2 với 4/4 mà không đồng nhất meter semantics.",
-      ],
-      knowledge: ["2/2", "alla-breve", "half-pulse", "2/2-versus-4/4"],
-      lessons: [
-        makeLesson(
-          "bonus",
-          1,
-          "Half-note pulse",
-          "Đếm hai half-note pulses trong 2/2.",
-          ["2/2", "half-pulse"]
-        ),
-        makeLesson(
-          "bonus",
-          2,
-          "Compare 2/2 and 4/4",
-          "So sánh pulse unit dù bar capacity bằng nhau.",
-          ["2/2", "4/4", "meter-semantics"]
-        ),
-      ],
-      exerciseKinds: {
-        lessons: foundationKinds,
-        practice: bonusAssessmentKinds,
-        assessment: bonusTapAssessmentKinds,
-      },
-      optionalExerciseKinds: ["tap-rhythm"],
-      requiredAssessmentKinds: bonusAssessmentKinds,
-      assessmentAllocation: "unspecified",
-      multipleChoiceFocuses: mcSimple,
-      countBeatFocuses: countSimple,
     }),
   ]
 );

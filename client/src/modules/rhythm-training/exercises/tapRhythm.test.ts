@@ -22,8 +22,7 @@ import {
   type TapRoundResult,
 } from "./tapRoundScoring";
 import { deriveMeter } from "../rhythm/meters";
-import { getCurriculumUnit } from "../curriculum/curriculum";
-import { getTapFocuses, getTapSections } from "../ui/learnerConfiguration";
+import { getTapFocuses, getTapMeters, getTapSections } from "../ui/learnerConfiguration";
 import { notationSignature } from "../rhythm/signatures";
 import { projectRhythmNotation } from "../notation/projection";
 
@@ -47,26 +46,20 @@ const meterCases = [
     pulseBpm: 72,
   },
   {
-    track: 6,
+    track: 5,
     meter: { numerator: 3, denominator: 8 },
     gridTicks: 240,
     pulseBpm: 60,
   },
   {
-    track: 6,
+    track: 5,
     meter: { numerator: 6, denominator: 8 },
     gridTicks: 240,
     pulseBpm: 60,
   },
   {
-    track: 6,
+    track: 5,
     meter: { numerator: 9, denominator: 8 },
-    gridTicks: 240,
-    pulseBpm: 60,
-  },
-  {
-    track: "bonus",
-    meter: { numerator: 2, denominator: 2 },
     gridTicks: 240,
     pulseBpm: 60,
   },
@@ -258,7 +251,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     expect(evaluation.accuracyPercent).toBe(0);
   });
 
-  it("uses actual adjacent attack gaps under approved T2 caps without extending Level 6 vocabulary", () => {
+  it("uses actual adjacent attack gaps under approved T2 caps without extending Level 5 vocabulary", () => {
     const pattern = {
       ...mixedRuntimePattern(SEVEN_METER_RUNTIME_FIXTURES[4]),
       tempo: { pulseBpm: 300 },
@@ -269,7 +262,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     expect(fine.passMs).toBeCloseTo(Math.min(50, 0.3 * gapMs));
     expect(fine.associationMs).toBeCloseTo(Math.min(80, 0.4 * gapMs));
     expect(fine.associationMs).toBeLessThan(80);
-    expect(() => createTapRhythmExercise({ track: 6, pattern })).toThrow();
+    expect(() => createTapRhythmExercise({ track: 5, pattern })).toThrow();
   });
 
   it("omits rests and cross-bar tie continuations while retaining genuine quarter-note attacks", () => {
@@ -301,7 +294,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
               duration: quarter(),
               tieGroupId: "barline-tie",
             },
-            { id: "r2", kind: "rest", duration: quarter() },
+            { id: "attack", kind: "note", duration: quarter() },
             { id: "c", kind: "note", duration: quarter() },
             { id: "d", kind: "note", duration: quarter() },
           ],
@@ -313,7 +306,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
       pattern: crossBarTie,
     });
     expect(exercise.targets.map(target => target.tick)).toEqual([
-      0, 960, 1440, 2880, 3360,
+      0, 960, 1440, 2400, 2880, 3360,
     ]);
     expect(exercise.targets.map(target => target.id)).not.toContain(
       "pattern:tie-end"
@@ -381,20 +374,20 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     expect(fasterLevel4.targets.at(-1)!.passMs).toBe(50);
     expect(fasterLevel4.targets.at(-1)!.associationMs).toBe(80);
 
-    const level5 = generateTapRhythmExercise({
-      track: 5,
+    const level6 = generateTapRhythmExercise({
+      track: 6,
       seed: "level5-eighth-triplet-projection",
       meter: { numerator: 4, denominator: 4 },
       focus: "eighth-triplets",
     });
-    expect(level5.gridTicks).toBe(120);
+    expect(level6.gridTicks).toBe(120);
     expect(
-      patternSegments(level5.pattern).some(segment => segment.tupletGroup)
+      patternSegments(level6.pattern).some(segment => segment.tupletGroup)
     ).toBe(true);
-    expect(level5.targets.map(target => target.tick)).toEqual(
-      deriveRhythmTimeline(level5.pattern).soundingSpans.map(span => span.startTicks)
+    expect(level6.targets.map(target => target.tick)).toEqual(
+      deriveRhythmTimeline(level6.pattern).soundingSpans.map(span => span.startTicks)
     );
-    expect(level5.targets.every(target => target.passMs > 0)).toBe(true);
+    expect(level6.targets.every(target => target.passMs > 0)).toBe(true);
   });
 
   it("round-trips generated Level 3 dots, ties, and combined patterns through the Tap factory", () => {
@@ -583,7 +576,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
     ).toThrow("Pattern exceeds the level rest budget.");
   });
 
-  it("keeps target projection ungated but enforces approved Level1/2 and Bonus Tap placements", () => {
+  it("keeps target projection ungated but enforces approved Level1/2 Tap placements", () => {
     const level2Pattern = generateRhythmPattern({
       level: 2,
       seed: "helper-outside-tap",
@@ -618,34 +611,8 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
         })
       ).toThrow(RangeError);
     }
-    const bonusPattern = generateTapRhythmExercise({
-      track: "bonus",
-      seed: "bonus-assessment-placement",
-    }).pattern;
-    expect(
-      createTapRhythmExercise({
-        track: "bonus",
-        section: "practice",
-        pattern: bonusPattern,
-      }).section
-    ).toBe("practice");
-    expect(
-      createTapRhythmExercise({
-        track: "bonus",
-        section: "assessment",
-        pattern: bonusPattern,
-      }).section
-    ).toBe("assessment");
-    expect(
-      generateTapRhythmExercise({
-        track: "bonus",
-        section: "assessment",
-        seed: "bonus-assessment-placement",
-      }).section
-    ).toBe("assessment");
-
     const level6Assessment = generateTapRhythmExercise({
-      track: 6,
+      track: 5,
       section: "assessment",
       seed: "tap-level6-individual-item",
       meter: { numerator: 9, denominator: 8 },
@@ -739,11 +706,10 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
   });
 
   it("generates 20 valid, notation-aligned exercises per UI-supported configuration", () => {
-    const tracks = [1, 2, 3, 4, 5, 6, "bonus"] as const;
+    const tracks = [1, 2, 3, 4, 5, 6] as const;
     const barChoices = [1, 2, 4] as const;
     let configurationsChecked = 0;
     let exercisesChecked = 0;
-    const singletonConfigurations: string[] = [];
 
     for (const track of tracks) {
       const availableSections = getTapSections(track);
@@ -752,7 +718,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
         : availableSections[0];
       if (!section) throw new Error(`Track ${track} has no Tap section.`);
 
-      for (const meter of getCurriculumUnit(track).allowedMeters) {
+      for (const meter of getTapMeters(track)) {
         const focuses = getTapFocuses(track, meter);
         expect(focuses.length).toBeGreaterThan(0);
 
@@ -787,18 +753,11 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
                 measure.segments.filter(segment => segment.kind === "rest")
                   .length
               );
-              const exactOneRest =
-                meter.denominator === 4 ||
-                (track === "bonus" &&
-                  meter.numerator === 2 &&
-                  meter.denominator === 2);
-              if (exactOneRest) {
-                expect(restCounts).toEqual(Array.from({ length: bars }, () => 1));
-              } else {
-                expect(restCounts.every(count => count >= 1 && count <= 2)).toBe(
-                  true
-                );
-              }
+              const restCount = restCounts.reduce((sum, count) => sum + count, 0);
+              if (focus === "rests") {
+                expect(restCount).toBeGreaterThanOrEqual(2);
+                expect(restCount).toBeLessThanOrEqual(3);
+              } else expect(restCount).toBeLessThanOrEqual(1);
 
               const projection = projectRhythmNotation(exercise.pattern);
               const timeline = deriveRhythmTimeline(exercise.pattern);
@@ -851,9 +810,8 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
                 )
               );
               const rawUniqueCount = new Set(unfilteredSignatures).size;
-              expect(rawUniqueCount).toBe(1);
+              expect(rawUniqueCount, key).toBe(1);
               expect(adjacentRepeatCount).toBe(19);
-              singletonConfigurations.push(key);
             }
 
             if (
@@ -873,9 +831,5 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
 
     expect(configurationsChecked).toBeGreaterThan(0);
     expect(exercisesChecked).toBe(configurationsChecked * 20);
-    expect(singletonConfigurations).toEqual([
-      "3-2-4-dots-1",
-      "6-3-8-ties-1",
-    ]);
   }, 120_000);
 });

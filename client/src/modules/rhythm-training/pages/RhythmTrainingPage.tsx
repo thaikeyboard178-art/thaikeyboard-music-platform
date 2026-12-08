@@ -1,3 +1,12 @@
+import { generateScoredTap, scoredTapConfiguration, SCORED_TAP_COUNT_IN } from "../exercises/scoredTap";
+import { TapTimingTrace } from "../audio/tapTimingTrace";
+import { LevelSelector, SettingsChoice, StartButton } from "@/features/settings/Settings";
+import { armTap, finalizeTap, issueTap, tapSubmission, type TapSubmission, type TapTicket, type VerifiedTap } from "@/features/scoring/tapVerification";
+import { generateTapRhythmExercise, createTapRhythmExercise, type TapRhythmExercise } from "../exercises/tapRhythm";
+import { ModePicker, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
+import { scoreSession } from "@shared/scoring/v1.js";
+import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
+import { takeResume } from "@/features/member/resume";
 import React, {
   useCallback,
   useEffect,
@@ -5,20 +14,17 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Link } from "wouter";
 import {
   BookOpen,
-  ChevronRight,
   Headphones,
   Play,
   Square,
   Volume2,
   Waves,
 } from "lucide-react";
-import { TrainingFooter, TrainingHeader } from "@/app/TrainingShell";
+import { TrainingModuleFrame, type TrainingStage } from "@/app/TrainingModuleFrame";
 import {
   getRhythmCurriculum,
-  getCurriculumUnit,
 } from "../curriculum/curriculum";
 import { generateRhythmPattern } from "../generation/generator";
 import { policyForLevel, type RhythmFocus } from "../generation/levels";
@@ -31,7 +37,9 @@ import {
 } from "../ui/TapTrainingController";
 import {
   defaultTapMeter,
-  FOCUS_LABELS,
+  defaultTapFocus,
+  getTapMeters,
+  tapFocusLabel,
   getTapFocuses,
   getTapSections,
   getTapTempoBand,
@@ -44,8 +52,7 @@ import {
   trackName,
 } from "../ui/learnerConfiguration";
 import { RhythmNotation } from "../components/RhythmNotation";
-import { RhythmStepProgress } from "../components/RhythmStepProgress";
-import { TapResultPanel } from "../components/TapResultPanel";
+import { TapResultPanel, summarizeTapResult } from "../components/TapResultPanel";
 import { TapResultNotation } from "../components/TapResultNotation";
 import { VisualMetronome } from "../components/VisualMetronome";
 import { deriveMeter, getDefaultPulseBpm } from "../rhythm/meters";
@@ -147,8 +154,39 @@ function isFinalReceipt(
 
 export default function RhythmTrainingPage() {
   const tapRef = useRef<HTMLDivElement>(null);
+  const [timingTrace] = useState(() =>
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("tapTimingDebug") === "1"
+      ? new TapTimingTrace()
+      : undefined
+  );
+  const preferredMode = useRef<TapMode>("practice");
+  const guestPreviews = useRef(new WeakSet<TapRhythmExercise>());
+  const tapTickets = useRef(new WeakMap<TapRhythmExercise, TapTicket>());
+  const [verification, setVerification] = useState<{
+    receipt: TapAttemptResult; submission: TapSubmission; pending: boolean;
+    value?: VerifiedTap; error?: string;
+  }>();
   const [controller] = useState(
-    () => new TapTrainingController({ getInputTarget: () => tapRef.current })
+    () => new TapTrainingController({
+      getInputTarget: () => tapRef.current,
+      timingTrace,
+      async createExercise(configuration, seed, avoidCanonicalSignature) {
+        if (preferredMode.current === "graded" && typeof configuration.track === "number") {
+          const owner = await capturePracticeOwner();
+          if (owner) {
+            const ticket = await issueTap(owner, configuration, avoidCanonicalSignature);
+            const exercise = createTapRhythmExercise(ticket.exercise);
+            tapTickets.current.set(exercise, ticket);
+            return exercise;
+          }
+          const preview = generateScoredTap(configuration.track, String(seed), avoidCanonicalSignature);
+          guestPreviews.current.add(preview);
+          return preview;
+        }
+        return generateTapRhythmExercise({ ...configuration, seed, avoidCanonicalSignature });
+      },
+    })
   );
   const subscribe = useCallback(
     (notify: () => void) => controller.subscribe(notify),
@@ -157,6 +195,7 @@ export default function RhythmTrainingPage() {
   const getSnapshot = useCallback(() => controller.getSnapshot(), [controller]);
   const view = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
+  const [tapMode, setTapMode] = useState<"practice" | "graded">("practice");
   const [track, setTrack] = useState<RhythmTrack>(3);
   const [selectedMeter, setSelectedMeter] = useState(() =>
     meterKey(defaultTapMeter(3))
@@ -197,6 +236,51 @@ export default function RhythmTrainingPage() {
   const selectedActivityRef = useRef<"tap" | "quiz" | null>(selectedActivity);
   const quizScreenRef = useRef<RhythmQuizScreenState>(quizScreen);
   const phaseRef = useRef(view.phase);
+  const memberAttempt = useRef<{
+    id: string; startedAt: number; owner: Promise<string | null>;
+    ticket?: TapTicket; countInBars: number; armed?: Promise<unknown>;
+  } | null>(null);
+  const [quizResume, setQuizResume] = useState<Record<string, unknown> | null>(null);
+  useEffect(() => {
+    const saved = takeResume("rhythm-training");
+    if (!saved) return;
+    if (saved.mode === "rhythm-quiz") {
+      setQuizResume({ ...saved.configuration, level: saved.level });
+      selectQuiz();
+      return;
+    }
+    if (saved.mode !== "tap-graded" && saved.mode !== "tap-practice") return;
+    const cfg = saved.configuration as Partial<TapUiConfiguration>;
+    const unit = getRhythmCurriculum().find(u => u.track === cfg.track);
+    if (!unit) return;
+    if(saved.mode==="tap-graded"){
+      setScoredTrack(unit.track);
+      preferredMode.current="graded";
+      setTapMode("graded");
+      selectTap();
+      return;
+    }
+    const meter = getTapMeters(unit.track).find(
+      m => m.numerator === cfg.meter?.numerator && m.denominator === cfg.meter?.denominator
+    ) ?? (unit.track === 6 ? defaultTapMeter(6) : undefined);
+    if (!meter) return;
+    const savedFocus = getTapFocuses(unit.track, meter).find(f => f === cfg.focus);
+    const focus = savedFocus ?? (unit.track === 6 ? "integrated" : undefined);
+    if (!focus || ![1, 2, 4].some(n => n === cfg.bars) ||
+        !TAP_COUNT_IN_BARS.some(n => n === cfg.countInBars)) return;
+    const band = getTapTempoBand(unit.track, meter);
+    if (!Number.isInteger(cfg.pulseBpm) || cfg.pulseBpm! < band.min || cfg.pulseBpm! > band.max) return;
+    setTrack(unit.track);
+    setSelectedMeter(meterKey(meter));
+    setBars(cfg.bars!);
+    setCountInBars(cfg.countInBars!);
+    setFocus(focus);
+    setTempo(cfg.pulseBpm!);
+    setTempoInput(String(cfg.pulseBpm));
+    preferredMode.current = "practice";
+    setTapMode(preferredMode.current);
+    selectTap();
+  }, []);
   const latestAutoReceipt = useRef<TapAttemptResult | null>(null);
   const bpmRetimingRef = useRef(false);
   const skipInFlightRef = useRef(false);
@@ -206,8 +290,8 @@ export default function RhythmTrainingPage() {
   const mountToken = useRef(0);
   const preparationToken = useRef(0);
   const openingRef = useRef(false);
+  const startingTap = useRef(false);
   const mountedRef = useRef(false);
-  const preferredMode = useRef<TapMode>("graded");
   const historyKey = useRef(
     `rhythm-training-${Math.random().toString(36).slice(2)}`
   );
@@ -217,10 +301,8 @@ export default function RhythmTrainingPage() {
   quizScreenRef.current = quizScreen;
   phaseRef.current = view.phase;
 
-  const unit = getCurriculumUnit(track);
-  const meter =
-    unit.allowedMeters.find(item => meterKey(item) === selectedMeter) ??
-    unit.allowedMeters[0];
+  const tapMeters = getTapMeters(track);
+  const meter = tapMeters.find(item => meterKey(item) === selectedMeter) ?? tapMeters[0];
   const band = getTapTempoBand(track, meter);
   const pulseName = pulseUnitLabel(meter);
   const focuses = getTapFocuses(track, meter);
@@ -263,6 +345,14 @@ export default function RhythmTrainingPage() {
     focus,
     pulseBpm: tempo,
   };
+  // Preserve written dotted notes in these studies. In 4/4 their
+  // dotted-note phrases fit within the existing two-beat groups.
+  const tapGroups = !(
+    view.exercise?.pattern.meter.denominator === 4 &&
+    view.exercise.pattern.meter.numerator !== 4 &&
+    ((view.configuration?.track === 3 && view.configuration.focus === "dots") ||
+      (view.configuration?.track === 6 && view.configuration.focus === "integrated"))
+  );
   const finalLatestReceipt = isFinalReceipt(view.result, view.phase)
     ? view.result
     : null;
@@ -273,6 +363,7 @@ export default function RhythmTrainingPage() {
   const practiceReturnReceipt =
     finalLatestReceipt ?? (view.replayOnly ? view.gradedResult : null);
   const showResult = screen === "result" && selectedReceipt !== null;
+  const selectedVerification = verification?.receipt === selectedReceipt ? verification : undefined;
   const canStart =
     hasExercise &&
     notationReady &&
@@ -280,7 +371,7 @@ export default function RhythmTrainingPage() {
     practiceTempoInputValid &&
     !bpmRetiming;
   const screenTransitionBlocked = active;
-  const progressStep: "setup" | "practice" | "result" | null =
+  const progressStep: TrainingStage | null =
     screen === "chooser"
       ? null
       : screen === "quiz"
@@ -352,11 +443,47 @@ export default function RhythmTrainingPage() {
     return () => globalThis.clearTimeout(id);
   }, [view.tapVisualSequence]);
 
+  async function submitTap(receipt: TapAttemptResult, submission: TapSubmission, armed: Promise<unknown> | null) {
+    setVerification({ receipt, submission, pending: true });
+    try {
+      const value = await finalizeTap(submission, armed);
+      setVerification(current => current?.receipt === receipt ? { receipt, submission, pending: false, value } : current);
+    } catch (error) {
+      setVerification(current => current?.receipt === receipt ? {
+        receipt, submission, pending: false,
+        error: error instanceof Error ? error.message : "Chưa xác minh được phiên.",
+      } : current);
+    }
+  }
+
   useEffect(() => {
     if (skipInFlightRef.current) return;
     if (!view.result || !isFinalReceipt(view.result, view.phase)) return;
     if (latestAutoReceipt.current === view.result) return;
     latestAutoReceipt.current = view.result;
+    const receipt = view.result;
+    const attempt = memberAttempt.current;
+    const cfg = view.configuration;
+    if (attempt?.ticket && receipt.mode === "graded" && attempt.ticket.exercise.id === receipt.exerciseId) {
+      memberAttempt.current = null;
+      void submitTap(receipt, tapSubmission(attempt.ticket, attempt.countInBars, receipt), attempt.armed ?? null);
+    } else if (attempt && cfg && (receipt.status === "completed" || receipt.reason === "stopped")) {
+      memberAttempt.current = null;
+      const summary = summarizeTapResult(receipt);
+      void savePractice({
+        id: attempt.id, module: "rhythm-training", mode: "tap-" + receipt.mode, level: String(cfg.track),
+        startedAt: attempt.startedAt, completedAt: Date.now(),
+        status: receipt.status === "completed" ? "completed" : "ended-early",
+        total: 2, answered: null, correct: null, skipped: null,
+        score: summary.roundsPlayed ? receipt.accuracyPercent : null, scoringVersion: "tap-onset-two-rounds-v1",
+        configuration: { ...cfg, rhythmLevelOrder: 2, learningMode: receipt.mode === "practice" ? "practice" : "tap-preview", meter: view.exercise?.pattern.meter ?? cfg.meter, pulseBpm: view.exercise?.pattern.tempo.pulseBpm ?? cfg.pulseBpm },
+        details: { exerciseId: receipt.exerciseId, ...summary, awardedPoints: view.points, officialSessionTotal: view.session?.totalScore ?? null,
+          reason: receipt.reason, rounds: receipt.rounds?.map(r => ({
+            round: r.roundNumber, status: r.status, accuracy: r.accuracyPercent, missed: r.missedTargetCount, extra: r.extraTapCount,
+          })) ?? [],
+        },
+      }, attempt.owner);
+    }
     setReceiptChoice("latest");
     setScreen("result");
     screenRef.current = "result";
@@ -460,26 +587,27 @@ export default function RhythmTrainingPage() {
     transitionTo("quiz");
   }
 
+  const [scoredTrack,setScoredTrack]=useState<RhythmTrack>(1);
   function selectTrack(next: RhythmTrack) {
     if (locked || getTapSections(next).length === 0) return;
     const nextMeter = defaultTapMeter(next);
     setTrack(next);
     setSelectedMeter(meterKey(nextMeter));
-    setFocus(policyForLevel(next).defaultFocus);
+    setFocus(defaultTapFocus(next));
     const nextTempo = defaultTempo(next, nextMeter);
     setTempo(nextTempo);
     setTempoInput(String(nextTempo));
   }
 
   function selectMeter(key: string) {
-    const next = unit.allowedMeters.find(item => meterKey(item) === key);
+    const next = tapMeters.find(item => meterKey(item) === key);
     if (!next || locked) return;
     setSelectedMeter(key);
     const nextTempo = defaultTempo(track, next);
     setTempo(nextTempo);
     setTempoInput(String(nextTempo));
     if (!getTapFocuses(track, next).includes(focus))
-      setFocus(policyForLevel(track).defaultFocus);
+      setFocus(defaultTapFocus(track));
   }
 
   function setTempoWithinBand(nextTempo: number) {
@@ -505,18 +633,26 @@ export default function RhythmTrainingPage() {
       setTempo(nextTempo);
   }
 
+  async function authorizeScoredStart(exercise: TapRhythmExercise, countInBars: number) {
+    if (guestPreviews.current.has(exercise)) return;
+    const attempt = memberAttempt.current;
+    const ticket = tapTickets.current.get(exercise);
+    if (!attempt || !ticket || attempt.ticket !== ticket) throw Error("Phiếu thi không khớp.");
+    attempt.armed = armTap(ticket, countInBars);
+    await attempt.armed;
+  }
+
   async function openExercise(mode: TapMode) {
     if (
       locked ||
-      !tempoInputValid ||
+      (mode === "practice" && !tempoInputValid) ||
       openingRef.current ||
       getTapSections(track).length === 0
     )
       return;
-    const selectedConfiguration: TapUiConfiguration = Object.freeze({
-      ...configuration,
-      meter: Object.freeze({ ...meter }),
-    });
+    const selectedConfiguration: TapUiConfiguration = mode === "graded"
+      ? { ...scoredTapConfiguration(scoredTrack), countInBars: SCORED_TAP_COUNT_IN }
+      : configuration;
     const request = ++preparationToken.current;
     const mountedAt = mountToken.current;
     openingRef.current = true;
@@ -525,7 +661,7 @@ export default function RhythmTrainingPage() {
     setNotationReady(false);
     transitionTo("practice");
     try {
-      await controller.prepare(selectedConfiguration);
+      await controller.prepare(selectedConfiguration, mode === "graded" ? authorizeScoredStart : undefined);
       if (
         !mountedRef.current ||
         mountToken.current !== mountedAt ||
@@ -540,18 +676,18 @@ export default function RhythmTrainingPage() {
 
   async function reopenExercise() {
     if (locked || openingRef.current) return;
-    const selectedConfiguration: TapUiConfiguration = Object.freeze({
-      ...configuration,
-      meter: Object.freeze({ ...meter }),
-    });
+
     const request = ++preparationToken.current;
     const mountedAt = mountToken.current;
     const mode = preferredMode.current;
+    const selectedConfiguration: TapUiConfiguration = mode === "graded"
+      ? { ...scoredTapConfiguration(scoredTrack), countInBars: SCORED_TAP_COUNT_IN }
+      : configuration;
     openingRef.current = true;
     setGradedAttemptConsumed(false);
     setNotationReady(false);
     try {
-      await controller.prepare(selectedConfiguration);
+      await controller.prepare(selectedConfiguration, mode === "graded" ? authorizeScoredStart : undefined);
       if (
         !mountedRef.current ||
         mountToken.current !== mountedAt ||
@@ -565,10 +701,18 @@ export default function RhythmTrainingPage() {
   }
 
   async function start() {
-    if (!canStart) return;
+    if (!canStart || startingTap.current) return;
     if (view.selectedMode === "graded") setGradedAttemptConsumed(true);
     tapRef.current?.focus({ preventScroll: true });
-    await controller.start();
+    const ticket = view.exercise && view.selectedMode === "graded" && !view.replayOnly
+      ? tapTickets.current.get(view.exercise) : undefined;
+    const countInBars = view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS;
+    startingTap.current = true;
+    memberAttempt.current = { id: crypto.randomUUID(), startedAt: Date.now(), owner: capturePracticeOwner(), ticket, countInBars };
+    try {
+      await controller.start();
+      if (controller.getSnapshot().phase === "ready") memberAttempt.current = null;
+    } finally { startingTap.current = false; }
     tapRef.current?.focus({ preventScroll: true });
   }
 
@@ -582,7 +726,7 @@ export default function RhythmTrainingPage() {
 
   async function nextExercise() {
     if (locked || openingRef.current) return;
-    const mode = view.result?.mode ?? view.selectedMode;
+    const mode = preferredMode.current;
     const request = ++preparationToken.current;
     const mountedAt = mountToken.current;
     openingRef.current = true;
@@ -698,6 +842,13 @@ export default function RhythmTrainingPage() {
     try {
       const skipped = await controller.skipCurrentExercise();
       if (!skipped) setNotationReady(true);
+      else {
+        const attempt = memberAttempt.current;
+        memberAttempt.current = null;
+        if (attempt?.ticket) {
+          void finalizeTap(tapSubmission(attempt.ticket, attempt.countInBars, null), attempt.armed ?? null).catch(() => {});
+        }
+      }
     } finally {
       skipInFlightRef.current = false;
       setSkipInFlight(false);
@@ -734,62 +885,47 @@ export default function RhythmTrainingPage() {
   }
 
   return (
-      <div className="training-app rhythm-page">
-      <TrainingHeader currentModuleId="rhythm-training" />
-      <main className="module-main rhythm-main">
-        <div className="module-breadcrumb">
-          <Link href="/">Trang chủ</Link>
-          <ChevronRight size={12} />
-          <span>Luyện tiết tấu</span>
+    <TrainingModuleFrame
+      moduleId="rhythm-training"
+      title="Luyện tiết tấu"
+      description={screen === "quiz"
+        ? "Quan sát khuông nhạc và chọn đáp án."
+        : "Đọc ký âm và luyện gõ theo metronome."}
+      stage={progressStep}
+      className="rhythm-page"
+      mainClassName="rhythm-main"
+      actions={
+        <div className="rhythm-heading-actions" data-testid="rhythm-heading-actions">
+          {timingTrace && (
+            <button
+              type="button"
+              className="training-secondary"
+              disabled={!view.result}
+              onClick={() => timingTrace.download()}
+            >
+              Tải log Tap Rhythm
+            </button>
+          )}
+          <button
+              ref={guideTriggerRef}
+              type="button"
+              className="training-secondary"
+              aria-label="Hướng dẫn Rhythm Training"
+              aria-controls="rhythm-user-guide"
+              aria-expanded={guideOpen}
+              onClick={() => setGuideOpen(open => !open)}
+            >
+              Hướng dẫn
+            </button>
         </div>
-        <div className="module-heading-row rhythm-heading">
-          <div>
-            <span className="module-kicker">
-              RHYTHM TRAINING
-              {screen === "quiz"
-                ? " · RHYTHM QUIZ"
-                : screen === "chooser"
-                  ? ""
-                  : " · TAP RHYTHM"}
-            </span>
-            <h1>Luyện tiết tấu</h1>
-            <p>
-              {screen === "chooser"
-                ? "Chọn hình thức luyện tập để bắt đầu."
-                : screen === "quiz"
-                  ? "Đọc câu hỏi. Quan sát khuông nhạc. Chọn đáp án."
-                  : "Nhìn ký âm. Nghe nhịp. Chạm đúng lúc bắt đầu mỗi nốt."}
-            </p>
-          </div>
-          <div className="rhythm-heading-actions" data-testid="rhythm-heading-actions">
-            {screen !== "quiz" && (
-              <button
-                ref={guideTriggerRef}
-                type="button"
-                className="rhythm-help-trigger"
-                aria-label="Hướng dẫn Rhythm Training"
-                aria-controls="rhythm-user-guide"
-                aria-expanded={guideOpen}
-                title="Hướng dẫn Rhythm Training"
-                onClick={() => setGuideOpen(open => !open)}
-              >
-                ?
-              </button>
-            )}
-            <span className="free-pill">
-              <Waves size={13} /> Không cần tài khoản · Không lưu tiến trình
-            </span>
-          </div>
-        </div>
-
-        {progressStep !== null && <RhythmStepProgress current={progressStep} />}
-
+      }
+    >
         <section
           id="rhythm-user-guide"
           className="rhythm-user-guide"
           aria-label="Hướng dẫn sử dụng Rhythm Training"
           data-testid="rhythm-user-guide"
-          hidden={!guideOpen || screen === "quiz"}
+          hidden={!guideOpen}
         >
           <div className="rhythm-guide-heading">
             <div>
@@ -868,7 +1004,7 @@ export default function RhythmTrainingPage() {
           data-testid="screen-chooser"
           data-screen="chooser"
           aria-labelledby="rhythm-chooser-title"
-          hidden={screen !== "chooser"}
+          hidden={screen !== "chooser" && screen !== "setup" && !(screen === "quiz" && quizScreen === "select")}
         >
           <div className="rhythm-screen-heading">
             <div>
@@ -884,6 +1020,7 @@ export default function RhythmTrainingPage() {
             <button
               type="button"
               className="rhythm-activity-card"
+              aria-pressed={screen === "setup"}
               data-activity-choice="tap"
               onClick={selectTap}
             >
@@ -894,6 +1031,7 @@ export default function RhythmTrainingPage() {
             <button
               type="button"
               className="rhythm-activity-card"
+              aria-pressed={screen === "quiz"}
               data-activity-choice="quiz"
               onClick={selectQuiz}
             >
@@ -904,8 +1042,14 @@ export default function RhythmTrainingPage() {
           </div>
         </section>
 
+        {screen === "chooser" && <aside className="module-introduction">
+          <h2>Đọc tiết tấu, <em>gõ đúng nhịp.</em></h2>
+          <p>Trong Tap Rhythm, hãy theo tiếng metronome và chạm vào lúc mỗi nốt bắt đầu. Sau lượt luyện, xem những chỗ mình gõ sớm, muộn hoặc bỏ sót.</p>
+          <p>Muốn tập đọc trước khi gõ? Chọn Rhythm Quiz để quan sát khuông nhạc và trả lời câu hỏi về nhịp và trường độ.</p>
+        </aside>}
+
         <section
-          className="rhythm-screen rhythm-setup-screen"
+          className="rhythm-screen rhythm-setup-screen settings-layout"
           data-testid="screen-setup"
           data-screen="setup"
           aria-labelledby="rhythm-setup-title"
@@ -914,95 +1058,34 @@ export default function RhythmTrainingPage() {
           <div className="rhythm-screen-heading">
             <div className="rhythm-setup-heading-copy">
               <span className="module-kicker">MÀN HÌNH 1 · THIẾT LẬP</span>
-              <div className="rhythm-setup-title-row">
-                <h2 id="rhythm-setup-title">Thiết lập Tap Rhythm</h2>
-                <button
-                  type="button"
-                  className="rhythm-top-return"
-                  onClick={() => transitionTo("chooser")}
-                >
-                  Quay về Rhythm Training
-                </button>
-              </div>
-              <p>Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo.</p>
+              <h2 id="rhythm-setup-title">Thiết lập Tap Rhythm</h2>
+              <p>{tapMode==="graded"?"Chọn Level để thi theo điều kiện cố định.":"Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo."}</p>
               <span className="rhythm-note">
-                Level 1–6 và Bonus 2/2 theo vocabulary/generator gate hiện hành.
+                Level 1–6
               </span>
             </div>
           </div>
 
-          <div className="rhythm-tracks" aria-label="Cấp độ Tap Rhythm">
-            {getRhythmCurriculum().map(item => {
-              const allowed = getTapSections(item.track).length > 0;
-              return (
-                <button
-                  key={String(item.track)}
-                  type="button"
-                  disabled={!allowed || locked}
-                  aria-pressed={track === item.track}
-                  className={`rhythm-track ${track === item.track ? "is-selected" : ""}`}
-                  onClick={() => selectTrack(item.track)}
-                  aria-label={`${trackName(item.track)} — ${TRACK_LABELS[item.track]}${allowed ? "" : " — chưa khả dụng theo generator gate"}`}
-                >
-                  <strong>
-                    {trackName(item.track)}
-                    {item.optional ? " · tùy chọn" : ""}
-                  </strong>
-                  <span>{TRACK_LABELS[item.track]}</span>
-                  {!allowed && (
-                    <small>Chưa khả dụng theo nội dung bài tập</small>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rhythm-form">
-            <label>
-              Nhịp
-              <select
-                aria-label="Nhịp"
-                value={selectedMeter}
-                disabled={locked}
-                onChange={event => selectMeter(event.target.value)}
-              >
-                {unit.allowedMeters.map(value => (
-                  <option key={meterKey(value)} value={meterKey(value)}>
-                    {meterKey(value)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Nội dung luyện
-              <select
-                aria-label="Nội dung luyện"
-                value={focus}
-                disabled={locked}
-                onChange={event => setFocus(event.target.value as RhythmFocus)}
-              >
-                {focuses.map(value => (
-                  <option key={value} value={value}>
-                    {FOCUS_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Độ dài
-              <select
-                aria-label="Độ dài"
-                value={bars}
-                disabled={locked}
-                onChange={event =>
-                  setBars(Number(event.target.value) as 1 | 2 | 4)
-                }
-              >
-                <option value={1}>1 ô nhịp</option>
-                <option value={2}>2 ô nhịp</option>
-                <option value={4}>4 ô nhịp</option>
-              </select>
-            </label>
+          <ModePicker mode={tapMode === "graded" ? "scored" : "practice"} change={m => setTapMode(m === "scored" ? "graded" : "practice")} />
+          {tapMode === "graded" && <p>Cần đăng nhập và chơi đủ hai vòng để máy chủ xác minh XP.</p>}
+          <LevelSelector label="Level" value={tapMode==="graded"?scoredTrack:track} disabled={locked} onChange={tapMode==="graded"?setScoredTrack:selectTrack}
+            options={getRhythmCurriculum().map(item => ({
+              value: item.track,
+              label: trackName(item.track),
+              accessibleLabel: `${trackName(item.track)} — ${TRACK_LABELS[item.track]}`,
+              description: TRACK_LABELS[item.track],
+              disabled: getTapSections(item.track).length === 0,
+            }))} />
+          {tapMode === "graded" ? (
+            <p>{meterKey(scoredTapConfiguration(scoredTrack).meter)} · {scoredTapConfiguration(scoredTrack).pulseBpm} BPM · 2 ô nhịp · 2 vòng · count-in 2 ô</p>
+          ) : <>
+          <div className="settings-fields">
+            <SettingsChoice label="Nội dung luyện" value={focus} disabled={locked} onChange={setFocus}
+              options={focuses.map(value => ({ value, label: tapFocusLabel(track, value) }))} />
+            <SettingsChoice label="Nhịp" value={selectedMeter} disabled={locked} onChange={selectMeter}
+              options={tapMeters.map(item => ({ value: meterKey(item), label: meterKey(item) }))} />
+            <SettingsChoice label="Độ dài" value={bars} disabled={locked} onChange={setBars}
+              options={[1, 2, 4].map(value => ({ value: value as 1 | 2 | 4, label: `${value} ô nhịp` }))} />
           </div>
 
           <section
@@ -1075,8 +1158,8 @@ export default function RhythmTrainingPage() {
                 />
               </label>
             </div>
-            <CountInControl value={countInBars} disabled={locked || previewing}
-              onChange={setCountInBars} label="Count-in trong Thiết lập" />
+            <SettingsChoice label="Count-in trong Thiết lập" value={countInBars} disabled={locked || previewing}
+              onChange={setCountInBars} options={TAP_COUNT_IN_BARS.map(value => ({ value, label: `${value} ô nhịp` }))} />
             <p className="rhythm-tempo-hint">
               Tempo dùng cùng một giá trị cho ký âm, reference, metronome và bài
               tập.
@@ -1089,7 +1172,10 @@ export default function RhythmTrainingPage() {
             )}
           </section>
 
+          </>}
+
           <div className="rhythm-setup-actions">
+            {tapMode === "practice" && (
             <button
               type="button"
               className="rhythm-secondary"
@@ -1100,26 +1186,9 @@ export default function RhythmTrainingPage() {
               <Headphones size={16} />
               {previewing ? "Dừng nghe thử" : "Nghe thử metronome"}
             </button>
-            <button
-              type="button"
-              className="rhythm-secondary rhythm-setup-practice"
-              onClick={() => void openExercise("practice")}
-              disabled={
-                locked || !tempoInputValid || getTapSections(track).length === 0
-              }
-            >
-              Chơi thử <Play size={16} />
-            </button>
-            <button
-              type="button"
-              className="rhythm-primary"
-              onClick={() => void openExercise("graded")}
-              disabled={
-                locked || !tempoInputValid || getTapSections(track).length === 0
-              }
-            >
-              Chấm điểm <Play size={16} />
-            </button>
+            )}
+            <StartButton actions={{ scored: tapMode === "graded", start: () => void openExercise(tapMode),
+              startDisabled: locked || (tapMode === "practice" && !tempoInputValid) || getTapSections(track).length === 0 }}>Chơi thử</StartButton>
           </div>
           {previewError && (
             <p className="rhythm-error" role="alert">
@@ -1131,12 +1200,6 @@ export default function RhythmTrainingPage() {
               ? "Bài chỉ sử dụng trường độ và dấu lặng đã được mở trong vocabulary của cấp độ này."
               : LEARNER_TRACK_NOTES[track]}
           </p>
-          {track === "bonus" && (
-            <p className="rhythm-note">
-              Bonus 2/2 là luyện tập tùy chọn, không phải điều kiện hoàn thành
-              các Level chính.
-            </p>
-          )}
         </section>
 
         <section
@@ -1147,9 +1210,9 @@ export default function RhythmTrainingPage() {
           hidden={screen !== "quiz"}
         >
           <RhythmQuizScreen
+            resumeConfiguration={quizResume}
             screen={quizScreen}
             onScreenChange={handleQuizScreenChange}
-            onBack={() => transitionTo("chooser")}
           />
         </section>
 
@@ -1160,6 +1223,7 @@ export default function RhythmTrainingPage() {
           aria-labelledby="rhythm-practice-title"
           hidden={screen !== "practice"}
         >
+          <ModeStatus mode={view.selectedMode === "graded" ? "scored" : "practice"} preview={!view.exercise || !tapTickets.current.has(view.exercise)} />
           <div className="rhythm-screen-heading">
             <div>
               <span className="module-kicker">MÀN HÌNH 2 · THỰC HÀNH</span>
@@ -1170,11 +1234,11 @@ export default function RhythmTrainingPage() {
             {hasExercise && (
               <button
                 type="button"
-                className="rhythm-tertiary"
+                className="training-secondary"
                 onClick={() => transitionTo("setup")}
                 disabled={locked}
               >
-                Thiết lập lại
+                Về thiết lập
               </button>
             )}
           </div>
@@ -1184,7 +1248,8 @@ export default function RhythmTrainingPage() {
               Đang tạo bài và mở ký âm…
             </div>
           )}
-          {view.error && (
+          {view.error && view.phase === "ready" && <p role="alert">{view.error}</p>}
+          {view.error && view.phase !== "ready" && (
             <div className="rhythm-error-card" role="alert">
               <strong>
                 {view.phase === "aborted"
@@ -1228,7 +1293,7 @@ export default function RhythmTrainingPage() {
                 aria-labelledby="rhythm-info-zone-title"
               >
                 <h3 id="rhythm-info-zone-title" className="rhythm-zone-title">
-                  1 · EXERCISE INFO
+                  Thông tin bài luyện
                 </h3>
                 <ExerciseMetadata view={view} />
                 <span className="rhythm-mode-badge" aria-disabled="true">
@@ -1274,6 +1339,36 @@ export default function RhythmTrainingPage() {
                   2 · METRONOME
                 </h3>
                 <div className="rhythm-metronome-layout" data-testid="rhythm-metronome-layout">
+                <section
+                  className="rhythm-metronome-volume"
+                  aria-labelledby="practice-volume-heading"
+                  data-testid="rhythm-metronome-volume-column"
+                >
+                  <h4 id="practice-volume-heading">Âm lượng</h4>
+                  <label className="rhythm-volume-control rhythm-volume-vertical">
+                    <div className="rhythm-volume-summary">
+                      <Volume2 size={22} aria-hidden="true" />
+                      <output aria-label="Âm lượng hiện tại">
+                        <strong>{Math.round(metronomeVolume * 100)}</strong>
+                        <span>%</span>
+                      </output>
+                    </div>
+                    <input
+                      type="range"
+                      aria-label="Âm lượng metronome"
+                      aria-orientation="vertical"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={metronomeVolume}
+                      onChange={event => {
+                        const next = Number(event.target.value);
+                        setMetronomeVolume(next);
+                        controller.setMetronomeVolume(next);
+                      }}
+                    />
+                  </label>
+                </section>
                   <section
                     className="rhythm-tempo-control rhythm-practice-tempo rhythm-metronome-tempo"
                     aria-labelledby="practice-tempo-heading"
@@ -1289,7 +1384,7 @@ export default function RhythmTrainingPage() {
                       <span>BPM</span>
                     </output>
                   </div>
-                  <div className="rhythm-tempo-row">
+                  {!controller.scoredConfigurationLocked && <div className="rhythm-tempo-row">
                     <button
                       type="button"
                       className="rhythm-stepper"
@@ -1352,8 +1447,8 @@ export default function RhythmTrainingPage() {
                         }
                       />
                     </label>
-                  </div>
-                  {!practiceTempoInputValid && (
+                  </div>}
+                  {!controller.scoredConfigurationLocked && !practiceTempoInputValid && (
                     <p className="rhythm-error" role="alert">
                       BPM trong Practice phải là số nguyên từ 30 đến 300. Giá trị
                       không hợp lệ sẽ không được tự điều chỉnh.
@@ -1361,7 +1456,7 @@ export default function RhythmTrainingPage() {
                   )}
                 </section>
                 <div className="rhythm-metronome-center" data-testid="rhythm-metronome-center-column">
-                <CountInControl
+                {controller.scoredConfigurationLocked ? <p>Count-in · {activeCountInBars} ô nhịp</p> : <CountInControl
                   value={view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS}
                   disabled={!controller.canAdjustCountIn || locked || bpmRetiming}
                   label="Count-in trong Practice"
@@ -1369,7 +1464,7 @@ export default function RhythmTrainingPage() {
                   onChange={value => {
                     if (controller.setCountInBars(value)) setCountInBars(value);
                   }}
-                />
+                />}
                 <div
                   className={`rhythm-status phase-${view.phase}`}
                   role="status"
@@ -1408,7 +1503,7 @@ export default function RhythmTrainingPage() {
                   }
                   readPlayback={() => controller.getAudioPlayback()}
                 />
-                <button
+                {!controller.scoredConfigurationLocked && <button
                   type="button"
                   className="rhythm-primary rhythm-metronome-preview-button"
                   data-testid="practice-metronome-preview"
@@ -1421,43 +1516,13 @@ export default function RhythmTrainingPage() {
                 >
                   <Headphones size={18} />
                   {previewing ? "Dừng metronome" : "Nghe metronome"}
-                </button>
+                </button>}
                 {previewError && (
                   <p className="rhythm-error rhythm-preview-error" role="alert">
                     {previewError}
                   </p>
                 )}
                 </div>
-                <section
-                  className="rhythm-metronome-volume"
-                  aria-labelledby="practice-volume-heading"
-                  data-testid="rhythm-metronome-volume-column"
-                >
-                  <h4 id="practice-volume-heading">Âm lượng</h4>
-                  <label className="rhythm-volume-control rhythm-volume-vertical">
-                    <div className="rhythm-volume-summary">
-                      <Volume2 size={22} aria-hidden="true" />
-                      <output aria-label="Âm lượng hiện tại">
-                        <strong>{Math.round(metronomeVolume * 100)}</strong>
-                        <span>%</span>
-                      </output>
-                    </div>
-                    <input
-                      type="range"
-                      aria-label="Âm lượng metronome"
-                      aria-orientation="vertical"
-                      min="0"
-                      max="1"
-                      step="0.01"
-                      value={metronomeVolume}
-                      onChange={event => {
-                        const next = Number(event.target.value);
-                        setMetronomeVolume(next);
-                        controller.setMetronomeVolume(next);
-                      }}
-                    />
-                  </label>
-                </section>
                 </div>
               </section>
 
@@ -1474,11 +1539,13 @@ export default function RhythmTrainingPage() {
                     result={null}
                     liveRounds={view.roundResults}
                     currentRound={view.currentRound}
+                    tapGroups={tapGroups}
                     isLive
                   />
                 ) : (
                   <RhythmNotation
                     pattern={view.exercise.pattern}
+                    tapGroups={tapGroups}
                     onReady={setNotationReady}
                   />
                 )}
@@ -1494,7 +1561,7 @@ export default function RhythmTrainingPage() {
                   className={`rhythm-tap-surface ${["collecting", "draining"].includes(view.phase) ? "is-active" : ""} ${tapFlash ? "is-tapped" : ""}`}
                   data-testid="rhythm-tap-surface"
                   onPointerDown={event => {
-                    if (event.isPrimary) controller.acknowledgeTap();
+                    if (event.isPrimary && event.button === 0) controller.acknowledgeTap();
                   }}
                   onKeyDown={event => {
                     if (event.code === "Space" || event.key === " ") {
@@ -1709,12 +1776,27 @@ export default function RhythmTrainingPage() {
                   </span>
                 </div>
               </div>
+                {selectedVerification?.pending && <p role="status">Đang xác minh XP Tap Rhythm…</p>}
+              {selectedVerification?.error && <p role="alert">{selectedVerification.error} <button type="button"
+                onClick={() => void submitTap(selectedReceipt, selectedVerification.submission, null)}>Thử lưu lại</button></p>}
+              {selectedReceipt.mode === "practice" ? <XPResultView /> : selectedVerification?.value ? (
+                <XPResultView result={selectedVerification.value.result} completed={selectedVerification.value.result.completed}
+                  cumulativeXP={selectedVerification.value.cumulativeXP} />
+              ) : <XPResultView
+                completed={selectedReceipt.status === "completed" && summarizeTapResult(selectedReceipt).roundsPlayed === 2}
+                result={scoreSession({
+                  level: Number(view.configuration?.track), mode: "scored", verified: false,
+                  completed: selectedReceipt.status === "completed" && summarizeTapResult(selectedReceipt).roundsPlayed === 2,
+                  rawAccuracy: summarizeTapResult(selectedReceipt).roundsPlayed ? selectedReceipt.accuracyPercent : null,
+                })}
+              />}
               {showOfficialSessionScore && cumulativeTotalScore !== null && (
                 <SessionScore score={cumulativeTotalScore} />
               )}
               <TapResultNotation
                 exercise={view.exercise}
                 result={selectedReceipt}
+                tapGroups={tapGroups}
               />
               <TapResultPanel
                 result={selectedReceipt}
@@ -1758,7 +1840,7 @@ export default function RhythmTrainingPage() {
                   className="rhythm-secondary"
                   onClick={returnToPractice}
                 >
-                  Quay lại practice
+                  Về bài luyện
                 </button>
                 <button
                   type="button"
@@ -1779,9 +1861,7 @@ export default function RhythmTrainingPage() {
           )}
         </section>
 
-        <TrainingFooter />
-      </main>
-    </div>
+    </TrainingModuleFrame>
   );
 }
 
@@ -1789,20 +1869,16 @@ function ExerciseMetadata({ view }: { view: TapUiState }) {
   const exercise = view.exercise;
   if (!exercise) return null;
   return (
-    <div className="rhythm-meta">
-      <div>
-        <span className="module-kicker">
-          {trackName(exercise.track)} · {SECTION_LABELS[exercise.section]} ·
-          Lượt {view.trialNumber}
-        </span>
-        <h2>
-          Nhịp {meterKey(exercise.pattern.meter)}{" "}
-          <small>· {exercise.pattern.measures.length} ô nhịp</small>
-        </h2>
-        <p>{pulseDescription(exercise.pattern.meter)}</p>
-        <p>{groupingDescription(exercise.pattern.meter)}</p>
-      </div>
-    </div>
+    <dl className="rhythm-exercise-facts">
+      <div><dt>Level</dt><dd>{trackName(exercise.track)}</dd></div>
+      {view.configuration?.focus && <div><dt>Nội dung</dt><dd>{tapFocusLabel(view.configuration.track, view.configuration.focus)}</dd></div>}
+      <div><dt>Nhịp</dt><dd>{meterKey(exercise.pattern.meter)}</dd></div>
+      <div><dt>Độ dài</dt><dd>{exercise.pattern.measures.length} ô nhịp</dd></div>
+      <div><dt>Tempo</dt><dd>{exercise.pattern.tempo.pulseBpm} BPM</dd></div>
+      {view.configuration?.countInBars != null && <div><dt>Count-in</dt><dd>{view.configuration.countInBars} ô nhịp</dd></div>}
+      <div><dt>Vòng</dt><dd>{view.currentRound == null ? "2 vòng" : `${view.currentRound}/2`}</dd></div>
+      <div><dt>Lượt</dt><dd>{view.trialNumber}</dd></div>
+    </dl>
   );
 }
 

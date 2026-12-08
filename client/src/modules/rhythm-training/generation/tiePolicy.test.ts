@@ -3,7 +3,7 @@ import { CROSS_BAR_TIE } from "../rhythm/fixtures";
 import { assertLevelConstraints } from "./generator";
 
 describe("level policy tie boundary", () => {
-  it("rejects a canonical cross-bar tie at Level 5 while allowing it at Level 4", () => {
+  it("rejects a canonical cross-bar tie at Level 6 while allowing it at Level 4", () => {
     const pattern = { ...CROSS_BAR_TIE, tempo: { pulseBpm: 80 } };
     const config = {
       seed: "cross-bar-policy",
@@ -13,7 +13,7 @@ describe("level policy tie boundary", () => {
       focus: "ties" as const,
     };
     expect(() =>
-      assertLevelConstraints(pattern, { ...config, level: 5 })
+      assertLevelConstraints(pattern, { ...config, level: 6 })
     ).toThrow(/Cross-bar ties are not enabled/);
     expect(() =>
       assertLevelConstraints(pattern, { ...config, level: 4 })

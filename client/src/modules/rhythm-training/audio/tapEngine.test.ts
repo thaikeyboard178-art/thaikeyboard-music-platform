@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TapRhythmEngine } from "./tapEngine";
+import { TapTimingTrace } from "./tapTimingTrace";
 import { createRhythmAudioPlan } from "./plan";
 import {
   createTapAttemptPlan,
@@ -93,10 +94,11 @@ function repeatedMeterPattern(
 function setup(
   index = 0,
   patternOverride?: RhythmPattern,
-  onResult?: (result: TapAttemptResult) => void
+  onResult?: (result: TapAttemptResult) => void,
+  timingTrace?: TapTimingTrace
 ) {
   const fixture = SEVEN_METER_RUNTIME_FIXTURES[index];
-  const track: RhythmTrack = index < 3 ? 3 : index === 6 ? "bonus" : 6;
+  const track: RhythmTrack = index < 3 ? 3 : 6;
   const baseExercise = createCanonicalTapStressExercise({
     track,
     pattern: fixture.pattern,
@@ -123,6 +125,7 @@ function setup(
     inputTarget: input,
     blurSource: blur,
     onResult,
+    timingTrace,
     now: clock.now,
     timeOrigin: () => 1700000000000,
     transport: {
@@ -730,6 +733,78 @@ describe("production Tap Engine with real canonical scheduler and deterministic 
     expect(h.engine.result!.evaluation!.correct).toBe(true);
     await h.engine.dispose();
   });
+  it.each(["practice", "graded"] as const)(
+    "%s collects both rounds on the output clock with delayed touch, Space, mouse and pen",
+    async mode => {
+      const trace = new TapTimingTrace();
+      const h = setup(0, undefined, undefined, trace);
+      const outputLagSeconds = 0.22;
+      const inputDelaySeconds = 0.035;
+      h.clock.context.sampleOverride = () => ({
+        contextTime: h.clock.context.currentTime - outputLagSeconds - 0.02,
+        performanceTime: h.clock.now() - 20,
+      });
+      await h.engine.start(mode);
+      const snapshot = h.engine.snapshot!;
+      const countIn = snapshot.countInStartAudioTime + outputLagSeconds;
+      h.clock.at(countIn);
+      h.input.dispatchEvent(h.clock.nativeTap(countIn, "pointerdown", { pointerType: "touch" }));
+
+      const inputTypes = ["touch", "keyboard", "mouse", "pen"] as const;
+      snapshot.expectedOnsets.forEach(({ audioTime }, index) => {
+        const source = inputTypes[index % inputTypes.length];
+        const eventTime = audioTime + outputLagSeconds;
+        h.clock.at(eventTime + inputDelaySeconds);
+        if (source === "touch") {
+          const observed = h.clock.nativeTap(eventTime, "touchstart");
+          h.input.dispatchEvent(observed);
+          expect(observed.defaultPrevented).toBe(false);
+        }
+        if (source === "mouse") {
+          h.input.dispatchEvent(h.clock.nativeTap(
+            eventTime, "pointerdown", { pointerType: "mouse", button: 2 }
+          ));
+        }
+        h.input.dispatchEvent(h.clock.nativeTap(
+          eventTime,
+          source === "keyboard" ? "keydown" : "pointerdown",
+          { pointerType: source, button: 0 }
+        ));
+        if (source === "keyboard") {
+          h.input.dispatchEvent(h.clock.nativeTap(eventTime, "keydown", { repeat: true }));
+          h.input.dispatchEvent(h.clock.nativeTap(eventTime, "keydown", { code: "KeyA", key: "a" }));
+        }
+        for (const endType of ["touchend", "pointerup", "mouseup", "click"]) {
+          h.input.dispatchEvent(h.clock.nativeTap(eventTime, endType));
+        }
+      });
+
+      h.clock.at(Math.max(snapshot.planEndAudioTime, snapshot.drainEndAudioTime)
+        + outputLagSeconds + 0.05);
+      const result = h.engine.result!;
+      expect(result.mode).toBe(mode);
+      expect(result.rawCaptures).toHaveLength(snapshot.expectedOnsets.length);
+      expect(result.rounds?.map(round => round.status)).toEqual(["played", "played"]);
+      expect(result.accuracyPercent).toBeCloseTo(100, 8);
+      const report = trace.report();
+      expect(report.overflow).toBe(0);
+      expect(report.touchStarts).toHaveLength(
+        snapshot.expectedOnsets.filter((_, index) => index % 4 === 0).length
+      );
+      expect(report.taps[0].recordedOffsetMs).toBeNull();
+      expect(report.taps.slice(1).map(tap => tap.result)).toEqual(
+        snapshot.expectedOnsets.map(() => "Perfect")
+      );
+      for (const row of report.taps.slice(1)) {
+        expect(row.processingDelayMs).toBeCloseTo(35, 8);
+        expect(row.timingOffsetMs).toBeCloseTo(0, 8);
+        expect(row.eventPerformanceMs).toBeCloseTo(row.expectedBeatPerformanceMs!, 8);
+      }
+      expect(report.bySource.touch.captured).toBeGreaterThan(1);
+      expect(report.bySource.keyboard.processingDelayMs?.median).toBeCloseTo(35, 8);
+      await h.engine.dispose();
+    }
+  );
   it("rejects delayed deliveries after drain without adding physical taps", async () => {
     const h = setup();
     await startAttempt(h);

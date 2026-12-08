@@ -43,9 +43,7 @@ function expectTapRequirements(
   expect(pattern.measures[0]?.segments[0]?.kind).toBe("note");
 
   if (isExactQuotaMeter(pattern.meter)) {
-    expect(metrics.restsPerBar).toEqual(
-      Array.from({ length: pattern.measures.length }, () => 1)
-    );
+    expect(metrics.restsPerBar.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(1);
     const starts = simpleNotationGroupStarts(pattern.meter)!;
     const meterInfo = deriveMeter(pattern.meter);
     pattern.measures.forEach(measure => {
@@ -59,7 +57,7 @@ function expectTapRequirements(
           expect(end).toBeLessThanOrEqual(groupEnd);
         }
         if (
-          (track === 1 || track === 2 || track === "bonus") &&
+          (track === 1 || track === 2) &&
           segment.kind === "note" &&
           segment.tupletGroup === undefined
         ) {
@@ -103,17 +101,15 @@ function expectTapRequirements(
     ).toBe(true);
     expect(metrics.sourceCount).toBeLessThanOrEqual(2);
   }
-  if (track === 5) {
+  if (track === 6) {
     expect(metrics.hasTuplets).toBe(true);
-    expect(metrics.hasDotConcept || metrics.hasTie || metrics.hasFine).toBe(
-      true
-    );
-    expect(metrics.sourceCount).toBeLessThanOrEqual(2);
+    expect(metrics.hasDotConcept || metrics.hasTie || metrics.hasFine || metrics.hasSyncopation).toBe(true);
+    expect(metrics.sourceCount).toBeLessThanOrEqual(metrics.hasSnap ? 3 : 2);
   }
 }
 
 describe("Tap-specific generator corrections", () => {
-  it("keeps one rest per eligible measure and requires each numbered Tap level's vocabulary across many seeds", () => {
+  it("keeps at most one rest per normal pattern and requires each numbered Tap level's vocabulary across many seeds", () => {
     const cases: Array<{
       track: RhythmTrack;
       meter: RhythmMeter;
@@ -130,11 +126,11 @@ describe("Tap-specific generator corrections", () => {
       { numerator: 6, denominator: 8 },
       { numerator: 9, denominator: 8 },
     ] as const)
-      cases.push({ track: 6, meter });
+      cases.push({ track: 5, meter });
     for (const meter of simpleMeters) {
       cases.push({ track: 3, meter }); // defaults, including the 2/4 dots fallback
       cases.push({ track: 4, meter }); // default sixteenths
-      cases.push({ track: 5, meter }); // default integrated triplet + L4 source
+      cases.push({ track: 6, meter }); // default integrated triplet + L4 source
       for (const focus of meter.numerator === 2
         ? (["dots", "ties"] as const)
         : (["dots", "ties", "combined"] as const))
@@ -154,15 +150,14 @@ describe("Tap-specific generator corrections", () => {
         "triplet-combined",
         "integrated",
       ] as const)
-        cases.push({ track: 5, meter, focus });
+        cases.push({ track: 6, meter, focus });
     }
-    cases.push({ track: 5, meter: fourFour, focus: "dots" });
+    cases.push({ track: 6, meter: fourFour, focus: "dots" });
     for (const meter of simpleMeters.slice(1)) {
-      cases.push({ track: 5, meter, focus: "ties" });
-      cases.push({ track: 5, meter, focus: "sandwich" });
-      cases.push({ track: 5, meter, focus: "quarter-triplets" });
+      cases.push({ track: 6, meter, focus: "ties" });
+      cases.push({ track: 6, meter, focus: "sandwich" });
+      cases.push({ track: 6, meter, focus: "quarter-triplets" });
     }
-    cases.push({ track: "bonus", meter: twoTwo });
 
     for (const [caseIndex, entry] of cases.entries()) {
       for (let seedIndex = 0; seedIndex < 8; seedIndex += 1) {
@@ -188,7 +183,30 @@ describe("Tap-specific generator corrections", () => {
     }
   });
 
-  it("generates both Level 5 3:2 triplet kinds with an inherited Level 3/4 source", () => {
+  it("reviews learned rhythms alongside both triplet types in 3/4 and 4/4", () => {
+    for (const numerator of [3, 4] as const) {
+      const observed = new Set<string>();
+      for (const bars of [1, 2, 4] as const) {
+        for (let index = 0; index < 30; index++) {
+          const { pattern } = generateTapRhythmExercise({
+            track: 6, meter: { numerator, denominator: 4 }, bars,
+            focus: "integrated", seed: `review-${index}`,
+          });
+          const metrics = patternMetrics(pattern);
+          expect(metrics.hasTuplets).toBe(true);
+          for (const [key, value] of Object.entries(metrics)) {
+            if (value === true) observed.add(key);
+          }
+        }
+      }
+      for (const skill of [
+        "hasDotConcept", "hasTie", "hasFine", "hasSnap", "hasSandwich",
+        "hasSyncopation", "hasQuarterTriplets", "hasEighthTriplets",
+      ]) expect(observed.has(skill), skill).toBe(true);
+    }
+  });
+
+  it("generates both Level 6 3:2 triplet kinds with an inherited Level 3/4 source", () => {
     for (const [focus, expected] of [
       ["quarter-triplets", "hasQuarterTriplets"],
       ["eighth-triplets", "hasEighthTriplets"],
@@ -196,7 +214,7 @@ describe("Tap-specific generator corrections", () => {
       const meter = { numerator: 4, denominator: 4 } as const;
       for (let seedIndex = 0; seedIndex < 10; seedIndex += 1) {
         const exercise = generateTapRhythmExercise({
-          track: 5,
+          track: 6,
           seed: `tap-owner-triplet-${focus}-${seedIndex}`,
           meter,
           focus,
@@ -206,12 +224,12 @@ describe("Tap-specific generator corrections", () => {
         expect(metrics[expected]).toBe(true);
         expect(metrics.hasFine).toBe(true);
         expect(metrics.sourceCount).toBeLessThanOrEqual(2);
-        expect(metrics.restsPerBar).toEqual([1]);
+        expect(metrics.restsPerBar[0]).toBeLessThanOrEqual(1);
       }
     }
   });
 
-  it("rejects Tap imports with zero or two rests in each quota-owned measure", () => {
+  it("rejects excess rests and preserves simple-meter boundaries", () => {
     const makePattern = (
       id: string,
       segments: RhythmPattern["measures"][number]["segments"]
@@ -231,10 +249,10 @@ describe("Tap-specific generator corrections", () => {
       { id: "r2", kind: "rest", duration: { denominator: 4, dots: 0 } },
     ]);
     const expected =
-      "Tap patterns in 2/4, 3/4, 4/4, and Bonus 2/2 require exactly one rest in every measure.";
+      "Số dấu lặng trong mẫu Tap Rhythm không phù hợp với chủ đề.";
     expect(() =>
       createTapRhythmExercise({ track: 1, pattern: noRest })
-    ).toThrow(expected);
+    ).toThrow(/notation group|grouping boundary/);
     expect(() =>
       createTapRhythmExercise({ track: 1, pattern: twoRests })
     ).toThrow(expected);
@@ -248,17 +266,17 @@ describe("Tap-specific generator corrections", () => {
         expected: /dot \+ tie \+ sixteenth.*3 difficulty sources/,
       },
       {
-        track: 5 as const,
+        track: 6 as const,
         focus: "combined" as const,
         expected: /dot \+ tie \+ required tuplet.*3 difficulty sources/,
       },
       {
-        track: 5 as const,
+        track: 6 as const,
         focus: "snap" as const,
         expected: /dot \+ sixteenth \+ required tuplet.*3 difficulty sources/,
       },
       {
-        track: 5 as const,
+        track: 6 as const,
         focus: "syncopation" as const,
         expected:
           /syncopation \+ required tuplet \+ inherited.*3 difficulty sources/,
@@ -282,16 +300,16 @@ describe("Tap-specific generator corrections", () => {
     ] as const) {
       expect(() =>
         generateTapRhythmExercise({
-          track: 5,
+          track: 6,
           seed: `tap-owner-infeasible-meter-${focus}`,
           meter: { numerator: 2, denominator: 4 },
           focus,
         })
-      ).toThrow(/Tap Level 5 .*focus is infeasible in 2\/4/);
+      ).toThrow(/Tap Level 6 .*focus is infeasible in 2\/4/);
     }
   });
 
-  it("preserves byte-for-byte seeded Level 6 x/8 generation and Tap output from the HEAD baseline", () => {
+  it("preserves seeded non-Tap Level 5 x/8 output and limits Tap rests", () => {
     const baseline = [
       [
         "3/8",
@@ -367,24 +385,26 @@ describe("Tap-specific generator corrections", () => {
       ],
     ] as const;
     const digest = (value: unknown) =>
-      createHash("sha256").update(JSON.stringify(value)).digest("hex");
+      createHash("sha256").update(JSON.stringify(value).replaceAll("rhythm-l5-", "rhythm-l6-")).digest("hex");
 
-    for (const [meterKey, focus, genericHash, tapHash] of baseline) {
+    for (const [meterKey, focus, genericHash] of baseline) {
       const [numerator, denominator] = meterKey.split("/").map(Number);
       const meter = { numerator, denominator } as RhythmMeter;
       const seed = `owner-x8-baseline-${meterKey}-${focus}`;
-      const config = { seed, level: 6 as const, meter, focus };
+      const config = { seed, level: 5 as const, meter, focus };
       const generic = generateRhythmPattern(config);
       const tapPurpose = generateRhythmPattern({ ...config, purpose: "tap" });
       const tap = generateTapRhythmExercise({
-        track: 6,
+        track: 5,
         seed,
         meter,
         focus,
       }).pattern;
       expect(digest(generic)).toBe(genericHash);
-      expect(digest(tapPurpose)).toBe(genericHash);
-      expect(digest(tap)).toBe(tapHash);
+      for (const pattern of [tapPurpose, tap]) {
+        expect(patternMetrics(pattern).restsPerBar.reduce((sum, count) => sum + count, 0)).toBeLessThanOrEqual(1);
+        expect(pattern.meter).toEqual(meter);
+      }
     }
   });
 });

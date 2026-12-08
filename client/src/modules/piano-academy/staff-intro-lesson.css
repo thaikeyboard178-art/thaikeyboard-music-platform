@@ -1,0 +1,367 @@
+.pa .staff-intro {
+  min-width: 0;
+  color: #333;
+}
+
+.pa .staff-intro-tabs,
+.pa .staff-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pa-control-gap);
+}
+
+.pa .staff-intro-tabs {
+  margin-bottom: 12px;
+}
+
+.pa
+  .staff-intro
+  :is(.staff-intro-tabs, .staff-intro-actions, .staff-intro-controls)
+  button:not(.pa-key),
+.pa .staff-intro-dialog button:not(.pa-key) {
+  min-height: var(--pa-touch-size);
+  padding: 5px 11px;
+  border: 1px solid #e4d7ce;
+  border-radius: var(--pa-control-radius);
+  background: #fffaf6;
+  color: #333;
+  font-weight: 650;
+}
+
+.pa
+  .staff-intro
+  :is(.staff-intro-tabs, .staff-intro-actions, .staff-intro-controls)
+  button:is([aria-selected="true"], [aria-pressed="true"]):not(.pa-key),
+.pa .staff-intro button.staff-intro-key[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
+}
+
+.pa .staff-intro-panel {
+  min-width: 0;
+}
+
+.pa .staff-intro-heading {
+  font-size: clamp(1.1rem, 2vw, 1.45rem);
+  color: #333;
+}
+
+.pa .staff-intro-content {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 6px 18px;
+}
+
+.pa .staff-intro-visual {
+  display: contents;
+}
+.pa .staff-intro-visual > .pa-staff,
+.pa .staff-intro-controls,
+.pa .staff-intro-knowledge {
+  grid-column: 1 / -1;
+}
+
+.pa .staff-intro-knowledge {
+  margin: 3px 2% 0;
+  line-height: 1.4;
+}
+
+.pa .staff-intro-content:has(.staff-intro-keyboard) .staff-intro-controls {
+  grid-column: 2;
+}
+
+.pa .staff-intro-controls {
+  min-width: 0;
+  padding-inline: 2%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.pa .staff-intro-controls > h2 {
+  margin: 0;
+}
+.pa .staff-intro-content:has(.staff-intro-keyboard) .staff-intro-controls {
+  display: block;
+}
+.pa [data-tab="staff"] .staff-intro-controls > h2 {
+  font-size: clamp(1rem, 2vw, 1.3rem);
+}
+.pa .staff-intro-actions .staff-intro-feedback:empty,
+.pa .staff-intro-controls .staff-intro-feedback:empty {
+  display: none;
+}
+.pa .staff-intro-visual p,
+.pa .staff-intro-controls p {
+  margin: 5px 0;
+}
+
+.pa .staff-intro-complete {
+  margin: 6px 0 0;
+  color: var(--pa-correct);
+  font-weight: 650;
+}
+
+.pa .staff-intro-feedback {
+  min-height: 1.4em;
+  font-weight: 650;
+}
+
+.pa .staff-intro-feedback[data-correct="true"] {
+  color: var(--pa-correct);
+}
+
+.pa .staff-intro-feedback[data-correct="false"] {
+  color: var(--pa-incorrect);
+}
+
+/* Keep the whole SVG and its HTML touch targets in the same coordinate box. */
+.pa .pa-staff {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  color: #333;
+}
+
+.pa .pa-staff .pa-staff-svg.figure {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.pa .pa-staff-svg line {
+  stroke: currentColor;
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+.pa .pa-staff-rows .pa-staff-svg {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pa .pa-staff-svg line.pa-staff-selected {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.pa .pa-staff-space-selected {
+  fill: #ffe2d9;
+}
+
+.pa .pa-staff-note-active {
+  color: #bb351c;
+  fill: var(--accent);
+}
+
+.pa .pa-staff-note-active ellipse {
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.pa .pa-staff-note-active line {
+  stroke-width: 2.2;
+}
+
+.pa .pa-staff :is(.pa-staff-row-hit, .pa-staff-note-hit),
+.pa .pa-staff :is(.pa-staff-row-hit, .pa-staff-note-hit)[aria-pressed="true"] {
+  position: absolute;
+  min-width: var(--pa-touch-size);
+  min-height: var(--pa-touch-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  touch-action: manipulation;
+  transform: translate(-50%, -50%);
+}
+
+.pa .pa-staff-row-hit {
+  width: 44px;
+}
+.pa .pa-staff-guide {
+  stroke-width: 1.25;
+}
+.pa .pa-staff-guide.guide-line {
+  fill: #f9e1d8;
+  stroke: #a24d37;
+}
+.pa .pa-staff-guide.guide-space {
+  fill: #f3ede5;
+  stroke: #7a6252;
+}
+.pa .pa-staff-guide-number,
+.pa .pa-staff-legend {
+  fill: #333;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 13px;
+  font-weight: 700;
+}
+.pa .pa-staff-legend {
+  font-size: 14px;
+}
+.pa .pa-staff-row-hit[aria-pressed="true"] {
+  outline-offset: -5px;
+}
+.pa .pa-staff-note-hit {
+  width: 44px;
+}
+
+.pa .pa-staff .pa-staff-note-choice {
+  width: clamp(44px, 16%, 110px);
+  height: 100%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 3%;
+}
+
+.pa .pa-staff-note-choice span {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  min-height: 22px;
+  padding-inline: 3px;
+  border: 1px solid #e4d7ce;
+  border-radius: 5px;
+  background: #fffaf6;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pa .staff-intro-keyboard {
+  width: min(100%, 420px);
+  margin-inline: auto;
+  position: relative;
+  grid-column: 1;
+}
+
+.pa .staff-intro-keyboard .pa-keys {
+  height: clamp(68px, 11dvh, 122px);
+}
+
+.pa .staff-intro-keyboard .pa-key {
+  min-height: 0;
+}
+
+.pa .staff-intro-keyboard .pa-key.white.chosen {
+  background: #ff997b;
+}
+
+.pa .staff-intro button.staff-intro-key {
+  position: absolute;
+  z-index: 2;
+  left: calc(37.5% + 0.5px);
+  bottom: 3px;
+  display: grid;
+  place-items: center;
+  width: calc(12.5% - 0.5px);
+  min-height: var(--pa-touch-size);
+  border: 1px solid #df8e75;
+  border-radius: 0 0 4px 4px;
+  background: #fff2ec;
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.pa dialog.staff-intro-dialog {
+  width: min(92vw, 460px);
+  max-height: min(85dvh, 430px);
+  padding: 14px 18px;
+  border-radius: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.pa .staff-intro-dialog header {
+  margin-bottom: 5px;
+}
+
+.pa .staff-intro-dialog h2 {
+  font-size: 1.12rem;
+}
+
+.pa .staff-intro-dialog p {
+  margin: 5px 0 0;
+}
+
+.pa .staff-intro-dialog .pa-staff {
+  width: 100%;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .pa article.staff-intro-page {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 12px;
+  }
+
+  .pa .staff-intro-page .book-heading {
+    display: none;
+  }
+
+  .pa .staff-intro-tabs {
+    margin-bottom: 5px;
+  }
+
+  .pa .staff-intro-heading {
+    font-size: 1.05rem;
+  }
+
+  .pa .staff-intro p {
+    margin-block: 3px;
+  }
+
+  .pa .staff-intro-keyboard .pa-keys {
+    height: clamp(66px, 19dvh, 86px);
+  }
+}
+
+@media (max-width: 620px) {
+  .pa .staff-intro-content {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .pa .staff-intro-content:has(.staff-intro-keyboard) .staff-intro-controls {
+    grid-column: 1;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .pa .staff-intro-content {
+    gap: 4px 10px;
+  }
+  .pa .staff-intro-knowledge {
+    font-size: 0.9375rem;
+  }
+  .pa .staff-intro-content:has(.staff-intro-keyboard) .staff-intro-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+  }
+  .pa
+    .staff-intro-content:has(.staff-intro-keyboard)
+    .staff-intro-controls
+    > :not(.staff-intro-actions) {
+    grid-column: 1;
+  }
+  .pa .staff-intro-content:has(.staff-intro-keyboard) .staff-intro-actions {
+    grid-column: 2;
+    grid-row: 1 / 4;
+  }
+  .pa .staff-intro-content:has(.staff-intro-keyboard) .staff-intro-controls h2 {
+    font-size: 1rem;
+  }
+  .pa .staff-intro-content:has(.staff-intro-keyboard) .staff-intro-controls p {
+    font-size: 0.9375rem;
+  }
+}

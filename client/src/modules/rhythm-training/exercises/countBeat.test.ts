@@ -37,7 +37,7 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
       accents: ["strong", "weak", "medium", "weak"],
     },
     {
-      track: 6,
+      track: 5,
       meter: { numerator: 3, denominator: 8 },
       capacity: 720,
       pulseTicks: 240,
@@ -47,7 +47,7 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
       accents: ["strong", "weak", "weak"],
     },
     {
-      track: 6,
+      track: 5,
       meter: { numerator: 6, denominator: 8 },
       capacity: 1440,
       pulseTicks: 240,
@@ -57,7 +57,7 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
       accents: ["strong", "weak", "weak", "medium", "weak", "weak"],
     },
     {
-      track: 6,
+      track: 5,
       meter: { numerator: 9, denominator: 8 },
       capacity: 2160,
       pulseTicks: 240,
@@ -75,16 +75,6 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
         "weak",
         "weak",
       ],
-    },
-    {
-      track: "bonus",
-      meter: { numerator: 2, denominator: 2 },
-      capacity: 1920,
-      pulseTicks: 960,
-      pulseStarts: [0, 960],
-      groupStarts: [0, 960],
-      groups: [1, 1],
-      accents: ["strong", "weak"],
     },
   ] as const;
 
@@ -134,7 +124,7 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
 
   it("distinguishes all six eighth pulses from the two structural groups in 6/8", () => {
     const exercise = generateCountBeatExercise({
-      track: 6,
+      track: 5,
       seed: "count-subdivision-6-8",
       meter: { numerator: 6, denominator: 8 },
       focus: "pulse-positions",
@@ -156,7 +146,7 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
 
   it("grades structural group starts independently of pulse positions", () => {
     const exercise = generateCountBeatExercise({
-      track: 6,
+      track: 5,
       seed: "count-group-starts-6-8",
       meter: { numerator: 6, denominator: 8 },
       focus: "group-starts",
@@ -188,30 +178,6 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
         expect(exercise.section).toBe(section);
       }
     }
-    const bonus = generateCountBeatExercise({
-      track: "bonus",
-      section: "practice",
-      seed: "count-section/bonus/practice",
-      focus: "pulse-positions",
-    });
-    expect(bonus.section).toBe("practice");
-    const bonusAssessment = generateCountBeatExercise({
-      track: "bonus",
-      section: "assessment",
-      seed: "count-section/bonus/assessment",
-      focus: "pulse-positions",
-    });
-    expect(bonusAssessment.section).toBe("assessment");
-    for (const section of ["lessons"] as const) {
-      expect(() =>
-        generateCountBeatExercise({
-          track: "bonus",
-          section,
-          seed: `count-section/bonus/${section}`,
-          focus: "pulse-positions",
-        })
-      ).toThrow(RangeError);
-    }
   });
 
   it("derives the grid from the learner's taught subdivision rather than caller input", () => {
@@ -241,7 +207,7 @@ describe("Count the Beat canonical timeline exercise runtime", () => {
     ).toBe(true);
 
     const level5SixteenthGrid = generateCountBeatExercise({
-      track: 5,
+      track: 6,
       seed: "count-grid-sixteenth",
       focus: "subdivision-positions",
       meter: { numerator: 4, denominator: 4 },

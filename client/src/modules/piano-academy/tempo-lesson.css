@@ -1,0 +1,211 @@
+.pa .tempo-work {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.pa .tempo-modes,
+.pa .tempo-transport,
+.pa .tempo-bpm,
+.pa .tempo-options,
+.pa .tempo-hands,
+.pa .tempo-practice-controls,
+.pa .tempo-sequence-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--pa-control-gap);
+  min-width: 0;
+}
+
+.pa .tempo-modes {
+  margin-bottom: 14px;
+}
+
+.pa .tempo-work button:not(.pa-key),
+.pa .tempo-drill select {
+  min-height: var(--pa-control-size);
+  padding: 5px 11px;
+  border: 1px solid #e3d8d1;
+  border-radius: var(--pa-control-radius);
+  background: #fffaf6;
+  color: #51423c;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.pa .tempo-work button[aria-selected="true"]:not(.pa-key),
+.pa .tempo-work button[aria-pressed="true"]:not(.pa-key),
+.pa .tempo-work button.tempo-play:not(.pa-key),
+.pa .tempo-count li[aria-current="step"],
+.pa .tempo-sequence li[aria-current="step"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--pa-active-ink);
+}
+
+.pa .tempo-work .tempo-play {
+  min-width: 62px;
+}
+
+.pa .tempo-intro h2,
+.pa .tempo-intro p {
+  margin: 0;
+}
+
+.pa .tempo-intro {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.pa .tempo-loop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+  min-height: 26px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pa .tempo-count,
+.pa .tempo-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa .tempo-count li,
+.pa .tempo-sequence li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 29px;
+  min-height: 29px;
+  border: 1px solid #eaded5;
+  border-radius: 8px;
+  color: #51423c;
+  background: #fff8f1;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.pa .tempo-listening .tempo-count {
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+
+.pa .tempo-listening .tempo-count li {
+  flex: 0 1 72px;
+  min-height: 64px;
+  font-size: 1.55rem;
+}
+
+.pa .tempo-bpm input {
+  width: clamp(90px, 16vw, 220px);
+  min-height: 38px;
+  accent-color: var(--accent);
+}
+
+.pa .tempo-bpm-value {
+  min-width: 72px;
+  white-space: nowrap;
+  color: #45352d;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pa .tempo-practice-controls {
+  gap: 6px 14px;
+  margin-bottom: 8px;
+}
+
+.pa .tempo-drill {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-weight: 650;
+}
+
+.pa .tempo-sequence-row {
+  justify-content: space-between;
+  width: min(100%, 880px);
+  margin-bottom: 6px;
+}
+
+.pa .tempo-sequence li {
+  gap: 4px;
+  padding-inline: 5px;
+  font-size: 0.875rem;
+}
+
+.pa .tempo-sequence b {
+  min-width: 18px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #fff;
+  text-align: center;
+}
+
+.pa .tempo-keyboard {
+  width: min(100%, 880px);
+}
+
+.pa .tempo-keyboard .pa-keys {
+  height: clamp(100px, 18dvh, 158px);
+}
+
+.pa .tempo-keyboard .white.chosen {
+  background: #ffd4bf;
+}
+
+.pa .tempo-keyboard .pa-key.down {
+  background: var(--accent);
+}
+
+.pa .tempo-work .tempo-feedback {
+  min-height: 1.35em;
+  margin: 4px 0 0;
+  color: #873820;
+  font-size: 0.875rem;
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (max-width: 1100px) and (max-height: 520px) {
+  .pa .tempo-work {
+    padding-top: 4px;
+  }
+
+  .pa .tempo-modes,
+  .pa .tempo-intro {
+    margin-bottom: 5px;
+  }
+
+  .pa .tempo-intro {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .pa .tempo-intro h2 {
+    font-size: 1rem;
+  }
+
+  .pa .tempo-work button:not(.pa-key),
+  .pa .tempo-drill select {
+    min-height: 38px;
+    padding-inline: 8px;
+  }
+
+  .pa .tempo-practice-controls,
+  .pa .tempo-sequence-row {
+    margin-bottom: 5px;
+  }
+
+  .pa .tempo-keyboard .pa-keys {
+    height: clamp(77px, 25dvh, 110px);
+  }
+}

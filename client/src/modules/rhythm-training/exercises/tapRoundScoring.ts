@@ -209,8 +209,7 @@ function targetNotes(
   );
 }
 
-function mean(values: readonly number[]): number | null {
-  if (values.length === 0) return null;
+function mean(values: readonly number[]): number {
   return values.reduce(
     (average, value, index) => average + (value - average) / (index + 1),
     0
@@ -224,7 +223,8 @@ function mean(values: readonly number[]): number | null {
 export function calculateTapRoundResult(
   targets: readonly TapTarget[],
   round: TapRoundInput,
-  canonicalPulseMs: number | null
+  canonicalPulseMs: number | null,
+  penalizeExtras = false
 ): TapRoundResult {
   const otherRound: TapRoundInput = Object.freeze({
     roundNumber: round.roundNumber === 1 ? 2 : 1,
@@ -233,7 +233,7 @@ export function calculateTapRoundResult(
   });
   const inputs: readonly [TapRoundInput, TapRoundInput] =
     round.roundNumber === 1 ? [round, otherRound] : [otherRound, round];
-  return calculateTapTwoRoundScore(targets, inputs, canonicalPulseMs).rounds[
+  return calculateTapTwoRoundScore(targets, inputs, canonicalPulseMs, penalizeExtras).rounds[
     round.roundNumber - 1
   ];
 }
@@ -245,7 +245,8 @@ export function calculateTapRoundResult(
 export function calculateTapTwoRoundScore(
   targets: readonly TapTarget[],
   rounds: readonly TapRoundInput[],
-  canonicalPulseMs: number | null
+  canonicalPulseMs: number | null,
+  penalizeExtras = false
 ): TapTwoRoundScore {
   if (
     rounds.length !== 2 ||
@@ -301,7 +302,8 @@ export function calculateTapTwoRoundScore(
       noteAccuracies.length === 0 ||
       noteAccuracies.some(value => value === null)
         ? null
-        : mean(noteAccuracies as number[]);
+        : Math.max(0, mean(noteAccuracies as number[]) -
+          (penalizeExtras ? 100 * evaluation.extra / noteAccuracies.length : 0));
     return Object.freeze({
       roundNumber: input.roundNumber,
       status: "played" as const,
@@ -327,7 +329,10 @@ export function calculateTapTwoRoundScore(
     allNoteAccuracies.length === 0 ||
     allNoteAccuracies.some(value => value === null)
       ? null
-      : mean(allNoteAccuracies as number[]);
+      : penalizeExtras
+        ? Math.max(0, mean(allNoteAccuracies as number[]) -
+            100 * played.reduce((sum, round) => sum + round.extraTapCount, 0) / allNoteAccuracies.length)
+        : mean(allNoteAccuracies as number[]);
   const roundsSkipped = tuple.filter(round => round.status === "skipped").length;
   const scoreOutOfTen =
     overallAccuracyPercent === null
