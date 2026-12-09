@@ -1,12 +1,10 @@
-import { PPQ, sectionTypes, type PatternEvent, type Style, type StyleTrack } from "./model";
+import { PPQ, sectionTypes, type PatternEvent, type Style, type StyleSection, type StyleTrack } from "./model";
 
-const roleByEvent = { hit: "drum", bass: "bass", voicing: "comp" } as const;
-const drumHits = new Set(["kick", "snare", "hi-hat-closed", "hi-hat-open", "crash", "tom"]);
+const chordDegree = /^[b#]?(?:[1-9]|1[0-3])$/;
+const hasText = (value: string) => typeof value === "string" && value.trim().length > 0;
 
 function validateEvent(event: PatternEvent, track: StyleTrack | undefined, endTick: number): void {
-  if (!track || track.role !== roleByEvent[event.kind]) {
-    throw new Error(`Loại sự kiện không phù hợp với track ${event.trackId}.`);
-  }
+  if (!track) throw new Error(`Không tìm thấy track ${event.trackId}.`);
   if (!Number.isSafeInteger(event.tick) || event.tick < 0 ||
       !Number.isSafeInteger(event.durationTicks) || event.durationTicks <= 0 ||
       event.tick + event.durationTicks > endTick) {
@@ -15,12 +13,32 @@ function validateEvent(event: PatternEvent, track: StyleTrack | undefined, endTi
   if (!Number.isInteger(event.velocity) || event.velocity < 1 || event.velocity > 127) {
     throw new Error(`Velocity không hợp lệ trên track ${event.trackId}.`);
   }
-  if (event.kind === "hit" && !drumHits.has(event.hit)) {
-    throw new Error(`Tiếng trống chưa hỗ trợ: ${event.hit}.`);
+  if (event.articulation !== undefined && !hasText(event.articulation)) {
+    throw new Error(`Articulation không hợp lệ trên track ${event.trackId}.`);
   }
-  if (event.kind === "bass" && event.choice === "degree" && !/^[b#]?(?:[1-9]|1[0-3])$/.test(event.degree)) {
-    throw new Error(`Bậc bass không hợp lệ: ${event.degree}.`);
+  if (event.kind === "hit") {
+    if (!hasText(event.hit)) throw new Error(`Thiếu định danh tiếng trên track ${event.trackId}.`);
+    return;
   }
+  if (!track.range) throw new Error(`Thiếu âm khu MIDI trên track ${event.trackId}.`);
+  switch (event.kind) {
+    case "voicing":
+      if (event.shape === "close" || event.shape === "open") return;
+      break;
+    case "bass":
+      if (event.choice === "root-or-slash" || event.choice === "lead-to-next-bass") return;
+      if (event.choice === "degree" && chordDegree.test(event.degree)) return;
+      break;
+    case "degree":
+      if (chordDegree.test(event.degree)) return;
+      break;
+  }
+  throw new Error(`Quy tắc hòa âm không hợp lệ trên track ${track.id}.`);
+}
+
+export function patternBarsForTrack(section: StyleSection, trackId: string): number {
+  const lengths = section.trackPatternBars;
+  return lengths && Object.hasOwn(lengths, trackId) ? lengths[trackId] : section.patternBars;
 }
 
 /** The authoring and playback paths use the same meter and event validation. */
@@ -40,11 +58,11 @@ export function validateStyle(style: Style) {
   }
   const tracks = new Map<string, StyleTrack>();
   for (const track of style.tracks) {
-    if (!track.id || !track.instrumentId || tracks.has(track.id)) {
+    if (!hasText(track.id) || !hasText(track.role) || !hasText(track.instrumentId) || tracks.has(track.id)) {
       throw new Error(`Track không hợp lệ hoặc trùng ID: ${track.id}.`);
     }
-    if (track.role !== "drum") {
-      const [low, high] = track.range ?? [NaN, NaN];
+    if (track.range) {
+      const [low, high] = track.range;
       if (!Number.isInteger(low) || !Number.isInteger(high) || low < 0 || high > 127 || high < low) {
         throw new Error(`Âm khu MIDI không hợp lệ trên track ${track.id}.`);
       }
@@ -56,12 +74,18 @@ export function validateStyle(style: Style) {
     throw new Error("Style cần đủ năm section và ít nhất một track.");
   }
   for (const type of sectionTypes) {
-    const { patternBars, events } = style.sections[type];
-    const endTick = patternBars * barTicks;
-    if (!Number.isSafeInteger(patternBars) || patternBars <= 0 || !Number.isSafeInteger(endTick) || !events.length) {
-      throw new Error(`Pattern ${type} không có độ dài hoặc sự kiện hợp lệ.`);
+    const section = style.sections[type];
+    if (!Number.isSafeInteger(section.patternBars) || section.patternBars <= 0 || !Number.isSafeInteger(section.patternBars * barTicks)) {
+      throw new Error(`Pattern ${type} không có độ dài hợp lệ.`);
     }
-    for (const event of events) validateEvent(event, tracks.get(event.trackId), endTick);
+    for (const [id, bars] of Object.entries(section.trackPatternBars ?? {})) {
+      if (!tracks.has(id) || !Number.isSafeInteger(bars) || bars <= 0 || bars > section.patternBars) {
+        throw new Error(`Độ dài pattern không hợp lệ trên track ${id} ở ${type}.`);
+      }
+    }
+    for (const event of section.events) {
+      validateEvent(event, tracks.get(event.trackId), patternBarsForTrack(section, event.trackId) * barTicks);
+    }
   }
   return { barTicks, beatTicks, tracks };
 }

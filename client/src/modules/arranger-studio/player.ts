@@ -1,8 +1,8 @@
 import type { Arrangement } from "./arrangement";
-import { sameRef, type MixerSettings, type TickRange } from "./model";
+import { sameRef, type MixerSettings, type Ref, type Style, type TickRange } from "./model";
 import { Sampler } from "./sampler";
 import { PlaybackSchedule, secondsPerTick } from "./schedule";
-import { loadSoundBank, type SoundBank } from "./sound-bank";
+import { loadSoundBank, requiredInstruments, type SoundBank, type SoundPackDefinition } from "./sound-bank";
 
 const horizonSeconds = 0.14;
 const pollMs = 25;
@@ -19,9 +19,10 @@ interface Run {
 
 export class ArrangerPlayer {
   private context?: AudioContext;
-  private bank?: Promise<SoundBank>;
+  private bank?: { key: string; pending: Promise<SoundBank> };
   private loaded?: SoundBank;
   private sampler?: Sampler;
+  private samplerStyle?: Style;
   private run?: Run;
   private timer?: ReturnType<typeof setTimeout>;
   private phase: PlayerPhase = "stopped";
@@ -36,7 +37,11 @@ export class ArrangerPlayer {
   private missed = 0;
   private timingBins = new Uint32Array(101);
 
-  constructor(private readonly changed: () => void, private readonly newContext = () => new AudioContext()) {}
+  constructor(
+    private readonly changed: () => void,
+    private readonly resolveSoundPack: (ref: Ref) => SoundPackDefinition | undefined,
+    private readonly newContext = () => new AudioContext(),
+  ) {}
 
   private clockTick(run: Run): number {
     return Math.max(0, (this.context!.currentTime - run.anchor) / run.secondsPerTick);
@@ -78,16 +83,25 @@ export class ArrangerPlayer {
       const context = this.context;
       await context.resume();
       if (request !== this.epoch) return;
-      this.bank ??= loadSoundBank(context).catch(error => {
-        this.bank = undefined;
+      const ref = score.style.soundPack;
+      const pack = this.resolveSoundPack(ref);
+      if (!pack || !sameRef(ref, pack)) throw new Error(`Thiếu sound pack ${ref.id}@${ref.revision} của style.`);
+      const instruments = requiredInstruments(score);
+      const key = JSON.stringify([ref.id, ref.revision, instruments]);
+      if (this.bank?.key !== key) this.bank = { key, pending: loadSoundBank(context, pack, instruments) };
+      const load = this.bank;
+      const bank = await load.pending.catch(error => {
+        if (this.bank === load) this.bank = undefined;
         throw error;
       });
-      const bank = await this.bank;
       if (request !== this.epoch) return;
-      if (!sameRef(score.style.soundPack, bank)) throw new Error("Thiếu đúng phiên bản bộ sample của style.");
       if (context.state !== "running") throw new Error("Trình duyệt đã tạm ngưng âm thanh. Hãy bấm Phát để tiếp tục.");
+      if (!this.sampler || this.samplerStyle !== score.style || this.loaded !== bank) {
+        this.sampler?.dispose();
+        this.sampler = new Sampler(context, bank, score.style.tracks, this.mix!);
+        this.samplerStyle = score.style;
+      }
       this.loaded = bank;
-      this.sampler ??= new Sampler(context, bank, score.style.tracks, this.mix!);
       this.sampler.setMix(this.mix!);
       if (this.position >= score.durationTicks) this.position = 0;
       this.startRun();

@@ -24,7 +24,15 @@ GitHub `thaikeyboard178-art/thaikeyboard-music-platform` lưu mã nguồn chính
 - **Timeline Engine `d9ebfc1`** — compiler chung cho hai chế độ, Acoustic Pop 84 BPM đủ năm section và event trace.
 - **Sound Engine `aa01ed0`** — scheduler look-ahead, mixer và 29 bản thu có revision, checksum và lệnh khôi phục. [Manifest sample](docs/arranger-studio/asset-manifest.md)
 - **Prototype UI `62accce`** — trang thử độc lập với trình sửa hòa âm, timeline, transport, loop và mixer.
-- **Validation** — bản nghe A–E ở cả hai chế độ, ba stem ca C Global, kiểm thử playback Chromium và hướng dẫn tái tạo. Safari trên iPhone thật chưa được thử. Chờ chủ dự án nghe và duyệt trước khi bắt đầu MT-05V2.03. [Bàn giao và kết quả](docs/arranger-studio/prototype-handoff.md)
+- **Validation `9e3dd5f`** — bản nghe A–E ở cả hai chế độ, ba stem ca C Global, kiểm thử playback Chromium và hướng dẫn tái tạo. Safari trên iPhone thật chưa được thử. [Bàn giao và kết quả](docs/arranger-studio/prototype-handoff.md)
+
+## Arranger Studio V2 — Addendum kiến trúc 6–8 track
+
+Chủ dự án đồng ý tiếp tục hướng âm thanh của prototype và yêu cầu style hoàn chỉnh tổ chức 6–8 track độc lập. Checkpoint tiếp tục từ `9e3dd5f453835b423fb1e7c9fde4bbab4a606172` trên nhánh `mt-05v2-arranger-studio`.
+
+- **Đã triển khai** vai trò, nhạc cụ, pattern và mix theo track ID. Chu kỳ riêng và track nghỉ theo từng section. Sound pack khai báo articulation, release và nhóm cắt đuôi. Player nạp mẫu của các nhạc cụ xuất hiện trong bản phối.
+- **Đã kiểm chứng** fixture tám track ở cả hai mode và ca thêm track thứ chín. TypeScript, build ứng dụng, build Sites, build prototype, 1.638 regression test và 5 smoke test đạt. Mười project và mười trace của Acoustic Pop khớp `.02` từng byte, 13 WAV đối chiếu sai khác tối đa một đơn vị PCM16. [Kết quả kiểm chứng](docs/arranger-studio/validation-plan.md)
+- **Các mốc tiếp theo** thẩm âm sound pack đủ track, đo tài nguyên theo thiết bị và triển khai MIDI/stem theo track ở mốc export. Acoustic Pop dùng lại 29 bản thu của prototype. [Đặc tả 6–8 track](docs/arranger-studio/product-specification.md) · [Kiến trúc](docs/arranger-studio/technical-architecture.md) · [Định dạng dữ liệu](docs/arranger-studio/data-formats.md)
 
 ## Điểm khôi phục
 

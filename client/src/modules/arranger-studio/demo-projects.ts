@@ -1,5 +1,5 @@
 import { acousticPop } from "./acoustic-pop";
-import { PPQ, type Harmony, type MixerSettings, type Project, type Progression, type SectionInstance, type SectionProgression } from "./model";
+import { mixForTrack, PPQ, type Harmony, type MixerSettings, type Project, type Progression, type SectionInstance, type SectionProgression } from "./model";
 
 export const musicCases = {
   A: { title: "Major", bars: [["C"], ["G"], ["Am"], ["F"]] },
@@ -18,13 +18,10 @@ const usualSections: readonly SectionInstance[] = [
   { id: "outro", type: "outro" },
 ];
 
+const initialMix: MixerSettings = { masterGainDb: -5, tracks: {} };
 export const defaultMixer: MixerSettings = {
-  masterGainDb: -5,
-  tracks: {
-    piano: { gainDb: -7, pan: -0.16, mute: false, solo: false },
-    bass: { gainDb: -7, pan: 0, mute: false, solo: false },
-    drums: { gainDb: -5, pan: 0.08, mute: false, solo: false },
-  },
+  ...initialMix,
+  tracks: Object.fromEntries(acousticPop.tracks.map(track => [track.id, mixForTrack(initialMix, track)])),
 };
 
 export function progressionFromBars(bars: readonly (readonly string[])[]): Progression {

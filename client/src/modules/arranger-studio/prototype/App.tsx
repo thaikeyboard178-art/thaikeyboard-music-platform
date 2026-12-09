@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { acousticPop } from "../acoustic-pop";
 import { compileArrangement, positionAt, type Arrangement } from "../arrangement";
 import { defaultMixer, demoProject, musicCases, type MusicCase } from "../demo-projects";
-import { isMain, PPQ, sectionTypes, type Harmony, type SectionInstance, type SectionType, type TrackMix } from "../model";
+import { isMain, mixForTrack, PPQ, sectionTypes, type Harmony, type SectionInstance, type SectionType, type StyleTrack, type TrackMix } from "../model";
 import { ArrangerPlayer } from "../player";
 import { progressionText, readProgressionText } from "../progression-text";
+import { resolvePrototypeSoundPack } from "./sound-pack";
 
 const barTicks = 4 * PPQ;
 const sectionLabels: Record<SectionType, string> = { intro: "Intro", "main-a": "Main A", "main-b": "Main B", fill: "Fill", outro: "Outro" };
-const trackLabels: Readonly<Record<string, string>> = { piano: "Piano", bass: "Bass", drums: "Trống" };
 const phaseLabels = { stopped: "Dừng", loading: "Đang nạp bản thu…", playing: "Đang phát", paused: "Tạm dừng" };
 type LoopMode = "off" | "song" | "region";
 
@@ -55,7 +55,7 @@ export function App() {
   const [lastBar, setLastBar] = useState(11);
   const [snapshot, setSnapshot] = useState<ReturnType<ArrangerPlayer["snapshot"]>>({ phase: "stopped", tick: 0, error: "" });
   const [player] = useState(() => {
-    const playback = new ArrangerPlayer(() => setSnapshot(playback.snapshot()));
+    const playback = new ArrangerPlayer(() => setSnapshot(playback.snapshot()), resolvePrototypeSoundPack);
     return playback;
   });
   const locked = snapshot.phase !== "stopped";
@@ -136,8 +136,8 @@ export function App() {
     replaceSections(sections);
   }
 
-  function changeMix(id: string, edit: Partial<TrackMix>) {
-    const updated = { ...mix, tracks: { ...mix.tracks, [id]: { ...mix.tracks[id], ...edit } } };
+  function changeMix(track: StyleTrack, edit: Partial<TrackMix>) {
+    const updated = { ...mix, tracks: { ...mix.tracks, [track.id]: { ...mixForTrack(mix, track), ...edit } } };
     setMix(updated);
     player.setMix(updated);
   }
@@ -249,15 +249,15 @@ export function App() {
     <section className="panel" aria-labelledby="mixer-title">
       <h2 id="mixer-title">Mixer</h2>
       <div className="mixer">{acousticPop.tracks.map(track => {
-        const settings = mix.tracks[track.id];
-        const label = trackLabels[track.id];
+        const settings = mixForTrack(mix, track);
+        const label = track.label ?? track.id;
         return <fieldset className="track" key={track.id}><legend>{label}</legend>
           <label>Âm lượng <output>{settings.gainDb} dB</output><input type="range" min="-36" max="6" step="1" aria-label={`Âm lượng ${label}`}
-            value={settings.gainDb} onChange={event => changeMix(track.id, { gainDb: Number(event.target.value) })} /></label>
+            value={settings.gainDb} onChange={event => changeMix(track, { gainDb: Number(event.target.value) })} /></label>
           <label>Pan <output>{Math.round(settings.pan * 100)}</output><input type="range" min="-1" max="1" step="0.01" aria-label={`Pan ${label}`}
-            value={settings.pan} onChange={event => changeMix(track.id, { pan: Number(event.target.value) })} /></label>
-          <div className="mix-toggles"><button type="button" aria-label={`Mute ${label}`} aria-pressed={settings.mute} onClick={() => changeMix(track.id, { mute: !settings.mute })}>Mute</button>
-            <button type="button" aria-label={`Solo ${label}`} aria-pressed={settings.solo} onClick={() => changeMix(track.id, { solo: !settings.solo })}>Solo</button></div>
+            value={settings.pan} onChange={event => changeMix(track, { pan: Number(event.target.value) })} /></label>
+          <div className="mix-toggles"><button type="button" aria-label={`Mute ${label}`} aria-pressed={settings.mute} onClick={() => changeMix(track, { mute: !settings.mute })}>Mute</button>
+            <button type="button" aria-label={`Solo ${label}`} aria-pressed={settings.solo} onClick={() => changeMix(track, { solo: !settings.solo })}>Solo</button></div>
         </fieldset>;
       })}</div>
     </section>

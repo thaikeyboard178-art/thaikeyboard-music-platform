@@ -6,7 +6,7 @@
 
 - V1 dùng 960 tick/nốt đen. `barTicks = ppq × 4 × numerator / denominator`. Meter hợp lệ phải cho `barTicks` nguyên. `bar` và `tickInBar` đếm từ 0. Ô nhịp trong giao diện đếm từ 1.
 - `tick` của pattern tính từ đầu section mẫu. `bar` của hợp âm thuộc `[0, bars)` và `tickInBar` thuộc `[0, barTicks)`. Mỗi vị trí có tối đa một hợp âm. Mỗi progression bắt đầu ở `{bar: 0, tickInBar: 0}`. Một hợp âm có hiệu lực đến vị trí đổi kế tiếp hoặc hết chu kỳ. Trật tự trường trong JSON không quyết định trật tự phát.
-- `durationTicks` dương. Trường độ trong ví dụ là thời gian giữ nốt. Đuôi bản thu và release do instrument quy định. Pattern được giới hạn trong `patternBars`. Khi Main kết thúc giữa mô típ, bản phối cắt các sự kiện tại biên section theo chính sách nhả nốt.
+- `durationTicks` dương. Trường độ trong ví dụ là thời gian giữ nốt. Đuôi bản thu và release do instrument quy định. Sự kiện nằm gọn trong chu kỳ của track. Khi Main kết thúc giữa mô típ, bản phối cắt các sự kiện theo biên section.
 
 ## Style
 
@@ -15,10 +15,23 @@
 | `id`, `revision`, `schemaVersion`, `title` | Nhận diện, ghi chú nhập phiên bản và hiển thị |
 | `ppq`, `meter`, `defaultTempoBpm` | Lưới tick và tempo gợi ý cho project mới |
 | `soundPack` | Cặp `{id, revision}` trong Sound Library chung |
-| `tracks` | Danh sách `{id, role, instrumentId}`. Vai trò prototype gồm `drum`, `bass`, `comp` |
-| `sections` | Từ điển có đúng `intro`, `main-a`, `main-b`, `fill`, `outro`. Mỗi mục chứa `patternBars` và `events` |
+| `tracks` | Danh sách động `{id, role, instrumentId, label?, range?, defaultMix?}`. ID duy nhất trong style, `role` là chuỗi do style khai báo, `label` có thể dùng thay ID khi hiển thị |
+| `sections` | Từ điển có đủ `intro`, `main-a`, `main-b`, `fill`, `outro`. Mỗi mục chứa `patternBars`, `events` và có thể có `trackPatternBars` |
 
-Mỗi event có `trackId`, `tick`, `durationTicks`, `velocity` MIDI 1–127 và `kind`. `hit` chọn tên tiếng trống. `bass` chọn `root-or-slash`, `degree` hoặc `lead-to-next-bass`. Với `choice: "degree"`, trường `degree` là một bậc như `3` hoặc `b7` và phải tồn tại trong hợp âm tại vị trí đó. `lead-to-next-bass` cần một điểm đích ở event bass kế tiếp, nếu thiếu có thể bỏ nốt dẫn có điều kiện này. `voicing` chọn `close` hoặc `open` theo âm khu track. Nếu event có `articulation`, manifest phải cung cấp articulation đó. Validator kiểm tra kind phù hợp với vai trò track, các tham chiếu ID, giới hạn thời gian và công thức hòa âm mà style có thể phối.
+Các sự kiện cùng `trackId` trong một section tạo thành pattern của track đó. `trackPatternBars` tùy chọn là từ điển từ track ID sang số ô nguyên dương, tối đa bằng `patternBars` của section. Nếu thiếu khóa, track dùng chu kỳ mặc định của section. Chu kỳ riêng có thể lặp nhiều lần trong một instance. Track vắng sự kiện sẽ nghỉ cả section. Section có thể để trống `events` nếu cần một đoạn im lặng có độ dài xác định.
+
+Mỗi event có `trackId`, `tick`, `durationTicks`, `velocity` MIDI 1–127, `kind` và tùy chọn `articulation`. Validator kiểm tra track ID, chu kỳ, thời gian và quy tắc của sự kiện. Track phát nốt khai báo `range` bằng cặp MIDI `[low, high]`.
+
+| `kind` | Quy tắc |
+| --- | --- |
+| `hit` | Chọn tiếng gõ bằng ID `hit` trong instrument của track |
+| `bass` | Chọn `root-or-slash`, `degree` hoặc `lead-to-next-bass`. Nốt dẫn dùng đích trên cùng track và có thể vắng khi hết đích |
+| `voicing` | Xếp các bậc của hợp âm trong âm khu track với `shape` là `close` hoặc `open` |
+| `degree` | Chọn một cao độ theo bậc tính từ gốc hợp âm, kể cả khi bè bass theo một nốt slash khác |
+
+Bậc có dấu biến đổi khớp đúng công thức hợp âm. Bậc không ghi dấu, như `3`, dùng biến thể có trong công thức, chẳng hạn `b3` của hợp âm thứ. Sound pack ánh xạ `instrumentId` sang danh sách mẫu và cấu hình nhả âm. Event yêu cầu articulation cụ thể dùng đúng mẫu mang tên đó. Hai track tham chiếu cùng instrument ID có thể dùng chung buffer và giữ hai luồng event riêng.
+
+Style v1 của Acoustic Pop tiếp tục đọc được với danh sách event phẳng và chu kỳ mặc định. Các trường label, mixer mặc định, articulation và chu kỳ theo track là tùy chọn. Project cũ vẫn ghim cùng style revision và dùng mix đã lưu.
 
 **Ví dụ cấu trúc.** Các event ngắn chỉ minh họa các kiểu dữ liệu. Revision và sound pack dưới đây là định danh minh họa của bản đề xuất.
 
@@ -34,14 +47,14 @@ Mỗi event có `trackId`, `tick`, `durationTicks`, `velocity` MIDI 1–127 và 
   "soundPack": { "id": "acoustic-pop-prototype", "revision": "draft-1" },
   "tracks": [
     { "id": "drums", "role": "drum", "instrumentId": "acoustic-kit" },
-    { "id": "bass", "role": "bass", "instrumentId": "fingered-electric-bass" },
-    { "id": "piano", "role": "comp", "instrumentId": "acoustic-grand" }
+    { "id": "bass", "role": "bass", "instrumentId": "fingered-electric-bass", "range": [28, 43] },
+    { "id": "piano", "role": "comp", "instrumentId": "acoustic-grand", "range": [48, 84] }
   ],
   "sections": {
     "intro": { "patternBars": 2, "events": [
       { "trackId": "piano", "tick": 0, "durationTicks": 960, "velocity": 58, "kind": "voicing", "shape": "close" }
     ] },
-    "main-a": { "patternBars": 4, "events": [
+    "main-a": { "patternBars": 4, "trackPatternBars": { "drums": 1 }, "events": [
       { "trackId": "drums", "tick": 0, "durationTicks": 120, "velocity": 92, "kind": "hit", "hit": "kick" },
       { "trackId": "bass", "tick": 0, "durationTicks": 720, "velocity": 76, "kind": "bass", "choice": "root-or-slash" },
       { "trackId": "piano", "tick": 480, "durationTicks": 420, "velocity": 58, "kind": "voicing", "shape": "close" }
@@ -68,7 +81,7 @@ Style dùng MIDI gốc của dự án làm đầu vào tùy chọn cho công c�
 - `schemaVersion` theo cấu trúc tệp. `id`, `revision`, `title` thuộc project. `revision` tăng sau lần lưu thành công. `style` ghim ID, revision và meter được biên soạn. `tempoBpm` là số hữu hạn dương tính theo nốt đen. `transposeSemitones` nguyên và chỉ áp dụng cho cao độ có tính hòa âm và slash bass. Khi thêm điều khiển số chỉ nhịp, lựa chọn meter phải đi kèm style có pattern phù hợp.
 - `sections` là danh sách `{id, type, bars?}` có thứ tự. Chỉ Main A và Main B có `bars`, mặc định theo độ dài mô típ nếu bỏ trường. Nhân bản tạo ID mới và sao chép hòa âm của bản gốc. Xóa section trong Mode B xóa hòa âm gắn với instance đó trong cùng thao tác lưu.
 - `harmony` là union. Với `mode: "global"`, một `progression` lặp trên timeline của bài. Với `mode: "section"`, `progressions` có đúng các khóa là instance ID. Mỗi tiến trình cục bộ phải dùng `fit: "exact"` và đủ số ô, hoặc `fit: "repeat"` để cho phép lặp đến cuối section. Quy tắc này cũng áp dụng khi thay độ dài Main.
-- `mixer.tracks` tham chiếu track ID của style. Mỗi kênh có `gainDb` hữu hạn, `pan` trong `[-1,1]`, `mute` và `solo`. Track vắng trong mixer dùng mặc định. Khi có track solo đang nghe được, chỉ phát các track solo đang bật. `loop` tùy chọn bằng vùng tick `[startTick,endTick)` tính từ đầu bài. Import hoặc chỉnh cấu trúc cần kiểm tra lại vùng loop nếu độ dài bài đổi.
+- `mixer.tracks` là từ điển theo track ID của style. Mỗi kênh có `gainDb` hữu hạn, `pan` trong `[-1,1]`, `mute` và `solo`. Track vắng trong mixer dùng `defaultMix` của style hoặc cấu hình trung tính 0 dB, pan giữa, mute và solo tắt. Khi có track solo đang nghe được, chỉ phát các track solo đang bật. `loop` tùy chọn bằng vùng tick `[startTick,endTick)` tính từ đầu bài. Import hoặc chỉnh cấu trúc cần kiểm tra lại vùng loop nếu độ dài bài đổi.
 - Nếu bổ sung biểu diễn, lưu event MIDI trong track riêng cùng mốc tick và thông tin instrument. Quy tắc vòng hòa âm của project lấy từ `harmony`. Thiết lập lưu trữ như ngày cập nhật có thể đặt trong bản ghi IndexedDB bao quanh payload.
 
 **Ví dụ project ở Global Mode.**
@@ -138,6 +151,7 @@ Prototype ưu tiên các triad, suspensions, seventh, half-diminished, slash bas
 
 ## Vector kiểm chứng
 
+- Fixture tám track kiểm tra hai track dùng chung electric keys và hai chu kỳ 1 ô, 2 ô cùng phát trong Main A dài 5 ô. Main B mở tại tick 26.880 với các track nền và câu đáp riêng. Với cùng timeline, Global vào Main B bằng `G7` và Section vào bằng `F/A`. Sự kiện giữ track ID, instance ID, velocity và articulation xuyên qua compiler và lịch phát. [Fixture tám track](../../client/src/modules/arranger-studio/multi-track.test.ts)
 - Bài mẫu dài 13 ô, 49.920 tick. Main B bắt đầu ở tick 26.880. Global Mode đang ở ô thứ hai của vòng nên hợp âm tại đây là `F/A`. Đổi sang `G7` tại tick 29.760. Section Mode mở Main B bằng `Dm7` vì đọc hòa âm từ instance `chorus`.
 - `Cmaj7` đổi `Am7` tại tick 1.920 của bài. Trong vòng Global, hợp âm có thể đổi giữa ô mà không đổi section. Bè bass của `F/A` phải ưu tiên A ở phách cấu trúc, transpose +2 bán âm phải cho B ở bè bass và G ở root.
 - Loop tick 7.680 đến 42.240 trả về pha đầu vòng ở mốc 7.680. Seek thẳng tới 26.880 phải nghe `F/A` giống playback chạy tới đó. Khi lặp một đoạn bắt đầu ở 26.880, mỗi lượt đều mở ở pha `F/A`.

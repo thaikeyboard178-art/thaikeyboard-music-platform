@@ -22,8 +22,8 @@ describe("arranger style validation", () => {
     expect(compiled.tracks.get("kit")?.role).toBe("drum");
   });
 
-  it("rejects mismatched track roles and a duplicate track ID", () => {
-    expect(() => validateStyle({ ...style, tracks: [{ id: "kit", role: "bass", instrumentId: "bass", range: [28, 55] }] })).toThrow("track kit");
+  it("rejects unknown tracks and a duplicate track ID", () => {
+    expect(() => validateStyle({ ...style, tracks: [{ id: "other-kit", role: "rhythm", instrumentId: "kit" }] })).toThrow("track kit");
     expect(() => validateStyle({ ...style, tracks: [...style.tracks, ...style.tracks] })).toThrow("trùng ID");
   });
 

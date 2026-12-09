@@ -79,7 +79,7 @@ a { color: var(--accent); }
 .section-actions button { padding-inline: 7px; font-size: .83rem; min-height: 34px; }
 .section-harmony { display: grid; margin-top: 7px; gap: 5px; }
 .repeat { width: fit-content; display: flex; gap: 4px; align-items: center; }
-.mixer { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.mixer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
 .track { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-width: 0; display: grid; gap: 7px; }
 .track legend { font-weight: 650; padding: 0 4px; }
 .track output { float: right; }

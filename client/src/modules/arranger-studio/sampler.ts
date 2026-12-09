@@ -1,9 +1,9 @@
 import type { ScoreEvent } from "./arrangement";
-import type { MixerSettings, StyleTrack } from "./model";
+import { mixForTrack, type MixerSettings, type StyleTrack } from "./model";
 import type { SoundBank } from "./sound-bank";
 
 interface TrackBus {
-  instrumentId: string;
+  track: StyleTrack;
   gain: GainNode;
   pan: StereoPannerNode;
 }
@@ -13,12 +13,11 @@ interface Voice {
   readonly envelope: GainNode;
   readonly started: number;
   readonly trackId: string;
-  readonly isOpenHat: boolean;
+  readonly chokeGroup?: string;
   readonly level: number;
   ends: number;
 }
 
-const neutralTrack = { gainDb: 0, pan: 0, mute: false, solo: false };
 const gainFromDb = (db: number) => 10 ** (db / 20);
 
 export class Sampler {
@@ -34,7 +33,7 @@ export class Sampler {
       const gain = context.createGain();
       const pan = context.createStereoPanner();
       gain.connect(pan).connect(this.master);
-      this.buses.set(track.id, { gain, pan, instrumentId: track.instrumentId });
+      this.buses.set(track.id, { gain, pan, track });
     }
     this.setMix(settings, true);
   }
@@ -46,10 +45,11 @@ export class Sampler {
       if (immediately) param.setValueAtTime(value, time);
       else param.setTargetAtTime(value, time, 0.012);
     };
-    const solo = [...this.buses.keys()].some(id => settings.tracks[id]?.solo && !settings.tracks[id]?.mute);
+    const channels = [...this.buses.values()].map(bus => ({ bus, mix: mixForTrack(settings, bus.track) }));
+    const solo = channels.some(({ mix }) => mix.solo && !mix.mute);
     apply(this.master.gain, gainFromDb(settings.masterGainDb));
-    for (const [id, bus] of this.buses) {
-      const { gainDb, pan, mute, solo: trackSolo } = settings.tracks[id] ?? neutralTrack;
+    for (const { bus, mix } of channels) {
+      const { gainDb, pan, mute, solo: trackSolo } = mix;
       apply(bus.gain.gain, mute || (solo && !trackSolo) ? 0 : gainFromDb(gainDb));
       apply(bus.pan.pan, pan);
     }
@@ -58,17 +58,18 @@ export class Sampler {
   schedule(event: ScoreEvent, when: number, noteEnd: number, cycle: number, cutoff?: number): void {
     const bus = this.buses.get(event.trackId);
     if (!bus) throw new Error(`Không tìm thấy track âm thanh ${event.trackId}.`);
-    const { sample, rate } = this.bank.select(bus.instrumentId, event, cycle);
+    const { sample, rate } = this.bank.select(bus.track.instrumentId, event, cycle);
     const naturalEnd = when + sample.buffer.duration / rate;
     const limit = Math.min(naturalEnd, cutoff ?? Infinity);
     if (limit <= when) return;
-    const releaseTime = bus.instrumentId === "acoustic-grand" ? 0.14 : 0.085;
     const release = Math.min(limit, event.kind === "hit" ? naturalEnd : noteEnd);
-    const ends = Math.min(limit, release + releaseTime);
+    const ends = Math.min(limit, release + sample.releaseSeconds);
     const fadeStart = Math.max(when, Math.min(release, ends - 0.006));
-    if (event.kind === "hit" && event.hit === "hi-hat-closed") {
+    if (sample.cutsChokeGroup !== undefined) {
       for (const voice of this.voices) {
-        if (voice.isOpenHat && voice.trackId === event.trackId && voice.started <= when) this.release(voice, when, 0.027);
+        if (voice.chokeGroup === sample.cutsChokeGroup && voice.trackId === event.trackId && voice.started <= when) {
+          this.release(voice, when, 0.027);
+        }
       }
     }
 
@@ -85,7 +86,7 @@ export class Sampler {
     envelope.gain.linearRampToValueAtTime(0, ends);
     const voice = {
       source, envelope, started: when, ends, level, trackId: event.trackId,
-      isOpenHat: event.kind === "hit" && event.hit === "hi-hat-open",
+      chokeGroup: sample.chokeGroup,
     };
     let simultaneous = 1;
     for (const scheduled of this.voices) {

@@ -1,8 +1,9 @@
-import { PPQ, type DrumHit, type PatternEvent, type Style, type StyleSection } from "./model";
+import { PPQ, type PatternEvent, type Style, type StyleSection } from "./model";
 
 const bar = PPQ * 4;
 const tick = (beat: number) => Math.round(beat * PPQ);
 type BassChoice = "root" | "fifth" | "lead";
+type DrumHit = "kick" | "snare" | "hi-hat-closed" | "hi-hat-open" | "crash" | "tom";
 
 function hit(beat: number, hit: DrumHit, velocity: number): PatternEvent {
   return { kind: "hit", trackId: "drums", hit, tick: tick(beat), durationTicks: 120, velocity };
@@ -64,9 +65,18 @@ export const acousticPop: Style = {
   defaultTempoBpm: 84,
   soundPack: { id: "acoustic-pop-prototype", revision: "1" },
   tracks: [
-    { id: "piano", role: "comp", instrumentId: "acoustic-grand", range: [48, 84] },
-    { id: "bass", role: "bass", instrumentId: "fingered-electric-bass", range: [28, 43] },
-    { id: "drums", role: "drum", instrumentId: "acoustic-kit" },
+    {
+      id: "piano", label: "Piano", role: "comp", instrumentId: "acoustic-grand", range: [48, 84],
+      defaultMix: { gainDb: -7, pan: -0.16, mute: false, solo: false },
+    },
+    {
+      id: "bass", label: "Bass", role: "bass", instrumentId: "fingered-electric-bass", range: [28, 43],
+      defaultMix: { gainDb: -7, pan: 0, mute: false, solo: false },
+    },
+    {
+      id: "drums", label: "Trống", role: "drum", instrumentId: "acoustic-kit",
+      defaultMix: { gainDb: -5, pan: 0.08, mute: false, solo: false },
+    },
   ],
   sections: {
     intro: section([

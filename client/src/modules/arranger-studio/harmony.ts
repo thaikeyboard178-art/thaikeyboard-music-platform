@@ -29,14 +29,18 @@ export function chooseBassNote(
     const lead = target > range[0] ? target - 1 : target + 1;
     return lead <= range[1] ? lead : undefined;
   }
-  const degree = chord.degrees.find(degree => degree.label === event.degree) ??
-    chord.degrees.find(degree => !/^[#b]/.test(event.degree) && degree.label.replace(/^[#b]/, "") === event.degree);
-  if (!degree) throw new Error(`Hợp âm không có bậc bass ${event.degree}.`);
+  return chooseDegreeNote(chord, event.degree, range, reference);
+}
+
+export function chooseDegreeNote(chord: Chord, label: string, range: MidiRange, reference = (range[0] + range[1]) / 2): number {
+  const degree = chord.degrees.find(degree => degree.label === label) ??
+    chord.degrees.find(degree => !/^[#b]/.test(label) && degree.label.replace(/^[#b]/, "") === label);
+  if (!degree) throw new Error(`Hợp âm không có bậc ${label}.`);
   return nearestInRange(chord.root + degree.semitones, range, reference);
 }
 
 /** Voice all chord degrees, using inversion and octave placement to limit movement. */
-export function choosePianoVoicing(
+export function chooseChordVoicing(
   chord: Chord,
   shape: "close" | "open",
   [low, high]: MidiRange,
@@ -71,6 +75,6 @@ export function choosePianoVoicing(
       }
     }
   }
-  if (!best) throw new Error("Không xếp được đủ bậc hợp âm trong âm khu Piano.");
+  if (!best) throw new Error("Không xếp được đủ bậc hợp âm trong âm khu của track.");
   return best;
 }

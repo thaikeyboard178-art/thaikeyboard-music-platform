@@ -19,11 +19,30 @@ Arranger Studio là công cụ soạn và nghe phần đệm. Các điều khi�
 | --- | --- | --- |
 | Intro | Thiết lập groove và đưa bài vào Main | Cố định theo style |
 | Main A | Phần đệm cơ bản, chừa khoảng cho giai điệu | Số ô do người dùng đặt |
-| Main B | Phát triển cùng phong cách với mật độ, voicing hoặc cường độ khác Main A | Số ô do người dùng đặt |
+| Main B | Phát triển Main A bằng cách đổi groove, mật độ, nhạc cụ tham gia và cách phối khí | Số ô do người dùng đặt |
 | Fill | Câu chuyển chuẩn bị cho section kế tiếp | Cố định theo style |
 | Outro | Khép câu và nhả các track có sustain | Cố định theo style |
 
 Mỗi style có một định nghĩa cho từng loại trong bảng. Một bài nhạc có thể dùng bất kỳ số lần xuất hiện nào của từng loại, thay thứ tự, nhân bản hoặc xóa từng section, và bỏ Intro hay Outro. Mỗi lần xuất hiện có ID riêng để giữ đúng phần hòa âm khi sắp xếp. Main A và Main B lặp mô típ tới số ô được chọn, kể cả khi kết thúc giữa chu kỳ mô típ. Intro, Fill và Outro sử dụng độ dài đã biên soạn. [Định dạng dữ liệu](data-formats.md)
+
+### Các track phối khí
+
+Style hoàn chỉnh hướng tới 6–8 track độc lập. Mỗi style khai báo danh sách track, nhạc cụ và tên hiển thị. Engine dùng danh sách đó để hỗ trợ cả style có số track ngoài khoảng này. Các vai trò sau là điểm tham chiếu khi biên soạn.
+
+| Vai trò | Công dụng |
+| --- | --- |
+| RHY1 — Primary Rhythm | Giữ phần tiết tấu chính |
+| RHY2 — Secondary Rhythm | Thêm percussion hoặc nhấn phụ |
+| BASS — Bass | Liên kết groove và hòa âm |
+| CHD1 — Primary Chord Accompaniment | Chơi bè hợp âm chính |
+| CHD2 — Secondary Chord Accompaniment | Bổ sung bè hợp âm với âm khu hoặc tiết tấu khác |
+| PAD — Harmonic Background | Tạo nền hòa âm giữ dài |
+| PHR1 — Phrase Accompaniment | Chơi câu đệm |
+| PHR2 — Phrase Accompaniment | Đáp câu hoặc bổ sung điểm nhấn |
+
+Mỗi track có pattern riêng trong từng section và có thể nghỉ cả section. Hai track có thể dùng chung nhạc cụ với pattern, articulation và thiết lập mixer khác nhau. Trong Main B, người biên soạn có thể cho track mới vào, cho track cũ nghỉ hoặc thay cách chơi của cùng track. Người dùng chỉnh volume, pan, mute và solo theo track. MIDI và audio stem ở các mốc xuất tệp sẽ giữ danh tính từng track.
+
+FunkPopRock là tài liệu tham chiếu phối khí từ báo cáo MT-05.03C.1 Gate 1, trang 4. Hai lớp trống giữ nhịp chính và nhấn phụ. Bass bám kick ở các điểm trụ. Guitar đánh lệch phách, piano có thể đáp ở khoảng trống và organ vào sau để mở rộng Main B. Dùng những nguyên tắc đó để viết groove, bassline, câu đệm và articulation mới. Pattern và tài nguyên Yamaha thuộc bộ tham chiếu của chủ dự án. Thư viện Studio phân phối nội dung nguyên bản.
 
 ## Hai chế độ nhập hòa âm
 
@@ -39,7 +58,7 @@ Chord Editor hiển thị tên hợp âm người dùng đã nhập và vị tr�
 | Mốc | Trải nghiệm |
 | --- | --- |
 | MT-05V2.01 | Đặc tả, thiết kế kỹ thuật, dữ liệu đề xuất và kịch bản kiểm chứng |
-| Prototype | Một style 4/4, đủ năm section mẫu, hai chế độ hòa âm, trình phát tối thiểu và bộ sample nhỏ đã kiểm tra quyền sử dụng |
+| Prototype | Acoustic Pop 4/4 với Piano, Bass và Drums, đủ năm section mẫu. Fixture tám track kiểm chứng compiler và timeline bằng dữ liệu nhạc cụ mẫu |
 | Sản phẩm đầu tiên | Chọn style, soạn hòa âm và cấu trúc, tempo, transpose, mixer, điều khiển phát, lưu và mở project trên thiết bị |
 | Các bản mở rộng | Thêm số chỉ nhịp được biên soạn, metronome và count-in, biến thể style, ghi phần biểu diễn, WAV, MIDI, MP3 và chia sẻ theo các mốc được duyệt |
 
@@ -47,7 +66,7 @@ Tiêu chí sản phẩm tập trung vào chất lượng phần đệm và tính
 
 ## Master Style đầu tiên đề xuất
 
-**Acoustic Pop 4/4**, mặc định **84 BPM**. Intro 2 ô, mô típ Main A 4 ô, mô típ Main B 4 ô, Fill 1 ô và Outro 2 ô. Bố cục mặc định gồm năm section theo thứ tự này. Ba track cho prototype gồm bộ trống acoustic, bass điện và piano acoustic. Guitar có thể được thẩm âm sau khi ba track chính đã cân bằng.
+**Acoustic Pop 4/4**, mặc định **84 BPM**. Intro 2 ô, mô típ Main A 4 ô, mô típ Main B 4 ô, Fill 1 ô và Outro 2 ô. Bố cục mặc định gồm năm section theo thứ tự này. Prototype dùng bộ trống acoustic, bass điện và piano acoustic. Việc chọn các track cho Master Style tiếp theo dựa trên phần phối khí và thẩm âm thực tế.
 
 - **Intro** mở thưa và xác lập nhịp. Bass và piano thích ứng từ hợp âm đầu tiên.
 - **Main A** dùng trống, bass và piano nhẹ để giữ không gian cho giai điệu.

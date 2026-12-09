@@ -1,8 +1,6 @@
 export const PPQ = 960;
 export const sectionTypes = ["intro", "main-a", "main-b", "fill", "outro"] as const;
 export type SectionType = (typeof sectionTypes)[number];
-export type TrackRole = "drum" | "bass" | "comp";
-export type DrumHit = "kick" | "snare" | "hi-hat-closed" | "hi-hat-open" | "crash" | "tom";
 
 export interface Ref {
   readonly id: string;
@@ -11,9 +9,11 @@ export interface Ref {
 
 export interface StyleTrack {
   readonly id: string;
-  readonly role: TrackRole;
+  readonly role: string;
+  readonly label?: string;
   readonly instrumentId: string;
   readonly range?: readonly [number, number];
+  readonly defaultMix?: TrackMix;
 }
 
 interface PatternTiming {
@@ -21,18 +21,21 @@ interface PatternTiming {
   readonly tick: number;
   readonly durationTicks: number;
   readonly velocity: number;
+  readonly articulation?: string;
 }
 
 export type PatternEvent = PatternTiming & (
-  | { readonly kind: "hit"; readonly hit: DrumHit }
+  | { readonly kind: "hit"; readonly hit: string }
   | { readonly kind: "bass"; readonly choice: "root-or-slash" }
   | { readonly kind: "bass"; readonly choice: "lead-to-next-bass" }
   | { readonly kind: "bass"; readonly choice: "degree"; readonly degree: string }
   | { readonly kind: "voicing"; readonly shape: "close" | "open" }
+  | { readonly kind: "degree"; readonly degree: string }
 );
 
 export interface StyleSection {
   readonly patternBars: number;
+  readonly trackPatternBars?: Readonly<Record<string, number>>;
   readonly events: readonly PatternEvent[];
 }
 
@@ -82,6 +85,13 @@ export interface TrackMix {
 export interface MixerSettings {
   readonly masterGainDb: number;
   readonly tracks: Readonly<Record<string, TrackMix>>;
+}
+
+const neutralTrackMix: TrackMix = { gainDb: 0, pan: 0, mute: false, solo: false };
+
+export function mixForTrack(settings: MixerSettings, track: StyleTrack): TrackMix {
+  if (Object.hasOwn(settings.tracks, track.id)) return settings.tracks[track.id];
+  return track.defaultMix ?? neutralTrackMix;
 }
 
 export interface TickRange {

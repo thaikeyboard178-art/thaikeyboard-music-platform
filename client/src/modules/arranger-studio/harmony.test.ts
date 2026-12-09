@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseChord, pitchClass } from "./chords";
-import { chooseBassNote, choosePianoVoicing } from "./harmony";
+import { chooseBassNote, chooseChordVoicing } from "./harmony";
 
 const root = { trackId: "bass", tick: 0, velocity: 80, durationTicks: 600, kind: "bass", choice: "root-or-slash" } as const;
 
@@ -14,7 +14,7 @@ describe("arranger harmony", () => {
     const chord = parseChord(symbol);
     expect(chord.degrees.map(d => d.semitones)).toEqual(intervals);
     for (const shape of ["close", "open"] as const) {
-      const notes = choosePianoVoicing(chord, shape, [48, 84]);
+      const notes = chooseChordVoicing(chord, shape, [48, 84]);
       expect(notes.map(pitchClass).sort((a, b) => a - b)).toEqual(intervals.map(pitchClass).sort((a, b) => a - b));
     }
   });
@@ -25,7 +25,7 @@ describe("arranger harmony", () => {
     expect(pitchClass(chooseBassNote(root, slash, [28, 43])!)).toBe(11);
     const outside = parseChord("C/D");
     expect(pitchClass(chooseBassNote({ ...root, choice: "degree", degree: "5" }, outside, [28, 43])!)).toBe(2);
-    expect(choosePianoVoicing(outside, "close", [48, 84]).map(pitchClass)).not.toContain(2);
+    expect(chooseChordVoicing(outside, "close", [48, 84]).map(pitchClass)).not.toContain(2);
   });
 
   it("uses the chord's own fifth for an unqualified degree and requires a destination for approach notes", () => {

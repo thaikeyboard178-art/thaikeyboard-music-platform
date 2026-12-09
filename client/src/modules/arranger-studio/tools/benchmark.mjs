@@ -21,13 +21,14 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(benchOrigin);
   await page.evaluate(async (modules) => {
-    const [{ ArrangerPlayer }, { acousticPop }, { demoProject }, { compileArrangement, positionAt }] = await Promise.all([
+    const [{ ArrangerPlayer }, { acousticPop }, { demoProject }, { compileArrangement, positionAt }, { resolvePrototypeSoundPack }] = await Promise.all([
       import(modules + "player.ts"), import(modules + "acoustic-pop.ts"), import(modules + "demo-projects.ts"), import(modules + "arrangement.ts"),
+      import(modules + "prototype/sound-pack.ts"),
     ]);
     const project = demoProject("C", "global");
     const score = compileArrangement(acousticPop, project);
     let context;
-    const player = new ArrangerPlayer(() => {}, () => (context = new AudioContext()));
+    const player = new ArrangerPlayer(() => {}, resolvePrototypeSoundPack, () => (context = new AudioContext()));
     const run = {
       player, score, positionAt,
       get context() { return context; },

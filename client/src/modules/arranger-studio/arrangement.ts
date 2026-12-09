@@ -1,10 +1,10 @@
 import { type Chord, parseChord } from "./chords";
-import { chooseBassNote, choosePianoVoicing } from "./harmony";
+import { chooseBassNote, chooseChordVoicing, chooseDegreeNote } from "./harmony";
 import {
-  isMain, sameRef, type DrumHit, type PatternEvent, type Progression,
+  isMain, sameRef, type PatternEvent, type Progression,
   type Project, type SectionInstance, type Style, type TickRange,
 } from "./model";
-import { validateStyle } from "./style";
+import { patternBarsForTrack, validateStyle } from "./style";
 
 export interface SectionSpan extends TickRange {
   readonly id: string;
@@ -23,8 +23,9 @@ export type ScoreEvent = {
   readonly startTick: number;
   endTick: number;
   readonly velocity: number;
+  readonly articulation?: string;
 } & (
-  | { readonly kind: "hit"; readonly hit: DrumHit }
+  | { readonly kind: "hit"; readonly hit: string }
   | { readonly kind: "note"; readonly midi: number; readonly chordSymbol: string }
 );
 
@@ -121,11 +122,9 @@ function placePatterns(style: Style, sections: readonly SectionSpan[], barTicks:
   const placed: PlacedEvent[] = [];
   for (const section of sections) {
     const pattern = style.sections[section.type];
-    const events = [...pattern.events].sort((a, b) => a.tick - b.tick);
-    for (let origin = section.startTick; origin < section.endTick; origin += pattern.patternBars * barTicks) {
-      for (const event of events) {
-        const startTick = origin + event.tick;
-        if (startTick >= section.endTick) break;
+    for (const event of pattern.events) {
+      const period = patternBarsForTrack(pattern, event.trackId) * barTicks;
+      for (let startTick = section.startTick + event.tick; startTick < section.endTick; startTick += period) {
         placed.push({
           pattern: event, section, startTick,
           endTick: Math.min(section.endTick, startTick + event.durationTicks),
@@ -133,7 +132,7 @@ function placePatterns(style: Style, sections: readonly SectionSpan[], barTicks:
       }
     }
   }
-  return placed;
+  return placed.sort((a, b) => a.startTick - b.startTick);
 }
 
 function renderEvents(
@@ -157,7 +156,10 @@ function renderEvents(
   const events: ScoreEvent[] = [];
   const previousVoicing = new Map<string, readonly number[]>();
   for (const [index, { pattern, section, startTick, endTick }] of placed.entries()) {
-    const common = { trackId: pattern.trackId, sectionId: section.id, velocity: pattern.velocity };
+    const common = {
+      trackId: pattern.trackId, sectionId: section.id, velocity: pattern.velocity,
+      ...(pattern.articulation === undefined ? {} : { articulation: pattern.articulation }),
+    };
     if (pattern.kind === "hit") {
       events.push({ ...common, id: events.length, startTick, endTick, kind: "hit", hit: pattern.hit });
       continue;
@@ -175,7 +177,9 @@ function renderEvents(
         if (pattern.kind === "bass") {
           const bass = chooseBassNote(pattern, chord, range, previous?.[0], next);
           notes = bass === undefined ? [] : [bass];
-        } else notes = choosePianoVoicing(chord, pattern.shape, range, previous);
+        } else if (pattern.kind === "degree") {
+          notes = [chooseDegreeNote(chord, pattern.degree, range, previous?.[0])];
+        } else notes = chooseChordVoicing(chord, pattern.shape, range, previous);
       } catch (error) {
         const bar = Math.floor(cursor / barTicks) + 1;
         const beat = 1 + cursor % barTicks / beatTicks;

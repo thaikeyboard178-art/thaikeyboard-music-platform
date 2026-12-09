@@ -8,6 +8,7 @@ Các ngưỡng dưới đây là mục tiêu đề xuất cho nguyên mẫu. Ghi
 | --- | --- | --- |
 | MT-05V2.01 — Đặc tả | Hợp đồng sản phẩm, kiến trúc, dữ liệu, benchmark và phương án asset | Chủ dự án duyệt phạm vi và phương án thử tối thiểu |
 | MT-05V2.02 — Prototype | Trình biên dịch tick, trình phát local với một style thử 4/4, ba track và bộ sample nhỏ có nguồn rõ | Vector hòa âm/section đúng, timeline ổn định trên desktop và Safari iPhone, có bản nghe thử để duyệt hướng |
+| Addendum kiến trúc — Multi-track | Vai trò, chu kỳ, instrument mapping, articulation và mixer khai báo theo track. Kiểm thử với fixture tám track | Cả hai mode giữ đúng pha, chu kỳ và biên section. Acoustic Pop ba track qua regression |
 | MT-05V2.03 — Master Style | Biên soạn và thẩm âm đủ năm section Acoustic Pop 4/4, ghi manifest sound pack, lưu bản demo cho nhiều vòng hòa âm | Chủ dự án duyệt groove, âm sắc, phối giọng, fill, outro và những chỗ chuyển giữa section |
 | MT-05V2.04 — Project Studio | Bộ chỉnh hòa âm và cấu trúc, chọn style, tempo, transpose, mixer, transport, lưu/mở và nhập/xuất project | Save/reload, chuyển thiết bị bằng tệp, tình huống lưu trữ lỗi và giao diện desktop/mobile đạt. Các biến thể cần một lượt thẩm âm riêng |
 | MT-05V2.05 — Recording và export | WAV, SMF Type 1, ghi biểu diễn hoặc master bus nếu được duyệt. MP3 sau khi đánh giá encoder | WAV/MIDI khớp timing và mixer theo hợp đồng. Hỗ trợ format, chất lượng và thời gian xuất được đo |
@@ -28,10 +29,25 @@ Các ngưỡng dưới đây là mục tiêu đề xuất cho nguyên mẫu. Ghi
 | Cấu trúc | Thêm, xóa, nhân bản, đổi vị trí và đổi số ô Main. Cắt Main giữa chu kỳ, bỏ Intro/Outro. Chuyển Mode A/B và seek vào giữa section | Chính xác start/end ở tick nguyên. Hai mode dùng cùng đầu ra compiler. Pha Global tiếp tục qua mỗi section |
 | Loop và transport | So sánh 100 chu kỳ ở clock mô phỏng với thời gian kỳ vọng. Chạy tempo mặc định và hai tempo khác, đổi tempo khi phát, pause/resume, stop/restart | Sai lệch tick tích lũy bằng 0 trong vector. Mỗi điểm nối chỉ có event đúng một lần. Stop giải phóng voice và lịch còn chờ |
 | Audio thực | Ba track phát ít nhất 3 phút trên Chromium desktop và Safari iPhone. Thử tab nền, khóa/mở màn hình và audio context bị ngưng | Không có note thừa, mất nhịp hay voice kẹt trong kịch bản đã chọn. So onset sau khi bù độ trễ cố định, mục tiêu p95 sai lệch ≤ 10 ms ở foreground. Ghi số liệu và môi trường thực tế |
-| Tài nguyên | Đo lần tải đầu trên mobile, dung lượng tải, tổng `AudioBuffer`, số voice và peak khi chuyển chế độ | Mục tiêu kit thử ≤ 8 MiB tải, ≤ 64 MiB buffer đã giải mã trên mobile, ≤ 32 voice đồng thời. Đo và cập nhật giới hạn dựa trên thiết bị tham chiếu |
+| Tài nguyên | Đo lần tải đầu trên mobile, dung lượng tải, tổng `AudioBuffer`, số voice và peak khi chuyển chế độ | Benchmark kit thử ≤ 8 MiB tải, ≤ 64 MiB buffer đã giải mã trên mobile, ≤ 32 voice đồng thời. Đo lại ngân sách bộ nhớ và polyphony khi có sound pack thật cho 6–8 track trên thiết bị tham chiếu |
 | Chất lượng âm nhạc | Nghe từng section, các điểm nối và cùng một style qua vòng trưởng, thứ, slash bass và dominant biến đổi | Chủ dự án thẩm âm groove, bass, voicing, articulation, release và sự khác biệt Main A/Main B |
 
 Kiểm thử bổ sung sau prototype gồm Chrome Android, Safari macOS, WAV stem/mix, đọc lại SMF trong DAW, WAV/MP3 trên Safari, hai tab cùng lưu project, asset thiếu hoặc sai revision, và quota đầy. `OfflineAudioContext` giữ PCM float trong bộ nhớ. Stereo 48 kHz trong 3 phút dùng khoảng 66 MiB cho buffer đầu ra, chưa tính mẫu và bộ mã hóa. Với mobile, bắt đầu bằng đoạn xuất ngắn, đo peak memory và chỉ mở rộng giới hạn sau khi có số liệu. [OfflineAudioContext](https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext) · [AudioBuffer](https://developer.mozilla.org/en-US/docs/Web/API/AudioBuffer)
+
+## Kiểm chứng kiến trúc 6–8 track
+
+| Ca | Điều kiện đạt |
+| --- | --- |
+| Compiler và timeline tám track | Fixture nguyên bản dùng RHY1, RHY2, BASS, CHD1, CHD2, PAD, PHR1, PHR2. Cả Global và Section sinh đúng track, tick và hòa âm khi các cycle dài ngắn khác nhau. Ca đảo thứ tự và thêm track thứ chín xác nhận engine dùng ID và danh sách động |
+| Phối khí theo section | Main A và Main B có tập track hoạt động khác nhau. Fill giữ đúng biên. Track vắng event và section yên lặng giữ đúng thời lượng. Hai track dùng chung nhạc cụ giữ pattern, articulation, mix và nốt riêng |
+| Harmony và transport | Bass theo slash, câu đệm theo bậc của root. Loop giữ đủ sự kiện từng track và seek vào Main B trả đúng hợp âm của mode tương ứng |
+| Sound pack | Kiểm thử với bộ mẫu giả nhỏ, chỉ nạp nhạc cụ được yêu cầu và giải mã một lần khi hai track dùng chung. Thiếu nhạc cụ hoặc articulation có lỗi chỉ danh |
+| Tương thích Acoustic Pop | So sánh lại 10 project, event trace và WAV Full Mix của A–E cùng ba stem ca C Global với checkpoint MT-05V2.02. Chạy bản HTML với các mẫu âm thật và các thao tác chuyển transport/mixer |
+| Mốc sound pack và export | Khi có nhạc cụ thật cho cả style, đo tải theo nhu cầu, RAM, polyphony và nghe các điểm đổi mật độ. Đọc lại SMF Type 1 nhiều track trong DAW. So sánh stem đã căn mốc với Full Mix theo cùng mixer |
+
+Fixture kiểm chứng compiler và timeline bằng ID nhạc cụ tượng trưng. Bản dựng ba track là mốc đối chiếu Web Audio. Ca tám track với bản thu thật, MIDI và stem xuất từ giao diện thuộc mốc có đầy đủ sound pack và tính năng export. [Fixture](../../client/src/modules/arranger-studio/multi-track.test.ts)
+
+Kết quả checkpoint ngày 09/12/2026. TypeScript, build ứng dụng, build Sites và build prototype đều đạt. Regression 1.638/1.638, trong đó 46 ca Arranger Studio. Sites smoke 5/5. Chromium 156 kiểm tra được bản HTML trên desktop và viewport cảm ứng 390×844, 740×360. Ca đổi style phát với 13 mẫu piano, tái sử dụng toàn bộ ở style khác dùng cùng nhạc cụ, rồi chỉ nạp 9 mẫu trống cho hai track dùng chung kit. Mười project và mười trace khớp checksum với MT-05V2.02. Mười Full Mix và ba stem giữ cùng thời lượng, sai khác tối đa một đơn vị PCM16.
 
 ## Rủi ro và hướng xử lý
 
@@ -44,4 +60,4 @@ Kiểm thử bổ sung sau prototype gồm Chrome Android, Safari macOS, WAV ste
 | Format ghi âm không đồng nhất | Kiểm thử MIME tại thiết bị. Dùng render offline cho WAV và SMF cho MIDI. Đánh giá encoder MP3, công suất và chi phí bộ nhớ riêng |
 | Nhân rộng style làm giảm chất lượng | Duyệt một Master Style đủ năm section, so sánh biến thể trên cùng các project thử và yêu cầu khác biệt nghe được |
 
-Đề xuất ghi lại mỗi mốc bằng commit trên nhánh phát triển, bản thử nghiệm có revision, kết quả test và manifest asset. Bước tiếp theo thuộc MT-05V2.02 sau quyết định phê duyệt.
+Ghi lại mỗi mốc bằng commit trên nhánh phát triển, bản thử nghiệm có revision, kết quả test và manifest asset.

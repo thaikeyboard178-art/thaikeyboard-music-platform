@@ -19,26 +19,26 @@ try {
   await Promise.all(["wav", "projects", "traces"].map(dir => mkdir(resolve(output, dir), { recursive: true })));
   const page = await browser.newPage();
   await page.goto(origin);
-  await page.evaluate(async (root) => {
-    const [{ acousticPop }, { compileArrangement, eventTrace }, { demoProject }, { loadSoundBank }, { renderAudition, encodeWav }] = await Promise.all([
+  const stemIds = await page.evaluate(async (root) => {
+    const [{ acousticPop }, { compileArrangement, eventTrace }, { demoProject }, { loadSoundBank }, { renderAudition, encodeWav }, { prototypeSoundPack }] = await Promise.all([
       import(root + "acoustic-pop.ts"), import(root + "arrangement.ts"), import(root + "demo-projects.ts"),
-      import(root + "sound-bank.ts"), import(root + "audition.ts"),
+      import(root + "sound-bank.ts"), import(root + "audition.ts"), import(root + "prototype/sound-pack.ts"),
     ]);
-    const bank = await loadSoundBank(new OfflineAudioContext(2, 128, 44100));
+    const bank = await loadSoundBank(new OfflineAudioContext(2, 128, 44100), prototypeSoundPack, acousticPop.tracks.map(track => track.instrumentId));
     const state = { acousticPop, compileArrangement, eventTrace, demoProject, renderAudition, encodeWav, bank };
     window.arrangerAudition = state;
+    return acousticPop.tracks.map(track => track.id);
   }, moduleRoot);
 
   const rendered = [];
   for (const key of ["A", "B", "C", "D", "E"]) {
     for (const mode of ["global", "section"]) {
-      const kinds = key === "C" && mode === "global" ? ["Full Mix", "Piano", "Bass", "Drums"] : ["Full Mix"];
-      for (const kind of kinds) {
-        const result = await page.evaluate(async ({ key, mode, kind }) => {
+      const stems = key === "C" && mode === "global" ? [null, ...stemIds] : [null];
+      for (const solo of stems) {
+        const result = await page.evaluate(async ({ key, mode, solo }) => {
           const tools = window.arrangerAudition;
           const project = tools.demoProject(key, mode);
           const score = tools.compileArrangement(tools.acousticPop, project);
-          const solo = kind !== "Full Mix" ? kind.toLowerCase() : undefined;
           const mix = {
             ...project.mixer,
             tracks: Object.fromEntries(Object.entries(project.mixer.tracks).map(([id, config]) => [
@@ -58,11 +58,13 @@ try {
             events: tools.eventTrace(score).map(({ tick, action, event }) => ({
               tick, action, id: event.id, track: event.trackId, sectionId: event.sectionId,
               ...(event.kind === "hit" ? { hit: event.hit } : { midi: event.midi, chord: event.chordSymbol }),
+              ...(event.articulation === undefined ? {} : { articulation: event.articulation }),
               ...(action === "on" ? { velocity: event.velocity } : {}),
             })),
           };
           return { wav: btoa(blocks.join("")), peak, peakVoices, seconds: buffer.duration, project, trace };
-        }, { key, mode, kind });
+        }, { key, mode, solo });
+        const kind = solo === null ? "Full Mix" : solo[0].toUpperCase() + solo.slice(1);
         assert(result.peak > 0.005 && result.peak < 1, `Invalid signal in ${key} ${mode} ${kind}, peak ${result.peak}`);
         const name = `${key} ${result.project.title.split(" · ")[1]} - ${mode === "global" ? "Global" : "Section"} - ${kind}.wav`;
         await writeFile(resolve(output, "wav", name), Buffer.from(result.wav, "base64"));
