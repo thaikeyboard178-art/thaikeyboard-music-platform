@@ -1,0 +1,75 @@
+import { type Chord, pitchClass } from "./chords";
+import type { PatternEvent } from "./model";
+
+type BassEvent = Extract<PatternEvent, { kind: "bass" }>;
+type MidiRange = readonly [number, number];
+
+function nearestInRange(pitch: number, [low, high]: MidiRange, reference: number): number {
+  const first = low + pitchClass(pitch - low);
+  if (first > high) throw new Error("Cao độ nằm ngoài âm khu của nhạc cụ.");
+  const octave = Math.max(0, Math.min(Math.floor((high - first) / 12), Math.round((reference - first) / 12)));
+  return first + octave * 12;
+}
+
+export function chooseBassNote(
+  event: BassEvent,
+  chord: Chord,
+  range: MidiRange,
+  previous?: number,
+  nextChord?: Chord,
+): number | undefined {
+  const center = (range[0] + range[1]) / 2;
+  const reference = previous === undefined ? center : previous * 0.65 + center * 0.35;
+  if (chord.hasSlashBass || event.choice === "root-or-slash") {
+    return nearestInRange(chord.bass, range, reference);
+  }
+  if (event.choice === "lead-to-next-bass") {
+    if (!nextChord) return undefined;
+    const target = nearestInRange(nextChord.bass, range, reference);
+    return target - 1 >= range[0] ? target - 1 : target + 1 <= range[1] ? target + 1 : undefined;
+  }
+  const degree = chord.degrees.find(degree => degree.label === event.degree) ??
+    chord.degrees.find(degree => !/^[#b]/.test(event.degree) && degree.label.replace(/^[#b]/, "") === event.degree);
+  if (!degree) throw new Error(`Hợp âm không có bậc bass ${event.degree}.`);
+  return nearestInRange(chord.root + degree.semitones, range, reference);
+}
+
+/** Voice all chord degrees, using inversion and octave placement to limit movement. */
+export function choosePianoVoicing(
+  chord: Chord,
+  shape: "close" | "open",
+  [low, high]: MidiRange,
+  previous: readonly number[] = [],
+): number[] {
+  const classes = chord.degrees.map(degree => pitchClass(chord.root + degree.semitones));
+  const center = (low + high) / 2;
+  let best: number[] | undefined;
+  let bestCost = Infinity;
+  for (let inversion = 0; inversion < classes.length; inversion++) {
+    for (let start = low + pitchClass(classes[inversion] - low); start <= high; start += 12) {
+      const notes = [start];
+      for (let voice = 1; voice < classes.length; voice++) {
+        const next = classes[(inversion + voice) % classes.length];
+        const prior = notes[voice - 1];
+        notes.push(prior + (pitchClass(next - prior) || 12));
+      }
+      if (shape === "open") {
+        notes[notes.length - 2] -= 12;
+        notes.sort((a, b) => a - b);
+      }
+      if (notes[0] < low || notes[notes.length - 1] > high) continue;
+      const spread = notes[notes.length - 1] - notes[0];
+      const average = notes.reduce((sum, note) => sum + note, 0) / notes.length;
+      const motion = previous.length
+        ? notes.reduce((sum, note) => sum + Math.min(...previous.map(p => Math.abs(p - note))), 0)
+        : 0;
+      const cost = Math.abs(average - center) * 1.5 + motion + Math.abs(spread - (shape === "open" ? 18 : 10));
+      if (cost < bestCost) {
+        best = notes;
+        bestCost = cost;
+      }
+    }
+  }
+  if (!best) throw new Error("Không xếp được đủ bậc hợp âm trong âm khu Piano.");
+  return best;
+}

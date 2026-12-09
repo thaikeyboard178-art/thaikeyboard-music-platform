@@ -20,6 +20,7 @@ GitHub `thaikeyboard178-art/thaikeyboard-music-platform` lưu mã nguồn chính
 Đặc tả `866b53d1272f334c7284e963d6b12eb36a9aa681` đã được chủ dự án phê duyệt. Prototype nằm trên `mt-05v2-arranger-studio`, từ production V42.
 
 - **Checkpoint Compiler** đã có hợp đồng style/project, lưới 960 PPQ và kiểm tra section, track, trường độ. Tiếp theo triển khai phân tích hợp âm và phối giọng.
+- **Checkpoint Harmony Engine** đã có bộ phân tích ký hiệu, slash bass, transpose và voicing giữ bậc đặc trưng. Tiếp theo nối hai chế độ hòa âm vào timeline chung và biên soạn Acoustic Pop.
 
 ## Điểm khôi phục
 
