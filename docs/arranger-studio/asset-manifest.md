@@ -1,6 +1,27 @@
 # MT-05 V2 — Asset Manifest & Recovery
 
-MT-05V2.01 ghi nhận hai nguồn piano đã có trong V42 để đánh giá cho prototype. Bộ trống và bass đầu tiên cần chọn và thẩm âm ở MT-05V2.02. Manifest hiện chưa có sound pack mới hoặc tệp asset ngoài Git cần khôi phục.
+## Bộ sample của MT-05V2.02
+
+Prototype dùng 29 bản thu, tổng cộng 5.079.046 byte âm thanh nén hoặc PCM trước khi giải mã. Mỗi sample được ghim nguồn, revision và SHA-256 trong [sound-pack.json](../../client/src/modules/arranger-studio/audio-assets/sound-pack.json). Các WAV đã xử lý nằm trên GitHub cùng mã module. Piano đọc 13 MP3 sẵn có trong V42 và dùng tuning của từng root.
+
+| Track | Nguồn và giấy phép | Articulation, velocity và round robin |
+| --- | --- | --- |
+| Acoustic Piano | Salamander Grand Piano của Alexander Holm, CC BY 3.0. Dùng các root 48–84 cách nhau ba bán âm. [Nguồn và ghi công](../../client/src/modules/piano-academy/audio-assets/CREDITS.md) | Bản thu nhấn phím thường, một layer, gain theo velocity và envelope nhả |
+| Fingered Electric Bass | Finger Bass YR, Andrea Biasior, Yamaha RBX đánh ngón, CC0 1.0. Bảy root lấy từ bản `2019-09-30`, commit `8dcb7ea9116f417273ef8c030d15e7b3aa654301`. [FreePats](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Fingered sustain từ bản thu, một layer, gain theo velocity và nhả ngắn |
+| Acoustic Drums | MuldjordKit của Lars Muldjord, bản stereo FreePats, CC BY 4.0. Các hit lấy từ bản `2020-10-18`, commit `a8a3f96e3f1a88c84c90b18d0be182488b677672`. [FreePats](https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Kick và snare có hai lớp thu. Hi-hat đóng luân phiên hai take, đồng thời chặn đuôi hi-hat mở. Crash và tom dùng một take |
+
+Bản WAV bass và trống giữ sample rate 44,1 kHz và cấu hình mono/stereo gốc. Đã đổi FLAC thành PCM 16-bit, cắt phần đuôi theo giới hạn của từng tiếng, thêm fade ngắn và giữ khoảng đệm đầu âm khi cắt phần lặng. Phép đo cửa sổ RMS khoảng 1 ms cho thấy sample bass root 39 từ khoảng 7,98 ms còn 1,50 ms. Kick và các bass root còn lại nằm trong khoảng 0–1,50 ms theo cùng phép đo. Đây là vị trí onset trong tệp, trước độ trễ của trình duyệt và thiết bị phát.
+
+```bash
+python3 client/src/modules/arranger-studio/tools/restore-samples.py
+python3 client/src/modules/arranger-studio/tools/restore-samples.py --restore
+```
+
+Lệnh thứ nhất đối chiếu bytes. Lệnh thứ hai tải lại từng bản FLAC theo revision đã ghim nếu WAV thiếu hoặc sai checksum, rồi dựng lại bằng FFmpeg và kiểm tra SHA-256 trước khi ghi. Các biểu cảm legato riêng, release sample, pedal của piano, layer nhiều lực cho bass/piano và round robin ngoài hi-hat đóng thuộc đợt thẩm âm sau.
+
+## Tài nguyên đã kiểm tra ở MT-05V2.01
+
+MT-05V2.01 ghi nhận hai nguồn piano đã có trong V42 để đánh giá cho prototype.
 
 | Tài nguyên tham chiếu | Revision có thể khôi phục | Quyền sử dụng và bằng chứng |
 | --- | --- | --- |

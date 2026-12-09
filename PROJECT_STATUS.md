@@ -22,6 +22,7 @@ GitHub `thaikeyboard178-art/thaikeyboard-music-platform` lưu mã nguồn chính
 - **Checkpoint Compiler** đã có hợp đồng style/project, lưới 960 PPQ và kiểm tra section, track, trường độ. Tiếp theo triển khai phân tích hợp âm và phối giọng.
 - **Checkpoint Harmony Engine** đã có bộ phân tích ký hiệu, slash bass, transpose và voicing giữ bậc đặc trưng. Tiếp theo nối hai chế độ hòa âm vào timeline chung và biên soạn Acoustic Pop.
 - **Checkpoint Timeline Engine** đã ghép Global/Section vào cùng compiler, có Acoustic Pop 84 BPM đủ năm section, năm ca hòa âm và event trace. Tiếp theo nối sample và transport Web Audio.
+- **Checkpoint Sound Engine** đã có scheduler look-ahead, mixer và 29 bản thu. Manifest có revision, checksum và script khôi phục. Tiếp theo triển khai trang thử độc lập và dựng WAV kiểm chứng. [Manifest sample](docs/arranger-studio/asset-manifest.md)
 
 ## Điểm khôi phục
 
