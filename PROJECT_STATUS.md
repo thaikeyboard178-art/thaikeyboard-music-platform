@@ -9,6 +9,12 @@ GitHub `thaikeyboard178-art/thaikeyboard-music-platform` lưu mã nguồn chính
 - Bài 03 PA-14.1 còn thiếu Trang 21. Mã đang phát triển được lưu tại `03a6e4e833d3d60a3d72c0d6c20415700abebf0c`. Tích hợp Cloud Exercise Storage PA-12B đang chờ xử lý riêng. Tiến độ Academy và các bài Random hiện lưu trong trình duyệt theo cơ chế của từng tính năng.
 - Chủ dự án đã hủy MT-05 (Backing Track Studio). Nhánh phát hành chỉ gồm các module đã nghiệm thu.
 
+## Arranger Studio V2 — MT-05V2.01
+
+- **Nhánh phát triển** `mt-05v2-arranger-studio`, từ GitHub `main` và production V42 đã đối chiếu cùng commit `8d960db691aee07c9efff226f468ee6bff9ceb9b`.
+- **Đã bàn giao** đặc tả sản phẩm, kiến trúc, định dạng style/project, so sánh kỹ thuật, sound engine, Master Style và lộ trình. Tài nguyên tham chiếu V42 có checksum và hướng dẫn khôi phục. [Tài liệu bàn giao](docs/arranger-studio/README.md)
+- **Tiếp theo sau khi phê duyệt** MT-05V2.02, prototype local một style 4/4, hai cách nhập hòa âm, audio sample tối thiểu và đo timing trên desktop/Safari iPhone. Chờ chủ dự án duyệt đề xuất MT-05V2.01 trước khi bắt đầu.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)
