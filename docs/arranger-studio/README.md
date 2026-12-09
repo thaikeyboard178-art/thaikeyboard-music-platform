@@ -11,5 +11,6 @@
 | [Roadmap & Validation](validation-plan.md) | Nguyên mẫu tối thiểu, thứ tự các mốc, tiêu chí đo và rủi ro |
 | [Asset Manifest & Recovery](asset-manifest.md) | Xuất xứ, checksum bộ sample và cách khôi phục |
 | [Prototype Handoff](prototype-handoff.md) | Kết quả kiểm thử, cách tạo lại prototype và bản nghe thử |
+| [Master Style Handoff](master-style-handoff.md) | Bản nghe, checkpoint, kiểm thử và cách tái tạo MT-05V2.03 |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)

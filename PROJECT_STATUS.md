@@ -44,9 +44,10 @@ Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendu
 
 ## Arranger Studio V2 — MT-05V2.03B
 
-- **Master Style `master-1`** có Trống, Percussion, Bass, Piano, Guitar nylon và Viola. Main A dành khoảng trống cho giai điệu. Main B thêm nhịp shaker, bè dây và quạt guitar theo thế bấm. Hai Fill có câu trống khác nhau. Outro theo hợp âm đã nhập.
+- **Checkpoint `2219abb`** có Master Style `master-1` với Trống, Percussion, Bass, Piano, Guitar nylon và Viola. Main A dành khoảng trống cho giai điệu. Main B thêm nhịp shaker, bè dây và quạt guitar theo thế bấm. Hai Fill có câu trống khác nhau. Outro theo hợp âm đã nhập.
 - **Bản thu** 29 mẫu của prototype và 32 mẫu từ FreePats, VCSL, VSCO 2 CE. Đã tái tạo và đối chiếu SHA-256 toàn bộ 32 WAV mới. [Nguồn và lệnh khôi phục](docs/arranger-studio/asset-manifest.md)
-- **Đã dựng** 10 Full Mix, sáu stem ca C Global, hai bản so Fill và ba sound check. Có project và trace cho cả hai chế độ A–E. Bộ TypeScript, app/Sites/prototype build, 1.655 regression test và Sites smoke 5/5 đạt. Chromium chạy Developer Test Panel sáu track. Tiếp theo là checkpoint đo playback liên tục và bàn giao.
+- **Đã dựng** 10 Full Mix, sáu stem ca C Global, hai bản so Fill và ba sound check. Có project và trace cho cả hai chế độ A–E. Bộ TypeScript, app/Sites/prototype build, 1.655 regression test và Sites smoke 5/5 đạt. Chromium chạy Developer Test Panel sáu track.
+- **Technical Validation** đã đo đủ sáu nguồn sample trong 181,11 giây playback Chromium, 0 sự kiện bị bỏ và Stop về 0 voice. Bàn giao bản nghe và bản thử. Safari trên iPhone thật chưa kiểm thử. Chờ chủ dự án thẩm âm để chuyển sang MT-05V2.04A. [Bàn giao Master Style](docs/arranger-studio/master-style-handoff.md)
 
 ## Điểm khôi phục
 

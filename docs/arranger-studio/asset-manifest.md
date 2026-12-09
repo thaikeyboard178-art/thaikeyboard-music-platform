@@ -12,6 +12,8 @@ Sound pack `acoustic-pop-master@1` ghép 29 bản thu Piano, Bass và Drums củ
 
 Các WAV mới dùng PCM16 44,1 kHz, giữ số kênh gốc, cắt lặng đầu âm và fade ở đuôi. Metadata gain và detune được áp lúc lập lịch. Mười bốn root guitar là mono. Percussion và viola giữ stereo. Tổng dữ liệu sample trước giải mã là 19.522.084 byte.
 
+Chromium 156 nạp và giải mã 61 mẫu của ca C Global trong khoảng 1,14 giây. Tổng AudioBuffer là 101.218.464 byte. Đã kiểm tra phát buffer thuộc đủ sáu nguồn nhạc cụ. [Kết quả benchmark](master-style-handoff.md)
+
 ```bash
 arranger=client/src/modules/arranger-studio
 python3 "$arranger/tools/restore-samples.py"
