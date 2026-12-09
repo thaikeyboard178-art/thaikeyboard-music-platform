@@ -60,3 +60,32 @@ Tái tạo báo cáo thống kê trong workspace riêng:
 arranger=client/src/modules/arranger-studio
 python3 -B "$arranger/tools/inspect-reference-sections.py" /path/to/FunkPopRock.T108.prs > /tmp/reference-sections.json
 ```
+
+## Stage 1 — Sáu bản thử âm sắc
+
+Sáu đoạn WAV stereo 44,1 kHz có câu thử mới ở 95 BPM. Chúng dùng sampler/scheduler hiện có, được kết xuất offline qua Chromium. Mỗi đoạn giúp nghe riêng một voice và các kỹ thuật liên quan. Tệp `sample-pack.json` ghi từng bản thu, phiên bản, URL, giấy phép, khoảng velocity và SHA-256. 64 mẫu chuẩn bị chỉ phục vụ lần thẩm âm và chưa được đăng ký vào sound bank ứng dụng. [Manifest mẫu](../../client/src/modules/arranger-studio/style-authoring/voice-check/sample-pack.json)
+
+| Voice Yamaha | Lựa chọn thử âm | Lớp lực, round robin và phạm vi | Giới hạn còn nghe được |
+| --- | --- | --- | --- |
+| Dance Kit | Sáu mẫu tổng hợp riêng theo key. Scratch có hai chiều; vinyl có note-off; snare và hi-hat dùng nguồn lọc theo kiểu drum machine. | Một biến thể/mỗi key 17, 18, 26, 32, 42, 46. Giữ nhóm choke của scratch và hi-hat trong câu thử. | Dựng mô hình tương đương chức năng vì chưa tìm được bộ có giấy phép rõ ràng cho đủ scratch, vinyl và kit này. Màu âm Yamaha gốc chưa được đối chiếu bằng render. |
+| Standard Kit 1 | MuldjordKit stereo của Lars Muldjord/FreePats và tambourine VCSL. Muldjord `a8a3f96`, CC BY 4.0. Tambourine `c1ea7bc`, CC0. | Đủ chín key của đoạn nguồn. Kick và snare có hai lớp thu. Closed hat và tambourine có hai take. Low Tom lấy floor tom, Mid Tom có bản thu riêng. | Pedal hat được làm từ closed hat bằng lọc và rút đuôi. Kit có màu rock, cần thẩm âm độ tight. [MuldjordKit](https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html) · [VCSL](https://github.com/sgossner/VCSL) |
+| ElectricBass | Darkblack fingered electric bass, Black and Blue Basses của Karoryfer, `6e7d674`, CC0. | Roots MIDI 36/39/42/45/48. Bốn lớp p/mp/mf/f, dùng take 1. Câu thử có nốt gốc, bậc 5, quãng tám và cú nhấn ngắn. | Bộ nguồn có hai take; sampler hiện tại chọn mẫu gần nhất cho pitched notes và chưa luân phiên các take đó. [Nguồn Darkblack](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses/tree/6e7d674cdb41be7a54dbccb15472401ad01099b9) |
+| SlideSolid | Tiếng gảy Fender bridge pickup của FreePats FSBS Electric Guitar Clean #1 `192cf0d`. Cú gạt mute dùng bản thu pickup từ Karoryfer Shinyguitar `57243cc`. Cả hai CC0. | FSBS có hai lớp ở roots 55/59/61/64, một lớp ở 67/71. Dùng take 1 cho nốt có cao độ, hai take cho cú rake ngắt dây. Strum lên/xuống dùng onset lệch từng nốt, thử gate ngắn và dài. | Mute Shinyguitar có màu riêng của pickup và đàn archtop. Chưa có mẫu slide/velocity mapping tương đương SlideSolid. File nguồn không có pitch bend ở các đoạn đã chọn. [FSBS](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html#FSBS_Clean) · [Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar/tree/57243cca85277dbcc120ce17c6178032f93c80f3) |
+| GrandPiano | Salamander Grand Piano của Alexander Holm, MP3 có sẵn ở mốc V42, CC BY 3.0. | Chín root, gồm MIDI 24 và 36 cho piano trầm. Nốt còn lại đến 69, một lớp. Câu thử gồm quãng tám và hợp âm lệch phách. | Màu Live! và đường cong velocity Yamaha vẫn cần so tai. [Ghi công piano](../../client/src/modules/piano-academy/audio-assets/CREDITS.md) |
+| CurvedBars | Drawbar Organ Emulation từ setBfree, Roberto/FreePats, `2019-07-12`, CC0. Archive SHA-256 `e2da18b0a4d13be7020037e18e4a719387433357e7603d0773990e794dcf5d0f`. | Một lớp, roots MIDI 56/60/64/68, thử hợp âm ngắn và giữ. Sample dài 3,4 giây, đủ các gate đã đo. | Đây là drawbar thực nghiệm, chưa xác định registration và rotary của CurvedBars. Vòng loop trong SFZ chưa được đưa vào sampler của ứng dụng. [FreePats Drawbar Organ](https://freepats.zenvoid.org/Organ/electric-organ.html#DrawbarOrganEmulation) |
+
+Gói thẩm âm gồm các WAV, thư mục `sound-assets`, manifest, nguồn ghi công và bảng checksum. Để dựng lại Stage 1, giải nén `sound-assets` và dùng Chromium + Playwright Core. Các tùy chọn `ARRANGER_PLAYWRIGHT_MODULE`, `ARRANGER_CHROMIUM` và `ARRANGER_DEV_ORIGIN` giống các công cụ render trước. [Thiết lập môi trường render](master-style-handoff.md)
+
+```bash
+arranger=client/src/modules/arranger-studio
+npx --no-install vite --config "$arranger/prototype/vite.config.ts" --host 127.0.0.1 --port 4179 --strictPort
+```
+
+```bash
+arranger=client/src/modules/arranger-studio
+node "$arranger/tools/render-voice-check.mjs" /path/to/sound-assets /tmp/voice-auditions
+```
+
+## Stage 2 — Bốn mix và stem đang chờ quyền kết xuất
+
+Chưa có bằng chứng về quyền kết xuất nội bộ bốn đoạn từ MIDI Yamaha. Gói này chỉ chứa các câu thử âm sắc của dự án, thống kê và tài nguyên âm thanh đã xác minh nguồn. Để đánh giá độ trung thực của bản dựng, còn cần xác nhận quyền sử dụng tham chiếu. Cần đối chiếu thêm các hiệu ứng SysEx/CC94, mapping articulation của SlideSolid và cách Yamaha kích hoạt hai nguồn organ trước khi gọi bản dựng là tương đương. Stage 3, Intro, Outro và MT-05V2.04A vẫn tạm dừng.

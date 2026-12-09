@@ -59,7 +59,7 @@ Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendu
 
 - **Chỉ đạo mới** dùng Yamaha Main B → Main A, Main C → Main B, Fill In BB → Fill A và Fill In CC → Fill B. `7c89e31` là baseline kỹ thuật, `076a90f` là lượt biên soạn nguyên bản trước chỉ đạo này.
 - **Đã kiểm chứng** bốn marker, Bank/PC0, sáu voice Yamaha, kit key đặc thù và CASM trực tiếp trên file nguồn. 1.669 nốt giữ nguyên onset và gate khi đổi 1.920 → 960 PPQ. [Phân tích bốn đoạn](docs/arranger-studio/reference-voice-matching.md)
-- **Đang thực hiện** chọn thư viện có giấy phép rõ ràng và dựng sound check từng voice. Kiểm tra quyền kết xuất tham chiếu và khả năng tái hiện Yamaha trước Stage 2. MT-05V2.04A tiếp tục tạm dừng.
+- **Stage 1 chờ thẩm âm** sáu đoạn thử dùng 64 mẫu, gồm guitar điện FSBS, mute Shinyguitar, Darkblack bass, Salamander, organ drawbar FreePats, Standard Kit 1 đối chiếu và sáu key Dance mô phỏng. Pack thử có revision, giấy phép và checksum. Stage 2 chờ xác minh quyền kết xuất dữ liệu Yamaha. Intro, Outro, Dynamic Harmony và MT-05V2.04A tiếp tục tạm dừng.
 
 ## Điểm khôi phục
 

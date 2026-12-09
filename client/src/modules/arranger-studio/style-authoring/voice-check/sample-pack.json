@@ -1,0 +1,953 @@
+{
+  "id": "reference-voice-check",
+  "revision": "stage-1",
+  "instruments": {
+    "dance": {
+      "samples": [
+        {
+          "id": "dance-17",
+          "file": "dance-17.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "scratch-a",
+          "chokeGroup": "scratch",
+          "cutsChokeGroup": "scratch"
+        },
+        {
+          "id": "dance-18",
+          "file": "dance-18.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "scratch-b",
+          "chokeGroup": "scratch",
+          "cutsChokeGroup": "scratch"
+        },
+        {
+          "id": "dance-26",
+          "file": "dance-26.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 26,
+          "articulation": "vinyl"
+        },
+        {
+          "id": "dance-32",
+          "file": "dance-32.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "dance-snare"
+        },
+        {
+          "id": "dance-42",
+          "file": "dance-42.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "dance-closed",
+          "cutsChokeGroup": "dance-hat"
+        },
+        {
+          "id": "dance-46",
+          "file": "dance-46.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "dance-open",
+          "chokeGroup": "dance-hat"
+        }
+      ],
+      "releaseSeconds": 0.045
+    },
+    "standard": {
+      "samples": [
+        {
+          "id": "kick-soft",
+          "file": "kick-soft.wav",
+          "lowVelocity": 1,
+          "highVelocity": 82,
+          "hit": "kick"
+        },
+        {
+          "id": "kick-hard",
+          "file": "kick-hard.wav",
+          "lowVelocity": 83,
+          "highVelocity": 127,
+          "hit": "kick"
+        },
+        {
+          "id": "snare-soft",
+          "file": "snare-soft.wav",
+          "lowVelocity": 1,
+          "highVelocity": 75,
+          "hit": "snare"
+        },
+        {
+          "id": "snare-hard",
+          "file": "snare-hard.wav",
+          "lowVelocity": 76,
+          "highVelocity": 127,
+          "hit": "snare"
+        },
+        {
+          "id": "hat-closed-1",
+          "file": "hat-closed-1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "hi-hat-closed",
+          "cutsChokeGroup": "standard-hat"
+        },
+        {
+          "id": "hat-closed-2",
+          "file": "hat-closed-2.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "hi-hat-closed",
+          "cutsChokeGroup": "standard-hat"
+        },
+        {
+          "id": "hat-open",
+          "file": "hat-open.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "hi-hat-open",
+          "chokeGroup": "standard-hat"
+        },
+        {
+          "id": "crash",
+          "file": "crash.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "crash"
+        },
+        {
+          "id": "hat-pedal",
+          "file": "hat-pedal.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "hi-hat-pedal",
+          "cutsChokeGroup": "standard-hat"
+        },
+        {
+          "id": "low-tom",
+          "file": "low-tom.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "low-tom"
+        },
+        {
+          "id": "mid-tom",
+          "file": "mid-tom.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "mid-tom"
+        },
+        {
+          "id": "tambourine-1",
+          "file": "tambourine-1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "tambourine"
+        },
+        {
+          "id": "tambourine-2",
+          "file": "tambourine-2.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "tambourine"
+        }
+      ]
+    },
+    "bass": {
+      "samples": [
+        {
+          "id": "bass-darkblack_a3_f_rr1",
+          "file": "bass-darkblack_a3_f_rr1.wav",
+          "lowVelocity": 87,
+          "highVelocity": 127,
+          "rootMidi": 45
+        },
+        {
+          "id": "bass-darkblack_a3_mf_rr1",
+          "file": "bass-darkblack_a3_mf_rr1.wav",
+          "lowVelocity": 71,
+          "highVelocity": 86,
+          "rootMidi": 45
+        },
+        {
+          "id": "bass-darkblack_a3_mp_rr1",
+          "file": "bass-darkblack_a3_mp_rr1.wav",
+          "lowVelocity": 52,
+          "highVelocity": 70,
+          "rootMidi": 45
+        },
+        {
+          "id": "bass-darkblack_a3_p_rr1",
+          "file": "bass-darkblack_a3_p_rr1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 51,
+          "rootMidi": 45
+        },
+        {
+          "id": "bass-darkblack_c3_f_rr1",
+          "file": "bass-darkblack_c3_f_rr1.wav",
+          "lowVelocity": 87,
+          "highVelocity": 127,
+          "rootMidi": 36
+        },
+        {
+          "id": "bass-darkblack_c3_mf_rr1",
+          "file": "bass-darkblack_c3_mf_rr1.wav",
+          "lowVelocity": 71,
+          "highVelocity": 86,
+          "rootMidi": 36
+        },
+        {
+          "id": "bass-darkblack_c3_mp_rr1",
+          "file": "bass-darkblack_c3_mp_rr1.wav",
+          "lowVelocity": 52,
+          "highVelocity": 70,
+          "rootMidi": 36
+        },
+        {
+          "id": "bass-darkblack_c3_p_rr1",
+          "file": "bass-darkblack_c3_p_rr1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 51,
+          "rootMidi": 36
+        },
+        {
+          "id": "bass-darkblack_c4_f_rr1",
+          "file": "bass-darkblack_c4_f_rr1.wav",
+          "lowVelocity": 87,
+          "highVelocity": 127,
+          "rootMidi": 48
+        },
+        {
+          "id": "bass-darkblack_c4_mf_rr1",
+          "file": "bass-darkblack_c4_mf_rr1.wav",
+          "lowVelocity": 71,
+          "highVelocity": 86,
+          "rootMidi": 48
+        },
+        {
+          "id": "bass-darkblack_c4_mp_rr1",
+          "file": "bass-darkblack_c4_mp_rr1.wav",
+          "lowVelocity": 52,
+          "highVelocity": 70,
+          "rootMidi": 48
+        },
+        {
+          "id": "bass-darkblack_c4_p_rr1",
+          "file": "bass-darkblack_c4_p_rr1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 51,
+          "rootMidi": 48
+        },
+        {
+          "id": "bass-darkblack_eb3_f_rr1",
+          "file": "bass-darkblack_eb3_f_rr1.wav",
+          "lowVelocity": 87,
+          "highVelocity": 127,
+          "rootMidi": 39
+        },
+        {
+          "id": "bass-darkblack_eb3_mf_rr1",
+          "file": "bass-darkblack_eb3_mf_rr1.wav",
+          "lowVelocity": 71,
+          "highVelocity": 86,
+          "rootMidi": 39
+        },
+        {
+          "id": "bass-darkblack_eb3_mp_rr1",
+          "file": "bass-darkblack_eb3_mp_rr1.wav",
+          "lowVelocity": 52,
+          "highVelocity": 70,
+          "rootMidi": 39
+        },
+        {
+          "id": "bass-darkblack_eb3_p_rr1",
+          "file": "bass-darkblack_eb3_p_rr1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 51,
+          "rootMidi": 39
+        },
+        {
+          "id": "bass-darkblack_gb3_f_rr1",
+          "file": "bass-darkblack_gb3_f_rr1.wav",
+          "lowVelocity": 87,
+          "highVelocity": 127,
+          "rootMidi": 42
+        },
+        {
+          "id": "bass-darkblack_gb3_mf_rr1",
+          "file": "bass-darkblack_gb3_mf_rr1.wav",
+          "lowVelocity": 71,
+          "highVelocity": 86,
+          "rootMidi": 42
+        },
+        {
+          "id": "bass-darkblack_gb3_mp_rr1",
+          "file": "bass-darkblack_gb3_mp_rr1.wav",
+          "lowVelocity": 52,
+          "highVelocity": 70,
+          "rootMidi": 42
+        },
+        {
+          "id": "bass-darkblack_gb3_p_rr1",
+          "file": "bass-darkblack_gb3_p_rr1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 51,
+          "rootMidi": 42
+        }
+      ],
+      "releaseSeconds": 0.083
+    },
+    "guitar": {
+      "samples": [
+        {
+          "id": "gtr-55-soft",
+          "file": "gtr-55-soft.wav",
+          "lowVelocity": 1,
+          "highVelocity": 92,
+          "rootMidi": 55
+        },
+        {
+          "id": "gtr-55-regular",
+          "file": "gtr-55-regular.wav",
+          "lowVelocity": 93,
+          "highVelocity": 127,
+          "rootMidi": 55
+        },
+        {
+          "id": "gtr-59-soft",
+          "file": "gtr-59-soft.wav",
+          "lowVelocity": 1,
+          "highVelocity": 92,
+          "rootMidi": 59
+        },
+        {
+          "id": "gtr-59-regular",
+          "file": "gtr-59-regular.wav",
+          "lowVelocity": 93,
+          "highVelocity": 127,
+          "rootMidi": 59
+        },
+        {
+          "id": "gtr-61-soft",
+          "file": "gtr-61-soft.wav",
+          "lowVelocity": 1,
+          "highVelocity": 92,
+          "rootMidi": 61
+        },
+        {
+          "id": "gtr-61-regular",
+          "file": "gtr-61-regular.wav",
+          "lowVelocity": 93,
+          "highVelocity": 127,
+          "rootMidi": 61
+        },
+        {
+          "id": "gtr-64-soft",
+          "file": "gtr-64-soft.wav",
+          "lowVelocity": 1,
+          "highVelocity": 92,
+          "rootMidi": 64
+        },
+        {
+          "id": "gtr-64-regular",
+          "file": "gtr-64-regular.wav",
+          "lowVelocity": 93,
+          "highVelocity": 127,
+          "rootMidi": 64
+        },
+        {
+          "id": "gtr-67-regular",
+          "file": "gtr-67-regular.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 67
+        },
+        {
+          "id": "gtr-71-regular",
+          "file": "gtr-71-regular.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 71
+        },
+        {
+          "id": "gtr-mute-1",
+          "file": "gtr-mute-1.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "muted-rake"
+        },
+        {
+          "id": "gtr-mute-2",
+          "file": "gtr-mute-2.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "hit": "muted-rake"
+        }
+      ],
+      "releaseSeconds": 0.04
+    },
+    "organ": {
+      "samples": [
+        {
+          "id": "organ-56",
+          "file": "organ-56.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 56
+        },
+        {
+          "id": "organ-60",
+          "file": "organ-60.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 60
+        },
+        {
+          "id": "organ-64",
+          "file": "organ-64.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 64
+        },
+        {
+          "id": "organ-68",
+          "file": "organ-68.wav",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 68
+        }
+      ],
+      "releaseSeconds": 0.155
+    },
+    "piano": {
+      "samples": [
+        {
+          "id": "piano-24",
+          "file": "piano-24.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 24
+        },
+        {
+          "id": "piano-36",
+          "file": "piano-36.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 36
+        },
+        {
+          "id": "piano-48",
+          "file": "piano-48.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 48
+        },
+        {
+          "id": "piano-54",
+          "file": "piano-54.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 54
+        },
+        {
+          "id": "piano-57",
+          "file": "piano-57.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 57
+        },
+        {
+          "id": "piano-60",
+          "file": "piano-60.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 60
+        },
+        {
+          "id": "piano-63",
+          "file": "piano-63.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 63
+        },
+        {
+          "id": "piano-66",
+          "file": "piano-66.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 66
+        },
+        {
+          "id": "piano-69",
+          "file": "piano-69.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 127,
+          "rootMidi": 69
+        }
+      ],
+      "releaseSeconds": 0.145,
+      "attackSeconds": 0.001
+    }
+  },
+  "sources": {
+    "dance-model": {
+      "url": "tools/generate-dance-voice-check.py",
+      "revision": "dance-probes-1",
+      "license": "Project-generated",
+      "credit": "THAIKEYBOARD electronic key models"
+    },
+    "standard": {
+      "url": "https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html",
+      "revision": "a8a3f96e3f1a88c84c90b18d0be182488b677672",
+      "license": "CC-BY-4.0",
+      "credit": "Lars Muldjord, stereo edition assembled by Roberto/FreePats"
+    },
+    "tambourine": {
+      "url": "https://github.com/sgossner/VCSL",
+      "revision": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "license": "CC0-1.0",
+      "credit": "Versilian Community Sample Library"
+    },
+    "darkblack": {
+      "url": "https://github.com/sfzinstruments/karoryfer.black-and-blue-basses",
+      "revision": "6e7d674cdb41be7a54dbccb15472401ad01099b9",
+      "license": "CC0-1.0",
+      "credit": "Karoryfer Samples, Black and Blue Basses Darkblack"
+    },
+    "fsbs": {
+      "url": "https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html#FSBS_Clean",
+      "revision": "192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91",
+      "license": "CC0-1.0",
+      "credit": "FreePats/FSBS Electric Guitar Clean #1, Fender bridge pickup"
+    },
+    "shiny": {
+      "url": "https://github.com/sfzinstruments/karoryfer.shinyguitar",
+      "revision": "57243cca85277dbcc120ce17c6178032f93c80f3",
+      "license": "CC0-1.0",
+      "credit": "D. Smolken/Karoryfer Shinyguitar, magnetic pickup mute recordings"
+    },
+    "drawbar": {
+      "url": "https://freepats.zenvoid.org/Organ/DrawbarOrganEmulation/DrawbarOrganEmulation-SFZ-20190712.tar.xz",
+      "revision": "2019-07-12",
+      "license": "CC0-1.0",
+      "credit": "Roberto/FreePats, Drawbar Organ Emulation rendered from setBfree"
+    },
+    "sal": {
+      "url": "https://github.com/Tonejs/audio/tree/master/salamander",
+      "revision": "Music Platform V42 8d960db691aee07c9efff226f468ee6bff9ceb9b",
+      "license": "CC-BY-3.0",
+      "credit": "Alexander Holm, Salamander Grand Piano, MP3 selection from the current repository"
+    }
+  },
+  "provenance": {
+    "dance-17.wav": {
+      "source": "dance-model",
+      "originalPath": "key 17",
+      "sha256": "ec7b9647cf2cfbfd43ae3c4b6bf8aa3e1ce67211160ec6d2ed5db7f5d9df76a2"
+    },
+    "dance-18.wav": {
+      "source": "dance-model",
+      "originalPath": "key 18",
+      "sha256": "eb6b4a1c0f39fd8e4fb88e4a7e839c7b02c4265ea89a9ca9e4e63ab67d44b43a"
+    },
+    "dance-26.wav": {
+      "source": "dance-model",
+      "originalPath": "key 26",
+      "sha256": "aa13098dc833e29f4d80645b4fe7b67d96a09970c28ffc794d78a4345b1e0697"
+    },
+    "dance-32.wav": {
+      "source": "dance-model",
+      "originalPath": "key 32",
+      "sha256": "203229ee01e2049e3ad158e325defd11a1b6d8f4a672453f17e2e55d97450072"
+    },
+    "dance-42.wav": {
+      "source": "dance-model",
+      "originalPath": "key 42",
+      "sha256": "2ade078f1ada6caca2f0527a59a11fd394a4a8a4b59d3e14990197aa21dc8350"
+    },
+    "dance-46.wav": {
+      "source": "dance-model",
+      "originalPath": "key 46",
+      "sha256": "bcdc7f0d2cadee0ca3652df76fe6f6a19123cf13240c3ca95b1f84f6fdacc7f2"
+    },
+    "kick-soft.wav": {
+      "source": "standard",
+      "originalPath": "samples/KdrumL/12-KdrumL.flac",
+      "sha256": "00c9e8d64465071ef90d959d8e173e43af77cf3a327a44a0c80449ec00ee5a3e"
+    },
+    "kick-hard.wav": {
+      "source": "standard",
+      "originalPath": "samples/KdrumL/22-KdrumL.flac",
+      "sha256": "14cfa1e1c3f804ef96b8a8b2c872851c4a03d59bc683f4425912f0af0b747303"
+    },
+    "snare-soft.wav": {
+      "source": "standard",
+      "originalPath": "samples/Snare1/24-Snare.flac",
+      "sha256": "943e6f14384f6d3c0c56d7a3d436d84d728f2d954de335bc0e1586f588bcb625"
+    },
+    "snare-hard.wav": {
+      "source": "standard",
+      "originalPath": "samples/Snare1/48-Snare.flac",
+      "sha256": "bf276976a5e2f521e6d92e15b72450b8e6132b7f44e365ac506f2c3efadc09f8"
+    },
+    "hat-closed-1.wav": {
+      "source": "standard",
+      "originalPath": "samples/HihatClosed/11-HihatClosed.flac",
+      "sha256": "e98f0bad864343fcebe45e27302eb3aa6de3b91258e328836b9993af8a52fc2a"
+    },
+    "hat-closed-2.wav": {
+      "source": "standard",
+      "originalPath": "samples/HihatClosed/12-HihatClosed.flac",
+      "sha256": "e0993705d1ea349d301b98e28dff6c57b7204e3cf8a86205ca5237603443176e"
+    },
+    "hat-open.wav": {
+      "source": "standard",
+      "originalPath": "samples/HihatOpen/18-HihatOpen.flac",
+      "sha256": "650c3ad6fc4478e2b480c7ba32726751c3781ec5be05bafa9c011cfabbd6e5a9"
+    },
+    "crash.wav": {
+      "source": "standard",
+      "originalPath": "samples/CrashL/5-CrashL.flac",
+      "sha256": "08aa022778443b045277aeb750cd81c1cd2b6b48e327c8bed775d712f1d0271c"
+    },
+    "hat-pedal.wav": {
+      "source": "standard",
+      "originalPath": "derived from baseline hat-closed-2.wav",
+      "sha256": "c5b6a271b1512aab0d40d997a25c8360020e2ff1fd3e3a2d778c7f9096050503",
+      "sourceSha256": "e0993705d1ea349d301b98e28dff6c57b7204e3cf8a86205ca5237603443176e"
+    },
+    "low-tom.wav": {
+      "source": "standard",
+      "originalPath": "samples/Tom4/8-Tom4.flac",
+      "sha256": "7e167aec8e2b2ac282d71f562d1bd286653e5bd710deefa3cfeab2d0a4e9f40d",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/muldjordkit/a8a3f96e3f1a88c84c90b18d0be182488b677672/samples/Tom4/8-Tom4.flac",
+      "sourceSha256": "e667f60c115a4abdf01dcd20d9da61fca829614bd7cb4635fff84e68f55097bd"
+    },
+    "mid-tom.wav": {
+      "source": "standard",
+      "originalPath": "samples/Tom2/8-Tom2.flac",
+      "sha256": "d96fe6f388d3549c41b68d9bbace0e927d6841d22d279aaab8203b9600ced36f",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/muldjordkit/a8a3f96e3f1a88c84c90b18d0be182488b677672/samples/Tom2/8-Tom2.flac",
+      "sourceSha256": "d08ecc90d2ae977979344435de04e6a1a478db89e679a871dca832a4a01b10f6"
+    },
+    "tambourine-1.wav": {
+      "source": "tambourine",
+      "originalPath": "Idiophones/Struck Idiophones/Tambourine 1/Tamb1_Shake_rr1_Mid.wav",
+      "sha256": "26b6a144bfaa59b4306b428f71686753211350f1a3340c429e446c02dcc38166"
+    },
+    "tambourine-2.wav": {
+      "source": "tambourine",
+      "originalPath": "Idiophones/Struck Idiophones/Tambourine 1/Tamb1_Shake_rr2_Mid.wav",
+      "sha256": "08458cb6eaeab8479aab8a221ff466173ae4348ffa24043c5a67af05d9727428"
+    },
+    "bass-darkblack_a3_f_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_a3_f_rr1.wav",
+      "sha256": "ce7145a6c7803693aea1dda85d2a17902b9d9007bfc095a217bad139847c515d",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_a3_f_rr1.wav",
+      "sourceSha256": "a583dd7a5b02570d55f85280c34f664c3c24fdc8a405037c71dd3fc1df10283c"
+    },
+    "bass-darkblack_a3_mf_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_a3_mf_rr1.wav",
+      "sha256": "db28f17443abb4e29f51e13f5358d797c32198303d7b69af0a3d737f61db5078",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_a3_mf_rr1.wav",
+      "sourceSha256": "0b83d7186503fd59c2c6d270f156be8599e50049effde71589e29dcc6596a575"
+    },
+    "bass-darkblack_a3_mp_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_a3_mp_rr1.wav",
+      "sha256": "920a7db0387faaad0d0dca2c4fdd04a8c318088d2b9e23e6885df9b9547762f5",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_a3_mp_rr1.wav",
+      "sourceSha256": "41191966f96bf9f628c7233bbfa899b66ee05dea12c0b232a6be9edb06ba016e"
+    },
+    "bass-darkblack_a3_p_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_a3_p_rr1.wav",
+      "sha256": "084f52305df65577410e2d512f946fb6c933e2ff65d342bd3eab8f370baf4074",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_a3_p_rr1.wav",
+      "sourceSha256": "9305098c5bd4006911b70e88c429908aab4787d6a30e3f9df4f7d7195f09526a"
+    },
+    "bass-darkblack_c3_f_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c3_f_rr1.wav",
+      "sha256": "dd45f413d11ebfc88812dc65a4e16ebc25d6882ae9ccfe76e21c5cb27ddefdb3",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c3_f_rr1.wav",
+      "sourceSha256": "2475b600fae4653310a7c9da3313c333cb9733a5b508e3b8708d0bd78f839c22"
+    },
+    "bass-darkblack_c3_mf_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c3_mf_rr1.wav",
+      "sha256": "a4dc414a402fb8468cd6de55e5e938bceed083d57a2632f22ebe9f8017f3e0a8",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c3_mf_rr1.wav",
+      "sourceSha256": "ab23f262cef3bbf1f889a06501d85362d263199ca9a7299d4129f861d307507d"
+    },
+    "bass-darkblack_c3_mp_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c3_mp_rr1.wav",
+      "sha256": "f6296db69b05a8469243edeb8a2721fc776f93ede66ec1fdf42f8ed4709e1b6e",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c3_mp_rr1.wav",
+      "sourceSha256": "6701ca26400a020976b79ff2fe64cc306a003dbf1b2b09584b45402281929d3a"
+    },
+    "bass-darkblack_c3_p_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c3_p_rr1.wav",
+      "sha256": "88e90bab3b3179e61fc1725befc7013d91181992e9988775ea394c777337386c",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c3_p_rr1.wav",
+      "sourceSha256": "ee0f4eec353e38ec83dd2a7482586791b0fe10e2493a3e0a4fea5344265cd73e"
+    },
+    "bass-darkblack_c4_f_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c4_f_rr1.wav",
+      "sha256": "136bcb6aa41d43bfea3657ffc91baa03dd1cc318f5ef0a9be2cf36b1983870ef",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c4_f_rr1.wav",
+      "sourceSha256": "322f7b28fad2cac71e861a5954f097e219db467525fa386dde7d3ae67ccece7a"
+    },
+    "bass-darkblack_c4_mf_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c4_mf_rr1.wav",
+      "sha256": "59916d32e9addfd1fdb0e7f8b80144faa106c2463e4b6cb16af4a77acc40feb2",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c4_mf_rr1.wav",
+      "sourceSha256": "f0223ed8b0516fda87e03fb0a70b3bb27749d900ef43be6b5b831a741b9c4b73"
+    },
+    "bass-darkblack_c4_mp_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c4_mp_rr1.wav",
+      "sha256": "91af2b994cd3a4dc6cb905d0514fb5ab91dfbd5c927dd72e63abfff01b1319c2",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c4_mp_rr1.wav",
+      "sourceSha256": "fc3a455b84fcbe0f13629c6dae69da8f512b57301ddf8e6d8b8031b04457ce17"
+    },
+    "bass-darkblack_c4_p_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_c4_p_rr1.wav",
+      "sha256": "9028341806ddc3cacb32037652d27844cdafb01c084007de763be3f3f253e90a",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_c4_p_rr1.wav",
+      "sourceSha256": "3d761970a6993b2712540b2dd9a26ef7666f6519ea6be0d372937a7c061f792c"
+    },
+    "bass-darkblack_eb3_f_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_eb3_f_rr1.wav",
+      "sha256": "7472722eb8eba08a85b3142bfa2b75860802da4cd5cc73abfe385a6a6d109048",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_eb3_f_rr1.wav",
+      "sourceSha256": "9cbf5bb930da29842351875be68fbf4c2dfc630b3bde26444fc2614d54d05fea"
+    },
+    "bass-darkblack_eb3_mf_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_eb3_mf_rr1.wav",
+      "sha256": "49b10924bbc275984f8146ea338e5ea188dccf96e6416fb1abc125f92667ac12",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_eb3_mf_rr1.wav",
+      "sourceSha256": "ab505138d82c17a39a27f3fdca58f3ec9e4985456a56c9065d2c1f58971c0eef"
+    },
+    "bass-darkblack_eb3_mp_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_eb3_mp_rr1.wav",
+      "sha256": "60087f48531f932e250843227baf422291dbf8f008ba4c0df22e242d5b8f16fe",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_eb3_mp_rr1.wav",
+      "sourceSha256": "e833bc325850592032b6101d0245a45057992b416abc2f10ac1c6371c4c23275"
+    },
+    "bass-darkblack_eb3_p_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_eb3_p_rr1.wav",
+      "sha256": "2d53627c0871e02869a8835b0398a87711090302aff8e09ab7582e7f3d513ee5",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_eb3_p_rr1.wav",
+      "sourceSha256": "2bbb9fdb5c4c277646a6e48fb67d64afa0d027d87509227d9950ef9f413cba8c"
+    },
+    "bass-darkblack_gb3_f_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_gb3_f_rr1.wav",
+      "sha256": "4ab3053f0a9f1e6e00db27e29414e56de5b099738e03ccb6d90b74a491ada777",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_gb3_f_rr1.wav",
+      "sourceSha256": "06cfbfae28f9ef4cdabced57f87ac6b3950985f1ec87fe0a410d5e6957d53645"
+    },
+    "bass-darkblack_gb3_mf_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_gb3_mf_rr1.wav",
+      "sha256": "4374805251416a0e7694d24ed49a0dfe9045ffc8fb9e321584fc998a9e53248d",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_gb3_mf_rr1.wav",
+      "sourceSha256": "925b2bddcd3ff19f20b666fa4c7557d515f1010e6489ed4cb1fdb7bb98b80375"
+    },
+    "bass-darkblack_gb3_mp_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_gb3_mp_rr1.wav",
+      "sha256": "9c303ff8c3de879b850f492ae77d3dc03e6a93c5497b62e57177c48b422f3d7b",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_gb3_mp_rr1.wav",
+      "sourceSha256": "b9217c3154c7c60fde023b5b266b924df63ec093a3b23823ab377103080a109f"
+    },
+    "bass-darkblack_gb3_p_rr1.wav": {
+      "source": "darkblack",
+      "originalPath": "Samples/darkblack/reg/darkblack_gb3_p_rr1.wav",
+      "sha256": "01459102df378b207ae50685416acae24b2a1d0d2845c5c9cf490be1daee65c8",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.black-and-blue-basses/6e7d674cdb41be7a54dbccb15472401ad01099b9/Samples/darkblack/reg/darkblack_gb3_p_rr1.wav",
+      "sourceSha256": "a76598a5245d001bacae29ed6c013e3f2377a2cfb958b5b37840dd711df3f384"
+    },
+    "gtr-55-soft.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/G3_s4_soft_01.flac",
+      "sha256": "58530d7a274cb8975dd666b86ce8ca4be2c07fbdb759e9be668f77594765cee7",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/G3_s4_soft_01.flac",
+      "sourceSha256": "47334e55a4bdf42d0304312d0f642225e825295883b0f9333d52bd5c36e666d4"
+    },
+    "gtr-55-regular.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/G3_s4_01.flac",
+      "sha256": "6892bfa8ef4b6d23a225148af9e0c4c113160ee5809dd269c24ed836de85e69c",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/G3_s4_01.flac",
+      "sourceSha256": "2d9f6edeb90387b2ada70009c7b83c04cd2c03b464d6e1a6826577891d1be4b3"
+    },
+    "gtr-59-soft.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/B3_s5_soft_01.flac",
+      "sha256": "6722cfc653c1f7c4daf98a5e332e01ce4498eca8b6b5c130e386650a6bbdd76e",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/B3_s5_soft_01.flac",
+      "sourceSha256": "6cac717bc21af51918b863b670657cafa1a29c69bc119047739cd4119f4a6cf4"
+    },
+    "gtr-59-regular.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/B3_s5_01.flac",
+      "sha256": "ca9e1945b0c8803892992de56e46f3f96816ab6633eeb8205160b41221093a67",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/B3_s5_01.flac",
+      "sourceSha256": "047f86b03f6cdc6313299a77ac66ac3b36d41bcf89b6063203f86ae8dcef87da"
+    },
+    "gtr-61-soft.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/C#4_s5_soft_01.flac",
+      "sha256": "141fb63d58f36213c700420889cd6c00d0ac2837bda1078556c680080e8996e3",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/C%234_s5_soft_01.flac",
+      "sourceSha256": "96e55dd1a1aa0e956052bcde7a2cee92246a32bbe98634131c2f86d89de849bd"
+    },
+    "gtr-61-regular.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/C#4_s5_01.flac",
+      "sha256": "ecf8ce5147302f6c12d52cac3f7a528b8e8efd28fdc9c854cd750d3f9c189d80",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/C%234_s5_01.flac",
+      "sourceSha256": "20ee958866da33fa0e14d98505a46d9ae7f6626b5ecd8d7ba44b477978949e67"
+    },
+    "gtr-64-soft.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/E4_s6_soft_01.flac",
+      "sha256": "d17194faa42d683c525080a6f4f1e628f3ce1211390b2cce04ee63d76d8d1e16",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/E4_s6_soft_01.flac",
+      "sourceSha256": "ad29c42900cf3fa5b5dcbca6253f55f4d9619cca557c7cff0d4d908775fd63bd"
+    },
+    "gtr-64-regular.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/E4_s6_01.flac",
+      "sha256": "9a34d12ae572c903a02bd1f82179f91b76e2db875363c4f58bb2df5cf4877a46",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/E4_s6_01.flac",
+      "sourceSha256": "113204726cc74223356e9d6773204a687e9ba57288057aa741f40ab719f54a86"
+    },
+    "gtr-67-regular.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/G4_s6_01.flac",
+      "sha256": "4d8cad94fca2a842fc252990ca84a231d3aab79e1e294c89b0d7eea9462b115e",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/G4_s6_01.flac",
+      "sourceSha256": "a907b48090b4223b64f539b8a82d27940130a632705c72b4a548845a09fff946"
+    },
+    "gtr-71-regular.wav": {
+      "source": "fsbs",
+      "originalPath": "samples/bridge/B4_s6_01.flac",
+      "sha256": "0e9070a031d5422be19187ae492f3e97adba0ecfd2cb4533a512d1ae90eac085",
+      "sourceUrl": "https://raw.githubusercontent.com/freepats/electric-guitar-FSBS-clean/192cf0d9bf2c4ba6ead8e3524ba3f78818e4fe91/samples/bridge/B4_s6_01.flac",
+      "sourceSha256": "8750f1105ae3326024db1c8f7592f87722d564e7099a8a0c6ab3155bbfd6e4c2"
+    },
+    "gtr-mute-1.wav": {
+      "source": "shiny",
+      "originalPath": "Samples/electric/mute_strings2_rr1_2.wav",
+      "sha256": "535760e85ed909252f26cfcdec5e92a9a3c4e8af084e44a50204c3705429b494",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.shinyguitar/57243cca85277dbcc120ce17c6178032f93c80f3/Samples/electric/mute_strings2_rr1_2.wav",
+      "sourceSha256": "3214609e51e0e2dbc878a4d149164ae455978da476948af613f237b7f3333d9a"
+    },
+    "gtr-mute-2.wav": {
+      "source": "shiny",
+      "originalPath": "Samples/electric/mute_strings2_rr2_2.wav",
+      "sha256": "980c48c13821ddbb4754140a47317c08e87636990540f639cf57b08e63750a94",
+      "sourceUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.shinyguitar/57243cca85277dbcc120ce17c6178032f93c80f3/Samples/electric/mute_strings2_rr2_2.wav",
+      "sourceSha256": "0de27facfe6138c464fdd526d801865517a688a9f76e8e9841a056c5e19ec332"
+    },
+    "organ-56.wav": {
+      "source": "drawbar",
+      "originalPath": "DrawbarOrganEmulation-SFZ-20190712/samples/G#3.wav",
+      "sha256": "2a55fdb11cc002ba1bf5555351a4595d45bf20db5d51d58c977119d2ff032b84",
+      "sourceUrl": "https://freepats.zenvoid.org/Organ/DrawbarOrganEmulation/DrawbarOrganEmulation-SFZ-20190712.tar.xz",
+      "sourceSha256": "f0dd7a9040fe50e349d333f8039ff615ddbdde330ef1eddfa4fd6f594fb61189"
+    },
+    "organ-60.wav": {
+      "source": "drawbar",
+      "originalPath": "DrawbarOrganEmulation-SFZ-20190712/samples/C4.wav",
+      "sha256": "21ed018c9553b244799fcad3b4578f8c5ef51e0d166d4f21db6078575f650cac",
+      "sourceUrl": "https://freepats.zenvoid.org/Organ/DrawbarOrganEmulation/DrawbarOrganEmulation-SFZ-20190712.tar.xz",
+      "sourceSha256": "8f543f1816c320e3742f1616e33932d13b2aa3a540ba313a91506ce545564156"
+    },
+    "organ-64.wav": {
+      "source": "drawbar",
+      "originalPath": "DrawbarOrganEmulation-SFZ-20190712/samples/E4.wav",
+      "sha256": "72d50ddb2ab394098c78570429a7e7372c360b31be1dbae1af8a9a6726dcb707",
+      "sourceUrl": "https://freepats.zenvoid.org/Organ/DrawbarOrganEmulation/DrawbarOrganEmulation-SFZ-20190712.tar.xz",
+      "sourceSha256": "d5f7636fc1bac58d4adc008ae943f5f8b2a2801893d0e901dd930b661dfddbde"
+    },
+    "organ-68.wav": {
+      "source": "drawbar",
+      "originalPath": "DrawbarOrganEmulation-SFZ-20190712/samples/G#4.wav",
+      "sha256": "d27dd64390d943360fb56440d60d791d77fe6db00cbdbf1d16b901bcf99adcb6",
+      "sourceUrl": "https://freepats.zenvoid.org/Organ/DrawbarOrganEmulation/DrawbarOrganEmulation-SFZ-20190712.tar.xz",
+      "sourceSha256": "ea827c88f1e89fcd68f181662304c3d3e72f3244c01996e3c64df2a47f9b3d0a"
+    },
+    "piano-24.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/24.mp3",
+      "sha256": "caba05f0be4d9f6030adcc033208b49ac54e47d58edc57b743085b095b4ea395",
+      "sourceSha256": "caba05f0be4d9f6030adcc033208b49ac54e47d58edc57b743085b095b4ea395"
+    },
+    "piano-36.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/36.mp3",
+      "sha256": "7029a9e84f748433bc33d067ee13d37d0b866768f09ae6c7dac8e2e98e1e53ca",
+      "sourceSha256": "7029a9e84f748433bc33d067ee13d37d0b866768f09ae6c7dac8e2e98e1e53ca"
+    },
+    "piano-48.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/48.mp3",
+      "sha256": "bb70dd921d81b3dda561c19b5c029292ae5a6fba1947e364bf274218ce19a9d1",
+      "sourceSha256": "bb70dd921d81b3dda561c19b5c029292ae5a6fba1947e364bf274218ce19a9d1"
+    },
+    "piano-54.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/54.mp3",
+      "sha256": "960fefd90f56608b7edf958dadfeca893cff5744ab9034d61e419401fe45ce9c",
+      "sourceSha256": "960fefd90f56608b7edf958dadfeca893cff5744ab9034d61e419401fe45ce9c"
+    },
+    "piano-57.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/57.mp3",
+      "sha256": "8e108fe228e34e32f6b4e61efff732eec53058a9e6f05a8d8e719598b132c4f9",
+      "sourceSha256": "8e108fe228e34e32f6b4e61efff732eec53058a9e6f05a8d8e719598b132c4f9"
+    },
+    "piano-60.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/60.mp3",
+      "sha256": "689eaa4c2fd7f29a2cc0e386eec462156d523a87d701269e5e2458e66056f4f6",
+      "sourceSha256": "689eaa4c2fd7f29a2cc0e386eec462156d523a87d701269e5e2458e66056f4f6"
+    },
+    "piano-63.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/63.mp3",
+      "sha256": "663e8bb3e2d0fa23a30526dcd7ab0e42609c193c07025647ef46badcf81ec211",
+      "sourceSha256": "663e8bb3e2d0fa23a30526dcd7ab0e42609c193c07025647ef46badcf81ec211"
+    },
+    "piano-66.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/66.mp3",
+      "sha256": "613652f5c96e35736ce6a46bc4ddb6ba1076d1fb16a35a4c22c14e67efdde57c",
+      "sourceSha256": "613652f5c96e35736ce6a46bc4ddb6ba1076d1fb16a35a4c22c14e67efdde57c"
+    },
+    "piano-69.mp3": {
+      "source": "sal",
+      "originalPath": "client/src/modules/piano-academy/audio-assets/69.mp3",
+      "sha256": "a62df24a2c84cea8d18c1fa8aca7c18c877ba2b76a00a591256fa74d3ce54ac3",
+      "sourceSha256": "a62df24a2c84cea8d18c1fa8aca7c18c877ba2b76a00a591256fa74d3ce54ac3"
+    }
+  }
+}
