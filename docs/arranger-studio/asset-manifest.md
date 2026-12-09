@@ -1,5 +1,9 @@
 # MT-05 V2 — Asset Manifest & Recovery
 
+## MT-05V2.03A
+
+Revision `sections-2` tiếp tục dùng sound pack `acoustic-pop-prototype@1`. Tệp tham chiếu của chủ dự án `FunkPopRock.T108.prs` có SHA-256 `00272bcdb14d8c44b0de6f393465079947ba1d7536ddad23fe065b3d0797f6db`, trùng bản Gate 1. Tệp này nằm trong đính kèm tham chiếu. Các pattern và bản thu của Arranger Studio được lưu cùng manifest bên dưới.
+
 ## Bộ sample của MT-05V2.02
 
 Prototype dùng 29 bản thu, tổng cộng 5.079.046 byte âm thanh nén hoặc PCM trước khi giải mã. Mỗi sample được ghim nguồn, revision và SHA-256 trong [sound-pack.json](../../client/src/modules/arranger-studio/audio-assets/sound-pack.json). Các WAV đã xử lý nằm trên GitHub cùng mã module. Piano đọc 13 MP3 sẵn có trong V42 và dùng tuning của từng root.

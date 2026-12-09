@@ -1,6 +1,9 @@
 export const PPQ = 960;
-export const sectionTypes = ["intro", "main-a", "main-b", "fill", "outro"] as const;
-export type SectionType = (typeof sectionTypes)[number];
+export const prototypeSectionTypes = ["intro", "main-a", "main-b", "fill", "outro"] as const;
+export const sectionTypes = ["intro", "main-a", "main-b", "fill-a", "fill-b", "outro"] as const;
+type PrototypeSectionType = (typeof prototypeSectionTypes)[number];
+export type StudioSectionType = (typeof sectionTypes)[number];
+export type SectionType = StudioSectionType | PrototypeSectionType;
 
 export interface Ref {
   readonly id: string;
@@ -39,15 +42,34 @@ export interface StyleSection {
   readonly events: readonly PatternEvent[];
 }
 
-export interface Style extends Ref {
-  readonly schemaVersion: 1;
+interface StyleBase extends Ref {
   readonly title: string;
   readonly ppq: typeof PPQ;
   readonly meter: { readonly numerator: number; readonly denominator: number };
   readonly defaultTempoBpm: number;
   readonly soundPack: Ref;
   readonly tracks: readonly StyleTrack[];
-  readonly sections: Readonly<Record<SectionType, StyleSection>>;
+}
+
+export type PrototypeStyle = StyleBase & {
+  readonly schemaVersion: 1;
+  readonly sections: Readonly<Record<PrototypeSectionType, StyleSection>>;
+};
+
+export type StudioStyle = StyleBase & {
+  readonly schemaVersion: 2;
+  readonly sections: Readonly<Record<StudioSectionType, StyleSection>>;
+};
+
+export type Style = PrototypeStyle | StudioStyle;
+
+export function styleSection(style: Style, type: SectionType): StyleSection | undefined {
+  const sections: Readonly<Partial<Record<SectionType, StyleSection>>> = style.sections;
+  return Object.hasOwn(sections, type) ? sections[type] : undefined;
+}
+
+export function usesHarmony(style: Style, type: SectionType): boolean {
+  return style.schemaVersion === 1 || type !== "intro";
 }
 
 export interface SectionInstance {

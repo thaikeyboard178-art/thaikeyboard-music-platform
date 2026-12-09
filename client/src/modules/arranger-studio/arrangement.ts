@@ -1,7 +1,7 @@
 import { type Chord, parseChord } from "./chords";
 import { chooseBassNote, chooseChordVoicing, chooseDegreeNote } from "./harmony";
 import {
-  isMain, sameRef, type PatternEvent, type Progression,
+  isMain, sameRef, styleSection, usesHarmony, type PatternEvent, type Progression,
   type Project, type SectionInstance, type Style, type TickRange,
 } from "./model";
 import { patternBarsForTrack, validateStyle } from "./style";
@@ -10,6 +10,8 @@ export interface SectionSpan extends TickRange {
   readonly id: string;
   readonly type: SectionInstance["type"];
   readonly bars: number;
+  readonly harmonyStartTick: number;
+  readonly harmonyEndTick: number;
 }
 
 export interface ChordSpan extends TickRange {
@@ -35,6 +37,7 @@ export interface Arrangement {
   readonly barTicks: number;
   readonly beatTicks: number;
   readonly durationTicks: number;
+  readonly harmonyDurationTicks: number;
   readonly sections: readonly SectionSpan[];
   readonly chords: readonly ChordSpan[];
   readonly events: readonly ScoreEvent[];
@@ -79,16 +82,15 @@ function readPhrase(progression: Progression, barTicks: number, beatTicks: numbe
   return { lengthTicks, changes };
 }
 
-function placePhrase(phrase: Phrase, startTick: number, endTick: number, output: ChordSpan[]) {
-  for (let origin = startTick; origin < endTick; origin += phrase.lengthTicks) {
+function placePhrase(phrase: Phrase, startTick: number, endTick: number, output: ChordSpan[], harmonyStartTick = 0) {
+  const firstOrigin = startTick - harmonyStartTick % phrase.lengthTicks;
+  for (let origin = firstOrigin; origin < endTick; origin += phrase.lengthTicks) {
     for (let i = 0; i < phrase.changes.length; i++) {
       const { tick, chord } = phrase.changes[i];
       if (origin + tick >= endTick) break;
-      output.push({
-        startTick: origin + tick,
-        endTick: Math.min(endTick, origin + (phrase.changes[i + 1]?.tick ?? phrase.lengthTicks)),
-        chord,
-      });
+      const from = Math.max(startTick, origin + tick);
+      const to = Math.min(endTick, origin + (phrase.changes[i + 1]?.tick ?? phrase.lengthTicks));
+      if (from < to) output.push({ startTick: from, endTick: to, chord });
     }
   }
 }
@@ -106,8 +108,11 @@ function spanAt<T extends TickRange>(spans: readonly T[], tick: number): T {
 
 export function positionAt(score: Arrangement, tick: number) {
   const inSong = Math.min(score.durationTicks - 1, Math.max(0, Math.floor(tick)));
+  const section = spanAt(score.sections, inSong);
+  const harmonic = section.harmonyStartTick < section.harmonyEndTick;
   return {
-    section: spanAt(score.sections, inSong), chord: spanAt(score.chords, inSong).chord,
+    section, chord: harmonic ? spanAt(score.chords, inSong).chord : undefined,
+    harmonyTick: section.harmonyStartTick + (harmonic ? inSong - section.startTick : 0),
     bar: Math.floor(inSong / score.barTicks) + 1,
     beat: Math.floor(inSong % score.barTicks / score.beatTicks) + 1,
   };
@@ -121,7 +126,7 @@ interface PlacedEvent extends TickRange {
 function placePatterns(style: Style, sections: readonly SectionSpan[], barTicks: number): PlacedEvent[] {
   const placed: PlacedEvent[] = [];
   for (const section of sections) {
-    const pattern = style.sections[section.type];
+    const pattern = styleSection(style, section.type)!;
     for (const event of pattern.events) {
       const period = patternBarsForTrack(pattern, event.trackId) * barTicks;
       for (let startTick = section.startTick + event.tick; startTick < section.endTick; startTick += period) {
@@ -227,30 +232,40 @@ export function compileArrangement(style: Style, project: Project): Arrangement 
   }
   const ids = new Set<string>();
   let durationTicks = 0;
+  let harmonyDurationTicks = 0;
   const sections = project.sections.map(({ id, type, bars: override }): SectionSpan => {
-    if (!id || ids.has(id) || !Object.hasOwn(style.sections, type) || (override !== undefined && !isMain(type))) {
+    const pattern = styleSection(style, type);
+    if (!id || ids.has(id) || !pattern || (override !== undefined && !isMain(type))) {
       throw new Error(`ID, loại hoặc số ô không hợp lệ ở section ${id}.`);
     }
     ids.add(id);
-    const bars = override ?? style.sections[type].patternBars;
+    const bars = override ?? pattern.patternBars;
     const endTick = durationTicks + bars * barTicks;
     if (!Number.isSafeInteger(bars) || bars < 1 || !Number.isSafeInteger(endTick)) {
       throw new Error(`Số ô nhịp không hợp lệ ở section ${id}.`);
     }
-    const span = { id, type, bars, startTick: durationTicks, endTick };
+    const harmonyStartTick = harmonyDurationTicks;
+    if (usesHarmony(style, type)) harmonyDurationTicks += bars * barTicks;
+    const span = { id, type, bars, startTick: durationTicks, endTick, harmonyStartTick, harmonyEndTick: harmonyDurationTicks };
     durationTicks = endTick;
     return span;
   });
   if (!sections.length) throw new Error("Cần có ít nhất một section.");
 
   const chords: ChordSpan[] = [];
+  const harmonicSections = sections.filter(section => section.harmonyStartTick < section.harmonyEndTick);
   if (project.harmony.mode === "global") {
-    const phrase = readPhrase(project.harmony.progression, barTicks, beatTicks, project.transposeSemitones);
-    placePhrase(phrase, 0, durationTicks, chords);
+    if (harmonicSections.length) {
+      const phrase = readPhrase(project.harmony.progression, barTicks, beatTicks, project.transposeSemitones);
+      if (harmonyDurationTicks === durationTicks) placePhrase(phrase, 0, durationTicks, chords);
+      else for (const section of harmonicSections) {
+        placePhrase(phrase, section.startTick, section.endTick, chords, section.harmonyStartTick);
+      }
+    }
   } else {
     const { progressions } = project.harmony;
-    if (Object.keys(progressions).length !== sections.length) throw new Error("Hòa âm Section phải khớp các đoạn trong bài.");
-    for (const section of sections) {
+    if (Object.keys(progressions).length !== harmonicSections.length) throw new Error("Hòa âm Section phải khớp các đoạn có hòa âm.");
+    for (const section of harmonicSections) {
       const progression = Object.hasOwn(progressions, section.id) ? progressions[section.id] : undefined;
       if (!progression || (progression.fit !== "repeat" && (progression.fit !== "exact" || progression.bars !== section.bars))) {
         throw new Error(`Đoạn ${section.id}: nhập đủ hòa âm cho ${section.bars} ô hoặc bật lặp.`);
@@ -260,7 +275,7 @@ export function compileArrangement(style: Style, project: Project): Arrangement 
     }
   }
   const events = renderEvents(placePatterns(style, sections, barTicks), chords, tracks, barTicks, beatTicks);
-  return { style, tempoBpm: project.tempoBpm, barTicks, beatTicks, durationTicks, sections, chords, events };
+  return { style, tempoBpm: project.tempoBpm, barTicks, beatTicks, durationTicks, harmonyDurationTicks, sections, chords, events };
 }
 
 export function eventTrace(score: Arrangement) {

@@ -17,13 +17,14 @@ Arranger Studio là công cụ soạn và nghe phần đệm. Các điều khi�
 
 | Section | Vai trò | Độ dài |
 | --- | --- | --- |
-| Intro | Thiết lập groove và đưa bài vào Main | Cố định theo style |
+| Intro | Đếm nhịp bằng trống hoặc fill nhẹ trước phần đệm | 1 ô, hòa âm tạm dừng |
 | Main A | Phần đệm cơ bản, chừa khoảng cho giai điệu | Số ô do người dùng đặt |
 | Main B | Phát triển Main A bằng cách đổi groove, mật độ, nhạc cụ tham gia và cách phối khí | Số ô do người dùng đặt |
-| Fill | Câu chuyển chuẩn bị cho section kế tiếp | Cố định theo style |
-| Outro | Khép câu và nhả các track có sustain | Cố định theo style |
+| Fill A | Câu chuyển nhẹ theo hòa âm tại vị trí hiện tại | 1 ô |
+| Fill B | Câu chuyển mạnh với pattern riêng | 1 ô |
+| Outro | Khép câu theo hợp âm đã soạn và để âm thanh tắt tự nhiên | 1 ô |
 
-Mỗi style có một định nghĩa cho từng loại trong bảng. Một bài nhạc có thể dùng bất kỳ số lần xuất hiện nào của từng loại, thay thứ tự, nhân bản hoặc xóa từng section, và bỏ Intro hay Outro. Mỗi lần xuất hiện có ID riêng để giữ đúng phần hòa âm khi sắp xếp. Main A và Main B lặp mô típ tới số ô được chọn, kể cả khi kết thúc giữa chu kỳ mô típ. Intro, Fill và Outro sử dụng độ dài đã biên soạn. [Định dạng dữ liệu](data-formats.md)
+Style chính thức có đủ sáu định nghĩa. Người dùng có thể thay thứ tự, nhân bản hoặc xóa bất kỳ section nào. Mỗi lần xuất hiện có ID riêng để giữ hòa âm khi di chuyển. Main A và Main B lặp mô típ tới số ô được chọn, kể cả khi kết thúc giữa chu kỳ. Fill A và Fill B có thể đặt trước hoặc sau bất kỳ Main nào. Intro là một ô trong bài. Count-in thuộc Transport và được điều khiển riêng ở mốc thích hợp. [Định dạng dữ liệu](data-formats.md)
 
 ### Các track phối khí
 
@@ -48,8 +49,8 @@ FunkPopRock là tài liệu tham chiếu phối khí từ báo cáo MT-05.03C.1 
 
 | Chế độ | Cách nhập | Quy tắc phát |
 | --- | --- | --- |
-| Global Chord Progression | Một vòng có độ dài xác định cho cả bài | Vị trí vòng được tính từ đầu bài và tiếp tục đi qua Intro, Main A, Main B, Fill và Outro |
-| Section Chord Progression | Một bản hòa âm cho từng lần xuất hiện của section | Dùng vị trí trong section. Nếu muốn lặp bản hòa âm ngắn hơn section, người dùng phải chọn lặp rõ ràng |
+| Global Chord Progression | Một vòng chung cho các ô có hòa âm | Vòng bắt đầu ở ô có hòa âm đầu tiên, chạy qua hai Main, hai Fill và Outro. Mỗi Intro giữ nguyên pha trong một ô |
+| Section Chord Progression | Một bản hòa âm cho từng lần xuất hiện của section có hòa âm | Dùng vị trí trong section. Nếu muốn lặp bản hòa âm ngắn hơn section, người dùng phải chọn lặp rõ ràng |
 
 Chord Editor hiển thị tên hợp âm người dùng đã nhập và vị trí đổi trên ô nhịp. Ký hiệu nhập sai, chưa hỗ trợ hoặc mơ hồ phải trả lỗi tại đúng vị trí. Playback và export chỉ sử dụng hòa âm đã hợp lệ. Transpose dịch toàn bộ cao độ có tính hòa âm, kể cả slash bass, theo số bán âm đã chọn. Ký hiệu gốc vẫn được lưu cùng project.
 
@@ -58,7 +59,10 @@ Chord Editor hiển thị tên hợp âm người dùng đã nhập và vị tr�
 | Mốc | Trải nghiệm |
 | --- | --- |
 | MT-05V2.01 | Đặc tả, thiết kế kỹ thuật, dữ liệu đề xuất và kịch bản kiểm chứng |
-| Prototype | Acoustic Pop 4/4 với Piano, Bass và Drums, đủ năm section mẫu. Fixture tám track kiểm chứng compiler và timeline bằng dữ liệu nhạc cụ mẫu |
+| MT-05V2.02 | Acoustic Pop 4/4 với Piano, Bass và Drums ở revision năm section. Fixture tám track kiểm chứng compiler và timeline bằng dữ liệu nhạc cụ mẫu |
+| MT-05V2.03 | Kiến trúc sáu section và Acoustic Pop 6–8 track dùng bản thu. Developer Test Panel để thử hòa âm, cấu trúc, playback và mixer |
+| MT-05V2.04A | Thiết kế workspace và mockup tương tác cần chủ dự án phê duyệt |
+| MT-05V2.04B | Project Studio theo thiết kế đã duyệt |
 | Sản phẩm đầu tiên | Chọn style, soạn hòa âm và cấu trúc, tempo, transpose, mixer, điều khiển phát, lưu và mở project trên thiết bị |
 | Các bản mở rộng | Thêm số chỉ nhịp được biên soạn, metronome và count-in, biến thể style, ghi phần biểu diễn, WAV, MIDI, MP3 và chia sẻ theo các mốc được duyệt |
 
@@ -66,12 +70,26 @@ Tiêu chí sản phẩm tập trung vào chất lượng phần đệm và tính
 
 ## Master Style đầu tiên đề xuất
 
-**Acoustic Pop 4/4**, mặc định **84 BPM**. Intro 2 ô, mô típ Main A 4 ô, mô típ Main B 4 ô, Fill 1 ô và Outro 2 ô. Bố cục mặc định gồm năm section theo thứ tự này. Prototype dùng bộ trống acoustic, bass điện và piano acoustic. Việc chọn các track cho Master Style tiếp theo dựa trên phần phối khí và thẩm âm thực tế.
+**Acoustic Pop 4/4**, mặc định **84 BPM**. Intro, Fill A, Fill B và Outro mỗi phần một ô. Main A và Main B có chu kỳ biên soạn và số ô phát riêng. Bố cục đối chiếu là Intro → Main A → Fill A → Main A → Fill B → Main B → Outro. Bố cục thứ hai đi từ Main B về Main A với phần đầu và cuối được cắt gọn.
 
-- **Intro** mở thưa và xác lập nhịp. Bass và piano thích ứng từ hợp âm đầu tiên.
+- **Intro** dùng trống để mở nhịp. Bass, piano và các bè hòa âm bắt đầu ở phần có hợp âm.
 - **Main A** dùng trống, bass và piano nhẹ để giữ không gian cho giai điệu.
 - **Main B** phát triển cùng groove bằng hi-hat, vị trí nhấn bass và voicing mở hơn.
-- **Fill** tạo chuyển động trống trong một ô. Bass chỉ dùng nốt dẫn khi phù hợp với hợp âm đang có và đích kế tiếp.
+- **Fill A** tạo tín hiệu chuyển thưa. **Fill B** dùng câu trống và bè đệm khác để tạo cao trào. Cả hai đọc hợp âm đang có và giữ pha vòng chung.
 - **Outro** giảm mật độ, kết vào hợp âm cuối do người dùng chọn và để đuôi âm tắt tự nhiên.
 
 Thẩm âm qua vòng trưởng, thứ, có slash bass và có dominant ngoài giọng. Nghe đủ từng section và các điểm nối, gồm Main A → Fill → Main B, Main B → Main A và Main B → Outro. Chỉ chốt Master Style khi phần đệm rõ hòa âm, groove nhất quán và Main B nghe khác Main A ngay cả khi dùng cùng bộ nhạc cụ. [Kế hoạch kiểm chứng](validation-plan.md)
+
+## Định hướng workspace cho MT-05V2.04A
+
+Ảnh Multiscale của chủ dự án minh họa cách tổ chức một workspace âm nhạc. Giao diện THAIKEYBOARD sẽ có hệ màu riêng với cam `#FF583B`, chế độ sáng và tối, bố cục gọn và trạng thái điều khiển dễ đọc. Mockup tương tác được duyệt trước khi triển khai Project Studio.
+
+| Vùng | Nội dung cần thử trong mockup |
+| --- | --- |
+| Thanh công cụ | New, Open, Save, Export, Settings |
+| Sidebar trái | Style Library, Tempo, Transpose, Time Signature, Global/Section Mode và sắp xếp section |
+| Workspace | Song Structure Timeline, Chord Track, Arrangement Timeline, playhead đồng bộ theo section, ô và phách, chỉnh hợp âm ngay trên ô |
+| Sidebar phải | Danh sách track động, Volume, Pan, Mute, Solo và thiết lập riêng của từng track |
+| Transport cố định | Play, Pause, Stop, Loop, Count-in, Metronome và REC ở mốc thu âm |
+
+Sidebar có thể thu gọn. Mobile dùng panel vừa màn hình để điều khiển phát luôn sẵn. Chord Editor chính thức chọn Root, Chord quality, Extension, Alteration, Slash bass và vị trí đổi hợp âm trong ô. MT-05V2.03 dùng Developer Test Panel để kiểm chứng nội dung và playback.

@@ -34,6 +34,14 @@ Chủ dự án đồng ý tiếp tục hướng âm thanh của prototype và y�
 - **Đã kiểm chứng** fixture tám track ở cả hai mode và ca thêm track thứ chín. TypeScript, build ứng dụng, build Sites, build prototype, 1.638 regression test và 5 smoke test đạt. Mười project và mười trace của Acoustic Pop khớp `.02` từng byte, 13 WAV đối chiếu sai khác tối đa một đơn vị PCM16. [Kết quả kiểm chứng](docs/arranger-studio/validation-plan.md)
 - **Các mốc tiếp theo** thẩm âm sound pack đủ track, đo tài nguyên theo thiết bị và triển khai MIDI/stem theo track ở mốc export. Acoustic Pop dùng lại 29 bản thu của prototype. [Đặc tả 6–8 track](docs/arranger-studio/product-specification.md) · [Kiến trúc](docs/arranger-studio/technical-architecture.md) · [Định dạng dữ liệu](docs/arranger-studio/data-formats.md)
 
+## Arranger Studio V2 — MT-05V2.03A
+
+Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendum. Nhánh `mt-05v2-arranger-studio` tiếp tục từ `af9ea5674d8a52204623a3e3d13bf792856b7491`. Bản đối chiếu năm section nằm tại `9e3dd5f453835b423fb1e7c9fde4bbab4a606172`.
+
+- **Đã triển khai** style v2 với Intro, Main A, Main B, Fill A, Fill B và Outro. Intro chỉ dùng trống và giữ pha hòa âm. Compiler kiểm tra revision để phát đúng project v1 hoặc v2.
+- **Đã kiểm chứng** 1.645 regression test, gồm 53 ca Arranger Studio, TypeScript, build app/Sites/prototype, Sites smoke 5/5 và Developer Test Panel trong Chromium. [Fixture sáu section](client/src/modules/arranger-studio/section-architecture.test.ts)
+- **Tiếp theo** MT-05V2.03B biên soạn Acoustic Pop 6–8 track với sound pack ghi công đầy đủ. Ảnh Multiscale là tài liệu định hướng cho mockup MT-05V2.04A. [Đặc tả](docs/arranger-studio/product-specification.md) · [Manifest](docs/arranger-studio/asset-manifest.md)
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

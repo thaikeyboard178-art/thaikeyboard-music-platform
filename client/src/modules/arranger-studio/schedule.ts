@@ -9,12 +9,21 @@ export interface Occurrence {
   readonly cutoff?: number;
 }
 
-type RegionEvent = Omit<Occurrence, "cycle" | "cutoff">;
+type RegionEvent = Omit<Occurrence, "cycle">;
 
 function clipEvents(score: Arrangement, from: number, to: number): RegionEvent[] {
+  const releaseCaps = new Map<string, number>();
+  for (const [i, section] of score.sections.entries()) {
+    const next = score.sections[i + 1];
+    if (next && next.harmonyStartTick === next.harmonyEndTick) releaseCaps.set(section.id, next.startTick);
+  }
   return score.events.flatMap(event => {
     if (event.startTick >= to || event.endTick <= from || (event.kind === "hit" && event.startTick < from)) return [];
-    return [{ event, start: Math.max(from, event.startTick) - from, end: Math.min(to, event.endTick) - from }];
+    const cap = event.kind === "note" ? releaseCaps.get(event.sectionId) : undefined;
+    return [{
+      event, start: Math.max(from, event.startTick) - from, end: Math.min(to, event.endTick) - from,
+      cutoff: cap === undefined ? undefined : cap - from,
+    }];
   });
 }
 
@@ -75,8 +84,9 @@ export class PlaybackSchedule {
       else right = mid;
     }
     for (let i = left; i < list.length && offset + list[i].start < to; i++) {
-      const { event, start, end } = list[i];
-      output.push({ event, cycle, start: offset + start, end: offset + end, cutoff });
+      const { event, start, end, cutoff: releaseCap } = list[i];
+      const endOfVoice = releaseCap === undefined ? cutoff : Math.min(cutoff ?? Infinity, offset + releaseCap);
+      output.push({ event, cycle, start: offset + start, end: offset + end, cutoff: endOfVoice });
     }
   }
 }

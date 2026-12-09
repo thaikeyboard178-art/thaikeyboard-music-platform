@@ -1,4 +1,4 @@
-import { PPQ, type PatternEvent, type Style, type StyleSection } from "./model";
+import { PPQ, type PatternEvent, type PrototypeStyle, type StyleSection } from "./model";
 
 const bar = PPQ * 4;
 const tick = (beat: number) => Math.round(beat * PPQ);
@@ -55,7 +55,7 @@ function mainB(index: number): PatternEvent[] {
   ];
 }
 
-export const acousticPop: Style = {
+export const acousticPop: PrototypeStyle = {
   schemaVersion: 1,
   id: "acoustic-pop-4-4",
   revision: "prototype-1",

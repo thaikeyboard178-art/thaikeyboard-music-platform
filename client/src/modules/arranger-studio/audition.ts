@@ -10,7 +10,8 @@ export async function renderAudition(score: Arrangement, bank: SoundBank, mix: M
   const context = new OfflineAudioContext(2, Math.ceil((plan.firstLength * tickSeconds + 2.3) * sampleRate), sampleRate);
   const sampler = new Sampler(context, bank, score.style.tracks, mix);
   for (const item of plan.between(0, plan.firstLength)) {
-    sampler.schedule(item.event, item.start * tickSeconds, item.end * tickSeconds, item.cycle);
+    sampler.schedule(item.event, item.start * tickSeconds, item.end * tickSeconds, item.cycle,
+      item.cutoff === undefined ? undefined : item.cutoff * tickSeconds);
   }
   const buffer = await context.startRendering();
   return { buffer, peakVoices: sampler.peakVoices };

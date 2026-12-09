@@ -9,8 +9,10 @@ Các ngưỡng dưới đây là mục tiêu đề xuất cho nguyên mẫu. Ghi
 | MT-05V2.01 — Đặc tả | Hợp đồng sản phẩm, kiến trúc, dữ liệu, benchmark và phương án asset | Chủ dự án duyệt phạm vi và phương án thử tối thiểu |
 | MT-05V2.02 — Prototype | Trình biên dịch tick, trình phát local với một style thử 4/4, ba track và bộ sample nhỏ có nguồn rõ | Vector hòa âm/section đúng, timeline ổn định trên desktop và Safari iPhone, có bản nghe thử để duyệt hướng |
 | Addendum kiến trúc — Multi-track | Vai trò, chu kỳ, instrument mapping, articulation và mixer khai báo theo track. Kiểm thử với fixture tám track | Cả hai mode giữ đúng pha, chu kỳ và biên section. Acoustic Pop ba track qua regression |
-| MT-05V2.03 — Master Style | Biên soạn và thẩm âm đủ năm section Acoustic Pop 4/4, ghi manifest sound pack, lưu bản demo cho nhiều vòng hòa âm | Chủ dự án duyệt groove, âm sắc, phối giọng, fill, outro và những chỗ chuyển giữa section |
-| MT-05V2.04 — Project Studio | Bộ chỉnh hòa âm và cấu trúc, chọn style, tempo, transpose, mixer, transport, lưu/mở và nhập/xuất project | Save/reload, chuyển thiết bị bằng tệp, tình huống lưu trữ lỗi và giao diện desktop/mobile đạt. Các biến thể cần một lượt thẩm âm riêng |
+| MT-05V2.03A — Section Architecture | Sáu section, Intro trống giữ pha hòa âm, hai Fill và Outro một ô | Hai mode cùng compiler. Project v1 vẫn giữ revision và cách phát đã lưu |
+| MT-05V2.03B — Master Style | Acoustic Pop 4/4 với 6–8 track dùng mẫu thật. WAV Full Mix, riêng Fill, stems, sound check và trace | Chủ dự án duyệt groove, âm sắc, phối giọng, fill, outro và chuyển section |
+| MT-05V2.04A — UI/UX | Mockup tương tác của workspace desktop và mobile | Chủ dự án duyệt mockup trước khi triển khai sản phẩm |
+| MT-05V2.04B — Project Studio | Bộ chỉnh hòa âm và cấu trúc, chọn style, tempo, transpose, mixer, transport, lưu/mở và nhập/xuất project | Save/reload, chuyển thiết bị bằng tệp, tình huống lưu trữ lỗi và giao diện desktop/mobile đạt |
 | MT-05V2.05 — Recording và export | WAV, SMF Type 1, ghi biểu diễn hoặc master bus nếu được duyệt. MP3 sau khi đánh giá encoder | WAV/MIDI khớp timing và mixer theo hợp đồng. Hỗ trợ format, chất lượng và thời gian xuất được đo |
 | MT-05V2.06 — Tích hợp | Bản phát hành riêng của Arranger Studio và bộ regression liên module | Duyệt phạm vi tích hợp, tài nguyên và kết quả nghiệm thu trước phát hành |
 

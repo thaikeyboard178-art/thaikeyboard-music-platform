@@ -1,4 +1,4 @@
-import { PPQ, sectionTypes, type PatternEvent, type Style, type StyleSection, type StyleTrack } from "./model";
+import { isMain, PPQ, prototypeSectionTypes, sectionTypes, styleSection, usesHarmony, type PatternEvent, type Style, type StyleSection, type StyleTrack } from "./model";
 
 const chordDegree = /^[b#]?(?:[1-9]|1[0-3])$/;
 const hasText = (value: string) => typeof value === "string" && value.trim().length > 0;
@@ -46,7 +46,7 @@ export function validateStyle(style: Style) {
   const { numerator, denominator } = style.meter;
   const beatTicks = PPQ * 4 / denominator;
   const barTicks = numerator * beatTicks;
-  if (style.schemaVersion !== 1 || style.ppq !== PPQ ||
+  if ((style.schemaVersion !== 1 && style.schemaVersion !== 2) || style.ppq !== PPQ ||
       !Number.isSafeInteger(numerator) || numerator <= 0 ||
       !Number.isSafeInteger(denominator) || denominator <= 0 ||
       !Number.isSafeInteger(beatTicks) || !Number.isSafeInteger(barTicks)) {
@@ -69,14 +69,18 @@ export function validateStyle(style: Style) {
     }
     tracks.set(track.id, track);
   }
-  if (!tracks.size || Object.keys(style.sections).length !== sectionTypes.length ||
-      sectionTypes.some(type => !Object.hasOwn(style.sections, type))) {
-    throw new Error("Style cần đủ năm section và ít nhất một track.");
+  const expected = style.schemaVersion === 1 ? prototypeSectionTypes : sectionTypes;
+  if (!tracks.size || Object.keys(style.sections).length !== expected.length ||
+      expected.some(type => !styleSection(style, type))) {
+    throw new Error(`Style phiên bản ${style.schemaVersion} cần đủ ${expected.length} section và ít nhất một track.`);
   }
-  for (const type of sectionTypes) {
-    const section = style.sections[type];
+  for (const type of expected) {
+    const section = styleSection(style, type)!;
     if (!Number.isSafeInteger(section.patternBars) || section.patternBars <= 0 || !Number.isSafeInteger(section.patternBars * barTicks)) {
       throw new Error(`Pattern ${type} không có độ dài hợp lệ.`);
+    }
+    if (style.schemaVersion === 2 && !isMain(type) && section.patternBars !== 1) {
+      throw new Error(`Section ${type} phải dài đúng một ô.`);
     }
     for (const [id, bars] of Object.entries(section.trackPatternBars ?? {})) {
       if (!tracks.has(id) || !Number.isSafeInteger(bars) || bars <= 0 || bars > section.patternBars) {
@@ -84,6 +88,7 @@ export function validateStyle(style: Style) {
       }
     }
     for (const event of section.events) {
+      if (!usesHarmony(style, type) && event.kind !== "hit") throw new Error("Intro chỉ được dùng tiếng trống.");
       validateEvent(event, tracks.get(event.trackId), patternBarsForTrack(section, event.trackId) * barTicks);
     }
   }

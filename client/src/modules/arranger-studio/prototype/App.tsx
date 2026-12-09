@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { acousticPop } from "../acoustic-pop";
+import { acousticPopSections as acousticPop } from "../acoustic-pop-sections";
 import { compileArrangement, positionAt, type Arrangement } from "../arrangement";
-import { defaultMixer, demoProject, musicCases, type MusicCase } from "../demo-projects";
-import { isMain, mixForTrack, PPQ, sectionTypes, type Harmony, type SectionInstance, type SectionType, type StyleTrack, type TrackMix } from "../model";
+import { demoMixer, demoProject, musicCases, type MusicCase } from "../demo-projects";
+import { isMain, mixForTrack, PPQ, sectionTypes, styleSection, usesHarmony, type Harmony, type SectionInstance, type SectionType, type StudioSectionType, type StyleTrack, type TrackMix } from "../model";
 import { ArrangerPlayer } from "../player";
 import { progressionText, readProgressionText } from "../progression-text";
 import { resolvePrototypeSoundPack } from "./sound-pack";
 
 const barTicks = 4 * PPQ;
-const sectionLabels: Record<SectionType, string> = { intro: "Intro", "main-a": "Main A", "main-b": "Main B", fill: "Fill", outro: "Outro" };
+const sectionLabels: Record<SectionType, string> = {
+  intro: "Intro", "main-a": "Main A", "main-b": "Main B", fill: "Fill", "fill-a": "Fill A", "fill-b": "Fill B", outro: "Outro",
+};
 const phaseLabels = { stopped: "Dừng", loading: "Đang nạp bản thu…", playing: "Đang phát", paused: "Tạm dừng" };
 type LoopMode = "off" | "song" | "region";
 
@@ -18,21 +20,23 @@ interface SectionDraft extends SectionInstance {
 }
 
 function demoDraft(key: MusicCase) {
-  const { harmony: global } = demoProject(key, "global");
-  const { harmony: local, sections } = demoProject(key, "section");
+  const { harmony: global } = demoProject(key, "global", false, acousticPop);
+  const { harmony: local, sections } = demoProject(key, "section", false, acousticPop);
   if (global.mode !== "global" || local.mode !== "section") throw new Error("Bài thử không hợp lệ.");
   return {
     globalText: progressionText(global.progression),
-    sections: sections.map(section => ({ ...section, text: progressionText(local.progressions[section.id]), repeat: false })),
+    sections: sections.map(section => ({
+      ...section, text: usesHarmony(acousticPop, section.type) ? progressionText(local.progressions[section.id]) : "", repeat: false,
+    })),
   };
 }
 
 function barsInScore(score: Arrangement) {
-  let nextChange = 1;
+  let nextChange = 0;
   return Array.from({ length: score.durationTicks / score.barTicks }, (_, i) => {
     const start = i * score.barTicks;
     const { section, chord } = positionAt(score, start);
-    const labels = [chord.symbol];
+    const labels = chord ? [chord.symbol] : [];
     while (nextChange < score.chords.length && score.chords[nextChange].startTick < start + score.barTicks) {
       const change = score.chords[nextChange++];
       if (change.startTick > start) labels.push(change.chord.symbol);
@@ -45,11 +49,11 @@ export function App() {
   const [preset, setPreset] = useState<MusicCase>("A");
   const [mode, setMode] = useState<Harmony["mode"]>("global");
   const [draft, setDraft] = useState(() => demoDraft("A"));
-  const [nextSection, setNextSection] = useState<SectionType>("main-a");
+  const [nextSection, setNextSection] = useState<StudioSectionType>("main-a");
   const counter = useRef(1);
   const [tempo, setTempo] = useState(String(acousticPop.defaultTempoBpm));
   const [transpose, setTranspose] = useState("0");
-  const [mix, setMix] = useState(defaultMixer);
+  const [mix, setMix] = useState(() => demoMixer(acousticPop));
   const [loopMode, setLoopMode] = useState<LoopMode>("off");
   const [firstBar, setFirstBar] = useState(3);
   const [lastBar, setLastBar] = useState(11);
@@ -61,15 +65,19 @@ export function App() {
   const locked = snapshot.phase !== "stopped";
   const tempoBpm = Number(tempo);
   const validTempo = Number.isFinite(tempoBpm) && tempoBpm > 0;
+  const hasHarmony = draft.sections.some(section => usesHarmony(acousticPop, section.type));
 
   const compilation = useMemo(() => {
     try {
-      const base = demoProject(preset, mode);
-      const harmony: Harmony = mode === "global" ? { mode, progression: readProgressionText(draft.globalText, barTicks) } : {
+      const base = demoProject(preset, mode, false, acousticPop);
+      const harmony: Harmony = mode === "global" ? {
+        mode, progression: hasHarmony ? readProgressionText(draft.globalText, barTicks) : { bars: 0, changes: [] },
+      } : {
         mode,
-        progressions: Object.fromEntries(draft.sections.map((section, index) => {
+        progressions: Object.fromEntries(draft.sections.flatMap((section, index) => {
+          if (!usesHarmony(acousticPop, section.type)) return [];
           try {
-            return [section.id, { ...readProgressionText(section.text, barTicks), fit: section.repeat ? "repeat" : "exact" }];
+            return [[section.id, { ...readProgressionText(section.text, barTicks), fit: section.repeat ? "repeat" : "exact" }]];
           } catch (error) {
             throw new Error(`${sectionLabels[section.type]} ${index + 1} · ${(error as Error).message}`);
           }
@@ -81,7 +89,7 @@ export function App() {
     } catch (error) {
       return { score: undefined, error: (error as Error).message };
     }
-  }, [draft, mode, preset, transpose]);
+  }, [draft, hasHarmony, mode, preset, transpose]);
   const score = compilation.score;
   const bars = useMemo(() => score ? barsInScore(score) : [], [score]);
   const current = score ? positionAt(score, snapshot.tick) : undefined;
@@ -153,7 +161,7 @@ export function App() {
         <div><small>Section</small><strong data-testid="now-section">{current ? sectionLabels[current.section.type] : "—"}</strong></div>
         <div><small>Ô nhịp</small><strong data-testid="now-bar">{current?.bar ?? "—"}</strong></div>
         <div><small>Phách</small><strong data-testid="now-beat">{current?.beat ?? "—"}</strong></div>
-        <div><small>Hợp âm</small><strong data-testid="now-chord">{current?.chord.symbol ?? "—"}</strong></div>
+        <div><small>Hợp âm</small><strong data-testid="now-chord">{current?.chord?.symbol ?? "—"}</strong></div>
       </div>
       <div className="transport-row">
         <div className="play-buttons">
@@ -187,7 +195,7 @@ export function App() {
       <h2>Ô nhịp</h2>
       <div className="bar-list">{bars.map((bar, i) =>
         <button key={bar.start} type="button" title={sectionLabels[bar.section.type]} aria-current={i + 1 === current?.bar ? "true" : undefined}
-          onClick={() => player.seek(bar.start)}><span>{i + 1}</span><b>{bar.labels.join(" · ")}</b></button>
+          onClick={() => player.seek(bar.start)}><span>{i + 1}</span><b>{bar.labels.join(" · ") || "—"}</b></button>
       )}</div>
     </section>}
 
@@ -206,16 +214,16 @@ export function App() {
             <label><input type="radio" name="harmony-mode" checked={mode === "section"} onChange={() => setMode("section")} /> Section</label>
           </fieldset>
         </div>
-        <p className="input-help">Dùng <code>|</code> để ngăn ô. Dùng dấu phẩy cho nhiều hợp âm, ví dụ <code>C | Dm7, G7@3</code>.</p>
-        {mode === "global" ? <label>Vòng hòa âm chung<textarea rows={3} spellCheck={false} disabled={locked} value={draft.globalText}
+        {hasHarmony && <p className="input-help">Dùng <code>|</code> để ngăn ô. Dùng dấu phẩy cho nhiều hợp âm, ví dụ <code>C | Dm7, G7@3</code>.</p>}
+        {hasHarmony && (mode === "global" ? <label>Vòng hòa âm chung<textarea rows={3} spellCheck={false} disabled={locked} value={draft.globalText}
           onChange={event => setDraft(previous => ({ ...previous, globalText: event.target.value }))} /></label>
-          : <p className="input-help">Nhập hòa âm dưới từng section. Bật lặp nếu vòng ngắn hơn section.</p>}
+          : <p className="input-help">Nhập hòa âm dưới từng section. Bật lặp nếu vòng ngắn hơn section.</p>)}
         {(compilation.error || !validTempo) && <p className="error" role="alert">{compilation.error || "Tempo phải lớn hơn 0."}</p>}
       </section>
 
       <section className="panel structure" aria-labelledby="structure-title">
         <div className="panel-heading"><h2 id="structure-title">Cấu trúc bài</h2>
-          <div className="add-section"><select aria-label="Loại section mới" disabled={locked} value={nextSection} onChange={event => setNextSection(event.target.value as SectionType)}>
+          <div className="add-section"><select aria-label="Loại section mới" disabled={locked} value={nextSection} onChange={event => setNextSection(event.target.value as StudioSectionType)}>
             {sectionTypes.map(type => <option key={type} value={type}>{sectionLabels[type]}</option>)}
           </select><button type="button" disabled={locked} onClick={() => replaceSections([...draft.sections, { id: uniqueId(nextSection), type: nextSection, text: "C", repeat: true }])}>Thêm</button></div>
         </div>
@@ -226,9 +234,9 @@ export function App() {
             <div className="section-row">
               <div className="section-name"><strong>{label}</strong>{span && <small>Ô {span.startTick / barTicks + 1}–{span.endTick / barTicks}</small>}</div>
               {isMain(section.type) ? <label className="main-bars"><span>Ô</span><input type="number" min="1" step="1" disabled={locked} aria-label={`Số ô ${label} ${index + 1}`}
-                value={Number.isNaN(section.bars) ? "" : section.bars ?? acousticPop.sections[section.type].patternBars}
+                value={Number.isNaN(section.bars) ? "" : section.bars ?? styleSection(acousticPop, section.type)!.patternBars}
                 onChange={event => changeSection(section.id, { bars: event.target.valueAsNumber })} /></label>
-                : <span className="fixed-bars">{acousticPop.sections[section.type].patternBars} ô</span>}
+                : <span className="fixed-bars">{section.type === "intro" ? "Trống · 1 ô" : "1 ô"}</span>}
               <div className="section-actions">
                 <button type="button" disabled={locked || index === 0} aria-label={`Đưa ${label} ${index + 1} lên`} onClick={() => move(index, -1)}>↑</button>
                 <button type="button" disabled={locked || index === draft.sections.length - 1} aria-label={`Đưa ${label} ${index + 1} xuống`} onClick={() => move(index, 1)}>↓</button>
@@ -236,7 +244,7 @@ export function App() {
                 <button type="button" disabled={locked} aria-label={`Xóa ${label} ${index + 1}`} onClick={() => replaceSections(draft.sections.filter(s => s.id !== section.id))}>Xóa</button>
               </div>
             </div>
-            {mode === "section" && <div className="section-harmony">
+            {mode === "section" && usesHarmony(acousticPop, section.type) && <div className="section-harmony">
               <label>Hòa âm<textarea aria-label={`Hòa âm ${label} ${index + 1}`} rows={2} spellCheck={false} disabled={locked} value={section.text}
                 onChange={event => changeSection(section.id, { text: event.target.value })} /></label>
               <label className="repeat"><input type="checkbox" disabled={locked} checked={section.repeat} onChange={event => changeSection(section.id, { repeat: event.target.checked })} /> Lặp trong section</label>
