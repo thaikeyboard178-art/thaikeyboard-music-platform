@@ -1,5 +1,5 @@
 import { type Chord, parseChord } from "./chords";
-import { chooseBassNote, chooseChordVoicing, chooseDegreeNote } from "./harmony";
+import { chooseBassNote, chooseChordVoicing, chooseDegreeNote, chooseStrumVoicing } from "./harmony";
 import {
   isMain, sameRef, styleSection, usesHarmony, type PatternEvent, type Progression,
   type Project, type SectionInstance, type Style, type TickRange,
@@ -169,7 +169,8 @@ function renderEvents(
       events.push({ ...common, id: events.length, startTick, endTick, kind: "hit", hit: pattern.hit });
       continue;
     }
-    const range = tracks.get(pattern.trackId)!.range!;
+    const track = tracks.get(pattern.trackId)!;
+    const range = track.range!;
     let priorNotes = new Map<number, ScoreEvent>();
     for (let cursor = startTick; cursor < endTick;) {
       const { chord, endTick: chordEnd } = spanAt(chords, cursor);
@@ -184,6 +185,9 @@ function renderEvents(
           notes = bass === undefined ? [] : [bass];
         } else if (pattern.kind === "degree") {
           notes = [chooseDegreeNote(chord, pattern.degree, range, previous?.[0])];
+        } else if (pattern.kind === "strum") {
+          const shape = chooseStrumVoicing(chord, track.strings!, range);
+          notes = pattern.direction === "up" ? shape.reverse() : shape;
         } else notes = chooseChordVoicing(chord, pattern.shape, range, previous);
       } catch (error) {
         const bar = Math.floor(cursor / barTicks) + 1;
@@ -193,14 +197,16 @@ function renderEvents(
         });
       }
       const current = new Map<number, ScoreEvent>();
-      for (const midi of notes) {
-        const held = priorNotes.get(midi);
+      for (const [stringIndex, midi] of notes.entries()) {
+        const attack = pattern.kind === "strum" ? cursor + stringIndex * pattern.spacingTicks : cursor;
+        if (attack >= release) break;
+        const held = pattern.kind === "strum" ? undefined : priorNotes.get(midi);
         if (held) {
           held.endTick = release;
           current.set(midi, held);
         } else {
           const note: ScoreEvent = {
-            ...common, id: events.length, kind: "note", midi, startTick: cursor, endTick: release, chordSymbol: chord.rawSymbol,
+            ...common, id: events.length, kind: "note", midi, startTick: attack, endTick: release, chordSymbol: chord.rawSymbol,
           };
           events.push(note);
           current.set(midi, note);

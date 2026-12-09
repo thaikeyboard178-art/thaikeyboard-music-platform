@@ -32,6 +32,11 @@ function validateEvent(event: PatternEvent, track: StyleTrack | undefined, endTi
     case "degree":
       if (chordDegree.test(event.degree)) return;
       break;
+    case "strum":
+      if (track.strings && (event.direction === "down" || event.direction === "up") &&
+          Number.isSafeInteger(event.spacingTicks) && event.spacingTicks > 0 &&
+          event.spacingTicks * (track.strings.tuning.length - 1) < event.durationTicks) return;
+      break;
   }
   throw new Error(`Quy tắc hòa âm không hợp lệ trên track ${track.id}.`);
 }
@@ -65,6 +70,15 @@ export function validateStyle(style: Style) {
       const [low, high] = track.range;
       if (!Number.isInteger(low) || !Number.isInteger(high) || low < 0 || high > 127 || high < low) {
         throw new Error(`Âm khu MIDI không hợp lệ trên track ${track.id}.`);
+      }
+    }
+    if (track.strings) {
+      const { tuning, maxFret, maxSpan } = track.strings;
+      if (!track.range || tuning.length < 2 || tuning.length > 8 ||
+          tuning.some(note => !Number.isInteger(note) || note < 0 || note > 127) ||
+          !Number.isInteger(maxFret) || maxFret < 1 || maxFret > 24 ||
+          !Number.isInteger(maxSpan) || maxSpan < 0 || maxSpan > maxFret) {
+        throw new Error(`Cấu hình dây và phím bấm không hợp lệ trên track ${track.id}.`);
       }
     }
     tracks.set(track.id, track);

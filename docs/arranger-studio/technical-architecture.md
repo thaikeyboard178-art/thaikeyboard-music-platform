@@ -47,6 +47,8 @@ Style khai báo track ID ổn định, vai trò phối khí, nhạc cụ, âm kh
 3. **Giải theo sự kiện.** Tiếng gõ giữ ID hit. Bass trên phách cấu trúc ưu tiên slash bass hoặc root. Một bè hợp âm giữ bậc định danh chất hợp âm và chọn voicing trong âm khu track, dựa trên voicing trước đó của track đó. Sự kiện `degree` lấy bậc so với gốc hợp âm, cho phép câu đệm đi riêng với slash bass. Nốt dẫn bass tìm đích trên cùng track. Sự kiện giữ `articulation` từ pattern đến trình chọn sample.
 4. **Xử lý biên.** Khoảng tick dùng quy ước `[start, end)`. Nếu hòa âm đổi trong khi nốt còn giữ, nhả tại biên hoặc giữ cao độ phù hợp. Scheduler cắt đuôi nốt có cao độ trước một Intro trong bài. Outro cho phép đuôi tự nhiên sau ô cuối. Khi nhả và đánh lại cùng phím trên một track, xếp note-off trước note-on ở cùng tick. Một loop hoặc lượt playback mới có danh tính sự kiện riêng để tránh lập lịch trùng.
 
+Với sự kiện quạt dây, compiler chọn cụm cao độ thuộc hợp âm theo tuning và giới hạn thế bấm đã khai báo. Thứ tự dây và spacing tạo các lần gảy tại tick riêng. Khi vượt qua biên hòa âm, compiler dừng thế cũ và giải thế mới. Sampler vẫn phát các bản thu gảy thật theo cùng lịch và envelope.
+
 Những hợp âm có bậc biến đổi giữ công thức đầy đủ sau parse. Một voicing gọn có thể bỏ bậc 5 thông thường để tránh chật âm khu, nhưng không được thay chức năng của bậc đặc trưng. Ví dụ `C7(b9)` vẫn giữ bậc 7 thứ và bậc 9 giáng ở bè hòa âm có khả năng thể hiện chúng. Nếu một cấu hình style không voicing được hợp âm trong âm khu, trình biên dịch trả lỗi có track, ô nhịp và ký hiệu. Intro và Outro tuân theo hợp âm đã soạn, kể cả khi người dùng chọn kết lửng. [Hợp đồng dữ liệu và vector kiểm chứng](data-formats.md)
 
 ## Đồng bộ âm thanh

@@ -10,12 +10,14 @@ export interface SampleDefinition {
   readonly articulation?: string;
   readonly chokeGroup?: string;
   readonly cutsChokeGroup?: string;
+  readonly gainDb?: number;
   readonly lowVelocity: number;
   readonly highVelocity: number;
 }
 
 export interface InstrumentDefinition {
   readonly samples: readonly SampleDefinition[];
+  readonly attackSeconds?: number;
   readonly releaseSeconds?: number;
 }
 
@@ -25,6 +27,7 @@ export interface SoundPackDefinition extends Ref {
 
 interface Sample extends Omit<SampleDefinition, "url"> {
   readonly buffer: AudioBuffer;
+  readonly attackSeconds?: number;
   readonly releaseSeconds: number;
 }
 
@@ -50,14 +53,14 @@ export async function loadSoundBank(
       throw new Error(`Thiếu nhạc cụ ${instrumentId} trong sound pack ${pack.id}@${pack.revision}.`);
     }
     return instrument.samples.map(sample => ({
-      instrumentId, sample, releaseSeconds: instrument.releaseSeconds ?? 0.085,
+      instrumentId, sample, attackSeconds: instrument.attackSeconds, releaseSeconds: instrument.releaseSeconds ?? 0.085,
     }));
   });
   let downloadBytes = 0;
   let decodedBytes = 0;
   const samples = new Map<string, Sample[]>();
   for (let first = 0; first < definitions.length; first += 4) {
-    const batch = await Promise.all(definitions.slice(first, first + 4).map(async ({ instrumentId, sample, releaseSeconds }) => {
+    const batch = await Promise.all(definitions.slice(first, first + 4).map(async ({ instrumentId, sample, attackSeconds, releaseSeconds }) => {
       const { url, ...entry } = sample;
       try {
         if (!url) throw new Error("thiếu đường dẫn");
@@ -67,7 +70,7 @@ export async function loadSoundBank(
         downloadBytes += bytes.byteLength;
         const buffer = await context.decodeAudioData(bytes);
         decodedBytes += buffer.length * buffer.numberOfChannels * 4;
-        return { instrumentId, sample: { ...entry, buffer, releaseSeconds } };
+        return { instrumentId, sample: { ...entry, buffer, attackSeconds, releaseSeconds } };
       } catch (error) {
         throw new Error(`Không nạp được mẫu ${instrumentId}/${entry.id}: ${(error as Error).message}.`);
       }

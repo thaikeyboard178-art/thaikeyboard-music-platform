@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { acousticPopSections as acousticPop } from "../acoustic-pop-sections";
+import { acousticPopMaster as acousticPop } from "../acoustic-pop-master";
 import { compileArrangement, positionAt, type Arrangement } from "../arrangement";
 import { demoMixer, demoProject, musicCases, type MusicCase } from "../demo-projects";
 import { isMain, mixForTrack, PPQ, sectionTypes, styleSection, usesHarmony, type Harmony, type SectionInstance, type SectionType, type StudioSectionType, type StyleTrack, type TrackMix } from "../model";

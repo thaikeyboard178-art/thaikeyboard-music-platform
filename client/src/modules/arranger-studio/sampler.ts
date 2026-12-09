@@ -78,8 +78,8 @@ export class Sampler {
     source.buffer = sample.buffer;
     source.playbackRate.setValueAtTime(rate, when);
     source.connect(envelope).connect(bus.gain);
-    const level = (event.velocity / 127) ** 1.1;
-    const attackEnd = Math.min(fadeStart, when + (event.kind === "hit" ? 0.0006 : 0.002));
+    const level = (event.velocity / 127) ** 1.1 * gainFromDb(sample.gainDb ?? 0);
+    const attackEnd = Math.min(fadeStart, when + (sample.attackSeconds ?? (event.kind === "hit" ? 0.0006 : 0.002)));
     envelope.gain.setValueAtTime(0, when);
     envelope.gain.linearRampToValueAtTime(level, attackEnd);
     envelope.gain.setValueAtTime(level, fadeStart);

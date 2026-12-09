@@ -1,5 +1,5 @@
 import { type Chord, pitchClass } from "./chords";
-import type { PatternEvent } from "./model";
+import type { PatternEvent, StringLayout } from "./model";
 
 type BassEvent = Extract<PatternEvent, { kind: "bass" }>;
 type MidiRange = readonly [number, number];
@@ -76,5 +76,45 @@ export function chooseChordVoicing(
     }
   }
   if (!best) throw new Error("Không xếp được đủ bậc hợp âm trong âm khu của track.");
+  return best;
+}
+
+/** Select a reachable chord fragment, with at most one note on each string. */
+export function chooseStrumVoicing(chord: Chord, layout: StringLayout, [low, high]: MidiRange): number[] {
+  const weights = new Map(chord.degrees.map(({ label, semitones }) => [
+    pitchClass(chord.root + semitones), /[2347]/.test(label) || /^[b#]/.test(label) ? 5 : label === "1" ? 4 : 2,
+  ]));
+  const choices = layout.tuning.map(open => Array.from({ length: layout.maxFret + 1 }, (_, fret) => ({
+    fret, midi: open + fret,
+  })).filter(({ midi }) => midi >= low && midi <= high && weights.has(pitchClass(midi))));
+  const notes: number[] = [];
+  let best: number[] = [];
+  let bestValue = -Infinity;
+
+  function consider(stringIndex: number, lowestFret: number, highestFret: number, fretSum: number) {
+    if (stringIndex === choices.length) {
+      const classes = new Set(notes.map(pitchClass));
+      if (classes.size < 2) return;
+      const value = [...classes].reduce((sum, note) => sum + weights.get(note)!, 0) +
+        0.55 * notes.length - 0.18 * fretSum;
+      if (value > bestValue) {
+        bestValue = value;
+        best = [...notes];
+      }
+      return;
+    }
+    consider(stringIndex + 1, lowestFret, highestFret, fretSum);
+    for (const { fret, midi } of choices[stringIndex]) {
+      const lowest = fret ? Math.min(lowestFret, fret) : lowestFret;
+      const highest = Math.max(highestFret, fret);
+      if (highest - lowest > layout.maxSpan || notes.includes(midi)) continue;
+      notes.push(midi);
+      consider(stringIndex + 1, lowest, highest, fretSum + fret);
+      notes.pop();
+    }
+  }
+
+  consider(0, Infinity, 0, 0);
+  if (!best.length) throw new Error("Không tìm được thế bấm phù hợp với hợp âm trên track.");
   return best;
 }

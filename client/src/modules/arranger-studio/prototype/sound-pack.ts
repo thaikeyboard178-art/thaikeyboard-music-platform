@@ -12,6 +12,7 @@ import p78 from "../../piano-academy/audio-assets/78.mp3?url";
 import p81 from "../../piano-academy/audio-assets/81.mp3?url";
 import p84 from "../../piano-academy/audio-assets/84.mp3?url";
 import { rootDetuneCents } from "../../piano-academy/audio-assets/tuning";
+import masterManifest from "../audio-assets/master-pack.json";
 import manifest from "../audio-assets/sound-pack.json";
 import { sameRef, type Ref } from "../model";
 import type { SampleDefinition, SoundPackDefinition } from "../sound-bank";
@@ -48,6 +49,22 @@ export const prototypeSoundPack: SoundPackDefinition = {
   },
 };
 
+const masterUrls = import.meta.glob<string>("../audio-assets/master/*.wav", { eager: true, query: "?url", import: "default" });
+const masterSamples = (id: string) => masterManifest.samples
+  .filter(sample => sample.instrumentId === id)
+  .map(sample => ({ ...sample, url: masterUrls[`../audio-assets/master/${sample.file}`] }));
+
+export const masterSoundPack: SoundPackDefinition = {
+  id: masterManifest.id,
+  revision: masterManifest.revision,
+  instruments: {
+    ...prototypeSoundPack.instruments,
+    "nylon-acoustic": { samples: masterSamples("nylon-acoustic"), releaseSeconds: 0.105 },
+    "hand-percussion": { samples: masterSamples("hand-percussion") },
+    "viola-ensemble": { samples: masterSamples("viola-ensemble"), attackSeconds: 0.034, releaseSeconds: 0.26 },
+  },
+};
+
 export function resolvePrototypeSoundPack(ref: Ref): SoundPackDefinition | undefined {
-  return sameRef(ref, prototypeSoundPack) ? prototypeSoundPack : undefined;
+  return [prototypeSoundPack, masterSoundPack].find(pack => sameRef(ref, pack));
 }

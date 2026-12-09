@@ -65,6 +65,8 @@ try {
   desktop.on("pageerror", error => errors.push(error.message));
   await openStandalone(desktop, ui);
   await desktop.getByRole("heading", { name: "Arranger Studio", exact: true }).waitFor();
+  assert.deepEqual(await desktop.locator(".mixer legend").allTextContents(),
+    ["Trống", "Percussion", "Bass", "Piano", "Guitar nylon", "Viola"]);
   assert.equal(await desktop.locator(".bar-list button").count(), 14);
   assert.equal(await desktop.getByTestId("now-chord").innerText(), "—");
   assert.deepEqual(await desktop.getByLabel("Loại section mới").locator("option").allTextContents(),

@@ -38,9 +38,15 @@ Chủ dự án đồng ý tiếp tục hướng âm thanh của prototype và y�
 
 Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendum. Nhánh `mt-05v2-arranger-studio` tiếp tục từ `af9ea5674d8a52204623a3e3d13bf792856b7491`. Bản đối chiếu năm section nằm tại `9e3dd5f453835b423fb1e7c9fde4bbab4a606172`.
 
-- **Đã triển khai** style v2 với Intro, Main A, Main B, Fill A, Fill B và Outro. Intro chỉ dùng trống và giữ pha hòa âm. Compiler kiểm tra revision để phát đúng project v1 hoặc v2.
+- **Checkpoint `bc7133d`** có style v2 với Intro, Main A, Main B, Fill A, Fill B và Outro. Intro chỉ dùng trống và giữ pha hòa âm. Compiler kiểm tra revision để phát đúng project v1 hoặc v2.
 - **Đã kiểm chứng** 1.645 regression test, gồm 53 ca Arranger Studio, TypeScript, build app/Sites/prototype, Sites smoke 5/5 và Developer Test Panel trong Chromium. [Fixture sáu section](client/src/modules/arranger-studio/section-architecture.test.ts)
-- **Tiếp theo** MT-05V2.03B biên soạn Acoustic Pop 6–8 track với sound pack ghi công đầy đủ. Ảnh Multiscale là tài liệu định hướng cho mockup MT-05V2.04A. [Đặc tả](docs/arranger-studio/product-specification.md) · [Manifest](docs/arranger-studio/asset-manifest.md)
+- Ảnh Multiscale là tài liệu định hướng cho mockup MT-05V2.04A. [Đặc tả](docs/arranger-studio/product-specification.md) · [Manifest](docs/arranger-studio/asset-manifest.md)
+
+## Arranger Studio V2 — MT-05V2.03B
+
+- **Master Style `master-1`** có Trống, Percussion, Bass, Piano, Guitar nylon và Viola. Main A dành khoảng trống cho giai điệu. Main B thêm nhịp shaker, bè dây và quạt guitar theo thế bấm. Hai Fill có câu trống khác nhau. Outro theo hợp âm đã nhập.
+- **Bản thu** 29 mẫu của prototype và 32 mẫu từ FreePats, VCSL, VSCO 2 CE. Đã tái tạo và đối chiếu SHA-256 toàn bộ 32 WAV mới. [Nguồn và lệnh khôi phục](docs/arranger-studio/asset-manifest.md)
+- **Đã dựng** 10 Full Mix, sáu stem ca C Global, hai bản so Fill và ba sound check. Có project và trace cho cả hai chế độ A–E. Bộ TypeScript, app/Sites/prototype build, 1.655 regression test và Sites smoke 5/5 đạt. Chromium chạy Developer Test Panel sáu track. Tiếp theo là checkpoint đo playback liên tục và bàn giao.
 
 ## Điểm khôi phục
 

@@ -28,8 +28,11 @@ Mỗi event có `trackId`, `tick`, `durationTicks`, `velocity` MIDI 1–127, `ki
 | `bass` | Chọn `root-or-slash`, `degree` hoặc `lead-to-next-bass`. Nốt dẫn dùng đích trên cùng track và có thể vắng khi hết đích |
 | `voicing` | Xếp các bậc của hợp âm trong âm khu track với `shape` là `close` hoặc `open` |
 | `degree` | Chọn một cao độ theo bậc tính từ gốc hợp âm, kể cả khi bè bass theo một nốt slash khác |
+| `strum` | Chọn thế bấm từ `strings: {tuning, maxFret, maxSpan}` của track. `direction` quyết định chiều dây và `spacingTicks` đặt khoảng cách giữa các lần gảy |
 
 Bậc có dấu biến đổi khớp đúng công thức hợp âm. Bậc không ghi dấu, như `3`, dùng biến thể có trong công thức, chẳng hạn `b3` của hợp âm thứ. Sound pack ánh xạ `instrumentId` sang danh sách mẫu và cấu hình nhả âm. Event yêu cầu articulation cụ thể dùng đúng mẫu mang tên đó. Hai track tham chiếu cùng instrument ID có thể dùng chung buffer và giữ hai luồng event riêng.
+
+Với `strum`, mỗi dây có tối đa một cao độ thuộc hợp âm. `tuning` là MIDI của dây mở theo thứ tự quạt xuống. Các dây bấm nằm trong `maxFret` và `maxSpan`, tính khoảng cách giữa phím bấm thấp nhất và cao nhất, bỏ dây mở khi tính độ với. Khi hợp âm đổi trong lúc quạt, các lần gảy còn lại được giới hạn theo biên và thế bấm được giải lại theo hợp âm mới.
 
 Style v2 giới hạn Intro, Fill A, Fill B và Outro đúng một ô mỗi phần. Intro chỉ nhận sự kiện `hit`. Compiler lưu `startTick` và `endTick` trên Song Timeline, cùng `harmonyStartTick` và `harmonyEndTick` trên Harmony Timeline. Intro giữ hai mốc hòa âm bằng nhau. Pattern vẫn dùng tick cục bộ trên từng track và section.
 

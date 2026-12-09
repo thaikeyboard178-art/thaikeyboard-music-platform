@@ -1,6 +1,6 @@
 # MT-05 V2 — Arranger Studio
 
-**Trạng thái ngày 09/12/2026 (UTC+7)** — MT-05V2.02 và Addendum đã được duyệt ở mức nguyên lý vận hành. MT-05V2.03A triển khai kiến trúc sáu section trên nhánh `mt-05v2-arranger-studio`. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
+**Trạng thái ngày 09/12/2026 (UTC+7)** — MT-05V2.02 và Addendum đã được duyệt ở mức nguyên lý vận hành. MT-05V2.03 triển khai Acoustic Pop sáu section, sáu track trên nhánh `mt-05v2-arranger-studio`. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
 
 | Tài liệu | Nội dung |
 | --- | --- |

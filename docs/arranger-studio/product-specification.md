@@ -72,13 +72,15 @@ Tiêu chí sản phẩm tập trung vào chất lượng phần đệm và tính
 
 **Acoustic Pop 4/4**, mặc định **84 BPM**. Intro, Fill A, Fill B và Outro mỗi phần một ô. Main A và Main B có chu kỳ biên soạn và số ô phát riêng. Bố cục đối chiếu là Intro → Main A → Fill A → Main A → Fill B → Main B → Outro. Bố cục thứ hai đi từ Main B về Main A với phần đầu và cuối được cắt gọn.
 
+Revision `master-1` dùng sáu track. RHY1 và BASS cùng nhấn các điểm trụ. CHD1 để khoảng trống cho CHD2 rải hoặc quạt dây. RHY2 và PAD vào có chọn lọc ở Main B, Fill B và câu kết. Guitar dùng thế bấm trên bốn dây phía trên của đàn thật, có quạt xuống, quạt lên và ngắt bằng trường độ. Viola giữ nền ít nốt, nhường khoảng cho giai điệu. [Ghi công bộ thu](asset-manifest.md)
+
 - **Intro** dùng trống để mở nhịp. Bass, piano và các bè hòa âm bắt đầu ở phần có hợp âm.
 - **Main A** dùng trống, bass và piano nhẹ để giữ không gian cho giai điệu.
 - **Main B** phát triển cùng groove bằng hi-hat, vị trí nhấn bass và voicing mở hơn.
 - **Fill A** tạo tín hiệu chuyển thưa. **Fill B** dùng câu trống và bè đệm khác để tạo cao trào. Cả hai đọc hợp âm đang có và giữ pha vòng chung.
 - **Outro** giảm mật độ, kết vào hợp âm cuối do người dùng chọn và để đuôi âm tắt tự nhiên.
 
-Thẩm âm qua vòng trưởng, thứ, có slash bass và có dominant ngoài giọng. Nghe đủ từng section và các điểm nối, gồm Main A → Fill → Main B, Main B → Main A và Main B → Outro. Chỉ chốt Master Style khi phần đệm rõ hòa âm, groove nhất quán và Main B nghe khác Main A ngay cả khi dùng cùng bộ nhạc cụ. [Kế hoạch kiểm chứng](validation-plan.md)
+Thẩm âm qua vòng trưởng, thứ, có slash bass, dominant biến đổi và đổi hợp âm giữa ô. Nghe đủ từng section và các điểm nối, gồm Fill A, Fill B, Main B → Main A và Main B → Outro. Chốt bản phối sau khi chủ dự án duyệt groove, sự khác biệt Main và tương quan âm lượng giữa các bè. [Kế hoạch kiểm chứng](validation-plan.md)
 
 ## Định hướng workspace cho MT-05V2.04A
 

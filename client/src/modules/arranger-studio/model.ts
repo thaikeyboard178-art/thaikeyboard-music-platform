@@ -10,6 +10,12 @@ export interface Ref {
   readonly revision: string;
 }
 
+export interface StringLayout {
+  readonly tuning: readonly number[];
+  readonly maxFret: number;
+  readonly maxSpan: number;
+}
+
 export interface StyleTrack {
   readonly id: string;
   readonly role: string;
@@ -17,6 +23,7 @@ export interface StyleTrack {
   readonly instrumentId: string;
   readonly range?: readonly [number, number];
   readonly defaultMix?: TrackMix;
+  readonly strings?: StringLayout;
 }
 
 interface PatternTiming {
@@ -34,6 +41,7 @@ export type PatternEvent = PatternTiming & (
   | { readonly kind: "bass"; readonly choice: "degree"; readonly degree: string }
   | { readonly kind: "voicing"; readonly shape: "close" | "open" }
   | { readonly kind: "degree"; readonly degree: string }
+  | { readonly kind: "strum"; readonly direction: "down" | "up"; readonly spacingTicks: number }
 );
 
 export interface StyleSection {

@@ -1,5 +1,26 @@
 # MT-05 V2 — Asset Manifest & Recovery
 
+## MT-05V2.03B — Acoustic Pop Master
+
+Sound pack `acoustic-pop-master@1` ghép 29 bản thu Piano, Bass và Drums của prototype với 32 bản thu mới. Tệp [master-pack.json](../../client/src/modules/arranger-studio/audio-assets/master-pack.json) ghi URL ghim commit, đường dẫn nguồn, SHA-256 của bản gốc và WAV, root MIDI, detune, dải velocity, frame cắt và fade.
+
+| Track | Nguồn ghim | Cách sử dụng |
+| --- | --- | --- |
+| CHD2 · Guitar nylon | FreePats Spanish Classical Guitar của Roberto, bản 2019-06-18, `6f4eb1b092acc88f5448cea1a0001bd07b971af8`, CC0 1.0. [Nguồn](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html) | 14 root thu bằng gảy dây. Bản phối dùng rải, quạt lên/xuống và ngắt bằng trường độ ngắn trên cùng bản thu gảy. Mỗi root một lớp velocity |
+| RHY2 · Percussion | Versilian Community Sample Library, `c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e`, CC0 1.0. [Nguồn](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) | Bốn bản shaker theo hai hướng gảy và ngưỡng velocity, mỗi nhóm có hai take. Tambourine có hai take độc lập |
+| PAD · Viola | VSCO 2 Community Edition, Viola Section, `440300901dfe9275fd84e0b7763af1f8443ae62e`, CC0 1.0. [Nguồn](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e) | Sáu root arco sustain, mỗi root có hai lớp ghi âm. Gain theo lớp cân đầu vào, lớp thu giữ khác biệt về âm sắc |
+
+Các WAV mới dùng PCM16 44,1 kHz, giữ số kênh gốc, cắt lặng đầu âm và fade ở đuôi. Metadata gain và detune được áp lúc lập lịch. Mười bốn root guitar là mono. Percussion và viola giữ stereo. Tổng dữ liệu sample trước giải mã là 19.522.084 byte.
+
+```bash
+arranger=client/src/modules/arranger-studio
+python3 "$arranger/tools/restore-samples.py"
+python3 "$arranger/tools/restore-master-samples.py"
+python3 "$arranger/tools/restore-master-samples.py" --restore
+```
+
+WAV đã xử lý nằm trên nhánh phát triển. Nếu thiếu bản Master, lệnh restore tải đúng file nguồn ghim, kiểm tra SHA-256, dựng lại bằng FFmpeg `7.1.5-0+deb13u1` và kiểm tra WAV trước khi ghi. Quy trình khôi phục 29 mẫu của prototype dùng manifest tương ứng bên dưới. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
 ## MT-05V2.03A
 
 Revision `sections-2` tiếp tục dùng sound pack `acoustic-pop-prototype@1`. Tệp tham chiếu của chủ dự án `FunkPopRock.T108.prs` có SHA-256 `00272bcdb14d8c44b0de6f393465079947ba1d7536ddad23fe065b3d0797f6db`, trùng bản Gate 1. Tệp này nằm trong đính kèm tham chiếu. Các pattern và bản thu của Arranger Studio được lưu cùng manifest bên dưới.
