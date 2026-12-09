@@ -49,6 +49,12 @@ Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendu
 - **Đã dựng** 10 Full Mix, sáu stem ca C Global, hai bản so Fill và ba sound check. Có project và trace cho cả hai chế độ A–E. Bộ TypeScript, app/Sites/prototype build, 1.655 regression test và Sites smoke 5/5 đạt. Chromium chạy Developer Test Panel sáu track.
 - **Technical Validation** đã đo đủ sáu nguồn sample trong 181,11 giây playback Chromium, 0 sự kiện bị bỏ và Stop về 0 voice. Bàn giao bản nghe và bản thử. Safari trên iPhone thật chưa kiểm thử. Chờ chủ dự án thẩm âm để chuyển sang MT-05V2.04A. [Bàn giao Master Style](docs/arranger-studio/master-style-handoff.md)
 
+## Arranger Studio V2 — MT-05V2.03C
+
+- **Nền đối chứng** `7c89e3131c0a9aa5e01aea5b5a8fb7d45c9934f9` trên `mt-05v2-arranger-studio`. Chủ dự án đã duyệt kỹ thuật của `.03` và yêu cầu soạn lại phần phối khí. Acoustic Pop, engine và sound bank của mốc đó vẫn là nguồn đối chứng.
+- **Bản nghe chờ thẩm âm** Funk Pop Rock nguyên bản có sáu track khai báo, Main A và Main B dài bốn ô mỗi đoạn ở 95 BPM. Bàn giao hai đoạn Acoustic Pop cùng tempo và vòng hòa âm, hai đoạn Funk Pop Rock và sáu stem. Bản Yamaha chỉ được phân tích dữ liệu MIDI/CASM trong workspace nghiên cứu riêng. [Phân tích và cách tái tạo](docs/arranger-studio/musical-rework.md)
+- **Điểm dừng** chờ chủ dự án duyệt hai Main trước khi soạn Intro, Fill A, Fill B hoặc Outro. MT-05V2.04A tiếp tục tạm dừng.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

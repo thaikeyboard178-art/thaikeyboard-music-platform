@@ -1,6 +1,6 @@
 # MT-05 V2 — Arranger Studio
 
-**Trạng thái ngày 09/12/2026 (UTC+7)** — MT-05V2.02 và Addendum đã được duyệt ở mức nguyên lý vận hành. MT-05V2.03 triển khai Acoustic Pop sáu section, sáu track trên nhánh `mt-05v2-arranger-studio`. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
+**Trạng thái ngày 09/12/2026 (UTC+7)** — MT-05V2.03C chờ thẩm âm hai Main Funk Pop Rock trên nhánh `mt-05v2-arranger-studio`. Acoustic Pop sáu section là bản đối chứng. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
 
 | Tài liệu | Nội dung |
 | --- | --- |
@@ -12,5 +12,6 @@
 | [Asset Manifest & Recovery](asset-manifest.md) | Xuất xứ, checksum bộ sample và cách khôi phục |
 | [Prototype Handoff](prototype-handoff.md) | Kết quả kiểm thử, cách tạo lại prototype và bản nghe thử |
 | [Master Style Handoff](master-style-handoff.md) | Bản nghe, checkpoint, kiểm thử và cách tái tạo MT-05V2.03 |
+| [Musical Arrangement Rework](musical-rework.md) | Phân tích MIDI/CASM, biên soạn từ MIDI và bản nghe đối chiếu MT-05V2.03C |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)

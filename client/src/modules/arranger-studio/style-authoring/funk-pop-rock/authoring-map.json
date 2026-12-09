@@ -1,0 +1,305 @@
+{
+  "rights": "project-owned-or-authorized",
+  "style": {
+    "schemaVersion": 2,
+    "id": "thai-funk-pop-rock",
+    "revision": "mains-1",
+    "title": "Funk Pop Rock",
+    "ppq": 960,
+    "meter": {
+      "numerator": 4,
+      "denominator": 4
+    },
+    "defaultTempoBpm": 95,
+    "soundPack": {
+      "id": "acoustic-pop-master",
+      "revision": "1"
+    },
+    "tracks": [
+      {
+        "id": "RHY1",
+        "label": "Trống",
+        "role": "RHY1",
+        "instrumentId": "acoustic-kit",
+        "defaultMix": {
+          "gainDb": -5,
+          "pan": 0.02,
+          "mute": false,
+          "solo": false
+        }
+      },
+      {
+        "id": "RHY2",
+        "label": "Percussion",
+        "role": "RHY2",
+        "instrumentId": "hand-percussion",
+        "defaultMix": {
+          "gainDb": 5,
+          "pan": 0.26,
+          "mute": false,
+          "solo": false
+        }
+      },
+      {
+        "id": "BASS",
+        "label": "Bass",
+        "role": "BASS",
+        "instrumentId": "fingered-electric-bass",
+        "defaultMix": {
+          "gainDb": -6,
+          "pan": 0,
+          "mute": false,
+          "solo": false
+        },
+        "range": [
+          32,
+          43
+        ]
+      },
+      {
+        "id": "CHD1",
+        "label": "Guitar nylon",
+        "role": "CHD1",
+        "instrumentId": "nylon-acoustic",
+        "defaultMix": {
+          "gainDb": -11,
+          "pan": -0.24,
+          "mute": false,
+          "solo": false
+        },
+        "range": [
+          56,
+          67
+        ]
+      },
+      {
+        "id": "CHD2",
+        "label": "Piano",
+        "role": "CHD2",
+        "instrumentId": "acoustic-grand",
+        "defaultMix": {
+          "gainDb": -8,
+          "pan": 0.2,
+          "mute": false,
+          "solo": false
+        },
+        "range": [
+          43,
+          54
+        ]
+      },
+      {
+        "id": "PAD",
+        "label": "Viola",
+        "role": "PAD",
+        "instrumentId": "viola-ensemble",
+        "defaultMix": {
+          "gainDb": -2,
+          "pan": 0.02,
+          "mute": false,
+          "solo": false
+        },
+        "range": [
+          57,
+          68
+        ]
+      }
+    ]
+  },
+  "clips": [
+    {
+      "file": "main-a.mid",
+      "section": "main-a",
+      "bars": 4,
+      "sourceChord": {
+        "symbol": "Cmaj7",
+        "rootMidi": 60,
+        "degrees": {
+          "0": "1",
+          "4": "3",
+          "7": "5",
+          "11": "7"
+        }
+      },
+      "tracks": [
+        {
+          "id": "RHY1",
+          "track": 1,
+          "channel": 10,
+          "role": "hit",
+          "hits": {
+            "36": "kick",
+            "38": "snare",
+            "42": "hi-hat-closed",
+            "46": "hi-hat-open",
+            "49": "crash",
+            "45": "tom"
+          }
+        },
+        {
+          "id": "RHY2",
+          "track": 2,
+          "channel": 10,
+          "role": "hit",
+          "hits": {
+            "82": "shaker",
+            "54": "tambourine"
+          }
+        },
+        {
+          "id": "BASS",
+          "track": 3,
+          "channel": 2,
+          "role": "bass-degree"
+        },
+        {
+          "id": "CHD1",
+          "track": 4,
+          "channel": 3,
+          "role": "degree",
+          "articulation": "pluck"
+        },
+        {
+          "id": "CHD2",
+          "track": 5,
+          "channel": 4,
+          "role": "degree"
+        },
+        {
+          "id": "PAD",
+          "track": 6,
+          "channel": 5,
+          "role": "degree",
+          "articulation": "arco"
+        }
+      ],
+      "events": [
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 8,
+          "note": 36,
+          "role": "root-or-slash"
+        },
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 3848,
+          "note": 36,
+          "role": "root-or-slash"
+        },
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 7688,
+          "note": 36,
+          "role": "root-or-slash"
+        },
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 11528,
+          "note": 36,
+          "role": "root-or-slash"
+        }
+      ]
+    },
+    {
+      "file": "main-b.mid",
+      "section": "main-b",
+      "bars": 4,
+      "sourceChord": {
+        "symbol": "Cmaj7",
+        "rootMidi": 60,
+        "degrees": {
+          "0": "1",
+          "4": "3",
+          "7": "5",
+          "11": "7"
+        }
+      },
+      "tracks": [
+        {
+          "id": "RHY1",
+          "track": 1,
+          "channel": 10,
+          "role": "hit",
+          "hits": {
+            "36": "kick",
+            "38": "snare",
+            "42": "hi-hat-closed",
+            "46": "hi-hat-open",
+            "49": "crash",
+            "45": "tom"
+          }
+        },
+        {
+          "id": "RHY2",
+          "track": 2,
+          "channel": 10,
+          "role": "hit",
+          "hits": {
+            "82": "shaker",
+            "54": "tambourine"
+          }
+        },
+        {
+          "id": "BASS",
+          "track": 3,
+          "channel": 2,
+          "role": "bass-degree"
+        },
+        {
+          "id": "CHD1",
+          "track": 4,
+          "channel": 3,
+          "role": "degree",
+          "articulation": "pluck"
+        },
+        {
+          "id": "CHD2",
+          "track": 5,
+          "channel": 4,
+          "role": "degree"
+        },
+        {
+          "id": "PAD",
+          "track": 6,
+          "channel": 5,
+          "role": "degree",
+          "articulation": "arco"
+        }
+      ],
+      "events": [
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 8,
+          "note": 36,
+          "role": "root-or-slash"
+        },
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 3848,
+          "note": 36,
+          "role": "root-or-slash"
+        },
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 7688,
+          "note": 36,
+          "role": "root-or-slash"
+        },
+        {
+          "track": 3,
+          "channel": 2,
+          "tick": 11528,
+          "note": 36,
+          "role": "root-or-slash"
+        }
+      ]
+    }
+  ]
+}

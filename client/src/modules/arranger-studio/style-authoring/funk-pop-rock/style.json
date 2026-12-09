@@ -1,0 +1,4017 @@
+{
+  "schemaVersion": 2,
+  "id": "thai-funk-pop-rock",
+  "revision": "mains-1",
+  "title": "Funk Pop Rock",
+  "ppq": 960,
+  "meter": {
+    "numerator": 4,
+    "denominator": 4
+  },
+  "defaultTempoBpm": 95,
+  "soundPack": {
+    "id": "acoustic-pop-master",
+    "revision": "1"
+  },
+  "tracks": [
+    {
+      "id": "RHY1",
+      "label": "Trống",
+      "role": "RHY1",
+      "instrumentId": "acoustic-kit",
+      "defaultMix": {
+        "gainDb": -5,
+        "pan": 0.02,
+        "mute": false,
+        "solo": false
+      }
+    },
+    {
+      "id": "RHY2",
+      "label": "Percussion",
+      "role": "RHY2",
+      "instrumentId": "hand-percussion",
+      "defaultMix": {
+        "gainDb": 5,
+        "pan": 0.26,
+        "mute": false,
+        "solo": false
+      }
+    },
+    {
+      "id": "BASS",
+      "label": "Bass",
+      "role": "BASS",
+      "instrumentId": "fingered-electric-bass",
+      "defaultMix": {
+        "gainDb": -6,
+        "pan": 0,
+        "mute": false,
+        "solo": false
+      },
+      "range": [
+        32,
+        43
+      ]
+    },
+    {
+      "id": "CHD1",
+      "label": "Guitar nylon",
+      "role": "CHD1",
+      "instrumentId": "nylon-acoustic",
+      "defaultMix": {
+        "gainDb": -11,
+        "pan": -0.24,
+        "mute": false,
+        "solo": false
+      },
+      "range": [
+        56,
+        67
+      ]
+    },
+    {
+      "id": "CHD2",
+      "label": "Piano",
+      "role": "CHD2",
+      "instrumentId": "acoustic-grand",
+      "defaultMix": {
+        "gainDb": -8,
+        "pan": 0.2,
+        "mute": false,
+        "solo": false
+      },
+      "range": [
+        43,
+        54
+      ]
+    },
+    {
+      "id": "PAD",
+      "label": "Viola",
+      "role": "PAD",
+      "instrumentId": "viola-ensemble",
+      "defaultMix": {
+        "gainDb": -2,
+        "pan": 0.02,
+        "mute": false,
+        "solo": false
+      },
+      "range": [
+        57,
+        68
+      ]
+    }
+  ],
+  "sections": {
+    "intro": {
+      "patternBars": 1,
+      "events": []
+    },
+    "main-a": {
+      "patternBars": 4,
+      "events": [
+        {
+          "trackId": "RHY1",
+          "tick": 0,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 0,
+          "durationTicks": 94,
+          "velocity": 69,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 5,
+          "durationTicks": 280,
+          "velocity": 67,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 8,
+          "durationTicks": 410,
+          "velocity": 83,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 10,
+          "durationTicks": 280,
+          "velocity": 64,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 254,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 277,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 300,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 477,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 486,
+          "durationTicks": 94,
+          "velocity": 44,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 720,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 728,
+          "durationTicks": 216,
+          "velocity": 75,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 734,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 753,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 772,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 963,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 971,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1214,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1215,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1237,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1260,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 1437,
+          "durationTicks": 107,
+          "velocity": 58,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1440,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1694,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1713,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1732,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1920,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 1925,
+          "durationTicks": 226,
+          "velocity": 61,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1926,
+          "durationTicks": 94,
+          "velocity": 67,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 1928,
+          "durationTicks": 304,
+          "velocity": 77,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 1930,
+          "durationTicks": 226,
+          "velocity": 58,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 2397,
+          "durationTicks": 107,
+          "velocity": 61,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2403,
+          "durationTicks": 94,
+          "velocity": 49,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2414,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2437,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2460,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2640,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 2648,
+          "durationTicks": 359,
+          "velocity": 82,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2880,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2891,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3134,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3135,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3153,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3172,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 3357,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3366,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 3604,
+          "durationTicks": 166,
+          "velocity": 61,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3614,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3637,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3660,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3840,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3843,
+          "durationTicks": 94,
+          "velocity": 69,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 3845,
+          "durationTicks": 244,
+          "velocity": 63,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 3848,
+          "durationTicks": 488,
+          "velocity": 84,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 3850,
+          "durationTicks": 244,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4094,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4095,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4113,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4132,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 4317,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4320,
+          "durationTicks": 94,
+          "velocity": 44,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4334,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4357,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4380,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 4805,
+          "durationTicks": 262,
+          "velocity": 62,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4806,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 4810,
+          "durationTicks": 262,
+          "velocity": 59,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4811,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5054,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5073,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5092,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 5277,
+          "durationTicks": 107,
+          "velocity": 58,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 5280,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 5283,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 5288,
+          "durationTicks": 166,
+          "velocity": 73,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 5760,
+          "durationTicks": 94,
+          "velocity": 67,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5774,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5797,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5820,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6000,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 6008,
+          "durationTicks": 288,
+          "velocity": 80,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 6237,
+          "durationTicks": 107,
+          "velocity": 61,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6246,
+          "durationTicks": 94,
+          "velocity": 49,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6494,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6495,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6513,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6532,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6723,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6731,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 7197,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7200,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7200,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 7208,
+          "durationTicks": 264,
+          "velocity": 76,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7214,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7237,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7260,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7680,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 7685,
+          "durationTicks": 280,
+          "velocity": 67,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7686,
+          "durationTicks": 94,
+          "velocity": 69,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 7688,
+          "durationTicks": 412,
+          "velocity": 84,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 7690,
+          "durationTicks": 280,
+          "velocity": 64,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7934,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7957,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7980,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 8157,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8163,
+          "durationTicks": 94,
+          "velocity": 44,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8400,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 8408,
+          "durationTicks": 203,
+          "velocity": 77,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8414,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8433,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8452,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8640,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8651,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8895,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 9117,
+          "durationTicks": 107,
+          "velocity": 58,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 9126,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9134,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9157,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9180,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9374,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9393,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9412,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 9600,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 9603,
+          "durationTicks": 94,
+          "velocity": 67,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 9605,
+          "durationTicks": 226,
+          "velocity": 61,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 9608,
+          "durationTicks": 310,
+          "velocity": 79,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 9610,
+          "durationTicks": 226,
+          "velocity": 58,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 10077,
+          "durationTicks": 107,
+          "velocity": 61,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10080,
+          "durationTicks": 94,
+          "velocity": 49,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 10085,
+          "durationTicks": 150,
+          "velocity": 62,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 10090,
+          "durationTicks": 150,
+          "velocity": 59,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10094,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10117,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10140,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10560,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10566,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 10568,
+          "durationTicks": 320,
+          "velocity": 81,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10571,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10574,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10593,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10612,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10815,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 11037,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11043,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11280,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 11284,
+          "durationTicks": 170,
+          "velocity": 62,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11294,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11317,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11340,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11520,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11520,
+          "durationTicks": 94,
+          "velocity": 69,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 11525,
+          "durationTicks": 244,
+          "velocity": 63,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 11528,
+          "durationTicks": 448,
+          "velocity": 84,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 11530,
+          "durationTicks": 244,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11775,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 11997,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12006,
+          "durationTicks": 94,
+          "velocity": 44,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12014,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12033,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12052,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12254,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12277,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12300,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12483,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 12485,
+          "durationTicks": 262,
+          "velocity": 62,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 12490,
+          "durationTicks": 262,
+          "velocity": 59,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12491,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12720,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 12728,
+          "durationTicks": 204,
+          "velocity": 70,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 12957,
+          "durationTicks": 107,
+          "velocity": 58,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12960,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12974,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12993,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13012,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 13440,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 13446,
+          "durationTicks": 94,
+          "velocity": 67,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 13448,
+          "durationTicks": 321,
+          "velocity": 81,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13694,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13717,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13740,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 13917,
+          "durationTicks": 107,
+          "velocity": 61,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 13923,
+          "durationTicks": 94,
+          "velocity": 49,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 13925,
+          "durationTicks": 150,
+          "velocity": 62,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 13930,
+          "durationTicks": 150,
+          "velocity": 59,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14160,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 14168,
+          "durationTicks": 219,
+          "velocity": 76,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14174,
+          "durationTicks": 69,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14175,
+          "durationTicks": 93,
+          "velocity": 37,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14193,
+          "durationTicks": 69,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14212,
+          "durationTicks": 69,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14400,
+          "durationTicks": 94,
+          "velocity": 55,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14411,
+          "durationTicks": 105,
+          "velocity": 97,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14654,
+          "durationTicks": 28,
+          "velocity": 49,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14677,
+          "durationTicks": 28,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14700,
+          "durationTicks": 28,
+          "velocity": 37,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 14877,
+          "durationTicks": 107,
+          "velocity": 64,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14880,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14886,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 14888,
+          "durationTicks": 348,
+          "velocity": 80,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        }
+      ]
+    },
+    "main-b": {
+      "patternBars": 4,
+      "events": [
+        {
+          "trackId": "RHY1",
+          "tick": 0,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 0,
+          "durationTicks": 94,
+          "velocity": 73,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 0,
+          "durationTicks": 120,
+          "velocity": 72,
+          "kind": "hit",
+          "hit": "crash"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 5,
+          "durationTicks": 194,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 8,
+          "durationTicks": 294,
+          "velocity": 92,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 10,
+          "durationTicks": 194,
+          "velocity": 69,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 15,
+          "durationTicks": 194,
+          "velocity": 66,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 37,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 60,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 255,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 486,
+          "durationTicks": 94,
+          "velocity": 48,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 494,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 513,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 532,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 717,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 720,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 728,
+          "durationTicks": 173,
+          "velocity": 79,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 734,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 757,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 780,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 963,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 965,
+          "durationTicks": 157,
+          "velocity": 66,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 970,
+          "durationTicks": 157,
+          "velocity": 63,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 971,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 1197,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1215,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1440,
+          "durationTicks": 94,
+          "velocity": 57,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1454,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1473,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 1492,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1680,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 1688,
+          "durationTicks": 170,
+          "velocity": 84,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 1925,
+          "durationTicks": 209,
+          "velocity": 73,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 1926,
+          "durationTicks": 94,
+          "velocity": 71,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 1930,
+          "durationTicks": 209,
+          "velocity": 70,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2174,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2175,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2197,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2220,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2400,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2403,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 2408,
+          "durationTicks": 261,
+          "velocity": 88,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 2637,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2654,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2673,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2692,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2880,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 2891,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 2892,
+          "durationTicks": 142,
+          "velocity": 74,
+          "kind": "hit",
+          "hit": "tambourine"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2894,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2917,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 2940,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3135,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3360,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 3365,
+          "durationTicks": 142,
+          "velocity": 62,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3366,
+          "durationTicks": 94,
+          "velocity": 63,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 3368,
+          "durationTicks": 298,
+          "velocity": 91,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 3370,
+          "durationTicks": 142,
+          "velocity": 59,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 3597,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3614,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3633,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 3652,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3840,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 3843,
+          "durationTicks": 94,
+          "velocity": 73,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 3848,
+          "durationTicks": 258,
+          "velocity": 90,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 4077,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4094,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4095,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4113,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4132,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4320,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4320,
+          "durationTicks": 94,
+          "velocity": 48,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 4325,
+          "durationTicks": 157,
+          "velocity": 67,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 4328,
+          "durationTicks": 169,
+          "velocity": 76,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 4330,
+          "durationTicks": 157,
+          "velocity": 64,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4574,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4597,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 4620,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 4805,
+          "durationTicks": 198,
+          "velocity": 73,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4806,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 4810,
+          "durationTicks": 198,
+          "velocity": 70,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 4811,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 4812,
+          "durationTicks": 142,
+          "velocity": 74,
+          "kind": "hit",
+          "hit": "tambourine"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5054,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 5055,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5073,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5092,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 5280,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 5283,
+          "durationTicks": 94,
+          "velocity": 57,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 5288,
+          "durationTicks": 267,
+          "velocity": 85,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5294,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5317,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 5340,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 5517,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 5760,
+          "durationTicks": 94,
+          "velocity": 71,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 5765,
+          "durationTicks": 157,
+          "velocity": 68,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "PAD",
+          "tick": 5769,
+          "durationTicks": 1318,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "arco"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 5770,
+          "durationTicks": 157,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "PAD",
+          "tick": 5774,
+          "durationTicks": 1284,
+          "velocity": 56,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "arco"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 6008,
+          "durationTicks": 162,
+          "velocity": 74,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6014,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6015,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6033,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6052,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6240,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6246,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 6248,
+          "durationTicks": 308,
+          "velocity": 86,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6254,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6277,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6300,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 6477,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6723,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 6725,
+          "durationTicks": 219,
+          "velocity": 74,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 6730,
+          "durationTicks": 219,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6731,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 6732,
+          "durationTicks": 142,
+          "velocity": 74,
+          "kind": "hit",
+          "hit": "tambourine"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 6735,
+          "durationTicks": 219,
+          "velocity": 68,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 6957,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6974,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 6975,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 6993,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7012,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7200,
+          "durationTicks": 94,
+          "velocity": 63,
+          "kind": "hit",
+          "hit": "hi-hat-open"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7440,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 7444,
+          "durationTicks": 169,
+          "velocity": 69,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7454,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7477,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7500,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7680,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 7685,
+          "durationTicks": 194,
+          "velocity": 72,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7686,
+          "durationTicks": 94,
+          "velocity": 73,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 7688,
+          "durationTicks": 302,
+          "velocity": 92,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 7690,
+          "durationTicks": 194,
+          "velocity": 69,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7694,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 7695,
+          "durationTicks": 194,
+          "velocity": 66,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7717,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 7740,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 7935,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8163,
+          "durationTicks": 94,
+          "velocity": 48,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8174,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8193,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8212,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 8397,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8400,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 8408,
+          "durationTicks": 205,
+          "velocity": 83,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8414,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8437,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 8460,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8640,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 8645,
+          "durationTicks": 157,
+          "velocity": 66,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 8650,
+          "durationTicks": 157,
+          "velocity": 63,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8651,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 8877,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 8895,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 9126,
+          "durationTicks": 94,
+          "velocity": 57,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9134,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9153,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9172,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 9360,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 9368,
+          "durationTicks": 222,
+          "velocity": 87,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9374,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9397,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 9420,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 9603,
+          "durationTicks": 94,
+          "velocity": 71,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 9605,
+          "durationTicks": 209,
+          "velocity": 73,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 9610,
+          "durationTicks": 209,
+          "velocity": 70,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 9855,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10080,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10094,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10113,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10132,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 10317,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10320,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 10328,
+          "durationTicks": 155,
+          "velocity": 81,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10566,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10571,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 10572,
+          "durationTicks": 142,
+          "velocity": 74,
+          "kind": "hit",
+          "hit": "tambourine"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10574,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10597,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 10620,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 10815,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11040,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11043,
+          "durationTicks": 94,
+          "velocity": 63,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 11045,
+          "durationTicks": 142,
+          "velocity": 62,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 11048,
+          "durationTicks": 282,
+          "velocity": 92,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 11050,
+          "durationTicks": 142,
+          "velocity": 59,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 11277,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11294,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11313,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11332,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11520,
+          "durationTicks": 103,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11520,
+          "durationTicks": 94,
+          "velocity": 73,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 11528,
+          "durationTicks": 257,
+          "velocity": 92,
+          "kind": "bass",
+          "choice": "root-or-slash"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 11757,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11774,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 11775,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11793,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 11812,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12000,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 12005,
+          "durationTicks": 157,
+          "velocity": 67,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12006,
+          "durationTicks": 94,
+          "velocity": 48,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 12008,
+          "durationTicks": 165,
+          "velocity": 80,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 12010,
+          "durationTicks": 157,
+          "velocity": 64,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12254,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12277,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12300,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12483,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 12485,
+          "durationTicks": 198,
+          "velocity": 73,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 12490,
+          "durationTicks": 198,
+          "velocity": 70,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12491,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 12492,
+          "durationTicks": 142,
+          "velocity": 74,
+          "kind": "hit",
+          "hit": "tambourine"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12720,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 12728,
+          "durationTicks": 184,
+          "velocity": 75,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12734,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12735,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12753,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 12772,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 12960,
+          "durationTicks": 94,
+          "velocity": 57,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 13197,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13214,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13237,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13260,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 13445,
+          "durationTicks": 157,
+          "velocity": 68,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 13446,
+          "durationTicks": 94,
+          "velocity": 71,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "PAD",
+          "tick": 13449,
+          "durationTicks": 1318,
+          "velocity": 60,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "arco"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 13450,
+          "durationTicks": 157,
+          "velocity": 65,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "PAD",
+          "tick": 13454,
+          "durationTicks": 1284,
+          "velocity": 56,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "arco"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13694,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 13695,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13713,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 13732,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 13920,
+          "durationTicks": 103,
+          "velocity": 91,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 13923,
+          "durationTicks": 94,
+          "velocity": 53,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 13928,
+          "durationTicks": 241,
+          "velocity": 89,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 14157,
+          "durationTicks": 117,
+          "velocity": 78,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14174,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14197,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14220,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14400,
+          "durationTicks": 94,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "hi-hat-closed"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 14405,
+          "durationTicks": 219,
+          "velocity": 74,
+          "kind": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 14410,
+          "durationTicks": 219,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "7"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14411,
+          "durationTicks": 105,
+          "velocity": 101,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 14412,
+          "durationTicks": 142,
+          "velocity": 74,
+          "kind": "hit",
+          "hit": "tambourine"
+        },
+        {
+          "trackId": "CHD2",
+          "tick": 14415,
+          "durationTicks": 219,
+          "velocity": 68,
+          "kind": "degree",
+          "degree": "3"
+        },
+        {
+          "trackId": "RHY2",
+          "tick": 14637,
+          "durationTicks": 117,
+          "velocity": 59,
+          "kind": "hit",
+          "hit": "shaker"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14640,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14645,
+          "durationTicks": 110,
+          "velocity": 63,
+          "kind": "hit",
+          "hit": "tom"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 14648,
+          "durationTicks": 164,
+          "velocity": 84,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "5"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14654,
+          "durationTicks": 45,
+          "velocity": 54,
+          "kind": "degree",
+          "degree": "5",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14655,
+          "durationTicks": 93,
+          "velocity": 43,
+          "kind": "hit",
+          "hit": "snare"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14673,
+          "durationTicks": 45,
+          "velocity": 47,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 14692,
+          "durationTicks": 45,
+          "velocity": 42,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 14886,
+          "durationTicks": 94,
+          "velocity": 63,
+          "kind": "hit",
+          "hit": "hi-hat-open"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 15120,
+          "durationTicks": 103,
+          "velocity": 84,
+          "kind": "hit",
+          "hit": "kick"
+        },
+        {
+          "trackId": "BASS",
+          "tick": 15124,
+          "durationTicks": 198,
+          "velocity": 86,
+          "kind": "bass",
+          "choice": "degree",
+          "degree": "1"
+        },
+        {
+          "trackId": "RHY1",
+          "tick": 15126,
+          "durationTicks": 100,
+          "velocity": 81,
+          "kind": "hit",
+          "hit": "tom"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 15134,
+          "durationTicks": 158,
+          "velocity": 83,
+          "kind": "degree",
+          "degree": "7",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 15157,
+          "durationTicks": 158,
+          "velocity": 76,
+          "kind": "degree",
+          "degree": "1",
+          "articulation": "pluck"
+        },
+        {
+          "trackId": "CHD1",
+          "tick": 15180,
+          "durationTicks": 158,
+          "velocity": 71,
+          "kind": "degree",
+          "degree": "3",
+          "articulation": "pluck"
+        }
+      ]
+    },
+    "fill-a": {
+      "patternBars": 1,
+      "events": []
+    },
+    "fill-b": {
+      "patternBars": 1,
+      "events": []
+    },
+    "outro": {
+      "patternBars": 1,
+      "events": []
+    }
+  }
+}
