@@ -15,6 +15,12 @@ GitHub `thaikeyboard178-art/thaikeyboard-music-platform` lưu mã nguồn chính
 - **Đã bàn giao** đặc tả sản phẩm, kiến trúc, định dạng style/project, so sánh kỹ thuật, sound engine, Master Style và lộ trình. Tài nguyên tham chiếu V42 có checksum và hướng dẫn khôi phục. [Tài liệu bàn giao](docs/arranger-studio/README.md)
 - **Tiếp theo sau khi phê duyệt** MT-05V2.02, prototype local một style 4/4, hai cách nhập hòa âm, audio sample tối thiểu và đo timing trên desktop/Safari iPhone. Chờ chủ dự án duyệt đề xuất MT-05V2.01 trước khi bắt đầu.
 
+## Arranger Studio V2 — MT-05V2.02
+
+Đặc tả `866b53d1272f334c7284e963d6b12eb36a9aa681` đã được chủ dự án phê duyệt. Prototype nằm trên `mt-05v2-arranger-studio`, từ production V42.
+
+- **Checkpoint Compiler** đã có hợp đồng style/project, lưới 960 PPQ và kiểm tra section, track, trường độ. Tiếp theo triển khai phân tích hợp âm và phối giọng.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)
