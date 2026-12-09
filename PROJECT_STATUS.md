@@ -55,6 +55,12 @@ Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendu
 - **Bản nghe chờ thẩm âm** Funk Pop Rock nguyên bản có sáu track khai báo, Main A và Main B dài bốn ô mỗi đoạn ở 95 BPM. Bàn giao hai đoạn Acoustic Pop cùng tempo và vòng hòa âm, hai đoạn Funk Pop Rock và sáu stem. Bản Yamaha chỉ được phân tích dữ liệu MIDI/CASM trong workspace nghiên cứu riêng. [Phân tích và cách tái tạo](docs/arranger-studio/musical-rework.md)
 - **Điểm dừng** chờ chủ dự án duyệt hai Main trước khi soạn Intro, Fill A, Fill B hoặc Outro. MT-05V2.04A tiếp tục tạm dừng.
 
+## Arranger Studio V2 — MT-05V2.03C Voice Matching
+
+- **Chỉ đạo mới** dùng Yamaha Main B → Main A, Main C → Main B, Fill In BB → Fill A và Fill In CC → Fill B. `7c89e31` là baseline kỹ thuật, `076a90f` là lượt biên soạn nguyên bản trước chỉ đạo này.
+- **Đã kiểm chứng** bốn marker, Bank/PC0, sáu voice Yamaha, kit key đặc thù và CASM trực tiếp trên file nguồn. 1.669 nốt giữ nguyên onset và gate khi đổi 1.920 → 960 PPQ. [Phân tích bốn đoạn](docs/arranger-studio/reference-voice-matching.md)
+- **Đang thực hiện** chọn thư viện có giấy phép rõ ràng và dựng sound check từng voice. Kiểm tra quyền kết xuất tham chiếu và khả năng tái hiện Yamaha trước Stage 2. MT-05V2.04A tiếp tục tạm dừng.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)
