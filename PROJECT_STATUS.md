@@ -13,17 +13,18 @@ GitHub `thaikeyboard178-art/thaikeyboard-music-platform` lưu mã nguồn chính
 
 - **Nhánh phát triển** `mt-05v2-arranger-studio`, từ GitHub `main` và production V42 đã đối chiếu cùng commit `8d960db691aee07c9efff226f468ee6bff9ceb9b`.
 - **Đã bàn giao** đặc tả sản phẩm, kiến trúc, định dạng style/project, so sánh kỹ thuật, sound engine, Master Style và lộ trình. Tài nguyên tham chiếu V42 có checksum và hướng dẫn khôi phục. [Tài liệu bàn giao](docs/arranger-studio/README.md)
-- **Tiếp theo sau khi phê duyệt** MT-05V2.02, prototype local một style 4/4, hai cách nhập hòa âm, audio sample tối thiểu và đo timing trên desktop/Safari iPhone. Chờ chủ dự án duyệt đề xuất MT-05V2.01 trước khi bắt đầu.
+- **Đã phê duyệt** đặc tả tại `866b53d1272f334c7284e963d6b12eb36a9aa681`, dùng làm nền cho MT-05V2.02.
 
 ## Arranger Studio V2 — MT-05V2.02
 
 Đặc tả `866b53d1272f334c7284e963d6b12eb36a9aa681` đã được chủ dự án phê duyệt. Prototype nằm trên `mt-05v2-arranger-studio`, từ production V42.
 
-- **Checkpoint Compiler** đã có hợp đồng style/project, lưới 960 PPQ và kiểm tra section, track, trường độ. Tiếp theo triển khai phân tích hợp âm và phối giọng.
-- **Checkpoint Harmony Engine** đã có bộ phân tích ký hiệu, slash bass, transpose và voicing giữ bậc đặc trưng. Tiếp theo nối hai chế độ hòa âm vào timeline chung và biên soạn Acoustic Pop.
-- **Checkpoint Timeline Engine** đã ghép Global/Section vào cùng compiler, có Acoustic Pop 84 BPM đủ năm section, năm ca hòa âm và event trace. Tiếp theo nối sample và transport Web Audio.
-- **Checkpoint Sound Engine** đã có scheduler look-ahead, mixer và 29 bản thu. Manifest có revision, checksum và script khôi phục. Tiếp theo triển khai trang thử độc lập và dựng WAV kiểm chứng. [Manifest sample](docs/arranger-studio/asset-manifest.md)
-- **Checkpoint Prototype UI** đã có trang Arranger Studio độc lập, sửa hòa âm/cấu trúc, transport, loop và mixer. Tiếp theo đo playback trên Chromium và dựng WAV từ cùng compiler.
+- **Compiler `6d0c8b4`** — hợp đồng style/project, lưới 960 PPQ và kiểm tra section, track, trường độ.
+- **Harmony Engine `ec39fee`** — phân tích ký hiệu, slash bass, transpose và voicing giữ bậc đặc trưng.
+- **Timeline Engine `d9ebfc1`** — compiler chung cho hai chế độ, Acoustic Pop 84 BPM đủ năm section và event trace.
+- **Sound Engine `aa01ed0`** — scheduler look-ahead, mixer và 29 bản thu có revision, checksum và lệnh khôi phục. [Manifest sample](docs/arranger-studio/asset-manifest.md)
+- **Prototype UI `62accce`** — trang thử độc lập với trình sửa hòa âm, timeline, transport, loop và mixer.
+- **Validation** — bản nghe A–E ở cả hai chế độ, ba stem ca C Global, kiểm thử playback Chromium và hướng dẫn tái tạo. Safari trên iPhone thật chưa được thử. Chờ chủ dự án nghe và duyệt trước khi bắt đầu MT-05V2.03. [Bàn giao và kết quả](docs/arranger-studio/prototype-handoff.md)
 
 ## Điểm khôi phục
 
