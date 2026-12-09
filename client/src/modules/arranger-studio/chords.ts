@@ -49,6 +49,7 @@ function pitchValue(letter: string, accidental: string): number {
 }
 
 export function parseChord(rawSymbol: string, transposeSemitones = 0): Chord {
+  if (!Number.isSafeInteger(transposeSemitones)) throw new Error("Transpose phải là số bán âm nguyên.");
   const text = rawSymbol.trim().replaceAll("♯", "#").replaceAll("♭", "b").replace(/\s+/g, "");
   const match = /^([A-G])([#b]?)([^/]*)(?:\/([A-G])([#b]?))?$/.exec(text);
   const degrees = match && qualities.get(match[3]);
@@ -56,8 +57,9 @@ export function parseChord(rawSymbol: string, transposeSemitones = 0): Chord {
     throw new Error(`Hợp âm “${rawSymbol}” chưa được hỗ trợ hoặc chưa đúng cú pháp.`);
   }
   const [, letter, accidental, quality, bassLetter, bassAccidental] = match;
-  const root = pitchClass(pitchValue(letter, accidental) + transposeSemitones);
-  const bass = bassLetter ? pitchClass(pitchValue(bassLetter, bassAccidental) + transposeSemitones) : root;
+  const shift = pitchClass(transposeSemitones);
+  const root = pitchClass(pitchValue(letter, accidental) + shift);
+  const bass = bassLetter ? pitchClass(pitchValue(bassLetter, bassAccidental) + shift) : root;
   const names = accidental === "b" || bassAccidental === "b" ? flats : sharps;
   const symbol = transposeSemitones === 0 ? rawSymbol : `${names[root]}${quality}${bassLetter ? "/" + names[bass] : ""}`;
   return { rawSymbol, symbol, root, bass, hasSlashBass: !!bassLetter, degrees };

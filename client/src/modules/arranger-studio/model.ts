@@ -25,7 +25,8 @@ interface PatternTiming {
 
 export type PatternEvent = PatternTiming & (
   | { readonly kind: "hit"; readonly hit: DrumHit }
-  | { readonly kind: "bass"; readonly choice: "root-or-slash" | "lead-to-next-bass" }
+  | { readonly kind: "bass"; readonly choice: "root-or-slash" }
+  | { readonly kind: "bass"; readonly choice: "lead-to-next-bass" }
   | { readonly kind: "bass"; readonly choice: "degree"; readonly degree: string }
   | { readonly kind: "voicing"; readonly shape: "close" | "open" }
 );

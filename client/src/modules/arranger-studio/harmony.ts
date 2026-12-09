@@ -26,7 +26,8 @@ export function chooseBassNote(
   if (event.choice === "lead-to-next-bass") {
     if (!nextChord) return undefined;
     const target = nearestInRange(nextChord.bass, range, reference);
-    return target - 1 >= range[0] ? target - 1 : target + 1 <= range[1] ? target + 1 : undefined;
+    const lead = target > range[0] ? target - 1 : target + 1;
+    return lead <= range[1] ? lead : undefined;
   }
   const degree = chord.degrees.find(degree => degree.label === event.degree) ??
     chord.degrees.find(degree => !/^[#b]/.test(event.degree) && degree.label.replace(/^[#b]/, "") === event.degree);
