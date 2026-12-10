@@ -86,6 +86,7 @@ Sửa hai lỗi nhạc lý trên `mt-05v2-arranger-studio`, tiếp tục từ `9
 - **BUG-01** Slash bass chỉ áp cho event bass gốc (`root-or-slash`, bậc 1/8). Bậc 3, 5, 7 và nốt dẫn giữ chức năng. Nốt dẫn đi tới bass của hợp âm kế tiếp, kể cả slash. Đường CASM không đổi.
 - **BUG-02** `@n` tính theo đơn vị mẫu số chỉ nhịp (`960 × 4 / denominator`, n từ 1 đến numerator). Project lưu tick nên không đổi. Cấu hình Style Lab `schemaVersion: 1` được đổi sang đơn vị mới khi nạp. Cấu hình xuất mới là `schemaVersion: 2`. [Định dạng](docs/arranger-studio/data-formats.md)
 - **Kiểm thử** `music-theory-r02.test.ts` (29 ca) thất bại trên baseline và đạt sau sửa. Công cụ `tools/render-r02-listening.mjs` dựng năm bản nghe A–E kèm bảng note event. Chủ dự án chưa thẩm âm. R03 tạm dừng chờ nghiệm thu. [Audit](docs/arranger-studio/audits/MT-05V2-R02-AUDIT.md). Quy trình Post-Implementation Audit bắt buộc: xem `CLAUDE.md`.
+- **Closeout** nạp cấu hình Style được xác thực toàn bộ trước khi đổi state, fixture 6/8 nguyên bản và kiểm Chromium 12 ca, gỡ `r02-full-branch.bundle` khỏi working tree. [Closeout Audit](docs/arranger-studio/audits/MT-05V2-R02-CLOSEOUT-AUDIT.md)
 
 ## Điểm khôi phục
 

@@ -19,3 +19,13 @@ Bè Cloud ở kênh 5 có Bank MSB/LSB/PC0 `53/77/88` chưa được định dan
 python3 -B client/src/modules/arranger-studio/tools/make-core-sound-lab-fixture.py
 python3 -B client/src/modules/arranger-studio/tools/test_core_sound_lab_fixture.py
 ```
+
+## Fixture Harbor Swing 6/8
+
+`lab-original-harbor-swing-6-8.sty` do THAIKEYBOARD tạo cho MT-05V2.R02 để kiểm chứng khôi phục cấu hình Style trên nhịp ghép. SFF2 6/8, 96 BPM, 1920 PPQ, ba track (Keys, Bass, Drums) và bốn section `Harbor A` (2 ô), `Harbor B` (2 ô), `Harbor Dip`, `Harbor Tag`. Dự án có quyền lưu, phát và phân phối fixture. Lab tải bằng nút tải file và ô xác nhận quyền, không có nút fixture riêng.
+
+```sh
+python3 -B client/src/modules/arranger-studio/tools/make-compound-meter-fixture.py
+python3 -B client/src/modules/arranger-studio/tools/test_compound_meter_fixture.py
+node client/src/modules/arranger-studio/tools/check-config-restore.mjs /tmp/config-restore-qa
+```

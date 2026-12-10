@@ -1,0 +1,96 @@
+{
+  "fixture": "lab-original-harbor-swing-6-8.sty",
+  "sha256": "9e0e2df704524e21a64da1c5a0eabd6f5ce25176e4e599e376e38c5759007da1",
+  "cases": [
+    {
+      "name": "v1 legacy @4 does not fit 6/8",
+      "expected": "rejected, state unchanged",
+      "message": "Cấu hình cũ tính @n theo nốt đen và không khớp nhịp 6/8. Nhập lại hợp âm theo vị trí 1–6.",
+      "stateUnchanged": true
+    },
+    {
+      "name": "v1 section marker missing from source",
+      "expected": "rejected, state unchanged",
+      "message": "Section nguồn “Nope” của main-a không có trong Style này.",
+      "stateUnchanged": true
+    },
+    {
+      "name": "v1 @n text with no mapped section",
+      "expected": "rejected, state unchanged",
+      "message": "Cấu hình cũ có vị trí hợp âm @n nhưng không xác định được số chỉ nhịp. Chọn lại section rồi nhập hợp âm.",
+      "stateUnchanged": true
+    },
+    {
+      "name": "configuration for another file (wrong SHA)",
+      "expected": "rejected, state unchanged",
+      "message": "Cấu hình dành cho một file Style khác.",
+      "stateUnchanged": true
+    },
+    {
+      "name": "v2 position beyond numerator (@7)",
+      "expected": "rejected, state unchanged",
+      "message": "Hợp âm trong cấu hình không hợp lệ cho nhịp 6/8: Ô 1: kiểm tra hợp âm hoặc vị trí “G@7” (hợp lệ từ @1 đến @6).",
+      "stateUnchanged": true
+    },
+    {
+      "name": "v2 position zero (@0)",
+      "expected": "rejected, state unchanged",
+      "message": "Hợp âm trong cấu hình không hợp lệ cho nhịp 6/8: Ô 1: kiểm tra hợp âm hoặc vị trí “G@0” (hợp lệ từ @1 đến @6).",
+      "stateUnchanged": true
+    },
+    {
+      "name": "unknown track id",
+      "expected": "rejected, state unchanged",
+      "message": "Cấu hình có track “9:99” không thuộc Style này.",
+      "stateUnchanged": true
+    },
+    {
+      "name": "unsupported schemaVersion 3",
+      "expected": "rejected, state unchanged",
+      "message": "Phiên bản cấu hình Style chưa được hỗ trợ.",
+      "stateUnchanged": true
+    },
+    {
+      "name": "valid v1 6/8 configuration",
+      "expected": "converted",
+      "status": "Đã khôi phục cấu hình. Vị trí hợp âm @n của cấu hình cũ đã đổi sang đơn vị của số chỉ nhịp.",
+      "restored": {
+        "chords": "C, G@5 | Am, F@3",
+        "sections": [
+          "Harbor A",
+          "Harbor B",
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "playback of the converted text",
+      "expected": "G first displayed at position 5 (tick 1920)",
+      "firstG": "96 BPM · G · Ô 1 · Vị trí 5",
+      "observed": [
+        "96 BPM · C · Ô 1 · Vị trí 1",
+        "96 BPM · C · Ô 1 · Vị trí 2",
+        "96 BPM · C · Ô 1 · Vị trí 3",
+        "96 BPM · C · Ô 1 · Vị trí 4",
+        "96 BPM · G · Ô 1 · Vị trí 5",
+        "96 BPM · G · Ô 1 · Vị trí 6",
+        "96 BPM · Am · Ô 2 · Vị trí 1",
+        "96 BPM · Am · Ô 2 · Vị trí 2",
+        "96 BPM · F · Ô 2 · Vị trí 3",
+        "96 BPM · F · Ô 2 · Vị trí 4",
+        "96 BPM · F · Ô 2 · Vị trí 5"
+      ]
+    },
+    {
+      "name": "valid v2 6/8 configuration",
+      "expected": "applied unchanged",
+      "chords": "C, G@4 | Am, F@6"
+    },
+    {
+      "name": "valid v1 without @",
+      "expected": "applied unchanged",
+      "chords": "C | Am"
+    }
+  ]
+}

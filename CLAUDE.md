@@ -15,5 +15,8 @@ Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Khôn
 6. Bàn giao link GitHub, file Audit tải xuống được, bản nghe/ảnh kiểm chứng nếu có.
 7. Dừng chờ chủ dự án nghiệm thu. Không tự bắt đầu nhiệm vụ kế tiếp.
 
-## Kiểm thử baseline (checkpoint R02, `e63d0c2`)
-Arranger Studio 129, Python 11, full regression 1721, Sites smoke 5. Không sửa test cũ chỉ để PASS; nếu một kỳ vọng cũ đang mã hóa lỗi thì nêu rõ trong Audit.
+## Tệp đóng gói
+Bundle, ZIP, log và bản nghe phải được tạo ngoài working tree (ví dụ scratchpad). Trước `git add` luôn xem `git status`; không dùng `git add -A` khi có tệp lạ. Không đưa tệp nhị phân lớn vào Git khi chưa được duyệt.
+
+## Kiểm thử baseline (checkpoint R02 closeout)
+Arranger Studio 139, Python 12, full regression 1731, Sites smoke 5. Không sửa test cũ chỉ để PASS; nếu một kỳ vọng cũ đang mã hóa lỗi thì nêu rõ trong Audit.

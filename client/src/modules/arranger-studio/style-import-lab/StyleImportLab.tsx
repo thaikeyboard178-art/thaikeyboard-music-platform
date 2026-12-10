@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState, type ChangeEvent } from "r
 import { compileArrangement, positionAt, type Arrangement } from "../arrangement";
 import { PPQ, mixForTrack, type MixerSettings, type TrackMix } from "../model";
 import { ArrangerPlayer } from "../player";
-import { convertLegacyProgressionText, readProgressionText } from "../progression-text";
+import { readProgressionText } from "../progression-text";
+import { planStyleRestore } from "./configuration-restore";
 import { compileSffStyle, describePlaybackRegister, describeSffTracks, describeSffWarnings, suggestSectionMapping, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
 import { labApi, labSoundPack, resolveLabSoundPack } from "./sound-pack";
 import { instrumentAudition } from "./instrument-audition";
@@ -245,8 +246,10 @@ export function StyleImportLab() {
   }
 
   function restoreStyle(value: unknown) {
-    const saved = parseStyleConfiguration(value);
-    if (saved.sourceSha256 !== source?.sha256) throw new Error("Cấu hình dành cho một file Style khác.");
+    if (!source) throw new Error("Chọn Style trước khi nhập cấu hình.");
+    // Validate everything first. Nothing below the plan runs when validation throws.
+    const plan = planStyleRestore(parseStyleConfiguration(value), source, rows.map(row => row.id));
+    const saved = plan.configuration;
     resetPlay();
     setMapping(saved.sections);
     setTrackEdits(saved.tracks);
@@ -254,23 +257,8 @@ export function StyleImportLab() {
     setKitEdits(Object.fromEntries(Object.entries(saved.tracks).flatMap(([id, setting]) =>
       setting.instrumentId && setting.drumMap ? [[id, { [setting.instrumentId]: { ...setting.drumMap } }]] : [])));
     setMasterGainDb(saved.masterGainDb);
-    let restoredChords = saved.chords;
-    let migrated = false;
-    if (saved.schemaVersion === 1 && restoredChords?.includes("@")) {
-      // Version 1 counted `@n` in quarter notes. Convert it with the meter of the mapped source sections, never guess.
-      const meter = source.sections.find(section => Object.values(saved.sections).includes(section.name))?.meter;
-      if (!meter) throw new Error("Cấu hình cũ có vị trí hợp âm @n nhưng không xác định được số chỉ nhịp. Chọn lại section rồi nhập hợp âm.");
-      if (meter[1] !== 4) {
-        try {
-          restoredChords = convertLegacyProgressionText(restoredChords, PPQ * 4 * meter[0] / meter[1], PPQ * 4 / meter[1]);
-          migrated = true;
-        } catch {
-          throw new Error(`Cấu hình cũ tính @n theo nốt đen và không khớp nhịp ${meter[0]}/${meter[1]}. Nhập lại hợp âm theo vị trí 1–${meter[0]}.`);
-        }
-      }
-    }
-    if (restoredChords !== undefined) setChords(restoredChords);
-    setConfigurationStatus({ message: migrated ? "Đã khôi phục cấu hình. Vị trí hợp âm @n của cấu hình cũ đã đổi sang đơn vị của số chỉ nhịp." : "Đã khôi phục cấu hình của Style." });
+    if (plan.chords !== undefined) setChords(plan.chords);
+    setConfigurationStatus({ message: plan.migrated ? "Đã khôi phục cấu hình. Vị trí hợp âm @n của cấu hình cũ đã đổi sang đơn vị của số chỉ nhịp." : "Đã khôi phục cấu hình của Style." });
   }
 
   function resetMapping() {
