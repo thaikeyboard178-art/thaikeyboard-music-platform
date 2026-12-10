@@ -2,7 +2,8 @@ import type { Ref } from "../model";
 import { describePlaybackRegister, type PackForImport } from "../sff-style";
 import { validateStyle } from "../style";
 import { compileDocumentSection, describeSections, meterLabel } from "./document";
-import { canonicalJson, styleDocumentSchemaVersion, type StyleCategory, type StyleDocument } from "./model";
+import { canonicalJson, styleDocumentSchemaVersion, toPlaybackDocument, type StyleCategory, type StyleDocument } from "./model";
+import { rangePolicy } from "./rules";
 
 export interface Issue {
   readonly severity: "error" | "warning";
@@ -22,8 +23,13 @@ export interface SoundLibraryView {
   readonly instruments: readonly InstrumentEntry[];
 }
 
-export const maxDocumentBytes = 8 * 1024 * 1024;
-/** Cloudflare D1 rejects rows near 2 MB. A larger document needs chunking or object storage in production. */
+/**
+ * Largest canonical document a revision may hold, on every store. Decided from measurement (R04): about 600 bytes per note and a 40–50×
+ * gzip ratio, so 4 MiB (roughly 7,000 notes per Style) compresses to ~100 KB, far below the 2 MB row limit of D1. The cost that
+ * grows with size is the CPU of validating and hashing a document on the server, not storage.
+ */
+export const maxDocumentBytes = 4 * 1024 * 1024;
+/** Above this, validation and publishing take noticeably longer on the server (about 50 ms per 1.2 MB measured). */
 export const productionRowAdvisoryBytes = 1_500_000;
 const tempoRange = [30, 300] as const;
 
@@ -60,7 +66,7 @@ export function validateDraft(document: StyleDocument, categoryId: string, categ
   }
   const bytes = documentBytes(document);
   if (bytes > maxDocumentBytes) issues.push(error("size", `Tài liệu Style ${(bytes / 1048576).toFixed(1)} MiB vượt giới hạn ${maxDocumentBytes / 1048576} MiB.`));
-  else if (bytes > productionRowAdvisoryBytes) issues.push(warning("size", `Tài liệu ${(bytes / 1048576).toFixed(2)} MiB vượt mức khuyến nghị cho một dòng D1; bản production cần chia khối hoặc dùng object storage.`));
+  else if (bytes > productionRowAdvisoryBytes) issues.push(warning("size", `Tài liệu ${(bytes / 1048576).toFixed(2)} MiB lớn hơn mức khuyến nghị: lưu và xuất bản trên máy chủ sẽ chậm hơn. Giới hạn tối đa ${maxDocumentBytes / 1048576} MiB.`));
   return issues;
 }
 
@@ -98,7 +104,7 @@ export function validatePublish(document: StyleDocument, categoryId: string, cat
       try {
         const { score } = compileDocumentSection(document, section.id);
         if (!score.events.length) issues.push(error("playback", `${section.label} không phát được nốt nào với hợp âm mặc định “${document.defaultChords}”.`));
-        const check = describePlaybackRegister(score, library.pack, document.authoring?.tracks ?? {});
+        const check = describePlaybackRegister(score, library.pack, rangePolicy(toPlaybackDocument(document)));
         for (const message of check.warnings) {
           const blockedTrack = check.blockedTrackIds.some(id => message.startsWith(`${id} →`));
           issues.push(blockedTrack ? error("register", `${section.label}: ${message}`) : warning("register", `${section.label}: ${message}`));

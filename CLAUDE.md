@@ -3,6 +3,8 @@
 ## Phạm vi
 Chỉ làm Module 5 (`client/src/modules/arranger-studio/`, `docs/arranger-studio/`). Không sửa Module 1–4, Piano Academy, auth, DB, shared, router, build/deploy khi chưa được chủ dự án phê duyệt. Không đưa 401 sample của Core Sound Library vào Git.
 
+**Ngoại lệ đã duyệt cho R04 (chỉ bốn hạng mục, không mở rộng):** route Style Library trong `worker/index.js` (3 dòng), module Worker riêng `worker/styles.js`, migration `drizzle/0006_style_library.sql` (+ journal, snapshot) và các bảng `style_*` trong `db/schema.ts`. Không đổi xác thực/phân quyền, Admin Dashboard, chấm điểm, DB của module khác, hosting, binding hay bí mật production. Mọi thay đổi hạ tầng dùng chung khác cần duyệt riêng. Không áp migration lên D1 production.
+
 ## Nhánh
 Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Không sửa trực tiếp `main`, không merge `main`, không deploy production khi chưa được yêu cầu.
 
@@ -18,5 +20,5 @@ Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Khôn
 ## Tệp đóng gói
 Bundle, ZIP, log và bản nghe phải được tạo ngoài working tree (ví dụ scratchpad). Trước `git add` luôn xem `git status`; không dùng `git add -A` khi có tệp lạ. Không đưa tệp nhị phân lớn vào Git khi chưa được duyệt.
 
-## Kiểm thử baseline (checkpoint R03)
-Arranger Studio 166, Python 12, full regression 1758, Sites smoke 5, Chromium config-restore 12, Chromium Style Manager 32. Không sửa test cũ chỉ để PASS; nếu một kỳ vọng cũ đang mã hóa lỗi thì nêu rõ trong Audit.
+## Kiểm thử baseline (checkpoint R04)
+Arranger Studio 283, Python 12, full regression 1875, Sites smoke 5, Chromium config-restore 12, Chromium Style Manager 32, Chromium 24 preset 24, nghiệm thu hai trình duyệt trên Worker + D1 (`tools/check-style-server.mjs`) 23, kiểm tra sao lưu/khôi phục (`tools/check-style-recovery.mjs`) 14, cô lập Draft/Revision trên IndexedDB (`tools/check-style-isolation.mjs`) 1. Không sửa test cũ chỉ để PASS; nếu một kỳ vọng cũ đang mã hóa lỗi thì nêu rõ trong Audit.

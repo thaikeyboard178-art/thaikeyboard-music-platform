@@ -43,6 +43,13 @@
       "when": 1795396800001,
       "tag": "0005_data_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796921533277,
+      "tag": "0006_style_library",
+      "breakpoints": true
     }
   ]
 }

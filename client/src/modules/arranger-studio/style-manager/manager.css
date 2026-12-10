@@ -196,3 +196,12 @@
 .transport .chord-chip { background: #31423a; color: #fdf3e3; }
 .transport .chord-chip.sounding { background: #edab8e; color: #332125; }
 .transport .chord-error { margin-top: 8px; }
+
+/* R04: server-backed library status. Neutral until something needs attention. */
+.session-line { margin: 0 0 8px; font-size: .82rem; color: var(--muted, #5c5648); }
+.save-state { margin: 4px 0 0; font-size: .85rem; }
+.save-state[data-state="saving"] { color: #7a5a00; }
+.save-state[data-state="saved"] { color: #1d6b3a; }
+.save-state[data-state="conflict"], .save-state[data-state="offline"], .save-state[data-state="denied"], .save-state[data-state="failed"] { color: #9b2c2c; font-weight: 600; }
+.revoke-form { border-color: #c98a8a; background: #fdf3f1; }
+.pinned-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 0; }

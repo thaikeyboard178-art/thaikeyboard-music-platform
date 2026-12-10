@@ -1,0 +1,27 @@
+R04 final regression — run 1 (no retry was needed). Logs kept outside the repository in the delivery package.
+
+tsc --noEmit -p tsconfig.json: exit 0
+pnpm build:static: ✓ built in 6.13s
+pnpm build:sites: ✓ built in 5.33s; dist/server/index.js 8371486 bytes
+Lab build: ✓ built in 1.33s
+
+Arranger Studio vitest:
+ Test Files  23 passed (23)
+      Tests  283 passed (283)
+Full vitest:
+ Test Files  165 passed (165)
+      Tests  1875 passed (1875)
+
+Python:
+Ran 1 test in 0.006s OK Ran 2 tests in 0.013s OK Ran 4 tests in 0.024s OK Ran 5 tests in 0.003s OK
+
+pnpm test:sites:
+# tests 5 # pass 5 # fail 0
+
+Chromium config-restore: 12 cases passed: 8 rejected without state change, 3 valid, 1 playback.
+Chromium style-manager: 32 checks passed. Operations: authoring 28 (R01: 23), reopen 5 (R01: 8).
+Chromium check-core-sound: Chromium rendered 24 instruments. Maximum decoded cache 25122536 bytes.
+Chromium 24 preset live: {"count":24,"passed":24,"res":... (24 of 24; two favicon 404 console lines, same as R03)
+Chromium IndexedDB isolation: PASS IndexedDB (IndexedDB của trình duyệt này): Draft 
+Chromium two-browser server acceptance: ALL 23 CHECKS PASSED; 0 console errors; 11 expected network errors (server stopped on purpose / refused requests).
+Recovery: ALL 14 RECOVERY CHECKS PASSED

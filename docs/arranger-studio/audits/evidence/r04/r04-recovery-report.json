@@ -1,0 +1,61 @@
+{
+ "checks": [
+  {
+   "name": "source library read from the persisted D1",
+   "detail": "11 categories · 3 Styles · 6 revisions {\"published\":3,\"superseded\":1,\"revoked\":1,\"draft\":1} · 27 sound references · fingerprint dc7435504d773824…"
+  },
+  {
+   "name": "the backup the administrator downloaded is used",
+   "detail": "46007 bytes · format thaikeyboard-style-library-backup v1 · digest 46a39a3f62c06293…"
+  },
+  {
+   "name": "new D1 created from drizzle/ migrations only (empty library, seeded categories only)",
+   "detail": ""
+  },
+  {
+   "name": "backup restored into the new D1",
+   "detail": "{\"meta\":1,\"categories\":11,\"styles\":3,\"revisions\":6,\"soundRefs\":27,\"audit\":17}"
+  },
+  {
+   "name": "a second restore into the now non-empty library is refused and changes nothing",
+   "detail": "Chỉ khôi phục vào kho Style trống (cơ sở dữ liệu vừa được migrate)."
+  },
+  {
+   "name": "integrity checks on the restored library pass (9 SQL invariants + SHA-256 re-verification of every non-draft document)",
+   "detail": ""
+  },
+  {
+   "name": "Categories identical",
+   "detail": "11"
+  },
+  {
+   "name": "Style IDs, versions, newest revision, published revision identical",
+   "detail": "sty_219c45147de4@1 sty_323b52a54fd2@3 sty_cc945548cd68@1"
+  },
+  {
+   "name": "Revisions identical: number, state, Category, name, content hash, size, revoke reason",
+   "detail": "6 revisions · 5 with a content hash"
+  },
+  {
+   "name": "Sound references identical",
+   "detail": "27"
+  },
+  {
+   "name": "library fingerprint identical (documents byte for byte)",
+   "detail": "dc7435504d773824307788d44bfacd389ca0fa171740c155648c6cf391196b8c"
+  },
+  {
+   "name": "catalog version moved forward by one (members revalidate after a restore)",
+   "detail": "10 → 11"
+  },
+  {
+   "name": "the built Worker serves the SAME member catalog (categories, Styles, revisions) from the restored D1",
+   "detail": "3 published Styles"
+  },
+  {
+   "name": "pinned revisions behave the same after restore (revoked answers 410, the others 200)",
+   "detail": "sty_219c@1:200 sty_323b@1:200 sty_323b@2:410 sty_323b@3:200 sty_cc94@1:200"
+  }
+ ],
+ "finished": "2026-12-10T18:00:47.977Z"
+}

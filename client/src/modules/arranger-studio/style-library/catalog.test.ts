@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MemoryBackend } from "./backends";
 import { StyleCatalog } from "./catalog";
 import { compileDocumentSection, describeSections, meterLabel } from "./document";
-import { CatalogError, canonicalJson, initialCategories, sha256Hex } from "./model";
+import { CatalogError, canonicalJson, initialCategories, sha256Hex, toPlaybackDocument } from "./model";
 import { admin, confirmedRights, testDocument, testLibrary, unconfirmedRights } from "./test-support";
 import { validateDraft, validatePublish } from "./validate";
 
@@ -202,7 +202,8 @@ describe("Revisions never change under users", () => {
     const pinned = await catalog.resolvePinned(saved.styleId, 1);
     expect(pinned.availability).toBe("superseded");
     expect(pinned.revision.contentHash).toBe(v1.contentHash);
-    expect(canonicalJson(pinned.revision.document)).toBe(canonicalJson(v1.document));
+    // R04 §8: members receive the playback document, not the administrator's (rights, source file, warnings, authoring are internal).
+    expect(canonicalJson(pinned.revision.document)).toBe(canonicalJson(toPlaybackDocument(v1.document)));
     expect((await rejection(catalog.publish(saved.styleId, 1, admin, { acknowledgedWarnings: true }))).code).toBe("immutable");
   });
 

@@ -2,6 +2,7 @@ import { handleScored } from "./scored.js";
 import { adminPageStatus, handleAdmin } from "./admin.js";
 import { handleMember } from "./member.js";
 import { handleLeaderboard } from "./leaderboard.js";
+import { handleStyles, isStylePath } from "./styles.js";
 import { migrateRhythmLevelOrder } from "./rhythmLevelMigration.js";
 import assets from "sites:client-assets";
 
@@ -21,6 +22,8 @@ let rhythmLevelsMigrated = false;
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    // Arranger Studio Style Library (R04). Matched before the generic /api/admin handler and before unrelated data migrations.
+    if (isStylePath(pathname)) return handleStyles(request, env);
     if (env.DB && !rhythmLevelsMigrated && (
       pathname === "/api/leaderboard" ||
       /^\/api\/(scored|member|admin)(\/|$)/.test(pathname)

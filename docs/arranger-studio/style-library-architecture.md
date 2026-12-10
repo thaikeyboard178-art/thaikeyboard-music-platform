@@ -1,7 +1,7 @@
 # Style Library — Persistence Architecture Specification (MT-05V2.R03)
 
-**Trạng thái: ĐỀ XUẤT, chờ chủ dự án phê duyệt trước R04.** R03 chỉ đọc hạ tầng nền tảng; không sửa Worker, schema D1, cấu hình hosting
-hay bất kỳ thành phần dùng chung nào. Mọi thay đổi hạ tầng bên dưới là **đề xuất riêng** cần chủ dự án duyệt.
+**Trạng thái: R04 đã triển khai bản kiểm thử trên Worker + D1 (xem §14).** Các §1–§13 bên dưới là đề xuất gốc của R03, được giữ để đối chiếu; §14 ghi **điều đã làm và chỗ khác đề xuất**.
+Khi §14 và các mục trước mâu thuẫn, §14 đúng. R03 chỉ đọc hạ tầng; R04 được duyệt chạm đúng bốn hạng mục dùng chung (xem §14.1).
 Mô hình dữ liệu: [style-data-model.md](style-data-model.md).
 
 ## 1. Hai khu vực, một Engine
@@ -258,3 +258,53 @@ ARRANGER_PLAYWRIGHT_MODULE=<đường dẫn module playwright> ARRANGER_CHROMIUM
 - Chia khối D1 làm tăng số truy vấn khi nạp Style lớn; đo lại với Style thật trước khi chọn giữa chia khối và R2.
 - `validatePublish` biên dịch từng section: tốn CPU ở Worker với Style rất lớn; có thể chạy ở client rồi server chỉ kiểm lại các cổng rẻ + băm, nhưng khi đó phải có lý do bảo mật được duyệt (mặc định: server chạy đủ).
 - Chưa có nhập lại `StyleExport`, thu hồi cứng, giao diện nối lại file nguồn (xem Audit R03).
+
+## 14. R04 — Điều đã triển khai và khác với đề xuất
+
+Trạng thái: **bản kiểm thử trên Worker + D1, đã chạy trên workerd thật với D1 lưu bền**; chưa deploy, chưa migrate production, chưa merge `main`. Đặc tả HTTP: [style-library-api.md](style-library-api.md). Mẫu âm: [sound-library-delivery.md](sound-library-delivery.md).
+
+### 14.1 Hạ tầng dùng chung đã chạm (đúng phạm vi được duyệt)
+
+| Tệp | Thay đổi |
+|---|---|
+| `worker/index.js` | +3 dòng: import và `if (isStylePath(pathname)) return handleStyles(request, env);` đặt **trước** handler `/api/admin` chung và trước migration dữ liệu không liên quan |
+| `worker/styles.js` (mới) | Chỉ là keo mỏng: truyền `identity`, `assertWriteContext`, `readBody` của nền tảng vào router Style Library; kiểm admin bằng cùng truy vấn với `admin.js` |
+| `drizzle/0006_style_library.sql` + `drizzle/meta/_journal.json` + `drizzle/meta/0006_snapshot.json` | Bảng `style_*` và 8 trigger; **không** sửa bảng có sẵn |
+| `db/schema.ts` | Khai báo Drizzle cho các bảng `style_*` |
+
+Không đổi: `worker/admin.js`, `worker/member.js`, xác thực/phân quyền, Admin Dashboard, chấm điểm, DB của module khác, `hosting.json`, binding và bí mật production.
+`drizzle-kit generate` còn đề xuất `ALTER TABLE scored_sessions DROP COLUMN configuration` vì `db/schema.ts` đã lệch migration `0004` từ trước (module khác). Việc đó **không** nằm trong `0006` (sẽ làm mất dữ liệu) và được báo cáo riêng.
+
+### 14.2 Khác với đề xuất §5
+
+| Đề xuất R03 | R04 | Lý do |
+|---|---|---|
+| `styles.category_id`, `style_revision_chunks` (chia khúc) | `style_revisions.category_id`; **một** cột `document_gzip_b64` mỗi revision (JSON chuẩn → gzip → base64), CHECK ≤ 1.500.000 ký tự, trần tài liệu 4 MiB | Đo: sff1 237 KB → 5,8 KB nén (40–50 lần). Hàng ≤ 2.000.000 byte của D1 đủ, không cần chia khúc tùy ý. Danh mục thuộc **revision**: sửa lỗi cách ly Category/Revision (§14.4) |
+| `state` ∈ draft/published/superseded/withdrawn | thêm `revoked` (cuối cùng, không đi tiếp) | Thu hồi cứng (quyết định mở §10.3) |
+| `styles.updated_at/by` + so sánh `latest_revision` | `styles.version` tăng ở mọi thay đổi, `style_categories.version`, `style_catalog_meta.categories_version` | Token lạc quan dùng cho `If-Match` |
+| `style_catalog_meta.version` | `catalog_version` (ETag người dùng) tăng khi xuất bản/gỡ/thu hồi/đổi danh mục, **không** tăng khi lưu nháp | Thư viện người dùng không phải tải lại vì admin lưu nháp |
+| Bất biến “trigger hoặc kiểm tra trong batch” | **Cả hai**: 8 trigger + câu lệnh bảo vệ `style_guard` đầu batch | Batch của D1 là giao dịch; `CHECK` luôn sai làm rollback toàn bộ |
+| `style_audit(id, occurred_at, actor, action, target, outcome)` | thêm `style_id`, `revision`, `detail_json`; `outcome` ∈ success/conflict/rejected; chỉ thêm | §10.4 quyết định: `style_audit` riêng, không đụng `admin_audit` |
+| `sections_json` | thêm vào `style_revisions` | Danh sách section (rỗng/không) cho người dùng không cần giải nén tài liệu |
+
+### 14.3 Quyết định mở §10 đã chốt trong R04
+
+1. Worker + D1, **không R2** cho Style Library. R2 chỉ được đề xuất riêng cho mẫu âm (sound-library-delivery.md §4).
+2. Gỡ **mềm** (`unpublish`) và thu hồi **cứng** (`revoke`, 410) đều có; xem api.md §6.
+3. `style_audit` riêng.
+4. Yêu cầu đăng nhập cho mọi route (`401` khi chưa đăng nhập).
+
+### 14.4 Lỗi cách ly Category/Revision (tái hiện bằng test trước khi sửa)
+
+Trên checkpoint R03, `categoryId` nằm trên bản ghi Style chứ không trên revision: lưu bản nháp 2 sang danh mục khác **làm đổi danh mục của bản đang xuất bản 1** ngay lúc đó (`isolation-scenario.ts`;
+nhật ký lỗi trước khi sửa: `categoryId: "cat_rock"` rò vào revision đã xuất bản). Đã sửa bằng cách đưa `categoryId` vào revision; kiểm trên cả ba backend (bộ nhớ, IndexedDB, D1) bằng cùng bộ hợp đồng `describeStoreContract`.
+
+### 14.5 Không có “im lặng chuyển sang IndexedDB”
+
+`?library=server` chọn `HttpCatalogStore`, mặc định vẫn là kho thử nghiệm cục bộ (`IndexedDbBackend`, banner cũ). Không có đường tự động chuyển. Khi máy chủ lỗi, giao diện hiện “Lỗi kết nối — dữ liệu CHƯA được lưu”, không bao giờ “Đã lưu”. Thành công chỉ được hiện sau khi API trả 2xx.
+
+### 14.6 Lược đồ nhanh
+
+`style_categories` ← `style_revisions.category_id`; `styles (id, version, latest_revision, published_revision, ever_published, derived_*)` ← `style_revisions (style_id, revision, state, document_gzip_b64, content_hash, …)` ← `style_sound_refs`;
+`style_catalog_meta (catalog_version, categories_version)`; `style_audit` (chỉ thêm); `style_guard` (bảng bảo vệ, luôn rỗng). Chi tiết cột: `drizzle/0006_style_library.sql`.
+

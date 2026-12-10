@@ -4,7 +4,7 @@ import { rightsBases, type RightsBasis, type RightsInfo, type StyleCategory, typ
 import type { StyleCatalogStore, StyleDetail } from "../style-library/store";
 import type { Issue } from "../style-library/validate";
 import { downloadConfiguration } from "../style-import-lab/MappingControls";
-import { describeError, testAdmin } from "./catalog-instance";
+import { describeError, saveStateOf, saveStateText, testAdmin, type SaveState } from "./catalog-instance";
 
 export interface SaveForm {
   readonly name: string;
@@ -18,6 +18,8 @@ export interface SaveForm {
 export interface SavedResult {
   readonly styleId: string;
   readonly revision: number;
+  /** The Style's version token after the operation. The next save must be based on it. */
+  readonly version: number;
   readonly action: "draft" | "publish" | "save-as-new" | "unpublish";
 }
 
@@ -28,9 +30,11 @@ export interface SaveStyleDialogProps {
   readonly initial: Partial<Omit<SaveForm, "tags">> & { readonly tags?: readonly string[]; readonly name: string };
   readonly meter: string;
   readonly sourceLabel: string;
-  /** The library revision the editor is based on. */
-  readonly link?: { readonly styleId: string; readonly revision: number };
+  /** The library revision the editor is based on, and the version token it was opened or last saved with. */
+  readonly link?: { readonly styleId: string; readonly revision: number; readonly version: number };
   readonly onSaved: (result: SavedResult) => void;
+  /** After a data conflict: close this dialog and open the newest data of the Style. Nothing is overwritten. */
+  readonly onReopen?: (styleId: string) => void;
   readonly onClose: () => void;
 }
 
@@ -60,12 +64,18 @@ export function SaveStyleDialog(props: SaveStyleDialogProps) {
   const [buildError, setBuildError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ message: string; issues: readonly string[]; error?: boolean }>();
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  // The version token travels with every change to an existing Style. It follows each confirmed save made from this dialog.
+  const [token, setToken] = useState(link?.version);
+  useEffect(() => { setToken(link?.version); }, [link?.styleId, link?.version]);
 
+  // A read that cannot reach the server is shown in the dialog, not left as an uncaught error. The save itself re-validates on the server.
+  const [problem, setProblem] = useState("");
   useEffect(() => {
     void catalog.listCategories().then(list => {
       setCategories(list);
       setCategoryId(current => current || list[0]?.id || "");
-    });
+    }, error => setProblem(`Không tải được danh mục: ${describeError(error).message}`));
   }, [catalog]);
   useEffect(() => {
     if (!link) { setDetail(undefined); return; }
@@ -93,7 +103,8 @@ export function SaveStyleDialog(props: SaveStyleDialogProps) {
     setDocumentWarnings(built.document?.warnings ?? []);
     if (!built.document || !categoryId) { setIssues({ draft: [], publish: [] }); return; }
     let current = true;
-    void catalog.preflight(categoryId, built.document).then(next => { if (current) setIssues(next); });
+    void catalog.preflight(categoryId, built.document).then(next => { if (current) { setIssues(next); setProblem(""); } },
+      error => { if (current) setProblem(`Chưa kiểm tra trước được với máy chủ: ${describeError(error).message}`); });
     return () => { current = false; };
   }, [built, catalog, categoryId]);
 
@@ -111,38 +122,47 @@ export function SaveStyleDialog(props: SaveStyleDialogProps) {
     if (!built.document) return;
     setBusy(true);
     setResult(undefined);
+    setSaveState("saving");
     try {
       if (action === "unpublish") {
         if (!link) return;
-        await catalog.unpublish(link.styleId, testAdmin);
+        const record = await catalog.unpublish(link.styleId, testAdmin, { ...(token === undefined ? {} : { expectedVersion: token }) });
+        setToken(record.version);
+        setSaveState("saved");
         setResult({ message: `Đã gỡ xuất bản. Người dùng không còn thấy Style; dữ liệu và lịch sử vẫn nằm ${where.replace("CHƯA lưu lên server", "chưa lên server")}.`, issues: [] });
-        props.onSaved({ styleId: link.styleId, revision: link.revision, action });
+        props.onSaved({ styleId: link.styleId, revision: link.revision, version: record.version, action });
         return;
       }
       const document = built.document;
       const stored = action === "save-as-new"
         ? await catalog.saveAsNew({ categoryId, document, ...(link ? { derivedFrom: link } : {}) }, testAdmin)
-        : await catalog.saveDraft({ ...(link ? { styleId: link.styleId, expectedRevision: link.revision } : {}), categoryId, document }, testAdmin);
+        : await catalog.saveDraft({ ...(link ? { styleId: link.styleId, expectedRevision: link.revision, ...(token === undefined ? {} : { expectedVersion: token }) } : {}), categoryId, document }, testAdmin);
+      if (action !== "save-as-new") setToken(stored.styleVersion);
       if (action === "publish") {
         try {
-          const live = await catalog.publish(stored.styleId, stored.revision, testAdmin, { acknowledgedWarnings: acknowledged });
+          const live = await catalog.publish(stored.styleId, stored.revision, testAdmin, { acknowledgedWarnings: acknowledged, expectedVersion: stored.styleVersion });
+          setToken(live.styleVersion);
+          setSaveState("saved");
           setResult({ message: `Đã xuất bản bản ${live.revision} ${where}.`, issues: [] });
-          props.onSaved({ styleId: live.styleId, revision: live.revision, action });
+          props.onSaved({ styleId: live.styleId, revision: live.revision, version: live.styleVersion, action });
         } catch (error) {
           const { message, issues: reasons } = describeError(error);
+          setSaveState(saveStateOf(error));
           setResult({ message: `Đã lưu bản nháp ${stored.revision} nhưng chưa xuất bản: ${message}`, issues: reasons, error: true });
-          props.onSaved({ styleId: stored.styleId, revision: stored.revision, action: "draft" });
+          props.onSaved({ styleId: stored.styleId, revision: stored.revision, version: stored.styleVersion, action: "draft" });
         }
         return;
       }
       // The copy starts with unconfirmed rights (the catalog enforces it); the form shows the same state.
       if (action === "save-as-new") { setConfirmed(false); setAcknowledged(false); }
+      setSaveState("saved");
       setResult({ message: action === "save-as-new"
         ? `Đã tạo Style mới “${stored.document.meta.name}” (bản nháp 1) ${where}. Cần xác nhận quyền sử dụng lại trước khi xuất bản.`
         : `Đã lưu bản nháp ${stored.revision} ${where}. Người dùng chưa thấy bản này.`, issues: [] });
-      props.onSaved({ styleId: stored.styleId, revision: stored.revision, action });
+      props.onSaved({ styleId: stored.styleId, revision: stored.revision, version: stored.styleVersion, action });
     } catch (error) {
       const { message, issues: reasons } = describeError(error);
+      setSaveState(saveStateOf(error));
       setResult({ message, issues: reasons, error: true });
     } finally {
       setBusy(false);
@@ -196,11 +216,14 @@ export function SaveStyleDialog(props: SaveStyleDialogProps) {
           <span>Tôi đã xem các cảnh báo trên trước khi xuất bản.</span></label>}
       </section>
 
+      {problem && <p className="error" role="alert" data-testid="dialog-problem">{problem}</p>}
       {detail && <p className="revision-line" data-testid="dialog-revision">Style đang mở: bản {link?.revision} · trạng thái {detail.status === "published" ? `đang xuất bản (bản ${detail.record.publishedRevision})` : detail.status === "unpublished" ? "đã gỡ xuất bản" : "bản nháp"}.
         {published && " Lưu sẽ mở bản nháp mới; bản đang xuất bản không bị thay đổi."}</p>}
 
+      {saveState !== "idle" && <p className={`save-state ${saveState}`} role="status" aria-live="polite" data-testid="save-state" data-state={saveState}>{saveStateText(saveState, catalog.environment)}</p>}
       {result && <div className={result.error ? "error" : "success"} role={result.error ? "alert" : "status"} data-testid="save-result"><p>{result.message}</p>
         {result.issues.length > 0 && <ul>{result.issues.map(item => <li key={item}>{item}</li>)}</ul>}</div>}
+      {saveState === "conflict" && link && props.onReopen && <p><button type="button" data-testid="reopen-fresh" onClick={() => props.onReopen?.(link.styleId)}>Mở lại dữ liệu mới nhất</button></p>}
       <div className="dialog-actions">
         <button type="button" onClick={() => void run("draft")} disabled={!canDraft}>Lưu bản nháp</button>
         <button type="button" className="primary" onClick={() => void run("publish")} disabled={!canPublish}>{published ? "Cập nhật và xuất bản bản mới" : "Xuất bản"}</button>

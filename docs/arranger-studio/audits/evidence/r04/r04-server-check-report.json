@@ -1,0 +1,125 @@
+{
+ "origin": "http://127.0.0.1:4196",
+ "checks": [
+  {
+   "name": "test bed started on workerd with a fresh D1",
+   "detail": "http://127.0.0.1:4196 · migrations applied by the bed"
+  },
+  {
+   "name": "Admin A: banner says the library is on the server, session line names the administrator",
+   "detail": "Tài khoản: Quản trị A · quản trị viên"
+  },
+  {
+   "name": "Member B (other browser, other account): library tab only, no admin UI, empty library",
+   "detail": "Tài khoản: Thành viên B · thành viên (chỉ xem thư viện)"
+  },
+  {
+   "name": "Admin created the Category through the UI; the server holds it",
+   "detail": "cat_b13ccd5d7152"
+  },
+  {
+   "name": "Draft saved: UI says 'Đã lưu lên server' only after the Worker confirmed",
+   "detail": "Đã lưu bản nháp 1 lên server. Người dùng chưa thấy bản này."
+  },
+  {
+   "name": "the Style exists on the server as a Draft",
+   "detail": "sty_323b52a54fd2"
+  },
+  {
+   "name": "Member cannot see the Draft: library empty; direct reads of the Style and of revision 1 answer 404",
+   "detail": ""
+  },
+  {
+   "name": "Admin published revision 1 from the catalog list",
+   "detail": ""
+  },
+  {
+   "name": "Member B (different browser) sees the published Style in its Category and plays it with the Sound Library",
+   "detail": "Lantern Waltz · R04 Lounge R04 · 112 BPM · 3/4 ▶ Nghe thử Chọn · Đang nghe thử: Fmaj7 · Ô 1"
+  },
+  {
+   "name": "Member's project pins revision 1",
+   "detail": "Đã chọn: Lantern Waltz · R04 · ghim bản 1 cho dự án (sty_323b52a54fd2)"
+  },
+  {
+   "name": "User DTO has no rights, audit, actor or source metadata; member ETag revalidates (304); admin responses are no-store",
+   "detail": "ETag W/\"cat-3\""
+  },
+  {
+   "name": "Draft 2 saved on the server; Member still receives published revision 1 unchanged",
+   "detail": "Lantern Waltz · R04 Lounge R04 · 112 BPM · 3/4 ▶ Nghe thử Chọn"
+  },
+  {
+   "name": "Revision 2 published; Member sees 2, and the project pinned to revision 1 still plays it (superseded)",
+   "detail": "[[\"2\",\"published\"],[\"1\",\"superseded\"]]"
+  },
+  {
+   "name": "Unpublish: the Style leaves the library at once; the project pinned to revision 2 still plays it (withdrawn)",
+   "detail": ""
+  },
+  {
+   "name": "Hard Revoke of revision 2: HTTP 410 for the project pinned to it and the UI says so; revision 1 (superseded) still serves its pins; revision 3 is current",
+   "detail": "[[\"3\",\"published\"],[\"2\",\"revoked\"],[\"1\",\"superseded\"]]"
+  },
+  {
+   "name": "4/4 fixture: imported, saved and published by Admin A; Member B lists and plays it",
+   "detail": "SFF1 4/4 R04 Rock · 95 BPM · 4/4 ▶ Nghe thử Chọn"
+  },
+  {
+   "name": "6/8 fixture: imported, saved and published by Admin A; Member B lists and plays it",
+   "detail": "Harbor Swing 6/8 R04 Jazz · 96 BPM · 6/8 ▶ Nghe thử Chọn"
+  },
+  {
+   "name": "Unauthorized access: anonymous 401 (3 routes); member and teacher 403 on every admin route; spoofed sign-in headers ignored; cross-site 403; wrong account 409; non-JSON 415; client-claimed actor ignored",
+   "detail": "anonymous 401,401,401 · member 403,403,403,403,403,403,403,403 · spoof 403 · cross-site 403 · account 409 · json 415"
+  },
+  {
+   "name": "Concurrent write: two administrators edit the same Style; the stale save is refused (UI 'Xung đột dữ liệu', nothing overwritten, conflict audited); reopening shows the newest data and the retry succeeds",
+   "detail": "server tempo 91 → 77 after retry (revisions before race 1)"
+  },
+  {
+   "name": "Server stopped: Admin save shows 'Lỗi kết nối — dữ liệu CHƯA được lưu' (no success, no silent fallback); Member sees a connection error and keeps the last list",
+   "detail": "Không kết nối được máy chủ. Dữ liệu CHƯA được lưu — kiểm tra mạng rồi thử lại."
+  },
+  {
+   "name": "Clean restart (SIGTERM): admin list and member catalog version are byte-identical; the offline save really did not reach the server",
+   "detail": "catalog W/\"cat-10\""
+  },
+  {
+   "name": "Crash (SIGKILL) and restart: nothing lost; a fresh member page lists the same published Styles",
+   "detail": "3 cards"
+  },
+  {
+   "name": "Backup downloaded by Admin (members get 403)",
+   "detail": "46007 bytes → style-library-backup.json"
+  }
+ ],
+ "consoleErrors": [],
+ "screenshots": [
+  "r04-01-admin-save-draft-confirmed-by-server.png",
+  "r04-02-member-sees-published-style.png",
+  "r04-03-admin-revisions.png",
+  "r04-04-member-pinned-revision-still-plays.png",
+  "r04-05-admin-hard-revoke-form.png",
+  "r04-06-member-revoked-revision-refused.png",
+  "r04-07-member-library-44-and-68.png",
+  "r04-08-admin-conflict-shown.png",
+  "r04-09-admin-server-down-not-saved.png",
+  "r04-10-member-server-down.png"
+ ],
+ "ignoredConsole": [
+  "B-member: Failed to load resource: the server responded with a status of 410 (Gone) http://127.0.0.1:4196/api/styles/sty_323b52a54fd2/revisions/2",
+  "A2-admin: Failed to load resource: the server responded with a status of 409 (Conflict) http://127.0.0.1:4196/api/admin/styles/sty_cc945548cd68/draft",
+  "A2-admin: WebSocket connection to 'ws://127.0.0.1:4196/?token=qZMxOufl81Xz' failed: Connection closed before receiving a handshake response http://127.0.0.1:4196/@vite/client",
+  "A-admin: WebSocket connection to 'ws://127.0.0.1:4196/?token=qZMxOufl81Xz' failed: Connection closed before receiving a handshake response http://127.0.0.1:4196/@vite/client",
+  "B-member: WebSocket connection to 'ws://127.0.0.1:4196/?token=qZMxOufl81Xz' failed: Connection closed before receiving a handshake response http://127.0.0.1:4196/@vite/client",
+  "A2-admin: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4196/api/admin/styles/categories",
+  "A2-admin: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4196/api/admin/styles/sty_cc945548cd68",
+  "A2-admin: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4196/api/admin/styles/preflight",
+  "A2-admin: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4196/api/admin/styles/sty_cc945548cd68/draft",
+  "B-member: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4196/api/styles/catalog",
+  "B-member: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4196/api/styles/catalog"
+ ],
+ "finished": "2026-12-10T18:00:34.873Z",
+ "failure": null
+}

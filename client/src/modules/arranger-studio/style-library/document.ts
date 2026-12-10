@@ -1,7 +1,7 @@
 import { compileArrangement, type Arrangement } from "../arrangement";
 import { PPQ, mixForTrack, type MixerSettings, type StudioSectionType, type StudioStyle, type TrackMix } from "../model";
 import { readProgressionText } from "../progression-text";
-import { styleDocumentSchemaVersion, type AuthoringConfig, type RevisionState, type RightsInfo, type SoundRef, type SourceInfo, type StyleDocument, type StyleExport, type StyleMeta } from "./model";
+import { styleDocumentSchemaVersion, type AuthoringConfig, type PlaybackDocument, type RevisionState, type RightsInfo, type SoundRef, type SourceInfo, type StyleDocument, type StyleExport, type StyleMeta } from "./model";
 
 export const sectionLabels: Readonly<Record<StudioSectionType, string>> = {
   intro: "Intro", "main-a": "Main A", "main-b": "Main B", "fill-a": "Fill A", "fill-b": "Fill B", outro: "Outro",
@@ -89,7 +89,10 @@ export interface Playable {
 }
 
 /** Compile one section of a stored document. The engine needs nothing but the document. */
-export function compileDocumentSection(document: StyleDocument, section: StudioSectionType, options: PlayOptions = {}): Playable {
+/** Both the administrator's document and the member's playback document carry these fields. */
+export type Playback = Pick<PlaybackDocument, "meta" | "style" | "mixer" | "defaultChords">;
+
+export function compileDocumentSection(document: Playback, section: StudioSectionType, options: PlayOptions = {}): Playable {
   const swapped = options.instruments && Object.keys(options.instruments).length > 0;
   const style: StudioStyle = swapped
     ? { ...document.style, tracks: document.style.tracks.map(track => ({ ...track, instrumentId: options.instruments?.[track.id] ?? track.instrumentId })) }

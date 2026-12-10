@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { SessionDto } from "../style-library/api";
 import { StyleImportLab } from "../style-import-lab/StyleImportLab";
-import { createTestCatalog, environmentNotice } from "./catalog-instance";
+import { createCatalog, describeError, noticeFor } from "./catalog-instance";
 import { SavedStyleEditor } from "./SavedStyleEditor";
 import type { SavedResult } from "./SaveStyleDialog";
 import { StyleCatalogAdmin } from "./StyleCatalogAdmin";
@@ -16,11 +17,28 @@ const tabs: readonly { id: Tab; label: string }[] = [
  * exactly as users will see it. They share one catalog, one engine and one Sound Library.
  */
 export function StyleManager() {
-  const [catalog] = useState(createTestCatalog);
+  const [catalog] = useState(() => createCatalog());
+  const server = catalog.environment.savesToServer;
+  // The server decides who is an administrator. The page only hides what the server would refuse anyway.
+  const [session, setSession] = useState<SessionDto>();
+  const [sessionError, setSessionError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (!server || !catalog.whoAmI) return;
+    setSessionError("");
+    catalog.whoAmI().then(setSession, error => setSessionError(describeError(error).message));
+  }, [catalog, server, attempt]);
+  const member = server && session?.role === "member";
   const [tab, setTab] = useState<Tab>("editor");
+  useEffect(() => { if (member) setTab("library"); }, [member]);
   const [opened, setOpened] = useState<{ styleId: string; revision: number }>();
   const [refreshKey, setRefreshKey] = useState(0);
   const changed = useCallback(() => setRefreshKey(value => value + 1), []);
+
+  /** After a data conflict: show the newest data of that Style in the saved-Style editor. */
+  function reopen(styleId: string) {
+    void catalog.getStyle(styleId).then(detail => { setOpened({ styleId, revision: detail.record.latestRevision }); setTab("editor"); changed(); }, () => undefined);
+  }
 
   function saved(result: SavedResult) {
     changed();
@@ -28,22 +46,30 @@ export function StyleManager() {
     setOpened(previous => previous && (result.action === "draft" || result.action === "publish") ? { styleId: result.styleId, revision: result.revision } : previous);
   }
 
-  return <div className="style-manager">
+  if (server && !session) {
+    return <div className="style-manager"><div className="manager-bar"><p className="env-banner" role="note" data-testid="environment-banner">{noticeFor(catalog.environment)}</p></div>
+      {sessionError ? <div className="error panel pad" role="alert" data-testid="session-error"><p>{sessionError}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button></div>
+        : <p className="panel pad" role="status">Đang kiểm tra tài khoản…</p>}</div>;
+  }
+  const visibleTabs = member ? tabs.filter(item => item.id === "library") : tabs;
+
+  return <div className="style-manager" data-library={server ? "server" : "local"} data-role={session?.role ?? "local"}>
     <div className="manager-bar">
-      <p className="env-banner" role="note" data-testid="environment-banner">{environmentNotice}</p>
+      <p className="env-banner" role="note" data-testid="environment-banner">{noticeFor(catalog.environment)}</p>
+      {session && <p className="session-line" data-testid="session-line">Tài khoản: {session.name} · {session.role === "admin" ? "quản trị viên" : "thành viên (chỉ xem thư viện)"}</p>}
       <nav className="manager-tabs" role="tablist" aria-label="Khu vực Style Manager">
-        {tabs.map(item => <button key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`panel-${item.id}`}
+        {visibleTabs.map(item => <button key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`panel-${item.id}`}
           className={tab === item.id ? "selected" : ""} onClick={() => setTab(item.id)}>{item.label}</button>)}
       </nav>
     </div>
-    <div id="panel-editor" role="tabpanel" aria-labelledby="tab-editor" hidden={tab !== "editor"}>
+    {!member && <div id="panel-editor" role="tabpanel" aria-labelledby="tab-editor" hidden={tab !== "editor"}>
       {opened && <div className="saved-editor-wrap"><SavedStyleEditor key={opened.styleId} catalog={catalog} target={opened} active={tab === "editor"} onSaved={saved}
         onOpenLibrary={() => setTab("admin")} onOpenSource={() => setOpened(undefined)} refreshKey={refreshKey} onSwitch={setOpened} /></div>}
-      <div hidden={!!opened}><StyleImportLab catalog={catalog} active={tab === "editor" && !opened} refreshKey={refreshKey} onSaved={saved} onOpenLibrary={() => setTab("admin")} /></div>
-    </div>
-    <div id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden={tab !== "admin"}>
+      <div hidden={!!opened}><StyleImportLab catalog={catalog} active={tab === "editor" && !opened} refreshKey={refreshKey} onSaved={saved} onOpenLibrary={() => setTab("admin")} onReopen={reopen} /></div>
+    </div>}
+    {!member && <div id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden={tab !== "admin"}>
       {tab === "admin" && <StyleCatalogAdmin catalog={catalog} refreshKey={refreshKey} changed={changed} onOpen={(styleId, revision) => { setOpened({ styleId, revision }); setTab("editor"); }} />}
-    </div>
+    </div>}
     <div id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden={tab !== "library"}>
       <UserStyleLibrary catalog={catalog} refreshKey={refreshKey} active={tab === "library"} />
     </div>

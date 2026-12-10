@@ -40,6 +40,8 @@ export interface StyleImportLabProps {
   readonly refreshKey?: number;
   readonly onSaved?: (result: SavedResult) => void;
   readonly onOpenLibrary?: () => void;
+  /** After a data conflict the administrator asks for the newest data of that Style. */
+  readonly onReopen?: (styleId: string) => void;
 }
 type SourceSelection = { fixture: Fixture } | { file: File; authorized: boolean };
 type Row = ReturnType<typeof describeSffTracks>[number];
@@ -75,7 +77,7 @@ async function loadSource(selection: SourceSelection, signal: AbortSignal): Prom
   return result;
 }
 
-export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0, onSaved, onOpenLibrary }: StyleImportLabProps = {}) {
+export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0, onSaved, onOpenLibrary, onReopen }: StyleImportLabProps = {}) {
   const [selection, setSelection] = useState<SourceSelection>({ fixture: "sff2" });
   const [source, setSource] = useState<SffSource>();
   const [sourceError, setSourceError] = useState("");
@@ -97,7 +99,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
   const [active, setActive] = useState<{ id: SectionId; score: Arrangement }>();
   const [styleName, setStyleName] = useState("");
   const [tempoEdit, setTempoEdit] = useState<number>();
-  const [libraryLink, setLibraryLink] = useState<{ styleId: string; revision: number }>();
+  const [libraryLink, setLibraryLink] = useState<{ styleId: string; revision: number; version: number }>();
   const [libraryStatus, setLibraryStatus] = useState("");
   const [savedSignature, setSavedSignature] = useState("");
   const [saving, setSaving] = useState(false);
@@ -493,9 +495,9 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       position={now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />}
 
     {saving && catalog && <SaveStyleDialog catalog={catalog} buildDocument={buildDocument} meter={meterText ?? "—"} sourceLabel={sourceName}
-      initial={{ name: styleName, tempoBpm: tempo, rights: initialRights }} link={libraryLink}
+      initial={{ name: styleName, tempoBpm: tempo, rights: initialRights }} link={libraryLink} {...(onReopen ? { onReopen: (styleId: string) => { setSaving(false); onReopen(styleId); } } : {})}
       onSaved={result => {
-        if (result.action !== "unpublish") setLibraryLink({ styleId: result.styleId, revision: result.revision });
+        setLibraryLink({ styleId: result.styleId, revision: result.revision, version: result.version });
         setSavedSignature(signature);
         onSaved?.(result);
       }} onClose={() => setSaving(false)} />}

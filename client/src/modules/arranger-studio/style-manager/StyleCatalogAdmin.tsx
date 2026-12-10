@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { describeSections, meterLabel } from "../style-library/document";
-import { publicationStatus, type PublicationStatus, type StyleCategory, type StyleRevision, type StyleSummary } from "../style-library/model";
+import { meterLabel, sectionLabels } from "../style-library/document";
+import { publicationStatus, type PublicationStatus, type RevisionInfo, type StyleCategory, type StyleSummary } from "../style-library/model";
 import type { StyleCatalogStore, StyleDetail } from "../style-library/store";
 import type { Issue } from "../style-library/validate";
 import { downloadConfiguration } from "../style-import-lab/MappingControls";
-import { describeError, environmentNotice, testAdmin } from "./catalog-instance";
+import { describeError, noticeFor, testAdmin, type CatalogHandle } from "./catalog-instance";
+import { stateText } from "./labels";
 
 const statusText: Readonly<Record<PublicationStatus, string>> = { draft: "Bản nháp", published: "Đang xuất bản", unpublished: "Đã gỡ xuất bản" };
-const stateText = { draft: "Bản nháp", published: "Đang xuất bản", superseded: "Đã được thay thế", withdrawn: "Đã gỡ xuất bản" } as const;
 
 export interface StyleCatalogAdminProps {
-  readonly catalog: StyleCatalogStore & { reset?: () => Promise<void> };
+  readonly catalog: CatalogHandle;
   readonly refreshKey: number;
   readonly changed: () => void;
   readonly onOpen: (styleId: string, revision: number) => void;
@@ -23,16 +23,26 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
   const [open, setOpen] = useState<StyleDetail>();
   const [newCategory, setNewCategory] = useState("");
   const [renaming, setRenaming] = useState<{ id: string; name: string }>();
-  const [publishCheck, setPublishCheck] = useState<{ styleId: string; revision: number; issues: readonly Issue[]; acknowledged: boolean; warnings: number }>();
+  const [publishCheck, setPublishCheck] = useState<{ styleId: string; revision: number; version: number; issues: readonly Issue[]; acknowledged: boolean; warnings: number }>();
+  const [revoking, setRevoking] = useState<{ styleId: string; revision: number; version: number; reason: string }>();
   const [message, setMessage] = useState<{ text: string; error?: boolean; issues?: readonly string[] }>();
 
+  /** A failed read is shown, never left as an uncaught error; the last list stays on screen. */
+  const report = useCallback((error: unknown) => {
+    const { message: text, issues } = describeError(error);
+    setMessage({ text, error: true, issues });
+  }, []);
   const refresh = useCallback(async () => {
-    const [categoryList, list] = await Promise.all([catalog.listCategories({ includeArchived: true }), catalog.listStyles({
-      ...(filter.categoryId ? { categoryId: filter.categoryId } : {}), ...(filter.status ? { status: filter.status } : {}), query: filter.query })]);
-    setCategories(categoryList);
-    setStyles(list);
-    setOpen(previous => previous ? undefined : previous);
-  }, [catalog, filter]);
+    try {
+      const [categoryList, list] = await Promise.all([catalog.listCategories({ includeArchived: true }), catalog.listStyles({
+        ...(filter.categoryId ? { categoryId: filter.categoryId } : {}), ...(filter.status ? { status: filter.status } : {}), query: filter.query })]);
+      setCategories(categoryList);
+      setStyles(list);
+      setOpen(previous => previous ? undefined : previous);
+    } catch (error) {
+      report(error);
+    }
+  }, [catalog, filter, report]);
   useEffect(() => { void refresh(); }, [refresh, refreshKey]);
 
   const categoryName = (id: string) => categories.find(item => item.id === id)?.name ?? id;
@@ -41,19 +51,23 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
       setMessage({ text: await work() });
       changed();
     } catch (error) {
-      const { message: text, issues } = describeError(error);
-      setMessage({ text, error: true, issues });
+      report(error);
     }
   }
 
   async function showDetail(styleId: string) {
-    setOpen(await catalog.getStyle(styleId));
+    try { setOpen(await catalog.getStyle(styleId)); } catch (error) { report(error); }
   }
 
   async function startPublish(styleId: string, revision: number) {
-    const issues = await catalog.checkPublish(styleId, revision);
-    const warnings = (await catalog.getRevision(styleId, revision)).document.warnings.length;
-    setPublishCheck({ styleId, revision, issues, acknowledged: false, warnings });
+    try {
+      const issues = await catalog.checkPublish(styleId, revision);
+      // The version token is taken together with the document that was reviewed: a change made meanwhile makes the publish a conflict.
+      const reviewed = await catalog.getRevision(styleId, revision);
+      setPublishCheck({ styleId, revision, version: reviewed.styleVersion, issues, acknowledged: false, warnings: reviewed.document.warnings.length });
+    } catch (error) {
+      report(error);
+    }
   }
 
   const moveCategory = (index: number, delta: number) => {
@@ -84,7 +98,7 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
               <button type="button" aria-label={`Mở ${style.name} trong editor`} onClick={() => onOpen(style.styleId, style.latestRevision)}>Mở</button>
               <button type="button" aria-label={`Lịch sử bản của ${style.name}`} onClick={() => void showDetail(style.styleId)}>Các bản</button>
               {style.latestState === "draft" && <button type="button" aria-label={`Xuất bản ${style.name}`} onClick={() => void startPublish(style.styleId, style.latestRevision)}>Xuất bản</button>}
-              {style.publishedRevision !== undefined && <button type="button" aria-label={`Gỡ xuất bản ${style.name}`} onClick={() => void attempt(async () => { await catalog.unpublish(style.styleId, testAdmin); return `Đã gỡ xuất bản “${style.name}”. Dữ liệu và lịch sử vẫn còn.`; })}>Gỡ xuất bản</button>}
+              {style.publishedRevision !== undefined && <button type="button" aria-label={`Gỡ xuất bản ${style.name}`} onClick={() => void attempt(async () => { await catalog.unpublish(style.styleId, testAdmin, { expectedVersion: style.version }); return `Đã gỡ xuất bản “${style.name}”. Dữ liệu và lịch sử vẫn còn.`; })}>Gỡ xuất bản</button>}
             </div>
           </li>)}
         </ul>}
@@ -97,12 +111,24 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
             {publishCheck.warnings > 0 && <label className="confirm"><input type="checkbox" checked={publishCheck.acknowledged} onChange={event => setPublishCheck({ ...publishCheck, acknowledged: event.target.checked })} /><span>Tôi đã xem {publishCheck.warnings} cảnh báo lưu cùng Style.</span></label>}</>}
         <div className="row-actions">
           <button type="button" className="primary" disabled={publishCheck.issues.some(issue => issue.severity === "error") || publishCheck.warnings > 0 && !publishCheck.acknowledged}
-            onClick={() => void attempt(async () => { await catalog.publish(publishCheck.styleId, publishCheck.revision, testAdmin, { acknowledgedWarnings: publishCheck.acknowledged }); setPublishCheck(undefined); return "Đã xuất bản."; })}>Xác nhận xuất bản</button>
+            onClick={() => void attempt(async () => { await catalog.publish(publishCheck.styleId, publishCheck.revision, testAdmin, { acknowledgedWarnings: publishCheck.acknowledged, expectedVersion: publishCheck.version }); setPublishCheck(undefined); return "Đã xuất bản."; })}>Xác nhận xuất bản</button>
           <button type="button" onClick={() => setPublishCheck(undefined)}>Hủy</button>
         </div>
       </div>}
 
-      {open && <RevisionList detail={open} categoryName={categoryName(open.record.categoryId)} onOpen={onOpen}
+      {revoking && <div className="publish-check revoke-form" role="region" aria-label="Thu hồi phiên bản" data-testid="revoke-form">
+        <strong>Thu hồi bản {revoking.revision} (Hard Revoke)</strong>
+        <p className="hint">Máy chủ sẽ không phát bản này nữa, kể cả cho dự án đã ghim. Dữ liệu, lịch sử và nhật ký vẫn được giữ. Thao tác không hoàn tác được và không thu hồi được bản đã tải về máy người dùng.</p>
+        <label><span>Lý do (5–400 ký tự, được ghi vào nhật ký)</span><textarea rows={2} aria-label="Lý do thu hồi" maxLength={400} value={revoking.reason} onChange={event => setRevoking({ ...revoking, reason: event.target.value })} /></label>
+        <div className="row-actions">
+          <button type="button" className="primary" disabled={revoking.reason.trim().length < 5}
+            onClick={() => void attempt(async () => { await catalog.revoke(revoking.styleId, revoking.revision, testAdmin, { reason: revoking.reason, expectedVersion: revoking.version }); setRevoking(undefined); setOpen(undefined); return `Đã thu hồi bản ${revoking.revision}. Máy chủ không phát bản này nữa.`; })}>Xác nhận thu hồi</button>
+          <button type="button" onClick={() => setRevoking(undefined)}>Hủy</button>
+        </div>
+      </div>}
+
+      {open && <RevisionList detail={open} categoryName={categoryName(open.revisions[0]?.categoryId ?? "")} onOpen={onOpen}
+        onRevoke={revision => setRevoking({ styleId: open.record.id, revision, version: open.record.version, reason: "" })}
         onExport={async revision => { const file = await catalog.exportRevision(open.record.id, revision); downloadConfiguration(`${file.document.meta.name.replace(/[^a-zA-Z0-9_.-]+/g, "-")}-v${revision}.thaikeyboard-style.json`, file); setMessage({ text: "Đã tải file xuất. Xuất file không phải là lưu vào thư viện." }); }}
         onClose={() => setOpen(undefined)} />}
     </section>
@@ -116,7 +142,7 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
       <ul className="category-list">
         {categories.map((category, index) => <li key={category.id} className={category.archived ? "archived" : ""} data-category-id={category.id}>
           {renaming?.id === category.id
-            ? <form onSubmit={event => { event.preventDefault(); void attempt(async () => { await catalog.saveCategory({ id: category.id, name: renaming.name }, testAdmin); setRenaming(undefined); return "Đã đổi tên danh mục."; }); }}>
+            ? <form onSubmit={event => { event.preventDefault(); void attempt(async () => { await catalog.saveCategory({ id: category.id, name: renaming.name, expectedVersion: category.version }, testAdmin); setRenaming(undefined); return "Đã đổi tên danh mục."; }); }}>
               <input type="text" aria-label="Tên danh mục mới" value={renaming.name} maxLength={40} onChange={event => setRenaming({ id: category.id, name: event.target.value })} autoFocus />
               <button type="submit">Lưu tên</button><button type="button" onClick={() => setRenaming(undefined)}>Hủy</button></form>
             : <>
@@ -137,23 +163,26 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
 
     <section className="panel pad store-panel" aria-labelledby="store-heading">
       <h2 id="store-heading">Kho thử nghiệm</h2>
-      <p>{environmentNotice}</p>
+      <p>{noticeFor(catalog.environment)}</p>
+      {catalog.backup && <button type="button" data-testid="download-backup" onClick={() => void attempt(async () => { const file = await catalog.backup!(); downloadConfiguration(`style-library-backup-${new Date().toISOString().slice(0, 10)}.json`, file); return "Đã tải bản sao lưu toàn bộ kho Style. Hãy cất ở nơi an toàn ngoài GitHub."; })}>Tải bản sao lưu kho Style (JSON)</button>}
       {catalog.reset && <button type="button" onClick={() => { if (window.confirm("Xóa toàn bộ dữ liệu trong kho thử nghiệm của trình duyệt này? Không thể hoàn tác.")) void attempt(async () => { await catalog.reset!(); return "Đã xóa kho thử nghiệm."; }); }}>Xóa kho thử nghiệm</button>}
     </section>
   </div>;
 }
 
-function RevisionList({ detail, categoryName, onOpen, onExport, onClose }: { detail: StyleDetail; categoryName: string; onOpen: (styleId: string, revision: number) => void; onExport: (revision: number) => void; onClose: () => void }) {
+function RevisionList({ detail, categoryName, onOpen, onExport, onRevoke, onClose }: { detail: StyleDetail; categoryName: string; onOpen: (styleId: string, revision: number) => void; onExport: (revision: number) => void; onRevoke: (revision: number) => void; onClose: () => void }) {
   return <section className="revision-history" aria-label="Các bản của Style" data-testid="revision-history">
-    <header><strong>{detail.revisions[0]?.document.meta.name}</strong> <small>{categoryName} · {statusText[publicationStatus(detail.record)]} · {detail.record.id}</small>
+    <header><strong>{detail.revisions[0]?.name}</strong> <small>{categoryName} · {statusText[publicationStatus(detail.record)]} · {detail.record.id}</small>
       <button type="button" onClick={onClose}>Đóng</button></header>
     <table><thead><tr><th>Bản</th><th>Trạng thái</th><th>Section có dữ liệu</th><th>Mã SHA-256</th><th>Cập nhật</th><th /></tr></thead><tbody>
-      {detail.revisions.map((revision: StyleRevision) => <tr key={revision.revision} data-revision={revision.revision} data-state={revision.state}>
+      {detail.revisions.map((revision: RevisionInfo) => <tr key={revision.revision} data-revision={revision.revision} data-state={revision.state}>
         <td>{revision.revision}</td><td>{stateText[revision.state]}</td>
-        <td>{describeSections(revision.document.style).filter(section => !section.empty).map(section => section.label).join(", ")}</td>
+        <td>{revision.filledSections.map(id => sectionLabels[id]).join(", ")}</td>
         <td>{revision.contentHash ? revision.contentHash.slice(0, 12) : "—"}</td><td>{new Date(revision.updatedAt).toLocaleString("vi-VN")}</td>
         <td className="row-actions"><button type="button" aria-label={`Mở bản ${revision.revision}`} onClick={() => onOpen(detail.record.id, revision.revision)}>Mở</button>
-          <button type="button" aria-label={`Xuất file bản ${revision.revision}`} onClick={() => onExport(revision.revision)}>Xuất file</button></td></tr>)}
+          <button type="button" aria-label={`Xuất file bản ${revision.revision}`} onClick={() => onExport(revision.revision)}>Xuất file</button>
+          {revision.state !== "draft" && revision.state !== "revoked" && <button type="button" aria-label={`Thu hồi bản ${revision.revision}`} onClick={() => onRevoke(revision.revision)}>Thu hồi</button>}
+          {revision.state === "revoked" && <small title={revision.revokeReason}>Đã thu hồi</small>}</td></tr>)}
     </tbody></table>
   </section>;
 }

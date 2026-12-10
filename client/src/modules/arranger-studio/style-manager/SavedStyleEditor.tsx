@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { positionAt } from "../arrangement";
 import type { MixerSettings, StudioSectionType, TrackMix } from "../model";
 import { describePlaybackRegister } from "../sff-style";
@@ -15,9 +15,9 @@ import { EditorToolbar } from "./EditorToolbar";
 import { SaveStyleDialog, type SavedResult, type SaveForm } from "./SaveStyleDialog";
 import { TransportDock } from "./TransportDock";
 import { usePlayer } from "./use-player";
+import { stateText } from "./labels";
 
 const panDisplay = (value: number) => value === 0 ? "Giữa" : `${value < 0 ? "T" : "P"} ${Math.round(Math.abs(value) * 100)}`;
-const stateText = { draft: "Bản nháp", published: "Đang xuất bản", superseded: "Đã được thay thế", withdrawn: "Đã gỡ xuất bản" } as const;
 
 export interface SavedStyleEditorProps {
   readonly catalog: StyleCatalogStore;
@@ -34,9 +34,14 @@ export interface SavedStyleEditorProps {
 }
 
 /** Edits a Style from the library. It needs no Yamaha file: the stored document is the whole Style. */
+/** What a save would overwrite: the revision's content and category. Publication state is deliberately not part of it. */
+const contentOf = (revision: StyleRevision) => `${revision.categoryId}\n${JSON.stringify(revision.document)}`;
+
 export function SavedStyleEditor({ catalog, target, active: visible, onSaved, onOpenLibrary, onOpenSource, refreshKey, onSwitch }: SavedStyleEditorProps) {
   const [stored, setStored] = useState<StyleRevision>();
   const [detail, setDetail] = useState<StyleDetail>();
+  /** The content and newest revision number this editor was loaded with, to tell a publication change from an edit made elsewhere. */
+  const loaded = useRef<{ latest: number; content: string } | undefined>(undefined);
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
   const [tempo, setTempo] = useState<number | undefined>();
@@ -60,6 +65,7 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
       const { document } = revision;
       setStored(revision);
       setDetail(style);
+      loaded.current = { latest: style.record.latestRevision, content: contentOf(revision) };
       setName(document.meta.name);
       setTempo(document.meta.defaultTempoBpm);
       setChords(document.defaultChords);
@@ -74,7 +80,12 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
   useEffect(() => {
     if (!refreshKey) return;
     void Promise.all([catalog.getRevision(target.styleId, target.revision), catalog.getStyle(target.styleId)]).then(([revision, style]) => {
-      setStored(previous => previous && previous.revision === revision.revision ? { ...previous, state: revision.state, contentHash: revision.contentHash, publishedAt: revision.publishedAt } : previous);
+      // Publishing or unpublishing from the catalog list moves the Style's version token. When that is ALL that happened (same newest revision,
+      // same stored content) this editor adopts the new token, so the administrator's own publish does not turn their next save into a false
+      // conflict. If anyone saved new content or a newer revision, the old token stays and the save is refused as a real conflict.
+      const onlyPublicationChanged = loaded.current?.latest === style.record.latestRevision && loaded.current.content === contentOf(revision);
+      setStored(previous => previous && previous.revision === revision.revision
+        ? { ...previous, state: revision.state, contentHash: revision.contentHash, publishedAt: revision.publishedAt, ...(onlyPublicationChanged ? { styleVersion: revision.styleVersion } : {}) } : previous);
       setDetail(style);
     }, () => undefined);
   }, [catalog, target.styleId, target.revision, refreshKey]);
@@ -227,8 +238,16 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
       position={now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />
 
     {saving && <SaveStyleDialog catalog={catalog} buildDocument={buildDocument} meter={meterLabel(document.meta.meter)} sourceLabel={document.source.fileName ?? document.source.kind}
-      initial={{ name, categoryId: detail?.record.categoryId, description: document.meta.description, tags: document.meta.tags, tempoBpm: tempo, rights: document.rights }}
-      link={{ styleId: stored.styleId, revision: stored.revision }}
+      initial={{ name, categoryId: stored.categoryId, description: document.meta.description, tags: document.meta.tags, tempoBpm: tempo, rights: document.rights }}
+      link={{ styleId: stored.styleId, revision: stored.revision, version: stored.styleVersion }}
+      onReopen={() => {
+        setSaving(false);
+        // "Newest data" means the newest revision of the Style: another administrator's save may have opened revision N+1 since this editor loaded.
+        void catalog.getStyle(target.styleId).then(style => {
+          if (style.record.latestRevision !== target.revision) onSwitch({ styleId: target.styleId, revision: style.record.latestRevision });
+          else load();
+        }, () => load());
+      }}
       onSaved={result => {
         onSaved(result);
         if (result.action === "save-as-new") setSwitchTo({ styleId: result.styleId, revision: result.revision });

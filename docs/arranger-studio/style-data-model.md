@@ -121,3 +121,13 @@ Chế độ cứng chưa được cài đặt trong R03; đề xuất trường 
 - Lưu trữ test dùng IndexedDB **chỉ cho thử nghiệm**, mỗi lần ghi là một snapshot; giao diện luôn ghi “CHƯA lưu lên server”.
 - Chưa có nhập lại file `StyleExport` JSON; chưa có thu hồi cứng; chưa có giao diện “nối lại file nguồn” cho `authoring`.
 - Style đã lưu không đổi được ánh xạ section hoặc phím trống kit vì dữ liệu đó chỉ có ở file nguồn.
+
+## 8. Cập nhật R04 (lưu trên máy chủ)
+
+- **`categoryId` thuộc về revision**, không thuộc `StyleRecord`: mỗi revision giữ danh mục của riêng nó; người dùng thấy Style trong danh mục của **bản đang xuất bản**. (Sửa lỗi cách ly R03.)
+- **Trạng thái revision** thêm `revoked` (thu hồi cứng, cuối cùng, kèm `revokedAt/By/reason`). `unpublish` vẫn là gỡ mềm. Bảng chuyển trạng thái: `draft→published`; `published→superseded|withdrawn|revoked`; `superseded→revoked`; `withdrawn→published (cùng contentHash)|revoked`; `revoked→∅` (`rules.ts: stateTransitions`, được trigger SQL lặp lại).
+- **Token phiên bản**: `StyleRecord.version`, `StyleCategory.version`, `StyleRevision.styleVersion`. Mọi thay đổi lên bản ghi đã có mang `expectedVersion`; lệch ⇒ `CatalogError("conflict")` (HTTP 409).
+- **DTO người dùng** là `PublishedStyle` với `PlaybackDocument` (`toPlaybackDocument`): không có quyền sử dụng, người tạo, cảnh báo nhập, nguồn, nhật ký.
+- Quyết định mở §6 đã chốt: có **cả** gỡ mềm và thu hồi cứng. `audit[]` thêm `style.revoke`, `backup.export`, `backup.restore`.
+- Giới hạn R03 đã xử lý: có sao lưu/khôi phục thư viện (chưa có nhập lại `StyleExport` từng Style); có thu hồi cứng. Còn lại: không đổi được ánh xạ section/phím trống của Style đã lưu; chưa có giao diện “nối lại file nguồn”.
+

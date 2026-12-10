@@ -17,5 +17,9 @@
 | [Style Import Pipeline Stage 2](reference-import-stage2.md) | Importer dùng lại được, giới hạn CASM và bản nghe thử từ MIDI nguyên bản |
 | [SFF Playback Stage 2B](sff-playback-stage2b.md) | Style Import Lab, CASM Runtime và bàn giao fixture SFF1/SFF2 |
 | [Core Sound Library](core-sound-library-stage03d.md) | 24 preset, ánh xạ âm sắc và drum key, registry và kết quả kiểm thử |
+| [Style Data Model](style-data-model.md) | Style ID, Revision, trạng thái, danh mục theo revision, token phiên bản, thu hồi cứng |
+| [Style Library Architecture](style-library-architecture.md) | Kiến trúc lưu trữ Worker + D1 (R03 đề xuất, §14 là điều R04 đã làm) |
+| [Style Library API](style-library-api.md) | Đặc tả HTTP, mã lỗi, đồng thời, giới hạn đã đo, sao lưu/khôi phục, cách chạy kiểm thử |
+| [Sound Library Delivery](sound-library-delivery.md) | Vị trí 401 mẫu, phục dựng, giới hạn Sites và đề xuất R2 (riêng) |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
