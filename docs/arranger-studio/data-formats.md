@@ -165,3 +165,9 @@ Prototype ưu tiên các triad, suspensions, seventh, half-diminished, slash bas
 - `Cmaj7` đổi `Am7` tại tick 1.920 của bài. Trong vòng Global, hợp âm có thể đổi giữa ô mà không đổi section. Bè bass của `F/A` phải ưu tiên A ở phách cấu trúc, transpose +2 bán âm phải cho B ở bè bass và G ở root.
 - Loop tick 7.680 đến 42.240 trả về pha đầu vòng ở mốc 7.680. Seek thẳng tới 26.880 phải nghe `F/A` giống playback chạy tới đó. Khi lặp một đoạn bắt đầu ở 26.880, mỗi lượt đều mở ở pha `F/A`.
 - Chọn `bars: 5` cho `verse` vẫn lặp mô típ bốn ô rồi dùng một ô đầu của lần lặp kế, với hòa âm Global chạy theo tick của bài. Section Mode chỉ lặp vòng cục bộ của `verse` do khai báo `fit: "repeat"`.
+
+## Vị trí hợp âm `@n` (MT-05V2.R02)
+
+Trong văn bản vòng hòa âm, `@n` là vị trí thứ n tính theo đơn vị nốt của mẫu số chỉ nhịp: `unitTicks = 960 × 4 / denominator`, `tickInBar = (n − 1) × unitTicks`, n hợp lệ từ 1 đến `numerator` (số thập phân vẫn được nhận nếu ra tick nguyên). 4/4, 3/4 và 2/4 có vị trí 960 tick. 3/8, 6/8, 9/8 và 12/8 có vị trí 480 tick. Trong 6/8, `C, G@4` đổi hợp âm tại tick 1440.
+
+Đơn vị này chỉ dùng để nhập và hiển thị hợp âm. Nó không phải phách chính, nhóm nhịp hay metronome accent. Dữ liệu `Progression` và Project lưu `tickInBar` theo tick nên không đổi. Cấu hình Style của Lab đã xuất trước R02 (`schemaVersion: 1`) tính `@n` theo nốt đen. Khi nạp, Lab đổi văn bản hợp âm sang đơn vị mới theo số chỉ nhịp của section đã map, hoặc từ chối nếu không khớp. Cấu hình mới xuất là `schemaVersion: 2`.

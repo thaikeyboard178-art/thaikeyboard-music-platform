@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, type ChangeEvent } from "r
 import { compileArrangement, positionAt, type Arrangement } from "../arrangement";
 import { PPQ, mixForTrack, type MixerSettings, type TrackMix } from "../model";
 import { ArrangerPlayer } from "../player";
-import { readProgressionText } from "../progression-text";
+import { convertLegacyProgressionText, readProgressionText } from "../progression-text";
 import { compileSffStyle, describePlaybackRegister, describeSffTracks, describeSffWarnings, suggestSectionMapping, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
 import { labApi, labSoundPack, resolveLabSoundPack } from "./sound-pack";
 import { instrumentAudition } from "./instrument-audition";
@@ -239,7 +239,7 @@ export function StyleImportLab() {
 
   function configuration() {
     if (!source) throw new Error("Chọn Style trước khi xuất cấu hình.");
-    return { schemaVersion: 1 as const, sourceSha256: source.sha256, sections: Object.fromEntries(Object.entries(mapping).filter(([, marker]) => !!marker)),
+    return { schemaVersion: 2 as const, sourceSha256: source.sha256, sections: Object.fromEntries(Object.entries(mapping).filter(([, marker]) => !!marker)),
       tracks: Object.fromEntries(rows.map(row => [row.id, { ...settings[row.id], mix: mix.tracks[row.id] }])),
       masterGainDb, ...(chords.trim() ? { chords } : {}) };
   }
@@ -254,8 +254,23 @@ export function StyleImportLab() {
     setKitEdits(Object.fromEntries(Object.entries(saved.tracks).flatMap(([id, setting]) =>
       setting.instrumentId && setting.drumMap ? [[id, { [setting.instrumentId]: { ...setting.drumMap } }]] : [])));
     setMasterGainDb(saved.masterGainDb);
-    if (saved.chords !== undefined) setChords(saved.chords);
-    setConfigurationStatus({ message: "Đã khôi phục cấu hình của Style." });
+    let restoredChords = saved.chords;
+    let migrated = false;
+    if (saved.schemaVersion === 1 && restoredChords?.includes("@")) {
+      // Version 1 counted `@n` in quarter notes. Convert it with the meter of the mapped source sections, never guess.
+      const meter = source.sections.find(section => Object.values(saved.sections).includes(section.name))?.meter;
+      if (!meter) throw new Error("Cấu hình cũ có vị trí hợp âm @n nhưng không xác định được số chỉ nhịp. Chọn lại section rồi nhập hợp âm.");
+      if (meter[1] !== 4) {
+        try {
+          restoredChords = convertLegacyProgressionText(restoredChords, PPQ * 4 * meter[0] / meter[1], PPQ * 4 / meter[1]);
+          migrated = true;
+        } catch {
+          throw new Error(`Cấu hình cũ tính @n theo nốt đen và không khớp nhịp ${meter[0]}/${meter[1]}. Nhập lại hợp âm theo vị trí 1–${meter[0]}.`);
+        }
+      }
+    }
+    if (restoredChords !== undefined) setChords(restoredChords);
+    setConfigurationStatus({ message: migrated ? "Đã khôi phục cấu hình. Vị trí hợp âm @n của cấu hình cũ đã đổi sang đơn vị của số chỉ nhịp." : "Đã khôi phục cấu hình của Style." });
   }
 
   function resetMapping() {
@@ -288,7 +303,7 @@ export function StyleImportLab() {
     try {
       const { style, warnings: messages } = compileSffStyle(source, { sections: { [id]: mapping[id] }, tracks: settings, soundPack: labSoundPack, title: sourceName });
       setWarnings(messages);
-      const progression = readProgressionText(chords, PPQ * 4 * style.meter.numerator / style.meter.denominator);
+      const progression = readProgressionText(chords, PPQ * 4 * style.meter.numerator / style.meter.denominator, PPQ * 4 / style.meter.denominator);
       const sectionMix: MixerSettings = { masterGainDb, tracks: Object.fromEntries(style.tracks.map(track => [track.id, {
         ...mixForTrack({ masterGainDb, tracks: {} }, track), ...settings[track.id]?.mix, ...mixEdits[track.id],
       }])) };
@@ -352,7 +367,7 @@ export function StyleImportLab() {
       </section>
 
       <section className="transport" aria-labelledby="audition-heading">
-        <header className="transport-heading"><div><h2 id="audition-heading">Nghe thử</h2><p>{tempo ? `${tempo} BPM · ` : ""}{now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Phách ${now.beat}` : "Chọn section để phát"}</p></div>
+        <header className="transport-heading"><div><h2 id="audition-heading">Nghe thử</h2><p>{tempo ? `${tempo} BPM · ` : ""}{now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : "Chọn section để phát"}</p></div>
           <button type="button" className="stop" disabled={snapshot.phase === "stopped"} onClick={resetPlay}>Dừng</button>
         </header>
         <div className="progress" aria-hidden="true"><div style={{ width: active ? `${Math.min(100, snapshot.tick / active.score.durationTicks * 100)}%` : "0%" }} /></div>

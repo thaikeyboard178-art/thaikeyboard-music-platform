@@ -13,7 +13,8 @@ export interface MappingRegistry {
 }
 
 export interface StyleConfiguration {
-  readonly schemaVersion: 1;
+  /** 1: chord `@n` positions counted in quarter notes. 2: counted in the unit of the meter denominator. */
+  readonly schemaVersion: 1 | 2;
   readonly sourceSha256: string;
   readonly sections: SectionMapping;
   readonly tracks: TrackSettings;
@@ -165,12 +166,12 @@ export function withDrumDefault(registry: MappingRegistry, sourceKitKey: string,
 
 export function parseStyleConfiguration(value: unknown): StyleConfiguration {
   const input = record(value, "Cấu hình Style");
-  if (input.schemaVersion !== 1) throw new Error("Phiên bản cấu hình Style chưa được hỗ trợ.");
+  if (input.schemaVersion !== 1 && input.schemaVersion !== 2) throw new Error("Phiên bản cấu hình Style chưa được hỗ trợ.");
   const sections = Object.fromEntries(Object.entries(record(input.sections, "Section mapping")).map(([section, marker]) => {
     if (!sectionTypes.some(type => type === section)) throw new Error(`Section đích “${section}” không hợp lệ.`);
     return [section, text(marker, `Marker nguồn cho ${section}`)];
   }));
-  return { schemaVersion: 1, sourceSha256: sha256(input.sourceSha256), sections, tracks: trackSettings(input.tracks),
+  return { schemaVersion: input.schemaVersion, sourceSha256: sha256(input.sourceSha256), sections, tracks: trackSettings(input.tracks),
     masterGainDb: inRange(input.masterGainDb, -32, 0, "Master volume"),
     ...(input.chords === undefined ? {} : { chords: text(input.chords, "Hòa âm") }) };
 }

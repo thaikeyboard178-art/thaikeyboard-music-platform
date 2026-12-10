@@ -76,7 +76,7 @@ function readPhrase(progression: Progression, barTicks: number, beatTicks: numbe
   const changes = progression.changes.map(({ bar, tickInBar, symbol }) => {
     const tick = bar * barTicks + tickInBar;
     const location = { sectionId, bar: bar + 1, beat: 1 + tickInBar / beatTicks, symbol };
-    const label = `${sectionId ? `Đoạn ${sectionId}` : "Global"} · ô ${location.bar} · phách ${location.beat}`;
+    const label = `${sectionId ? `Đoạn ${sectionId}` : "Global"} · ô ${location.bar} · vị trí ${location.beat}`;
     if (!Number.isSafeInteger(bar) || bar < 0 || bar >= progression.bars ||
         !Number.isSafeInteger(tickInBar) || tickInBar < 0 || tickInBar >= barTicks || seen.has(tick)) {
       throw new ArrangementError(`${label}: vị trí hòa âm bị trùng hoặc nằm ngoài vòng.`, location);

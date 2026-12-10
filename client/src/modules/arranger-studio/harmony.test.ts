@@ -24,7 +24,8 @@ describe("arranger harmony", () => {
     expect(slash).toMatchObject({ rawSymbol: "F/A", symbol: "G/B", root: 7, bass: 11 });
     expect(pitchClass(chooseBassNote(root, slash, [28, 43])!)).toBe(11);
     const outside = parseChord("C/D");
-    expect(pitchClass(chooseBassNote({ ...root, choice: "degree", degree: "5" }, outside, [28, 43])!)).toBe(2);
+    expect(pitchClass(chooseBassNote({ ...root, choice: "degree", degree: "5" }, outside, [28, 43])!)).toBe(7); // R02: degree 5 keeps its function; only root events follow the slash
+    expect(pitchClass(chooseBassNote(root, outside, [28, 43])!)).toBe(2);
     expect(chooseChordVoicing(outside, "close", [48, 84]).map(pitchClass)).not.toContain(2);
   });
 

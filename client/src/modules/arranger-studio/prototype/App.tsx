@@ -8,6 +8,7 @@ import { progressionText, readProgressionText } from "../progression-text";
 import { resolvePrototypeSoundPack } from "./sound-pack";
 
 const barTicks = 4 * PPQ;
+const positionTicks = PPQ; // the prototype style is 4/4: chord positions are quarter notes
 const sectionLabels: Record<SectionType, string> = {
   intro: "Intro", "main-a": "Main A", "main-b": "Main B", fill: "Fill", "fill-a": "Fill A", "fill-b": "Fill B", outro: "Outro",
 };
@@ -24,9 +25,9 @@ function demoDraft(key: MusicCase) {
   const { harmony: local, sections } = demoProject(key, "section", false, acousticPop);
   if (global.mode !== "global" || local.mode !== "section") throw new Error("Bài thử không hợp lệ.");
   return {
-    globalText: progressionText(global.progression),
+    globalText: progressionText(global.progression, positionTicks),
     sections: sections.map(section => ({
-      ...section, text: usesHarmony(acousticPop, section.type) ? progressionText(local.progressions[section.id]) : "", repeat: false,
+      ...section, text: usesHarmony(acousticPop, section.type) ? progressionText(local.progressions[section.id], positionTicks) : "", repeat: false,
     })),
   };
 }
@@ -71,13 +72,13 @@ export function App() {
     try {
       const base = demoProject(preset, mode, false, acousticPop);
       const harmony: Harmony = mode === "global" ? {
-        mode, progression: hasHarmony ? readProgressionText(draft.globalText, barTicks) : { bars: 0, changes: [] },
+        mode, progression: hasHarmony ? readProgressionText(draft.globalText, barTicks, positionTicks) : { bars: 0, changes: [] },
       } : {
         mode,
         progressions: Object.fromEntries(draft.sections.flatMap((section, index) => {
           if (!usesHarmony(acousticPop, section.type)) return [];
           try {
-            return [[section.id, { ...readProgressionText(section.text, barTicks), fit: section.repeat ? "repeat" : "exact" }]];
+            return [[section.id, { ...readProgressionText(section.text, barTicks, positionTicks), fit: section.repeat ? "repeat" : "exact" }]];
           } catch (error) {
             throw new Error(`${sectionLabels[section.type]} ${index + 1} · ${(error as Error).message}`);
           }
@@ -160,7 +161,7 @@ export function App() {
       <div className="readout">
         <div><small>Section</small><strong data-testid="now-section">{current ? sectionLabels[current.section.type] : "—"}</strong></div>
         <div><small>Ô nhịp</small><strong data-testid="now-bar">{current?.bar ?? "—"}</strong></div>
-        <div><small>Phách</small><strong data-testid="now-beat">{current?.beat ?? "—"}</strong></div>
+        <div><small>Vị trí</small><strong data-testid="now-beat">{current?.beat ?? "—"}</strong></div>
         <div><small>Hợp âm</small><strong data-testid="now-chord">{current?.chord?.symbol ?? "—"}</strong></div>
       </div>
       <div className="transport-row">

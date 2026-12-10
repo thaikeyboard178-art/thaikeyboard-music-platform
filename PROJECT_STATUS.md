@@ -79,6 +79,14 @@ Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendu
 - **Lab** chọn voice khác family cho track có cao độ, đổi kit và xử lý riêng từng drum key, mixer có pan, registry cục bộ và JSON cấu hình. Hai bộ fixture SFF nguyên bản dùng để kiểm chứng nhập và sửa mapping. [Danh mục, kiến trúc và kiểm thử](docs/arranger-studio/core-sound-library-stage03d.md)
 - **Điểm dừng** chờ thẩm âm các preset và phối khí khi đổi voice. Admin Style Manager và AI Style Generator vẫn nằm trong lộ trình, chia sẻ Sound Library, Style Data Format và Arranger Engine khi triển khai.
 
+## Arranger Studio V2 — MT-05V2.R02
+
+Sửa hai lỗi nhạc lý trên `mt-05v2-arranger-studio`, tiếp tục từ `9ed54f3a95c2142af5ff060b3abf84dc8875506f`. Core Sound Library 03D giữ nguyên.
+
+- **BUG-01** Slash bass chỉ áp cho event bass gốc (`root-or-slash`, bậc 1/8). Bậc 3, 5, 7 và nốt dẫn giữ chức năng. Nốt dẫn đi tới bass của hợp âm kế tiếp, kể cả slash. Đường CASM không đổi.
+- **BUG-02** `@n` tính theo đơn vị mẫu số chỉ nhịp (`960 × 4 / denominator`, n từ 1 đến numerator). Project lưu tick nên không đổi. Cấu hình Style Lab `schemaVersion: 1` được đổi sang đơn vị mới khi nạp. Cấu hình xuất mới là `schemaVersion: 2`. [Định dạng](docs/arranger-studio/data-formats.md)
+- **Kiểm thử** `music-theory-r02.test.ts` (29 ca) thất bại trên baseline và đạt sau sửa. Công cụ `tools/render-r02-listening.mjs` dựng năm bản nghe A–E kèm bảng note event. Chủ dự án chưa thẩm âm. R03 tạm dừng chờ nghiệm thu.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

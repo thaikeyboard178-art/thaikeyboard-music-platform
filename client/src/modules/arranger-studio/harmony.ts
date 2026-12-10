@@ -11,6 +11,8 @@ function nearestInRange(pitch: number, [low, high]: MidiRange, reference: number
   return first + octave * 12;
 }
 
+const rootFunctionDegrees: ReadonlySet<string> = new Set(["1", "8"]);
+
 export function chooseBassNote(
   event: BassEvent,
   chord: Chord,
@@ -21,14 +23,16 @@ export function chooseBassNote(
   const center = (range[0] + range[1]) / 2;
   const reference = (event.choice === "degree" ? event.sourceMidi : undefined) ??
     (previous === undefined ? center : previous * 0.65 + center * 0.35);
-  if (chord.hasSlashBass || event.choice === "root-or-slash") {
-    return nearestInRange(chord.bass, range, reference);
-  }
+  // A slash chord changes only the events that play the chord's bass (root) function. Approach notes and
+  // other degrees keep their own function, so the written bassline is not flattened onto one note.
   if (event.choice === "lead-to-next-bass") {
     if (!nextChord) return undefined;
     const target = nearestInRange(nextChord.bass, range, reference);
     const lead = target > range[0] ? target - 1 : target + 1;
     return lead <= range[1] ? lead : undefined;
+  }
+  if (event.choice === "root-or-slash" || rootFunctionDegrees.has(event.degree)) {
+    return nearestInRange(chord.bass, range, reference);
   }
   return chooseDegreeNote(chord, event.degree, range, reference);
 }
