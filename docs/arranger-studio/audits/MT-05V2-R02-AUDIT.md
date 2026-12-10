@@ -95,4 +95,4 @@ Không đổi `casm*.ts`, parser SFF/Python, sampler, scheduler, mixer, sound li
 Log baseline fail, bản nghe A–E (`index.html`, `A.wav`–`E.wav`, `listening.json`), log test sau sửa, bundle/patch nằm trong gói bàn giao `MT-05V2-R02-DELIVERY.zip`. Công cụ tái tạo bản nghe: `client/src/modules/arranger-studio/tools/render-r02-listening.mjs`.
 
 ## 14. GitHub checkpoint
-Code: `e63d0c2e5b81d46fdc16d8808acf0041a5a4126f` (cha `9ed54f3`), đã push. Audit + CLAUDE.md + PROJECT_STATUS: commit kế tiếp (xem hash ở báo cáo chat). Dừng chờ nghiệm thu; R03 chưa bắt đầu.
+Code: `e63d0c2e5b81d46fdc16d8808acf0041a5a4126f` (cha `9ed54f3`), đã push. Audit + CLAUDE.md + PROJECT_STATUS: commit kế tiếp trên cùng nhánh. Dừng chờ nghiệm thu; R03 chưa bắt đầu.
