@@ -24,7 +24,8 @@ Mỗi event có `trackId`, `tick`, `durationTicks`, `velocity` MIDI 1–127, `ki
 
 | `kind` | Quy tắc |
 | --- | --- |
-| `hit` | Chọn tiếng gõ bằng ID `hit` trong instrument của track |
+| `hit` | Chọn tiếng gõ bằng ID `hit` trong instrument của track. File SFF có thể kèm `rule` để áp mask nguồn. |
+| `casm-note` | Nốt nhận từ SFF với `sourceMidi` và `rule` gồm kênh nguồn/đích, chord gốc, mask và ba vùng CASM. `fixedMidi` giữ nguyên cao độ của mẫu articulation có note-off. |
 | `bass` | Chọn `root-or-slash`, `degree` hoặc `lead-to-next-bass`. Nốt dẫn dùng đích trên cùng track và có thể vắng khi hết đích |
 | `voicing` | Xếp các bậc của hợp âm trong âm khu track với `shape` là `close` hoặc `open` |
 | `degree` | Chọn một cao độ theo bậc tính từ gốc hợp âm, kể cả khi bè bass theo một nốt slash khác |

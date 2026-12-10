@@ -1,3 +1,5 @@
+import type { CasmRule } from "./casm";
+
 export const PPQ = 960;
 export const prototypeSectionTypes = ["intro", "main-a", "main-b", "fill", "outro"] as const;
 export const sectionTypes = ["intro", "main-a", "main-b", "fill-a", "fill-b", "outro"] as const;
@@ -35,7 +37,8 @@ interface PatternTiming {
 }
 
 export type PatternEvent = PatternTiming & (
-  | { readonly kind: "hit"; readonly hit: string }
+  | { readonly kind: "hit"; readonly hit: string; readonly rule?: CasmRule }
+  | { readonly kind: "casm-note"; readonly sourceMidi: number; readonly rule: CasmRule; readonly fixedMidi?: true }
   | { readonly kind: "bass"; readonly choice: "root-or-slash" }
   | { readonly kind: "bass"; readonly choice: "lead-to-next-bass" }
   | { readonly kind: "bass"; readonly choice: "degree"; readonly degree: string; readonly sourceMidi?: number }

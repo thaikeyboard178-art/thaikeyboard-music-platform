@@ -86,8 +86,6 @@ def inspect(data):
         for note in section:
             channels[note.channel].append(note)
         casm = tables[name]["rules"]
-        if tables[name]["unsupportedRules"]:
-            raise ValueError(f"Unsupported CASM rules in {name}")
         if not channels.keys() <= {row["source"] for row in casm}:
             raise ValueError(f"Active MIDI channel missing CASM in {name}")
         result["sections"][target] = {
@@ -101,7 +99,8 @@ def inspect(data):
                               "maxGateErrorMicros": round(max(abs(off - on) for on, off in
                                                                zip(errors[::2], errors[1::2])) * to_micros, 3)},
             "channels": [channel_statistics(ch, group, events, start, end, ppq, micros)
-                         for ch, group in sorted(channels.items())], "casm": casm}
+                         for ch, group in sorted(channels.items())], "casm": casm,
+            "unsupportedCasm": tables[name]["unsupportedRules"]}
     return result
 
 

@@ -18,6 +18,11 @@ interface Voice {
   ends: number;
 }
 
+interface ScheduledPitch {
+  readonly time: number;
+  readonly midi: number;
+}
+
 const gainFromDb = (db: number) => 10 ** (db / 20);
 
 export class Sampler {
@@ -55,11 +60,24 @@ export class Sampler {
     }
   }
 
-  schedule(event: ScoreEvent, when: number, noteEnd: number, cycle: number, cutoff?: number): void {
+  schedule(event: ScoreEvent, when: number, noteEnd: number, cycle: number, cutoff?: number,
+    pitchChanges: readonly ScheduledPitch[] = []): void {
     const bus = this.buses.get(event.trackId);
     if (!bus) throw new Error(`Không tìm thấy track âm thanh ${event.trackId}.`);
     const { sample, rate } = this.bank.select(bus.track.instrumentId, event, cycle);
-    const naturalEnd = when + sample.buffer.duration / rate;
+    const rates: { time: number; rate: number }[] = [{ time: when, rate }];
+    let rest = sample.buffer.duration;
+    if (event.kind === "note") for (const change of pitchChanges) {
+      if (change.time >= noteEnd) break;
+      const previous = rates[rates.length - 1];
+      const time = Math.max(change.time, when);
+      const used = (time - previous.time) * previous.rate;
+      if (used >= rest) break;
+      rest -= used;
+      rates.push({ time, rate: rate * 2 ** ((change.midi - event.midi) / 12) });
+    }
+    const lastRate = rates[rates.length - 1];
+    const naturalEnd = lastRate.time + rest / lastRate.rate;
     const limit = Math.min(naturalEnd, cutoff ?? Infinity);
     if (limit <= when) return;
     const release = Math.min(limit, event.kind === "hit" ? naturalEnd : noteEnd);
@@ -76,7 +94,7 @@ export class Sampler {
     const source = this.context.createBufferSource();
     const envelope = this.context.createGain();
     source.buffer = sample.buffer;
-    source.playbackRate.setValueAtTime(rate, when);
+    for (const step of rates) if (step.time < ends) source.playbackRate.setValueAtTime(step.rate, step.time);
     source.connect(envelope).connect(bus.gain);
     const level = (event.velocity / 127) ** 1.1 * gainFromDb(sample.gainDb ?? 0);
     const attackEnd = Math.min(fadeStart, when + (sample.attackSeconds ?? (event.kind === "hit" ? 0.0006 : 0.002)));

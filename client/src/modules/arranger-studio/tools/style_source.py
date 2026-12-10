@@ -26,6 +26,7 @@ class StyleSource:
     names: dict[int, str]
     casm: dict
     unsupported_chunks: tuple[str, ...]
+    casm_warnings: tuple[str, ...]
 
 
 def bits(field, count):
@@ -33,34 +34,80 @@ def bits(field, count):
     return [position for position in range(count) if value & (1 << position)]
 
 
-def decode_region(raw):
+def decode_region(raw, *, legacy=False):
     ntr, ntt, high_key, low, high, rtr = raw
-    return {'ntr': ntr, 'ntt': ntt & 127, 'bass': bool(ntt & 128),
+    bass = bool(ntt & 128)
+    ntt &= 127
+    if legacy:
+        # SFF1's Bass table is the SFF2 Melody table with bass inversion enabled.
+        bass = ntt == 3
+        ntt = {3: 1, 4: 3}.get(ntt, ntt)
+    return {'ntr': ntr, 'ntt': ntt, 'bass': bass,
             'highKey': high_key, 'noteLimit': [low, high], 'rtr': rtr}
 
 
-def read_casm(data):
+def read_casm(data, warnings=None):
     result = {}
     for form, payload in chunks(data):
         if form != b'CSEG':
+            if warnings is not None:
+                warnings.append(f'CASM chưa hỗ trợ nhóm {form.decode("ascii", errors="replace")}.')
+                continue
             raise ValueError(f'Unsupported CASM group {form!r}')
         children = list(chunks(payload))
         if sum(kind == b'Sdec' for kind, _ in children) != 1:
             raise ValueError('CASM group must have exactly one Sdec')
         names = dict(children)[b'Sdec'].decode('ascii').split(',')
         rules, unsupported = [], []
+        overrides = {}
         for tag, raw in children:
             if tag == b'Sdec':
                 continue
-            if tag != b'Ctb2' or len(raw) < 40:
+            if tag == b'Cntt' and len(raw) == 2 and raw[0] < 16 and raw[0] + 1 not in overrides:
+                overrides[raw[0] + 1] = raw[1]
+                continue
+            legacy = tag == b'Ctab' and len(raw) >= 26
+            if not legacy and (tag != b'Ctb2' or len(raw) < 40):
                 unsupported.append(tag.decode('ascii', errors='replace'))
                 continue
+            if raw[0] >= 16 or raw[9] >= 16:
+                raise ValueError('Invalid CASM MIDI channel')
+            if raw[18] >= 12 or raw[19] >= 34:
+                unsupported.append('CASM source chord')
+            if raw[13] & 4:
+                unsupported.append('CASM Auto Start')
+            if legacy:
+                region = decode_region(raw[20:26], legacy=True)
+                bounds = [0, 127]
+                regions = {name: dict(region) for name in ('low', 'central', 'high')}
+                if raw[21] & 128:
+                    unsupported.append('Ctab reserved NTT flag')
+                if any(raw[26:]):
+                    unsupported.append('Ctab break-drum data')
+            else:
+                bounds = list(raw[20:22])
+                regions = {name: decode_region(raw[offset:offset + 6]) for name, offset in
+                           (('low', 22), ('central', 28), ('high', 34))}
+                if any(raw[40:]):
+                    unsupported.append('Ctb2 extension data')
             rules.append({'source': raw[0] + 1, 'destination': raw[9] + 1,
                           'roleLabel': raw[1:9].decode('ascii', errors='replace').strip(),
                           'enabledRootBits': bits(raw[11:13], 12), 'enabledChordBits': bits(raw[13:18], 34),
-                          'sourceRoot': raw[18], 'sourceChordType': raw[19], 'centralBounds': list(raw[20:22]),
-                          'regions': {name: decode_region(raw[offset:offset + 6]) for name, offset in
-                                      (('low', 22), ('central', 28), ('high', 34))}})
+                          'sourceRoot': raw[18], 'sourceChordType': raw[19], 'centralBounds': bounds,
+                          'ruleFormat': tag.decode('ascii'), 'regions': regions})
+        sources = {rule['source'] for rule in rules}
+        if len(sources) != len(rules):
+            unsupported.append('CASM duplicate source')
+        if overrides.keys() - sources:
+            unsupported.append('Cntt missing source')
+        for rule in rules:
+            ntt = overrides.get(rule['source'])
+            if ntt is not None:
+                central = rule['regions']['central']
+                legacy_bass = rule['ruleFormat'] == 'Ctab' and central['bass']
+                if legacy_bass and not ntt & 128:
+                    unsupported.append('Cntt with legacy bass flag')
+                central.update(ntt=ntt & 127, bass=legacy_bass or bool(ntt & 128))
         for name in names:
             if name in result:
                 raise ValueError(f'Duplicate CASM entry for {name!r}')
@@ -92,9 +139,11 @@ def import_style(data: bytes) -> StyleSource:
         markers = [(0, 'Full MIDI')]
     intervals = tuple(SourceSection(name, tick, next_tick) for (tick, name), (next_tick, _) in
                       zip(markers, markers[1:] + [(end, '')]) if tick < next_tick)
+    warnings = []
+    casm = read_casm(tags[b'CASM'], warnings) if b'CASM' in tags else {}
     return StyleSource(format_name, int.from_bytes(data[8:10], 'big'), ppq, sha256(data).hexdigest(), events, tuple(paired_notes(events)),
-                       intervals, names, read_casm(tags[b'CASM']) if b'CASM' in tags else {},
-                       tuple(tag.decode('ascii', errors='replace') for tag in tags if tag != b'CASM'))
+                       intervals, names, casm, tuple(tag.decode('ascii', errors='replace') for tag in tags if tag != b'CASM'),
+                       tuple(warnings))
 
 
 def section_metadata(source, section):
@@ -163,7 +212,7 @@ def analyze_style(source: StyleSource, voice_catalog=None):
     catalog = voice_catalog or {}
     result = {'format': source.format, 'smfType': source.smf_type, 'sha256': source.sha256, 'ppq': source.ppq,
               'eventCount': len(source.events), 'noteCount': len(source.notes),
-              'unsupportedChunks': source.unsupported_chunks, 'sections': []}
+              'unsupportedChunks': source.unsupported_chunks, 'warnings': source.casm_warnings, 'sections': []}
     for section in source.sections:
         tempo, meter, changes = section_metadata(source, section)
         casm = source.casm.get(section.name, {'rules': [], 'unsupportedRules': []})

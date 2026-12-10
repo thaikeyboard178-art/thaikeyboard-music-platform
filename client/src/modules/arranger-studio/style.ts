@@ -1,4 +1,5 @@
 import { isMain, PPQ, prototypeSectionTypes, sectionTypes, styleSection, usesHarmony, type PatternEvent, type Style, type StyleSection, type StyleTrack } from "./model";
+import { validateCasmRule } from "./casm";
 
 const chordDegree = /^[b#]?(?:[1-9]|1[0-3])$/;
 const hasText = (value: string) => typeof value === "string" && value.trim().length > 0;
@@ -18,6 +19,14 @@ function validateEvent(event: PatternEvent, track: StyleTrack | undefined, endTi
   }
   if (event.kind === "hit") {
     if (!hasText(event.hit)) throw new Error(`Thiếu định danh tiếng trên track ${event.trackId}.`);
+    if (event.rule) validateCasmRule(event.rule);
+    return;
+  }
+  if (event.kind === "casm-note") {
+    validateCasmRule(event.rule);
+    if (!Number.isInteger(event.sourceMidi) || event.sourceMidi < 0 || event.sourceMidi > 127) {
+      throw new Error(`Cao độ CASM không hợp lệ trên track ${event.trackId}.`);
+    }
     return;
   }
   if (!track.range) throw new Error(`Thiếu âm khu MIDI trên track ${event.trackId}.`);

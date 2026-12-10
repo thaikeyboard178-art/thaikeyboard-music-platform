@@ -67,6 +67,12 @@ Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendu
 - **Kiểm chứng** đọc 15 section Yamaha, kiểm tra mapping bốn section, hai nguồn bass loại trừ ở đủ 408 tổ hợp mask mỗi section. Fixture MIDI nguyên bản 260 event giữ timing, gate, velocity, cao độ ở source chord và đã render qua Chromium.
 - **Điểm dừng** chờ xác nhận quyền kết xuất/lưu nội bộ trước khi dựng bốn mix Yamaha và stem. Stage 3 và MT-05V2.04A tiếp tục tạm dừng.
 
+## Arranger Studio V2 — MT-05V2.03C Stage 2B
+
+- **Nền Stage 2** `e490cf1103b94a1c8b09818ae0664524f0a3b225`. Style Import Lab đọc SFF1/SFF2, cho xem section/voice, chọn mapping và nhạc cụ, nhập hợp âm, nghe bốn đoạn với mixer riêng. Dùng lại sound pack Stage 1.
+- **Đã kiểm chứng** CASM Root/Chord Mask, Bass On và đổi nguồn bass theo kênh đích, NTR Root Transpose/Root Fixed, NTT Bypass/Melody/Chord trong scope đã ghi, High Key, Note Limit và RTR 0–4. Lịch phát hai fixture SFF1/SFF2 trùng nhau. PCM xác nhận hai nguồn bass tách ở mốc đổi hợp âm và có pitch shift trên cùng voice guitar. [Báo cáo](docs/arranger-studio/sff-playback-stage2b.md)
+- **Điểm dừng** bàn giao Lab và bốn WAV từ fixture nguyên bản. FunkPopRock tiếp tục ở chế độ chỉ phân tích trong lúc chờ xác minh quyền kết xuất. Stage 3 và MT-05V2.04A tiếp tục tạm dừng.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

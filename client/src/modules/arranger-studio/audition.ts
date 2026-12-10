@@ -11,7 +11,8 @@ export async function renderAudition(score: Arrangement, bank: SoundBank, mix: M
   const sampler = new Sampler(context, bank, score.style.tracks, mix);
   for (const item of plan.between(0, plan.firstLength)) {
     sampler.schedule(item.event, item.start * tickSeconds, item.end * tickSeconds, item.cycle,
-      item.cutoff === undefined ? undefined : item.cutoff * tickSeconds);
+      item.cutoff === undefined ? undefined : item.cutoff * tickSeconds, item.pitchChanges?.map(change =>
+        ({ midi: change.midi, time: change.tick * tickSeconds })));
   }
   const buffer = await context.startRendering();
   return { buffer, peakVoices: sampler.peakVoices };

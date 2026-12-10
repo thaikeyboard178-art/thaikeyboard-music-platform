@@ -1,4 +1,4 @@
-import type { Arrangement, ScoreEvent } from "./arrangement";
+import type { Arrangement, ScoreEvent, ScorePitchChange } from "./arrangement";
 import { PPQ, type TickRange } from "./model";
 
 export interface Occurrence {
@@ -7,6 +7,7 @@ export interface Occurrence {
   readonly start: number;
   readonly end: number;
   readonly cutoff?: number;
+  readonly pitchChanges?: readonly ScorePitchChange[];
 }
 
 type RegionEvent = Omit<Occurrence, "cycle">;
@@ -19,10 +20,17 @@ function clipEvents(score: Arrangement, from: number, to: number): RegionEvent[]
   }
   return score.events.flatMap(event => {
     if (event.startTick >= to || event.endTick <= from || (event.kind === "hit" && event.startTick < from)) return [];
-    const cap = event.kind === "note" ? releaseCaps.get(event.sectionId) : undefined;
+    const cap = event.kind === "note" ? Math.min(releaseCaps.get(event.sectionId) ?? Infinity,
+      event.releaseCutoffTick ?? Infinity) : Infinity;
+    const changes = event.kind === "note" ? event.pitchChanges ?? [] : [];
+    const currentPitch = changes.findLast(change => change.tick <= from)?.midi;
+    const pitchChanges = changes.filter(change => change.tick > from && change.tick < Math.min(to, event.endTick))
+      .map(change => ({ ...change, tick: change.tick - from }));
     return [{
-      event, start: Math.max(from, event.startTick) - from, end: Math.min(to, event.endTick) - from,
-      cutoff: cap === undefined ? undefined : cap - from,
+      event: event.kind === "note" && currentPitch !== undefined ? { ...event, midi: currentPitch } : event,
+      start: Math.max(from, event.startTick) - from, end: Math.min(to, event.endTick) - from,
+      cutoff: Number.isFinite(cap) ? cap - from : undefined,
+      ...(pitchChanges.length ? { pitchChanges } : {}),
     }];
   });
 }
@@ -84,9 +92,10 @@ export class PlaybackSchedule {
       else right = mid;
     }
     for (let i = left; i < list.length && offset + list[i].start < to; i++) {
-      const { event, start, end, cutoff: releaseCap } = list[i];
+      const { event, start, end, cutoff: releaseCap, pitchChanges } = list[i];
       const endOfVoice = releaseCap === undefined ? cutoff : Math.min(cutoff ?? Infinity, offset + releaseCap);
-      output.push({ event, cycle, start: offset + start, end: offset + end, cutoff: endOfVoice });
+      output.push({ event, cycle, start: offset + start, end: offset + end, cutoff: endOfVoice,
+        ...(pitchChanges ? { pitchChanges: pitchChanges.map(change => ({ ...change, tick: offset + change.tick })) } : {}) });
     }
   }
 }

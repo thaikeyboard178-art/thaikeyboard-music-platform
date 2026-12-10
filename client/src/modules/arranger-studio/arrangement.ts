@@ -5,6 +5,8 @@ import {
   type Project, type SectionInstance, type Style, type TickRange,
 } from "./model";
 import { patternBarsForTrack, validateStyle } from "./style";
+import { conflictingCasmBass, renderCasmNote } from "./casm-events";
+import { isCasmEnabled, pickCasmRegion, type CasmRule } from "./casm";
 
 export interface SectionSpan extends TickRange {
   readonly id: string;
@@ -18,6 +20,11 @@ export interface ChordSpan extends TickRange {
   readonly chord: Chord;
 }
 
+export interface ScorePitchChange {
+  readonly tick: number;
+  readonly midi: number;
+}
+
 export type ScoreEvent = {
   readonly id: number;
   readonly trackId: string;
@@ -26,9 +33,12 @@ export type ScoreEvent = {
   endTick: number;
   readonly velocity: number;
   readonly articulation?: string;
+  readonly casmSource?: number;
+  readonly casmDestination?: number;
 } & (
   | { readonly kind: "hit"; readonly hit: string }
-  | { readonly kind: "note"; readonly midi: number; readonly chordSymbol: string }
+  | { readonly kind: "note"; readonly midi: number; readonly chordSymbol: string;
+      readonly pitchChanges?: ScorePitchChange[]; releaseCutoffTick?: number }
 );
 
 export interface Arrangement {
@@ -95,7 +105,7 @@ function placePhrase(phrase: Phrase, startTick: number, endTick: number, output:
   }
 }
 
-function spanAt<T extends TickRange>(spans: readonly T[], tick: number): T {
+function spanIndexAt<T extends TickRange>(spans: readonly T[], tick: number): number {
   let left = 0;
   let right = spans.length - 1;
   while (left < right) {
@@ -103,7 +113,11 @@ function spanAt<T extends TickRange>(spans: readonly T[], tick: number): T {
     if (spans[mid].endTick <= tick) left = mid + 1;
     else right = mid;
   }
-  return spans[left];
+  return left;
+}
+
+function spanAt<T extends TickRange>(spans: readonly T[], tick: number): T {
+  return spans[spanIndexAt(spans, tick)];
 }
 
 export function positionAt(score: Arrangement, tick: number) {
@@ -147,6 +161,24 @@ function renderEvents(
   barTicks: number,
   beatTicks: number,
 ): ScoreEvent[] {
+  const casmBySection = new Map<SectionSpan, Set<CasmRule>>();
+  for (const { pattern, section } of placed) {
+    if (pattern.kind !== "casm-note" || !pickCasmRegion(pattern.rule, pattern.sourceMidi).bass) continue;
+    const rules = casmBySection.get(section) ?? new Set<CasmRule>();
+    rules.add(pattern.rule);
+    casmBySection.set(section, rules);
+  }
+  for (const [section, rules] of casmBySection) {
+    for (let i = spanIndexAt(chords, section.startTick); i < chords.length && chords[i].startTick < section.endTick; i++) {
+      const span = chords[i];
+      const destination = conflictingCasmBass(rules, span.chord);
+      if (destination === undefined) continue;
+      const tick = Math.max(span.startTick, section.startTick);
+      throw new ArrangementError(`Hai nguồn bass CASM cùng được bật ở kênh đích ${destination}.`, {
+        sectionId: section.id, bar: Math.floor(tick / barTicks) + 1, beat: 1 + tick % barTicks / beatTicks, symbol: span.chord.rawSymbol,
+      });
+    }
+  }
   const upcomingBass = new Map<number, number>();
   const nextRegularBass = new Map<string, number>();
   for (let i = placed.length - 1; i >= 0; i--) {
@@ -166,7 +198,14 @@ function renderEvents(
       ...(pattern.articulation === undefined ? {} : { articulation: pattern.articulation }),
     };
     if (pattern.kind === "hit") {
-      events.push({ ...common, id: events.length, startTick, endTick, kind: "hit", hit: pattern.hit });
+      const chord = section.harmonyStartTick < section.harmonyEndTick ? spanAt(chords, startTick).chord : undefined;
+      if (pattern.rule && !isCasmEnabled(pattern.rule, chord)) continue;
+      events.push({ ...common, id: events.length, startTick, endTick, kind: "hit", hit: pattern.hit,
+        ...(pattern.rule ? { casmSource: pattern.rule.source, casmDestination: pattern.rule.destination } : {}) });
+      continue;
+    }
+    if (pattern.kind === "casm-note") {
+      renderCasmNote(pattern, section.id, section.endTick, startTick, endTick, chords, spanIndexAt(chords, startTick), events);
       continue;
     }
     const track = tracks.get(pattern.trackId)!;

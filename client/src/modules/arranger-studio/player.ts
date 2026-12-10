@@ -150,7 +150,8 @@ export class ArrangerPlayer {
         }
         const when = Math.max(planned, current + 0.001);
         const cutoff = occurrence.cutoff === undefined ? undefined : run.anchor + occurrence.cutoff * run.secondsPerTick;
-        this.sampler!.schedule(occurrence.event, when, end, occurrence.cycle, cutoff);
+        this.sampler!.schedule(occurrence.event, when, end, occurrence.cycle, cutoff, occurrence.pitchChanges?.map(change =>
+          ({ midi: change.midi, time: run.anchor + change.tick * run.secondsPerTick })));
         this.timingBins[Math.min(100, Math.ceil((when - planned) * 1000))]++;
         this.played++;
       }
