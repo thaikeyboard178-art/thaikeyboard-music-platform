@@ -1,0 +1,273 @@
+{
+  "origin": "http://127.0.0.1:4186",
+  "flows": {
+    "lantern-waltz-edit-listen-save": {
+      "operations": 28,
+      "steps": [
+        "Mở file style",
+        "Chọn file",
+        "Xác nhận quyền phát",
+        "Map Main A → Lantern Walk",
+        "Map Main B → Lantern Rise",
+        "Map Fill A → Little Turn",
+        "Map Fill B → Final Turn",
+        "Chọn Warm Pad kênh 5",
+        "Đổi Rock Kit kênh 10",
+        "Mở ánh xạ phím trống",
+        "Bỏ qua MIDI 109",
+        "Chỉnh volume kênh 5",
+        "Bật Solo kênh 5",
+        "Tắt Solo kênh 5",
+        "Bật Mute kênh 5",
+        "Tắt Mute kênh 5",
+        "Nhập Fmaj7 | Fm7",
+        "Phát Main A",
+        "Dừng",
+        "Phát Main B",
+        "Dừng",
+        "Lưu Style…",
+        "Đặt tên Style",
+        "Chọn danh mục Waltz",
+        "Chọn căn cứ quyền",
+        "Ghi chú quyền",
+        "Xác nhận quyền",
+        "Lưu bản nháp"
+      ]
+    },
+    "reload-reopen-listen-saved-style": {
+      "operations": 5,
+      "steps": [
+        "Reload",
+        "Mở tab Quản lý kho",
+        "Mở Style",
+        "Phát Main B",
+        "Dừng"
+      ]
+    },
+    "fixture-4-4-edit-save": {
+      "operations": 10,
+      "steps": [
+        "Đổi âm sắc track đầu",
+        "Chỉnh volume",
+        "Mute track thứ hai",
+        "Phát Main A",
+        "Dừng",
+        "Lưu Style…",
+        "Đổi tên Style",
+        "Xác nhận quyền",
+        "Xác nhận đã xem cảnh báo",
+        "Xuất bản"
+      ]
+    },
+    "mobile-390x844-fixture-save-reopen": {
+      "operations": 4,
+      "steps": [
+        "Phát Main A",
+        "Dừng (thanh điều khiển)",
+        "Phát từ thanh điều khiển ở cuối trang",
+        "Dừng nhanh ở cuối trang"
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "test environment is labelled",
+      "detail": "KHO THỬ NGHIỆM CỤC BỘ — dữ liệu chỉ nằm trong trình duyệt này (IndexedDB), chưa lưu lên server và chưa dùng cho người dùng thật."
+    },
+    {
+      "name": "unassigned Intro and Outro are flagged empty in the section selector",
+      "detail": ""
+    },
+    {
+      "name": "R01 scenario steps reproduced on the new surface",
+      "detail": "21 shared operations; Main A showed Fmaj7 · Ô 1 · Vị trí 1"
+    },
+    {
+      "name": "logical library path is shown",
+      "detail": "Style Library / Waltz / Lantern Waltz · fixture 3/4"
+    },
+    {
+      "name": "Publish is blocked until the administrator confirms rights",
+      "detail": ""
+    },
+    {
+      "name": "Save Draft says where it saved",
+      "detail": "Đã lưu bản nháp 1 vào kho thử nghiệm cục bộ — CHƯA lưu lên server. Người dùng chưa thấy bản này."
+    },
+    {
+      "name": "toolbar shows the library status",
+      "detail": "Trong kho: Bản nháp · đang sửa bản 1"
+    },
+    {
+      "name": "User Style Library shows no Draft",
+      "detail": ""
+    },
+    {
+      "name": "reopened from the library with no file chosen",
+      "detail": "name \"Lantern Waltz · fixture 3/4\", 3/4, 112 BPM"
+    },
+    {
+      "name": "instrument choice, kit, volume and chords persisted",
+      "detail": "Warm Pad, Rock Kit, -12 dB, Fmaj7 | Fm7"
+    },
+    {
+      "name": "saved Style flags Intro and Outro as empty and plays Main A/B",
+      "detail": ""
+    },
+    {
+      "name": "saved Style plays without its source file",
+      "detail": "Fmaj7 · Ô 1 · Vị trí 1 · Đang phát: Fmaj7 · Ô 1 · Vị trí 1"
+    },
+    {
+      "name": "Publish succeeds after validation",
+      "detail": "import warnings acknowledged"
+    },
+    {
+      "name": "User Style Library lists the published Style, auditions it and selects revision 1",
+      "detail": "Đã chọn: Lantern Waltz · fixture 3/4 · ghim bản 1 cho dự án (sty_15c89c7eda6b)"
+    },
+    {
+      "name": "editing a draft leaves the published revision untouched for users",
+      "detail": "still revision 1, 112 BPM"
+    },
+    {
+      "name": "revision history shows draft 2 above published 1",
+      "detail": "[[\"2\",\"draft\"],[\"1\",\"published\"]]"
+    },
+    {
+      "name": "publishing revision 2 supersedes revision 1; users now see revision 2",
+      "detail": "[[\"2\",\"published\"],[\"1\",\"superseded\"]]"
+    },
+    {
+      "name": "Save As New creates an independent Draft with a new Style ID that asks for rights again",
+      "detail": ""
+    },
+    {
+      "name": "Unpublish removes the Style from users, keeps both revisions and survives a reload",
+      "detail": "[[\"2\",\"withdrawn\"],[\"1\",\"superseded\"]]"
+    },
+    {
+      "name": "categories can be added, renamed and reordered, and persist after reload",
+      "detail": "Pop · Ballad · Rock · Latin · Jazz · Dance · Country · Waltz · Bossa Nova · Traditional"
+    },
+    {
+      "name": "an archived category can no longer receive Styles",
+      "detail": "Pop · Ballad · Rock · Latin · Jazz · Dance · Country · Waltz · Traditional"
+    },
+    {
+      "name": "a category that still has a published Style cannot be archived",
+      "detail": "Danh mục còn Style đang xuất bản. Gỡ xuất bản hoặc chuyển Style trước khi lưu trữ."
+    },
+    {
+      "name": "4/4 Style: instrument change and mute persisted across reload and play from the library",
+      "detail": "instrument piano"
+    },
+    {
+      "name": "6/8 chord timeline reports an out-of-range @n before playback",
+      "detail": "Ô 1: kiểm tra hợp âm hoặc vị trí “G@7” (hợp lệ từ @1 đến @6)."
+    },
+    {
+      "name": "chord timeline shows positions per bar and highlights the sounding chord",
+      "detail": "Ô 1 C G @4 Ô 2 Am F @6 · sounding G @4"
+    },
+    {
+      "name": "6/8: chord G@4 sounds at position 4 (R02 rule) in the editor",
+      "detail": "G · Ô 1 · Vị trí 4"
+    },
+    {
+      "name": "6/8 Style reopened from the library without its file: meter 6/8 and G@4 at position 4",
+      "detail": "G · Ô 1 · Vị trí 4"
+    },
+    {
+      "name": "desktop 1280x900: no horizontal overflow, dock and Save dialog fit, transport reachable at page bottom",
+      "detail": "page 1159px"
+    },
+    {
+      "name": "tablet 820x1180: no horizontal overflow, dock and Save dialog fit, transport reachable at page bottom",
+      "detail": "page 1573px"
+    },
+    {
+      "name": "mobile 390x844: no horizontal overflow, dock and Save dialog fit, transport reachable at page bottom",
+      "detail": "page 1934px"
+    },
+    {
+      "name": "390x844 touch: Play and Stop stay reachable at the bottom of a long page",
+      "detail": "dock bottom 844px"
+    },
+    {
+      "name": "no console errors or page errors",
+      "detail": "favicon 404 ignored"
+    }
+  ],
+  "consoleErrors": [],
+  "screenshots": [
+    "01-editor-desktop-lantern-waltz.png",
+    "02-save-dialog-desktop.png",
+    "03-admin-draft.png",
+    "04-saved-editor-playing-desktop.png",
+    "05-user-library-desktop.png",
+    "06-admin-revisions.png",
+    "07-editor-desktop-scrolled-bottom.png",
+    "08-save-dialog-desktop.png",
+    "08-admin-desktop.png",
+    "09-library-desktop.png",
+    "07-editor-tablet-scrolled-bottom.png",
+    "08-save-dialog-tablet.png",
+    "08-admin-tablet.png",
+    "09-library-tablet.png",
+    "07-editor-mobile-scrolled-bottom.png",
+    "08-save-dialog-mobile.png",
+    "08-admin-mobile.png",
+    "09-library-mobile.png",
+    "10-mobile-touch-bottom-transport.png"
+  ],
+  "layout": {
+    "desktop": {
+      "viewport": [
+        1280,
+        900
+      ],
+      "dock": {
+        "x": 0,
+        "y": 840,
+        "width": 1280,
+        "height": 60
+      },
+      "pageHeight": 1159
+    },
+    "tablet": {
+      "viewport": [
+        820,
+        1180
+      ],
+      "dock": {
+        "x": 0,
+        "y": 1120,
+        "width": 820,
+        "height": 60
+      },
+      "pageHeight": 1573
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "dock": {
+        "x": 0,
+        "y": 723,
+        "width": 390,
+        "height": 121
+      },
+      "pageHeight": 1934
+    }
+  },
+  "operations": {
+    "authoringWithR01Steps": 28,
+    "reopenAfterReload": 5,
+    "r01Baseline": {
+      "authoring": 23,
+      "reopen": 8
+    }
+  }
+}

@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useState } from "react";
+import { describeSections, meterLabel } from "../style-library/document";
+import { publicationStatus, type PublicationStatus, type StyleCategory, type StyleRevision, type StyleSummary } from "../style-library/model";
+import type { StyleCatalogStore, StyleDetail } from "../style-library/store";
+import type { Issue } from "../style-library/validate";
+import { downloadConfiguration } from "../style-import-lab/MappingControls";
+import { describeError, environmentNotice, testAdmin } from "./catalog-instance";
+
+const statusText: Readonly<Record<PublicationStatus, string>> = { draft: "Bản nháp", published: "Đang xuất bản", unpublished: "Đã gỡ xuất bản" };
+const stateText = { draft: "Bản nháp", published: "Đang xuất bản", superseded: "Đã được thay thế", withdrawn: "Đã gỡ xuất bản" } as const;
+
+export interface StyleCatalogAdminProps {
+  readonly catalog: StyleCatalogStore & { reset?: () => Promise<void> };
+  readonly refreshKey: number;
+  readonly changed: () => void;
+  readonly onOpen: (styleId: string, revision: number) => void;
+}
+
+export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: StyleCatalogAdminProps) {
+  const [categories, setCategories] = useState<readonly StyleCategory[]>([]);
+  const [styles, setStyles] = useState<readonly StyleSummary[]>([]);
+  const [filter, setFilter] = useState<{ categoryId: string; status: "" | PublicationStatus; query: string }>({ categoryId: "", status: "", query: "" });
+  const [open, setOpen] = useState<StyleDetail>();
+  const [newCategory, setNewCategory] = useState("");
+  const [renaming, setRenaming] = useState<{ id: string; name: string }>();
+  const [publishCheck, setPublishCheck] = useState<{ styleId: string; revision: number; issues: readonly Issue[]; acknowledged: boolean; warnings: number }>();
+  const [message, setMessage] = useState<{ text: string; error?: boolean; issues?: readonly string[] }>();
+
+  const refresh = useCallback(async () => {
+    const [categoryList, list] = await Promise.all([catalog.listCategories({ includeArchived: true }), catalog.listStyles({
+      ...(filter.categoryId ? { categoryId: filter.categoryId } : {}), ...(filter.status ? { status: filter.status } : {}), query: filter.query })]);
+    setCategories(categoryList);
+    setStyles(list);
+    setOpen(previous => previous ? undefined : previous);
+  }, [catalog, filter]);
+  useEffect(() => { void refresh(); }, [refresh, refreshKey]);
+
+  const categoryName = (id: string) => categories.find(item => item.id === id)?.name ?? id;
+  async function attempt(work: () => Promise<string>) {
+    try {
+      setMessage({ text: await work() });
+      changed();
+    } catch (error) {
+      const { message: text, issues } = describeError(error);
+      setMessage({ text, error: true, issues });
+    }
+  }
+
+  async function showDetail(styleId: string) {
+    setOpen(await catalog.getStyle(styleId));
+  }
+
+  async function startPublish(styleId: string, revision: number) {
+    const issues = await catalog.checkPublish(styleId, revision);
+    const warnings = (await catalog.getRevision(styleId, revision)).document.warnings.length;
+    setPublishCheck({ styleId, revision, issues, acknowledged: false, warnings });
+  }
+
+  const moveCategory = (index: number, delta: number) => {
+    const active = categories.filter(item => !item.archived).map(item => item.id);
+    const target = index + delta;
+    if (target < 0 || target >= active.length) return;
+    [active[index], active[target]] = [active[target]!, active[index]!];
+    void attempt(async () => { await catalog.reorderCategories(active, testAdmin); return "Đã đổi thứ tự danh mục."; });
+  };
+
+  return <div className="catalog-admin" data-testid="catalog-admin">
+    <section className="panel pad" aria-labelledby="styles-heading">
+      <header className="panel-heading"><div><h2 id="styles-heading">Style trong kho</h2><p>{styles.length} Style · người dùng chỉ thấy bản đang xuất bản.</p></div></header>
+      <div className="admin-filters">
+        <label><span>Danh mục</span><select aria-label="Lọc theo danh mục" value={filter.categoryId} onChange={event => setFilter({ ...filter, categoryId: event.target.value })}>
+          <option value="">Tất cả</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+        <label><span>Trạng thái</span><select aria-label="Lọc theo trạng thái" value={filter.status} onChange={event => setFilter({ ...filter, status: event.target.value as "" | PublicationStatus })}>
+          <option value="">Tất cả</option>{(Object.keys(statusText) as PublicationStatus[]).map(key => <option key={key} value={key}>{statusText[key]}</option>)}</select></label>
+        <label><span>Tìm</span><input type="search" aria-label="Tìm Style trong kho" value={filter.query} onChange={event => setFilter({ ...filter, query: event.target.value })} /></label>
+      </div>
+      {styles.length === 0 ? <p className="section-empty" data-testid="admin-empty">Kho chưa có Style. Mở một file Yamaha trong Style Editor rồi chọn “Lưu Style…”.</p> :
+        <ul className="admin-styles">
+          {styles.map(style => <li key={style.styleId} data-style-id={style.styleId} data-status={style.status}>
+            <div className="admin-style-main"><strong>{style.name}</strong>
+              <small>{categoryName(style.categoryId)} · {style.defaultTempoBpm} BPM · {meterLabel(style.meter)} · bản mới nhất {style.latestRevision}{style.publishedRevision !== undefined ? ` · đang xuất bản bản ${style.publishedRevision}` : ""}</small>
+              <span className={`badge ${style.status}`}>{statusText[style.status]}</span></div>
+            <div className="row-actions">
+              <button type="button" aria-label={`Mở ${style.name} trong editor`} onClick={() => onOpen(style.styleId, style.latestRevision)}>Mở</button>
+              <button type="button" aria-label={`Lịch sử bản của ${style.name}`} onClick={() => void showDetail(style.styleId)}>Các bản</button>
+              {style.latestState === "draft" && <button type="button" aria-label={`Xuất bản ${style.name}`} onClick={() => void startPublish(style.styleId, style.latestRevision)}>Xuất bản</button>}
+              {style.publishedRevision !== undefined && <button type="button" aria-label={`Gỡ xuất bản ${style.name}`} onClick={() => void attempt(async () => { await catalog.unpublish(style.styleId, testAdmin); return `Đã gỡ xuất bản “${style.name}”. Dữ liệu và lịch sử vẫn còn.`; })}>Gỡ xuất bản</button>}
+            </div>
+          </li>)}
+        </ul>}
+
+      {publishCheck && <div className="publish-check" role="region" aria-label="Kiểm tra xuất bản" data-testid="publish-check">
+        <strong>Xuất bản bản {publishCheck.revision}</strong>
+        {publishCheck.issues.filter(issue => issue.severity === "error").length > 0
+          ? <><p className="error">Chưa thể xuất bản:</p><ul>{publishCheck.issues.filter(issue => issue.severity === "error").map(issue => <li key={issue.message}>{issue.message}</li>)}</ul></>
+          : <><ul>{publishCheck.issues.filter(issue => issue.code !== "import-warnings").map(issue => <li key={issue.message}>{issue.message}</li>)}</ul>
+            {publishCheck.warnings > 0 && <label className="confirm"><input type="checkbox" checked={publishCheck.acknowledged} onChange={event => setPublishCheck({ ...publishCheck, acknowledged: event.target.checked })} /><span>Tôi đã xem {publishCheck.warnings} cảnh báo lưu cùng Style.</span></label>}</>}
+        <div className="row-actions">
+          <button type="button" className="primary" disabled={publishCheck.issues.some(issue => issue.severity === "error") || publishCheck.warnings > 0 && !publishCheck.acknowledged}
+            onClick={() => void attempt(async () => { await catalog.publish(publishCheck.styleId, publishCheck.revision, testAdmin, { acknowledgedWarnings: publishCheck.acknowledged }); setPublishCheck(undefined); return "Đã xuất bản."; })}>Xác nhận xuất bản</button>
+          <button type="button" onClick={() => setPublishCheck(undefined)}>Hủy</button>
+        </div>
+      </div>}
+
+      {open && <RevisionList detail={open} categoryName={categoryName(open.record.categoryId)} onOpen={onOpen}
+        onExport={async revision => { const file = await catalog.exportRevision(open.record.id, revision); downloadConfiguration(`${file.document.meta.name.replace(/[^a-zA-Z0-9_.-]+/g, "-")}-v${revision}.thaikeyboard-style.json`, file); setMessage({ text: "Đã tải file xuất. Xuất file không phải là lưu vào thư viện." }); }}
+        onClose={() => setOpen(undefined)} />}
+    </section>
+
+    {message && <div className={message.error ? "error" : "success"} role={message.error ? "alert" : "status"} data-testid="admin-message"><p>{message.text}</p>
+      {message.issues && message.issues.length > 0 && <ul>{message.issues.map(item => <li key={item}>{item}</li>)}</ul>}</div>}
+
+    <details className="panel pad categories-panel" data-testid="categories-panel">
+      <summary><h2 id="categories-heading">Danh mục Style <small>{categories.filter(item => !item.archived).length} đang dùng</small></h2></summary>
+      <p className="hint">Danh mục là dữ liệu của kho: thêm, đổi tên, sắp xếp và lưu trữ được. Mỗi Style thuộc một danh mục chính.</p>
+      <ul className="category-list">
+        {categories.map((category, index) => <li key={category.id} className={category.archived ? "archived" : ""} data-category-id={category.id}>
+          {renaming?.id === category.id
+            ? <form onSubmit={event => { event.preventDefault(); void attempt(async () => { await catalog.saveCategory({ id: category.id, name: renaming.name }, testAdmin); setRenaming(undefined); return "Đã đổi tên danh mục."; }); }}>
+              <input type="text" aria-label="Tên danh mục mới" value={renaming.name} maxLength={40} onChange={event => setRenaming({ id: category.id, name: event.target.value })} autoFocus />
+              <button type="submit">Lưu tên</button><button type="button" onClick={() => setRenaming(undefined)}>Hủy</button></form>
+            : <>
+              <strong>{category.name}</strong>{category.archived && <small>đã lưu trữ</small>}
+              <span className="row-actions">
+                {!category.archived && <><button type="button" aria-label={`Đưa ${category.name} lên`} disabled={index === 0} onClick={() => moveCategory(index, -1)}>↑</button>
+                  <button type="button" aria-label={`Đưa ${category.name} xuống`} disabled={index === categories.filter(item => !item.archived).length - 1} onClick={() => moveCategory(index, 1)}>↓</button></>}
+                <button type="button" aria-label={`Đổi tên ${category.name}`} onClick={() => setRenaming({ id: category.id, name: category.name })}>Đổi tên</button>
+                <button type="button" aria-label={`${category.archived ? "Khôi phục" : "Lưu trữ"} ${category.name}`} onClick={() => void attempt(async () => { await catalog.archiveCategory(category.id, !category.archived, testAdmin); return category.archived ? "Đã khôi phục danh mục." : "Đã lưu trữ danh mục."; })}>{category.archived ? "Khôi phục" : "Lưu trữ"}</button>
+              </span></>}
+        </li>)}
+      </ul>
+      <form className="add-category" onSubmit={event => { event.preventDefault(); void attempt(async () => { await catalog.saveCategory({ name: newCategory }, testAdmin); setNewCategory(""); return "Đã thêm danh mục."; }); }}>
+        <input type="text" aria-label="Tên danh mục mới cần thêm" placeholder="Danh mục mới" value={newCategory} maxLength={40} onChange={event => setNewCategory(event.target.value)} />
+        <button type="submit" disabled={!newCategory.trim()}>Thêm danh mục</button>
+      </form>
+    </details>
+
+    <section className="panel pad store-panel" aria-labelledby="store-heading">
+      <h2 id="store-heading">Kho thử nghiệm</h2>
+      <p>{environmentNotice}</p>
+      {catalog.reset && <button type="button" onClick={() => { if (window.confirm("Xóa toàn bộ dữ liệu trong kho thử nghiệm của trình duyệt này? Không thể hoàn tác.")) void attempt(async () => { await catalog.reset!(); return "Đã xóa kho thử nghiệm."; }); }}>Xóa kho thử nghiệm</button>}
+    </section>
+  </div>;
+}
+
+function RevisionList({ detail, categoryName, onOpen, onExport, onClose }: { detail: StyleDetail; categoryName: string; onOpen: (styleId: string, revision: number) => void; onExport: (revision: number) => void; onClose: () => void }) {
+  return <section className="revision-history" aria-label="Các bản của Style" data-testid="revision-history">
+    <header><strong>{detail.revisions[0]?.document.meta.name}</strong> <small>{categoryName} · {statusText[publicationStatus(detail.record)]} · {detail.record.id}</small>
+      <button type="button" onClick={onClose}>Đóng</button></header>
+    <table><thead><tr><th>Bản</th><th>Trạng thái</th><th>Section có dữ liệu</th><th>Mã SHA-256</th><th>Cập nhật</th><th /></tr></thead><tbody>
+      {detail.revisions.map((revision: StyleRevision) => <tr key={revision.revision} data-revision={revision.revision} data-state={revision.state}>
+        <td>{revision.revision}</td><td>{stateText[revision.state]}</td>
+        <td>{describeSections(revision.document.style).filter(section => !section.empty).map(section => section.label).join(", ")}</td>
+        <td>{revision.contentHash ? revision.contentHash.slice(0, 12) : "—"}</td><td>{new Date(revision.updatedAt).toLocaleString("vi-VN")}</td>
+        <td className="row-actions"><button type="button" aria-label={`Mở bản ${revision.revision}`} onClick={() => onOpen(detail.record.id, revision.revision)}>Mở</button>
+          <button type="button" aria-label={`Xuất file bản ${revision.revision}`} onClick={() => onExport(revision.revision)}>Xuất file</button></td></tr>)}
+    </tbody></table>
+  </section>;
+}

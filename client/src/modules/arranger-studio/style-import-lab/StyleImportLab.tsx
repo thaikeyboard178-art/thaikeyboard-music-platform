@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { compileArrangement, positionAt, type Arrangement } from "../arrangement";
-import { PPQ, mixForTrack, type MixerSettings, type TrackMix } from "../model";
+import { PPQ, mixForTrack, type MixerSettings, type StudioSectionType, type TrackMix } from "../model";
 import { ArrangerPlayer } from "../player";
 import { readProgressionText } from "../progression-text";
 import { planStyleRestore } from "./configuration-restore";
@@ -13,12 +13,34 @@ import { TrackMixer } from "./TrackMixer";
 import { loadMappingRegistry, saveMappingRegistry, parseMappingRegistry, resolveTrackSettings, withVoiceDefault,
   withDrumDefault, withStyleDefaults, parseStyleConfiguration, type MappingRegistry } from "./mapping-registry";
 import type { Fixture } from "./browser-import";
+import { buildStyleDocument } from "../style-library/document";
+import type { RightsInfo, StyleDocument } from "../style-library/model";
+import type { StyleCatalogStore } from "../style-library/store";
+import { coreInstrumentRevision } from "../style-library/sound-view";
+import { ChordTimeline } from "../style-manager/ChordTimeline";
+import { EditorToolbar } from "../style-manager/EditorToolbar";
+import { SaveStyleDialog, type SavedResult, type SaveForm } from "../style-manager/SaveStyleDialog";
+import { TransportDock } from "../style-manager/TransportDock";
 
 const sections = [
-  { id: "main-a", label: "Main A" }, { id: "main-b", label: "Main B" },
-  { id: "fill-a", label: "Fill A" }, { id: "fill-b", label: "Fill B" },
+  { id: "intro", label: "Intro" }, { id: "main-a", label: "Main A" }, { id: "main-b", label: "Main B" },
+  { id: "fill-a", label: "Fill A" }, { id: "fill-b", label: "Fill B" }, { id: "outro", label: "Outro" },
 ] as const;
 type SectionId = typeof sections[number]["id"];
+/** Suggested automatically. Intro and Outro stay unassigned until an administrator chooses them: the engine plays them as one bar. */
+const autoSections: readonly SectionId[] = ["main-a", "main-b", "fill-a", "fill-b"];
+const sectionLabel = (id: SectionId) => sections.find(item => item.id === id)!.label;
+const statusWords = { draft: "Bản nháp", published: "Đang xuất bản", unpublished: "Đã gỡ xuất bản" } as const;
+
+export interface StyleImportLabProps {
+  /** The Style Library store. Without it the Lab behaves as the stand-alone import lab. */
+  readonly catalog?: StyleCatalogStore;
+  /** False while another screen is shown: playback stops. */
+  readonly active?: boolean;
+  readonly refreshKey?: number;
+  readonly onSaved?: (result: SavedResult) => void;
+  readonly onOpenLibrary?: () => void;
+}
 type SourceSelection = { fixture: Fixture } | { file: File; authorized: boolean };
 type Row = ReturnType<typeof describeSffTracks>[number];
 
@@ -53,7 +75,7 @@ async function loadSource(selection: SourceSelection, signal: AbortSignal): Prom
   return result;
 }
 
-export function StyleImportLab() {
+export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0, onSaved, onOpenLibrary }: StyleImportLabProps = {}) {
   const [selection, setSelection] = useState<SourceSelection>({ fixture: "sff2" });
   const [source, setSource] = useState<SffSource>();
   const [sourceError, setSourceError] = useState("");
@@ -73,6 +95,14 @@ export function StyleImportLab() {
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const [rangeBlocked, setRangeBlocked] = useState<readonly string[]>([]);
   const [active, setActive] = useState<{ id: SectionId; score: Arrangement }>();
+  const [styleName, setStyleName] = useState("");
+  const [tempoEdit, setTempoEdit] = useState<number>();
+  const [libraryLink, setLibraryLink] = useState<{ styleId: string; revision: number }>();
+  const [libraryStatus, setLibraryStatus] = useState("");
+  const [savedSignature, setSavedSignature] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [dockSection, setDockSection] = useState<SectionId>();
   const [snapshot, setSnapshot] = useState<ReturnType<ArrangerPlayer["snapshot"]>>({ phase: "stopped", tick: 0, error: "" });
   const [player] = useState(() => {
     const session = new ArrangerPlayer(() => setSnapshot(session.snapshot()), resolveLabSoundPack, undefined, 32 * 1024 * 1024);
@@ -99,6 +129,10 @@ export function StyleImportLab() {
       setMixEdits({});
       setKitEdits({});
       setConfigurationStatus({ message: "" });
+      setTempoEdit(undefined);
+      setLibraryLink(undefined);
+      setSavedSignature("");
+      setDockSection(undefined);
     }
     void loadSource(selection, abort.signal).then(result => {
       if (abort.signal.aborted) return;
@@ -107,7 +141,7 @@ export function StyleImportLab() {
       if (changedFile) {
         setWorkingRegistry(loadMappingRegistry());
         const suggestions = suggestSectionMapping(result);
-        setMapping(Object.fromEntries(sections.map(({ id }) => [id, suggestions[id]])));
+        setMapping(Object.fromEntries(autoSections.map(id => [id, suggestions[id]])));
       }
     }).catch(error => {
       if (abort.signal.aborted) return;
@@ -156,7 +190,9 @@ export function StyleImportLab() {
 
   const now = active && snapshot.phase !== "stopped" ? positionAt(active.score, snapshot.tick) : undefined;
   const sourceSections = source?.sections ?? [];
-  const tempo = active?.score.tempoBpm ?? sourceSections.find(section => section.name === mapping["main-a"])?.bpm;
+  const firstMapped = sections.find(({ id }) => mapping[id])?.id;
+  const mappedSource = sourceSections.find(section => section.name === (mapping["main-a"] ?? (firstMapped && mapping[firstMapped])));
+  const tempo = tempoEdit ?? active?.score.tempoBpm ?? mappedSource?.bpm;
   const locked = snapshot.phase === "playing" || snapshot.phase === "loading";
   const problem = mappingError || playError || snapshot.error;
   const notes = [...new Set([...preflightWarnings, ...warnings])];
@@ -165,6 +201,18 @@ export function StyleImportLab() {
     ? selection.fixture === "lantern-waltz" ? "Lantern Waltz · fixture 3/4" : `Fixture nguyên bản ${selection.fixture.toUpperCase()}`
     : selection.file.name;
   const ready = !loading && !sourceError && !mappingError && source?.playbackAuthorized === true && ("fixture" in selection || selection.authorized);
+  const signature = JSON.stringify([mapping, trackEdits, mixEdits, kitEdits, chords, styleName, tempoEdit, masterGainDb]);
+  const meterText = mappedSource ? mappedSource.meter.join("/") : undefined;
+
+  useEffect(() => { setStyleName(sourceName.replace(/\.(sty|prs|sst|bcs|mid|sff2?)$/i, "")); }, [sourceName]);
+  useEffect(() => { if (!visible) resetPlay(); }, [visible]);
+  useEffect(() => { if (active && tempoEdit) player.setTempo(tempoEdit); }, [player, tempoEdit, active]);
+  useEffect(() => {
+    if (!catalog || !libraryLink) { setLibraryStatus(""); return; }
+    let current = true;
+    void catalog.getStyle(libraryLink.styleId).then(detail => { if (current) setLibraryStatus(`Trong kho: ${statusWords[detail.status]} · đang sửa bản ${libraryLink.revision}`); }, () => { if (current) setLibraryStatus(""); });
+    return () => { current = false; };
+  }, [catalog, libraryLink, refreshKey]);
 
   function resetPlay() {
     player.stop();
@@ -265,7 +313,7 @@ export function StyleImportLab() {
     if (!source) return;
     resetPlay();
     const suggestions = suggestSectionMapping(source);
-    setMapping(Object.fromEntries(sections.map(({ id }) => [id, suggestions[id]])));
+    setMapping(Object.fromEntries(autoSections.map(id => [id, suggestions[id]])));
     setWorkingRegistry(registry);
     setTrackEdits({});
     setKitEdits({});
@@ -288,6 +336,7 @@ export function StyleImportLab() {
   function play(id: SectionId) {
     if (!source || !ready || !mapping[id]) return;
     resetPlay();
+    setDockSection(id);
     try {
       const { style, warnings: messages } = compileSffStyle(source, { sections: { [id]: mapping[id] }, tracks: settings, soundPack: labSoundPack, title: sourceName });
       setWarnings(messages);
@@ -296,7 +345,7 @@ export function StyleImportLab() {
         ...mixForTrack({ masterGainDb, tracks: {} }, track), ...settings[track.id]?.mix, ...mixEdits[track.id],
       }])) };
       const score = compileArrangement(style, {
-        schemaVersion: 1, id: "style-import-lab", revision: 1, title: sourceName, style, tempoBpm: style.defaultTempoBpm, transposeSemitones: 0,
+        schemaVersion: 1, id: "style-import-lab", revision: 1, title: sourceName, style, tempoBpm: tempoEdit ?? style.defaultTempoBpm, transposeSemitones: 0,
         sections: [{ id, type: id }], harmony: { mode: "global", progression }, mixer: sectionMix,
       });
       const check = describePlaybackRegister(score, labSoundPack, settings);
@@ -311,12 +360,47 @@ export function StyleImportLab() {
     }
   }
 
+  /** Compile every assigned section into one self-contained Style. A section that cannot be compiled is reported, never dropped silently. */
+  function buildDocument(form: SaveForm): StyleDocument {
+    if (!source || !ready) throw new Error("Mở Style và xác nhận quyền dựng trước khi lưu.");
+    const assigned = sections.filter(({ id }) => mapping[id]);
+    if (!assigned.length) throw new Error("Gán ít nhất một section nguồn trước khi lưu.");
+    const notes: string[] = [];
+    const usable: Partial<Record<StudioSectionType, string>> = {};
+    for (const { id, label } of assigned) {
+      try {
+        compileSffStyle(source, { sections: { [id]: mapping[id] }, tracks: settings, soundPack: labSoundPack, title: form.name });
+        usable[id] = mapping[id];
+      } catch (error) {
+        notes.push(`${label} (“${mapping[id]}”) không được lưu: ${error instanceof Error ? error.message : "không dựng được section."}`);
+      }
+    }
+    if (!Object.keys(usable).length) throw new Error(notes[0] ?? "Không có section nào dựng được.");
+    const { style, warnings: compileWarnings } = compileSffStyle(source, { sections: usable, tracks: settings, soundPack: labSoundPack, title: form.name.trim() || sourceName });
+    const tracks = Object.fromEntries(style.tracks.map(track => [track.id, { ...mixForTrack({ masterGainDb, tracks: {} }, track), ...settings[track.id]?.mix, ...mixEdits[track.id] }]));
+    return buildStyleDocument({
+      style, name: form.name.trim(), description: form.description, tags: form.tags, defaultTempoBpm: form.tempoBpm ?? tempoEdit ?? style.defaultTempoBpm,
+      mixer: { masterGainDb, tracks }, chords, rights: form.rights, warnings: [...new Set([...compileWarnings, ...notes])], revisionOf: coreInstrumentRevision,
+      source: { kind: "yamaha-sff", format: source.format, fileName: file?.name ?? sourceName, sha256: source.sha256, importedAt: new Date().toISOString() },
+      authoring: { sourceSha256: source.sha256, sections: usable, tracks: settings },
+    });
+  }
+
+  const initialRights: RightsInfo = "fixture" in selection
+    ? { basis: "original", statement: `Fixture nguyên bản do dự án tự tạo: ${sourceName}.`, confirmed: false }
+    : { basis: null, statement: "", confirmed: false };
+
   return <main className="lab">
     <header className="lab-heading">
       <p className="brand">THAIKEYBOARD <span>ARRANGER STUDIO</span></p>
       <h1>Style Import Lab</h1>
-      <nav className="lab-nav" aria-label="Đi tới khu vực Lab"><a href="#sound-library">Kho âm sắc</a><a href="#style-configuration">Cấu hình</a></nav>
+      <nav className="lab-nav" aria-label="Đi tới khu vực Lab"><a href="#sound-library" onClick={() => setAdvancedOpen(true)}>Kho âm sắc</a><a href="#style-configuration" onClick={() => setAdvancedOpen(true)}>Cấu hình</a></nav>
     </header>
+
+    <EditorToolbar name={styleName} onName={setStyleName} tempo={tempo} onTempo={value => { setTempoEdit(value); }} meter={meterText}
+      libraryStatus={libraryLink ? libraryStatus : catalog ? "Chưa lưu vào kho" : "Không có kho Style"} dirty={!!libraryLink && signature !== savedSignature}
+      disabled={!catalog || !ready} advancedOpen={advancedOpen} onAdvanced={() => setAdvancedOpen(value => !value)} onSave={() => setSaving(true)}
+      onOpenFile={() => fileInput.current?.click()} onOpenLibrary={() => onOpenLibrary?.()} />
 
     <section className="panel source-panel" aria-labelledby="source-heading">
       <div className="source-information"><h2 id="source-heading">Style nguồn</h2><strong>{sourceName}</strong>
@@ -350,6 +434,7 @@ export function StyleImportLab() {
               <option value="">Chưa gán</option>
               {sourceSections.map((section, index) => <option key={`${index}-${section.name}`} value={section.name}>{section.name} · {section.bars} ô</option>)}
             </select>
+            {sourceSections.length > 0 && !mapping[id] && <small className="section-flag" data-testid={`empty-${id}`}>Trống · chưa gán section nguồn</small>}
           </label>)}
         </div>
       </section>
@@ -367,6 +452,7 @@ export function StyleImportLab() {
         <label className="chord-input"><span>Hợp âm</span><input type="text" inputMode="text" spellCheck={false} placeholder={defaultChords} value={chords} disabled={locked}
           onChange={event => { setChords(event.target.value); setPlayError(""); }} aria-describedby="chord-help" /></label>
         <p className="chord-help" id="chord-help">Tách ô bằng dấu |. Viết C/E để thử bass đảo.</p>
+        <ChordTimeline text={chords} meter={{ numerator: mappedSource?.meter[0] ?? 4, denominator: mappedSource?.meter[1] ?? 4 }} now={now} />
         <div className="transport-foot"><p role="status" data-testid="playback-status">{!ready && file && !loading && !sourceError ? "Đang ở chế độ phân tích." : phaseLabels[snapshot.phase]}</p>
           <label className="loop-control"><input type="checkbox" checked={repeat} onChange={event => {
             setRepeat(event.target.checked);
@@ -381,6 +467,8 @@ export function StyleImportLab() {
       setInstrument={chooseInstrument} setTrackMix={setTrackMix} setOptions={setOptions} setDrum={setDrum} saveDrum={saveDrum}
       saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} />
 
+    <details id="advanced-settings" className="panel advanced-settings" open={advancedOpen} onToggle={event => setAdvancedOpen(event.currentTarget.open)}>
+      <summary>Thiết lập nâng cao <small>kho âm sắc · cấu hình file nguồn · mapping mặc định</small></summary>
     <SoundAuditionPanel play={audition} sounding={probe && snapshot.phase !== "stopped" ? probe.request : undefined} stop={resetPlay}
       error={probe ? (playError || snapshot.error) : undefined} />
 
@@ -390,10 +478,26 @@ export function StyleImportLab() {
       importRegistry={value => registryAction(parseMappingRegistry(value), "Đã nhập registry. Mapping của Style hiện tại được giữ nguyên.")}
       exportStyle={() => downloadConfiguration(`${sourceName.replace(/[^a-zA-Z0-9_.-]/g, "-")}-config.json`, configuration())}
       importStyle={restoreStyle} reset={resetMapping} updateVoice={updateVoice} reportError={message => setConfigurationStatus({ message, error: true })} />
+    </details>
 
     {notes.length > 0 && <details className="panel warnings">
       <summary>Cảnh báo tương thích <span>{notes.length}</span></summary>
       <ul>{notes.map(note => <li key={note}>{note}</li>)}</ul>
     </details>}
+
+    {visible && <TransportDock phase={snapshot.phase} sectionLabel={dockSection ? sectionLabel(dockSection) : undefined} canPlay={ready && !!(dockSection ?? firstMapped)}
+      onPlay={() => { const id = dockSection ?? firstMapped; if (id) play(id); }} onStop={resetPlay}
+      onRestart={() => { const id = active?.id ?? dockSection ?? firstMapped; if (id) play(id); }}
+      repeat={repeat} onRepeat={value => { setRepeat(value); if (active) player.setLoop(value ? { startTick: 0, endTick: active.score.durationTicks } : undefined); }}
+      tempo={tempo} onTempo={setTempoEdit} progress={active ? snapshot.tick / active.score.durationTicks : 0}
+      position={now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />}
+
+    {saving && catalog && <SaveStyleDialog catalog={catalog} buildDocument={buildDocument} meter={meterText ?? "—"} sourceLabel={sourceName}
+      initial={{ name: styleName, tempoBpm: tempo, rights: initialRights }} link={libraryLink}
+      onSaved={result => {
+        if (result.action !== "unpublish") setLibraryLink({ styleId: result.styleId, revision: result.revision });
+        setSavedSignature(signature);
+        onSaved?.(result);
+      }} onClose={() => setSaving(false)} />}
   </main>;
 }

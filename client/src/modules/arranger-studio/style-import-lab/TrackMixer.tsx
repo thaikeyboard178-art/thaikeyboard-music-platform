@@ -141,6 +141,8 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
               </optgroup>)}
               {instrument && !row.compatibleInstruments.includes(instrument) && <option value={instrument} disabled>{instrument} · thiếu âm sắc tương thích</option>}
             </select></div>
+            {instrument && row.compatibleInstruments.includes(instrument) &&
+              <button type="button" className="audition-track" aria-label={`Nghe thử âm sắc đã chọn cho kênh ${row.sourceChannel}`} onClick={() => audition({ instrumentId: instrument })}>Nghe thử</button>}
             {instrument && row.compatibleInstruments.includes(instrument) && bankTriple.test(row.sourceBank) &&
               <button type="button" className="save-voice" disabled={locked} aria-label={`Lưu voice mặc định kênh ${row.sourceChannel}`}
                 onClick={() => saveVoice(row)}>{savedVoices[row.sourceBank] === instrument ? "Đã lưu mặc định" : "Lưu mặc định"}</button>}

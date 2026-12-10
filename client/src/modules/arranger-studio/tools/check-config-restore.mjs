@@ -24,6 +24,8 @@ try {
   const page = await browser.newPage();
   await page.goto(origin);
   await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(fixture);
+  // R03 moved the configuration panel under Advanced settings; open it as a user would.
+  await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
   await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
   await page.waitForFunction(() => /\d+ section/.test(document.body.innerText) && document.body.innerText.includes("Harbor A"), null, { timeout: 90000 });
   await page.waitForTimeout(500);
