@@ -38,9 +38,9 @@ export type PatternEvent = PatternTiming & (
   | { readonly kind: "hit"; readonly hit: string }
   | { readonly kind: "bass"; readonly choice: "root-or-slash" }
   | { readonly kind: "bass"; readonly choice: "lead-to-next-bass" }
-  | { readonly kind: "bass"; readonly choice: "degree"; readonly degree: string }
+  | { readonly kind: "bass"; readonly choice: "degree"; readonly degree: string; readonly sourceMidi?: number }
   | { readonly kind: "voicing"; readonly shape: "close" | "open" }
-  | { readonly kind: "degree"; readonly degree: string }
+  | { readonly kind: "degree"; readonly degree: string; readonly sourceMidi?: number }
   | { readonly kind: "strum"; readonly direction: "down" | "up"; readonly spacingTicks: number }
 );
 

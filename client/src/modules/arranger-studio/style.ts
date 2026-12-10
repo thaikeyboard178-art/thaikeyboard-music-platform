@@ -21,6 +21,10 @@ function validateEvent(event: PatternEvent, track: StyleTrack | undefined, endTi
     return;
   }
   if (!track.range) throw new Error(`Thiếu âm khu MIDI trên track ${event.trackId}.`);
+  if ("sourceMidi" in event && event.sourceMidi !== undefined &&
+      (!Number.isInteger(event.sourceMidi) || event.sourceMidi < track.range[0] || event.sourceMidi > track.range[1])) {
+    throw new Error(`Cao độ gốc nằm ngoài âm khu trên track ${track.id}.`);
+  }
   switch (event.kind) {
     case "voicing":
       if (event.shape === "close" || event.shape === "open") return;

@@ -10,6 +10,24 @@ const bar = PPQ * 4;
 const score = (key: MusicCase, mode: Project["harmony"]["mode"]) => compileArrangement(acousticPop, demoProject(key, mode));
 
 describe("Acoustic Pop arrangement compiler", () => {
+  it("keeps imported octaves at the source chord on tracks with a wide register", () => {
+    const style = {
+      ...acousticPop,
+      tracks: acousticPop.tracks.map(track => track.id === "piano" ? { ...track, range: [24, 72] as const } : track),
+      sections: { ...acousticPop.sections, "main-a": { patternBars: 1, events: [
+        { kind: "degree" as const, trackId: "piano", degree: "1", sourceMidi: 24, tick: 3, durationTicks: 130, velocity: 53 },
+        { kind: "degree" as const, trackId: "piano", degree: "1", sourceMidi: 36, tick: 3, durationTicks: 130, velocity: 90 },
+      ] } },
+    };
+    const project = { ...demoProject("C", "global"), sections: [{ id: "test", type: "main-a" as const }],
+      harmony: { mode: "global" as const, progression: progressionFromBars([["Cmaj7"]]) } };
+    const source = compileArrangement(style, project);
+    expect(source.events).toEqual([
+      expect.objectContaining({ midi: 24, startTick: 3, endTick: 133, velocity: 53 }),
+      expect.objectContaining({ midi: 36, startTick: 3, endTick: 133, velocity: 90 }),
+    ]);
+    expect(() => compileArrangement({ ...style, tracks: acousticPop.tracks }, project)).toThrow(/Cao độ gốc/);
+  });
   it.each(["A", "B", "C", "D", "E"] as const)("compiles music case %s in both modes from the same five-section style", key => {
     for (const mode of ["global", "section"] as const) {
       const result = score(key, mode);

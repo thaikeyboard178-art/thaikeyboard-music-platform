@@ -6,48 +6,12 @@ import json
 from pathlib import Path
 from statistics import median
 
-from style_midi import chunks, paired_notes, read_midi
+from style_midi import paired_notes, read_midi
+from style_source import read_casm
 
 SECTIONS = {"main-a": ("Main B", 4), "main-b": ("Main C", 4),
             "fill-a": ("Fill In BB", 1), "fill-b": ("Fill In CC", 1)}
 STUDIO_PPQ = 960
-
-
-def active_bits(field, count):
-    mask = int.from_bytes(field, "big")
-    return [position for position in range(count) if mask & (1 << position)]
-
-
-def region(raw):
-    ntr, ntt, high_key, low, high, rtr = raw
-    return {"ntr": ntr, "ntt": ntt & 127, "bass": bool(ntt & 128),
-            "highKey": high_key, "noteLimit": [low, high], "rtr": rtr}
-
-
-def casm_tables(content):
-    by_section = {}
-    for tag, segment in chunks(content):
-        if tag != b"CSEG":
-            continue
-        fields = list(chunks(segment))
-        names = dict(fields)[b"Sdec"].decode("ascii").split(",")
-        rows = []
-        for tag, row in fields:
-            if tag == b"Sdec":
-                continue
-            if tag != b"Ctb2" or len(row) < 40:
-                raise ValueError(f"Unsupported CASM rule {tag!r} in {names}")
-            rows.append({"source": row[0] + 1, "roleLabel": row[1:9].decode("ascii").strip(),
-                         "destination": row[9] + 1, "enabledRootBits": active_bits(row[11:13], 12),
-                         "enabledChordBits": active_bits(row[13:18], 34), "sourceRoot": row[18],
-                         "sourceChordType": row[19], "centralBounds": list(row[20:22]),
-                         "regions": {label: region(row[offset:offset + 6]) for label, offset in
-                                     (("low", 22), ("central", 28), ("high", 34))}})
-        for name in names:
-            if name in by_section:
-                raise ValueError(f"Duplicate CASM section {name}")
-            by_section[name] = rows
-    return by_section
 
 
 def statistics(values):
@@ -103,7 +67,7 @@ def inspect(data):
     if (meter[0], meter[1]) != (4, 2):
         raise ValueError("This audition expects 4/4")
     notes = paired_notes(events)
-    tables = casm_tables(dict(suffix)[b"CASM"])
+    tables = read_casm(dict(suffix)[b"CASM"])
     result = {"sha256": sha256(data).hexdigest(), "ppq": ppq, "meter": [4, 4],
               "midiEventCount": len(events), "pairedNotes": len(notes), "sections": {}}
     for target, (name, bars) in SECTIONS.items():
@@ -121,7 +85,9 @@ def inspect(data):
         channels = defaultdict(list)
         for note in section:
             channels[note.channel].append(note)
-        casm = tables[name]
+        casm = tables[name]["rules"]
+        if tables[name]["unsupportedRules"]:
+            raise ValueError(f"Unsupported CASM rules in {name}")
         if not channels.keys() <= {row["source"] for row in casm}:
             raise ValueError(f"Active MIDI channel missing CASM in {name}")
         result["sections"][target] = {

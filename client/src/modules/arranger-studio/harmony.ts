@@ -19,7 +19,8 @@ export function chooseBassNote(
   nextChord?: Chord,
 ): number | undefined {
   const center = (range[0] + range[1]) / 2;
-  const reference = previous === undefined ? center : previous * 0.65 + center * 0.35;
+  const reference = (event.choice === "degree" ? event.sourceMidi : undefined) ??
+    (previous === undefined ? center : previous * 0.65 + center * 0.35);
   if (chord.hasSlashBass || event.choice === "root-or-slash") {
     return nearestInRange(chord.bass, range, reference);
   }

@@ -1,6 +1,6 @@
 # MT-05 V2 — Arranger Studio
 
-**Trạng thái ngày 09/12/2026 (UTC+7)** — MT-05V2.03C chờ thẩm âm sáu voice tham chiếu trên nhánh `mt-05v2-arranger-studio`. Acoustic Pop sáu section là bản đối chứng. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
+**Trạng thái ngày 10/12/2026 (UTC+7)** — MT-05V2.03C đã kiểm chứng Style Import Pipeline và chờ quyền kết xuất bản dựng Yamaha trên nhánh `mt-05v2-arranger-studio`. Acoustic Pop sáu section là bản đối chứng. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
 
 | Tài liệu | Nội dung |
 | --- | --- |
@@ -14,5 +14,6 @@
 | [Master Style Handoff](master-style-handoff.md) | Bản nghe, checkpoint, kiểm thử và cách tái tạo MT-05V2.03 |
 | [Musical Arrangement Rework](musical-rework.md) | Bản biên soạn nguyên bản dùng làm mốc đối chiếu |
 | [Reference Style & Voice Matching](reference-voice-matching.md) | Bốn section Yamaha, mapping CASM, nguồn sample và sáu sound check |
+| [Style Import Pipeline Stage 2](reference-import-stage2.md) | Importer dùng lại được, giới hạn CASM và bản nghe thử từ MIDI nguyên bản |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)

@@ -1,0 +1,40 @@
+{
+  "rights": "project-owned-or-authorized",
+  "style": {
+    "id": "owned-midi-pipeline-audition",
+    "revision": "1",
+    "title": "Original MIDI — import audition",
+    "soundPack": {"id": "reference-voice-check", "revision": "stage-1"}
+  },
+  "sectionMap": {"main-b": "Full MIDI"},
+  "trackLayout": {
+    "1:10": {"id": "drum-primary", "role": "RHY1", "label": "Trống"},
+    "2:10": {"id": "drum-secondary", "role": "RHY2", "label": "Bè gõ phụ"},
+    "3:2": {"id": "bass", "role": "BASS", "label": "Bass điện"},
+    "4:3": {"id": "guitar", "role": "CHD1", "label": "Guitar điện"},
+    "5:4": {"id": "piano", "role": "CHD2", "label": "Grand piano"},
+    "6:5": {"id": "organ", "role": "PAD", "label": "Drawbar organ"}
+  },
+  "voiceMap": {
+    "byTrack": {"1:10": "standard", "2:10": "standard", "3:2": "bass", "4:3": "guitar", "5:4": "piano", "6:5": "organ"}
+  },
+  "harmony": {
+    "sourceChord": {"symbol": "Cmaj7", "rootMidi": 60, "degrees": {"0": "1", "4": "3", "7": "5", "11": "7"}},
+    "tracks": {
+      "drum-primary": {"kind": "hit", "hits": {"36": "kick", "38": "snare", "42": "hi-hat-closed", "46": "hi-hat-open", "45": "low-tom", "49": "crash"}},
+      "drum-secondary": {"kind": "hit", "hits": {"82": "hi-hat-closed", "54": "tambourine"}},
+      "bass": {"kind": "bass-degree", "range": [32, 48]},
+      "guitar": {"kind": "degree", "range": [55, 71]},
+      "piano": {"kind": "degree", "range": [43, 64]},
+      "organ": {"kind": "degree", "range": [57, 68]}
+    }
+  },
+  "mixer": {
+    "drum-primary": {"gainDb": -2, "pan": 0, "mute": false, "solo": false},
+    "drum-secondary": {"gainDb": -13, "pan": 0.25, "mute": false, "solo": false},
+    "bass": {"gainDb": -2, "pan": 0, "mute": false, "solo": false},
+    "guitar": {"gainDb": -10, "pan": -0.25, "mute": false, "solo": false},
+    "piano": {"gainDb": -5, "pan": 0.12, "mute": false, "solo": false},
+    "organ": {"gainDb": -10, "pan": 0.25, "mute": false, "solo": false}
+  }
+}

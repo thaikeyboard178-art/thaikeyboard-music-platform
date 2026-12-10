@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { voiceCheckAssets } from "./voice-check-assets.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
@@ -11,20 +11,7 @@ const origin = process.env.ARRANGER_DEV_ORIGIN ?? "http://127.0.0.1:4179";
 const root = "/@fs" + fileURLToPath(new URL("../", import.meta.url));
 const [assetDirectory, destination] = process.argv.slice(2);
 assert(assetDirectory && destination, "Pass the prepared voice-check assets and output directory");
-const pack = JSON.parse(await readFile(new URL("../style-authoring/voice-check/sample-pack.json", import.meta.url), "utf8"));
-const assets = new Map();
-for (const [file, { sha256 }] of Object.entries(pack.provenance)) {
-  assert(/^[\w.-]+\.(wav|mp3)$/.test(file), `Invalid audio filename: ${file}`);
-  const filePath = resolve(assetDirectory, file);
-  assert.equal(createHash("sha256").update(await readFile(filePath)).digest("hex"), sha256, file);
-  assets.set(file, filePath);
-}
-for (const instrument of Object.values(pack.instruments)) {
-  for (const sample of instrument.samples) {
-    assert(assets.has(sample.file), `Sample has no provenance: ${sample.file}`);
-    sample.url = `/voice-check-assets/${sample.file}`;
-  }
-}
+const { pack, routeAssets } = await voiceCheckAssets(assetDirectory);
 
 const PPQ = 960;
 const hit = (startTick, name, velocity) => ({ kind: "hit", hit: name, startTick, endTick: startTick + 144, velocity });
@@ -84,11 +71,7 @@ const browser = await chromium.launch({ executablePath: process.env.ARRANGER_CHR
 try {
   await mkdir(destination, { recursive: true });
   const page = await browser.newPage();
-  await page.route("**/voice-check-assets/*", async route => {
-    const file = assets.get(new URL(route.request().url()).pathname.split("/").pop());
-    if (!file) return route.abort();
-    await route.fulfill({ path: file });
-  });
+  await routeAssets(page);
   await page.goto(origin);
   const files = [];
   for (const demo of demos) {

@@ -184,7 +184,7 @@ function renderEvents(
           const bass = chooseBassNote(pattern, chord, range, previous?.[0], next);
           notes = bass === undefined ? [] : [bass];
         } else if (pattern.kind === "degree") {
-          notes = [chooseDegreeNote(chord, pattern.degree, range, previous?.[0])];
+          notes = [chooseDegreeNote(chord, pattern.degree, range, pattern.sourceMidi ?? previous?.[0])];
         } else if (pattern.kind === "strum") {
           const shape = chooseStrumVoicing(chord, track.strings!, range);
           notes = pattern.direction === "up" ? shape.reverse() : shape;

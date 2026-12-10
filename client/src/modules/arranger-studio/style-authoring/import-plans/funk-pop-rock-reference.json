@@ -1,0 +1,39 @@
+{
+  "rights": "reference-analysis-only",
+  "sectionMap": {
+    "main-a": "Main B",
+    "main-b": "Main C",
+    "fill-a": "Fill In BB",
+    "fill-b": "Fill In CC"
+  },
+  "voiceCatalog": {
+    "127/0/27": "Dance Kit",
+    "127/0/0": "Standard Kit 1",
+    "0/114/33": "ElectricBass Cool!",
+    "0/110/27": "SlideSolid Cool!",
+    "0/113/0": "GrandPiano Live!",
+    "0/121/16": "CurvedBars Cool!"
+  },
+  "voiceMap": {
+    "byBank": {
+      "127/0/27": "dance",
+      "127/0/0": "standard",
+      "0/114/33": "bass",
+      "0/110/27": "guitar",
+      "0/113/0": "piano",
+      "0/121/16": "organ"
+    }
+  },
+  "trackLayout": {
+    "0:2": {"id": "bass-alt", "role": "BASS"},
+    "0:4": {"id": "piano-low", "role": "CHD"},
+    "0:5": {"id": "organ-root", "role": "PAD"},
+    "0:9": {"id": "dance-kit", "role": "RHY2"},
+    "0:10": {"id": "standard-kit", "role": "RHY1"},
+    "0:11": {"id": "bass-primary", "role": "BASS"},
+    "0:12": {"id": "guitar-primary", "role": "CHD1"},
+    "0:13": {"id": "piano-high", "role": "CHD"},
+    "0:14": {"id": "organ-high", "role": "PAD"},
+    "0:15": {"id": "guitar-secondary", "role": "PHR2"}
+  }
+}
