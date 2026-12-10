@@ -98,6 +98,17 @@ Quy trình Style Manager và kiến trúc Style Library trên `mt-05v2-arranger-
 - **Kiểm thử** Arranger 166/166, Python 12/12, full regression 1758/1758, Sites smoke 5/5, Chromium Style Manager 32 ca, config-restore 12/12, 24 preset 24/24. Lượt cuối của Chromium Style Manager có 1 lỗi cuộc đua trong tập lệnh, đã sửa và chạy lại 3 lần đạt. [Audit](docs/arranger-studio/audits/MT-05V2-R03-AUDIT.md)
 - **Điểm dừng** chờ chủ dự án nghiệm thu quy trình Style Manager và phê duyệt kiến trúc lưu trữ trước R04.
 
+## Arranger Studio V2 — MT-05V2.R04
+
+Style Library phía máy chủ trên `mt-05v2-arranger-studio`, tiếp tục từ checkpoint R03 `0f5f552f68d6f01ea632840f43b708cabfec8106`. Core Sound Library 03D (24 preset, 401 mẫu, manifest, SHA-256), Arranger Engine và production V42 giữ nguyên. **Chưa merge `main`, chưa deploy, chưa áp migration lên D1 production.**
+
+- **Lưu trữ** Worker hiện có + D1 hiện có, không R2. Admin lưu Style qua Worker vào D1; xuất bản; Member ở trình duyệt khác thấy và phát được mà không cần file nguồn, không build lại. Giao diện chỉ báo “Đã lưu lên server” sau khi Worker xác nhận; khi lỗi báo “Lỗi kết nối — dữ liệu CHƯA được lưu”, không tự rơi về IndexedDB. [Đặc tả API](docs/arranger-studio/style-library-api.md)
+- **Hạ tầng dùng chung đã chạm (đúng bốn hạng mục được duyệt)** `worker/index.js` (+3 dòng), `worker/styles.js` (mới), `drizzle/0006_style_library.sql` (+ journal, snapshot), bảng `style_*` trong `db/schema.ts`. Không đổi xác thực, phân quyền, Admin Dashboard, hosting, binding hay bí mật.
+- **Hành vi** Phiên bản/ETag chống ghi đè (409), xuất bản và con trỏ revision nguyên tử, thu hồi cứng (410), nhật ký riêng `style_audit` (chỉ thêm, trigger chặn sửa/xóa), danh mục Member có ETag + revalidate, sao lưu JSON do Admin tải và khôi phục vào D1 trống. Sửa lỗi Draft làm lộ tên/danh mục sang revision đã xuất bản (có test thất bại trước khi sửa).
+- **Kiểm thử** Arranger 283/283, Python 12/12, full regression 1875/1875, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24; **nghiệm thu hai trình duyệt (Admin A, Member B) trên Worker build thật + D1 bền vững: 23/23**; sao lưu → D1 mới → khôi phục → so sánh: 14/14; cô lập Draft/Revision trên IndexedDB trong Chromium: PASS. Chưa chạy production.
+- **Sound Library** 401 mẫu không nhúng vào Worker và chưa có nơi phục vụ ở production. [Báo cáo phân phối](docs/arranger-studio/sound-library-delivery.md) kèm các phương án; lựa chọn (đề xuất R2) cần duyệt riêng. [Audit](docs/arranger-studio/audits/MT-05V2-R04-AUDIT.md)
+- **Điểm dừng** chờ chủ dự án nghiệm thu R04 và quyết định về phân phối mẫu âm thanh, hạng mục hạ tầng còn lại và kế hoạch áp migration `0006` lên production.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)
