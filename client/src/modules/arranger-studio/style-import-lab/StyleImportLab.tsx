@@ -3,24 +3,31 @@ import { compileArrangement, positionAt, type Arrangement } from "../arrangement
 import { PPQ, mixForTrack, type MixerSettings, type TrackMix } from "../model";
 import { ArrangerPlayer } from "../player";
 import { readProgressionText } from "../progression-text";
-import { compileSffStyle, describeSffTracks, describeSffWarnings, suggestSectionMapping, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
-import { instrumentLabels, labApi, labSoundPack, resolveLabSoundPack } from "./sound-pack";
+import { compileSffStyle, describePlaybackRegister, describeSffTracks, describeSffWarnings, suggestSectionMapping, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
+import { labApi, labSoundPack, resolveLabSoundPack } from "./sound-pack";
+import { instrumentAudition } from "./instrument-audition";
+import { MappingControls, downloadConfiguration } from "./MappingControls";
+import { SoundAuditionPanel, type AuditionRequest } from "./SoundAuditionPanel";
+import { TrackMixer } from "./TrackMixer";
+import { loadMappingRegistry, saveMappingRegistry, parseMappingRegistry, resolveTrackSettings, withVoiceDefault,
+  withDrumDefault, withStyleDefaults, parseStyleConfiguration, type MappingRegistry } from "./mapping-registry";
+import type { Fixture } from "./browser-import";
 
 const sections = [
   { id: "main-a", label: "Main A" }, { id: "main-b", label: "Main B" },
   { id: "fill-a", label: "Fill A" }, { id: "fill-b", label: "Fill B" },
 ] as const;
 type SectionId = typeof sections[number]["id"];
-type Fixture = "sff2" | "sff1";
 type SourceSelection = { fixture: Fixture } | { file: File; authorized: boolean };
 type Row = ReturnType<typeof describeSffTracks>[number];
 
-const defaultChords = "Cmaj7 | Am7 | G/B | F";
+const defaultChords = "C | Cm | Dm | C/E";
+const waltzChords = "Fmaj7";
 const phaseLabels = { stopped: "Đã dừng", loading: "Đang nạp âm sắc…", playing: "Đang phát", paused: "Tạm dừng" };
 
-function describeMix(rows: readonly Row[], edits: Record<string, Partial<TrackMix>>, masterGainDb: number, score?: Arrangement): MixerSettings {
+function describeMix(rows: readonly Row[], settings: Readonly<Record<string, SffTrackSettings>>, edits: Record<string, Partial<TrackMix>>, masterGainDb: number, score?: Arrangement): MixerSettings {
   const byId = new Map(score?.style.tracks.map(track => [track.id, track.defaultMix]));
-  const tracks = Object.fromEntries(rows.map(row => [row.id, { ...row.mix, ...byId.get(row.id), ...edits[row.id] }]));
+  const tracks = Object.fromEntries(rows.map(row => [row.id, { ...row.mix, ...byId.get(row.id), ...settings[row.id]?.mix, ...edits[row.id] }]));
   return { masterGainDb, tracks };
 }
 
@@ -45,59 +52,29 @@ async function loadSource(selection: SourceSelection, signal: AbortSignal): Prom
   return result;
 }
 
-function mixerOptions(row: Row) {
-  return Object.entries(instrumentLabels).filter(([id]) => row.compatibleInstruments.includes(id));
-}
-
-function Mixer({ rows, instruments, mix, locked, setInstrument, setTrackMix }: {
-  rows: readonly Row[];
-  instruments: Record<string, string>;
-  mix: MixerSettings;
-  locked: boolean;
-  setInstrument: (id: string, value: string) => void;
-  setTrackMix: (id: string, edit: Partial<TrackMix>) => void;
-}) {
-  const soloActive = rows.some(row => mix.tracks[row.id]?.solo);
-  return <section className="panel mixer-panel" aria-labelledby="mixer-heading">
-    <header className="panel-heading"><div><h2 id="mixer-heading">Track và âm sắc</h2><p>Đổi âm sắc và điều chỉnh từng track.</p></div><span>{rows.length} track</span></header>
-    {rows.length === 0 ? <p className="section-empty">Chọn một section nguồn để xem các track.</p> : <div className="mixer-table" role="table" aria-label="Mixer từng track">
-      <div className="mixer-row mixer-table-heading" role="row"><span role="columnheader">Voice nguồn</span><span role="columnheader">Âm sắc phát</span><span role="columnheader">Volume</span><span role="columnheader">Solo / Mute</span></div>
-      {rows.map(row => {
-        const state = mix.tracks[row.id] ?? row.mix;
-        const instrument = instruments[row.id] ?? row.suggestedInstrumentId ?? "";
-        return <div className={`mixer-row${state.mute || (soloActive && !state.solo) ? " muted" : ""}`} role="row" key={row.id} data-track-id={row.id}>
-          <div role="cell" className="track-identity"><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}</strong>
-            <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""}{row.sourcePrograms.length ? ` · ${row.sourcePrograms.join(", ")}` : ""}</small>
-          </div>
-          <div role="cell"><label className="mobile-mixer-label" htmlFor={`instrument-${row.id}`}>Âm sắc phát</label><select id={`instrument-${row.id}`} aria-label={`Âm sắc kênh ${row.sourceChannel}`} value={instrument} disabled={locked}
-            onChange={event => setInstrument(row.id, event.target.value)}><option value="" disabled>{row.compatibleInstruments.length ? "Chọn âm sắc" : "Thiếu âm sắc phù hợp"}</option>
-            {mixerOptions(row).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
-          <label role="cell" className="track-volume"><input type="range" min="-60" max="6" step="0.1" aria-label={`Volume kênh ${row.sourceChannel}`} value={state.gainDb}
-            onChange={event => setTrackMix(row.id, { gainDb: Number(event.target.value) })} /><output>{Number(state.gainDb.toFixed(1))} dB</output></label>
-          <div role="cell" className="mix-toggles"><button type="button" className="toggle" aria-label={`Solo kênh ${row.sourceChannel}`} aria-pressed={state.solo} onClick={() => setTrackMix(row.id, { solo: !state.solo })}>Solo</button>
-            <button type="button" className="toggle" aria-label={`Mute kênh ${row.sourceChannel}`} aria-pressed={state.mute} onClick={() => setTrackMix(row.id, { mute: !state.mute })}>Mute</button></div>
-        </div>;
-      })}
-    </div>}
-  </section>;
-}
-
 export function StyleImportLab() {
   const [selection, setSelection] = useState<SourceSelection>({ fixture: "sff2" });
   const [source, setSource] = useState<SffSource>();
   const [sourceError, setSourceError] = useState("");
   const [loading, setLoading] = useState(true);
   const [mapping, setMapping] = useState<SectionMapping>({});
-  const [instruments, setInstruments] = useState<Record<string, string>>({});
+  const [registry, setRegistry] = useState(loadMappingRegistry);
+  const [workingRegistry, setWorkingRegistry] = useState(registry);
+  const [trackEdits, setTrackEdits] = useState<Readonly<Record<string, SffTrackSettings>>>({});
   const [mixEdits, setMixEdits] = useState<Record<string, Partial<TrackMix>>>({});
+  const [kitEdits, setKitEdits] = useState<Record<string, Record<string, Record<string, string | null>>>>({});
+  const [configurationStatus, setConfigurationStatus] = useState<{ message: string; error?: boolean }>({ message: "" });
   const [masterGainDb, setMasterGainDb] = useState(-9);
+  const [repeat, setRepeat] = useState(false);
+  const [probe, setProbe] = useState<{ request: AuditionRequest; mix: MixerSettings }>();
   const [chords, setChords] = useState(defaultChords);
   const [playError, setPlayError] = useState("");
   const [warnings, setWarnings] = useState<readonly string[]>([]);
+  const [rangeBlocked, setRangeBlocked] = useState<readonly string[]>([]);
   const [active, setActive] = useState<{ id: SectionId; score: Arrangement }>();
   const [snapshot, setSnapshot] = useState<ReturnType<ArrangerPlayer["snapshot"]>>({ phase: "stopped", tick: 0, error: "" });
   const [player] = useState(() => {
-    const session = new ArrangerPlayer(() => setSnapshot(session.snapshot()), resolveLabSoundPack);
+    const session = new ArrangerPlayer(() => setSnapshot(session.snapshot()), resolveLabSoundPack, undefined, 32 * 1024 * 1024);
     return session;
   });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -109,6 +86,7 @@ export function StyleImportLab() {
     const changedFile = prior !== rememberedSource.current;
     player.stop();
     setActive(undefined);
+    setProbe(undefined);
     setPlayError("");
     setWarnings([]);
     setLoading(true);
@@ -116,14 +94,17 @@ export function StyleImportLab() {
     if (changedFile) {
       setSource(undefined);
       setMapping({});
-      setInstruments({});
+      setTrackEdits({});
       setMixEdits({});
+      setKitEdits({});
+      setConfigurationStatus({ message: "" });
     }
     void loadSource(selection, abort.signal).then(result => {
       if (abort.signal.aborted) return;
       rememberedSource.current = prior;
       setSource(result);
       if (changedFile) {
+        setWorkingRegistry(loadMappingRegistry());
         const suggestions = suggestSectionMapping(result);
         setMapping(Object.fromEntries(sections.map(({ id }) => [id, suggestions[id]])));
       }
@@ -149,17 +130,28 @@ export function StyleImportLab() {
     };
   }, [player]);
 
-  const { rows, mappingError, preflightWarnings } = useMemo(() => {
-    if (!source) return { rows: [], mappingError: "", preflightWarnings: [] };
+  const { rows, mappingError } = useMemo(() => {
+    if (!source) return { rows: [], mappingError: "" };
     try {
-      const mapped = Object.values(mapping).some(Boolean) ? mapping : undefined;
-      return { rows: describeSffTracks(source, mapped), mappingError: "", preflightWarnings: describeSffWarnings(source, mapped) };
+      return { rows: describeSffTracks(source, Object.values(mapping).some(Boolean) ? mapping : undefined, labSoundPack), mappingError: "" };
     } catch (error) {
-      return { rows: describeSffTracks(source), mappingError: error instanceof Error ? error.message : "Ánh xạ section không hợp lệ.", preflightWarnings: source.warnings };
+      return { rows: describeSffTracks(source, undefined, labSoundPack), mappingError: error instanceof Error ? error.message : "Ánh xạ section không hợp lệ." };
     }
   }, [source, mapping]);
-  const mix = useMemo(() => describeMix(rows, mixEdits, masterGainDb, active?.score), [rows, mixEdits, masterGainDb, active]);
-  useEffect(() => { player.setMix(mix); }, [player, mix]);
+  // Freeze defaults for a loaded Style. Registry changes should only affect subsequently loaded Styles.
+  const settings = useMemo((): Record<string, SffTrackSettings> => {
+    if (!source) return {};
+    return Object.fromEntries(rows.map(row => {
+      const resolved = resolveTrackSettings(row, workingRegistry, source.sha256, trackEdits[row.id]);
+      const drumMap = resolved.instrumentId ? kitEdits[row.id]?.[resolved.instrumentId] : undefined;
+      return [row.id, drumMap ? { ...resolved, drumMap } : resolved];
+    }));
+  }, [rows, source, trackEdits, kitEdits, workingRegistry]);
+  const preflightWarnings = useMemo(() => !source || mappingError ? source?.warnings ?? [] :
+    describeSffWarnings(source, Object.values(mapping).some(Boolean) ? mapping : undefined, { soundPack: labSoundPack, tracks: settings }),
+    [source, mapping, settings, mappingError]);
+  const mix = useMemo(() => describeMix(rows, settings, mixEdits, masterGainDb, active?.score), [rows, settings, mixEdits, masterGainDb, active]);
+  useEffect(() => { player.setMix(probe ? { ...probe.mix, masterGainDb } : mix); }, [player, mix, probe, masterGainDb]);
 
   const now = active && snapshot.phase !== "stopped" ? positionAt(active.score, snapshot.tick) : undefined;
   const sourceSections = source?.sections ?? [];
@@ -168,14 +160,18 @@ export function StyleImportLab() {
   const problem = mappingError || playError || snapshot.error;
   const notes = [...new Set([...preflightWarnings, ...warnings])];
   const file = "file" in selection ? selection.file : undefined;
-  const sourceName = file?.name ?? `Fixture nguyên bản ${"fixture" in selection && selection.fixture === "sff1" ? "SFF1" : "SFF2"}`;
+  const sourceName = "fixture" in selection
+    ? selection.fixture === "lantern-waltz" ? "Lantern Waltz · fixture 3/4" : `Fixture nguyên bản ${selection.fixture.toUpperCase()}`
+    : selection.file.name;
   const ready = !loading && !sourceError && !mappingError && source?.playbackAuthorized === true && ("fixture" in selection || selection.authorized);
 
   function resetPlay() {
     player.stop();
     setActive(undefined);
+    setProbe(undefined);
     setPlayError("");
     setWarnings([]);
+    setRangeBlocked([]);
   }
 
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
@@ -188,28 +184,125 @@ export function StyleImportLab() {
     }
   }
 
+  function chooseFixture(fixture: Fixture) {
+    setSelection({ fixture });
+    setChords(previous => previous === defaultChords || previous === waltzChords
+      ? fixture === "lantern-waltz" ? waltzChords : defaultChords
+      : previous);
+  }
+
+  function setOptions(id: string, edit: SffTrackSettings) {
+    setTrackEdits(previous => ({ ...previous, [id]: { ...previous[id], ...edit } }));
+  }
+
   function setTrackMix(id: string, edit: Partial<TrackMix>) {
     setMixEdits(previous => ({ ...previous, [id]: { ...previous[id], ...edit } }));
+  }
+
+  function chooseInstrument(id: string, instrumentId: string) {
+    resetPlay();
+    setOptions(id, { instrumentId, drumMap: undefined, allowArticulationFallback: false, allowOutOfRange: false });
+  }
+
+  function setDrum(id: string, midi: number, replacement?: string | null) {
+    const selected = settings[id];
+    if (!selected?.instrumentId) return;
+    const drumMap = { ...selected.drumMap };
+    if (replacement === undefined) delete drumMap[String(midi)];
+    else drumMap[String(midi)] = replacement;
+    const instrumentId = selected.instrumentId;
+    setKitEdits(previous => ({ ...previous, [id]: { ...previous[id], [instrumentId]: drumMap } }));
+    setPlayError("");
+    setWarnings([]);
+  }
+
+  function registryAction(next: MappingRegistry, message: string) {
+    try {
+      saveMappingRegistry(next);
+      setRegistry(next);
+      setConfigurationStatus({ message });
+    } catch {
+      setConfigurationStatus({ message: "Không lưu được registry trong trình duyệt.", error: true });
+    }
+  }
+
+  function updateVoice(bank: string, instrument?: string) {
+    registryAction(withVoiceDefault(registry, bank, instrument), instrument ? `Đã lưu mặc định cho bank ${bank}.` : `Đã gỡ mặc định cho bank ${bank}.`);
+  }
+
+  function saveDrum(row: Row) {
+    const selected = settings[row.id];
+    if (selected?.instrumentId && selected.drumMap) registryAction(
+      withDrumDefault(registry, row.sourceKitKey, selected.instrumentId, selected.drumMap), "Đã lưu ánh xạ kit để dùng lại.",
+    );
+  }
+
+  function configuration() {
+    if (!source) throw new Error("Chọn Style trước khi xuất cấu hình.");
+    return { schemaVersion: 1 as const, sourceSha256: source.sha256, sections: Object.fromEntries(Object.entries(mapping).filter(([, marker]) => !!marker)),
+      tracks: Object.fromEntries(rows.map(row => [row.id, { ...settings[row.id], mix: mix.tracks[row.id] }])),
+      masterGainDb, ...(chords.trim() ? { chords } : {}) };
+  }
+
+  function restoreStyle(value: unknown) {
+    const saved = parseStyleConfiguration(value);
+    if (saved.sourceSha256 !== source?.sha256) throw new Error("Cấu hình dành cho một file Style khác.");
+    resetPlay();
+    setMapping(saved.sections);
+    setTrackEdits(saved.tracks);
+    setMixEdits({});
+    setKitEdits(Object.fromEntries(Object.entries(saved.tracks).flatMap(([id, setting]) =>
+      setting.instrumentId && setting.drumMap ? [[id, { [setting.instrumentId]: { ...setting.drumMap } }]] : [])));
+    setMasterGainDb(saved.masterGainDb);
+    if (saved.chords !== undefined) setChords(saved.chords);
+    setConfigurationStatus({ message: "Đã khôi phục cấu hình của Style." });
+  }
+
+  function resetMapping() {
+    if (!source) return;
+    resetPlay();
+    const suggestions = suggestSectionMapping(source);
+    setMapping(Object.fromEntries(sections.map(({ id }) => [id, suggestions[id]])));
+    setWorkingRegistry(registry);
+    setTrackEdits({});
+    setKitEdits({});
+    setConfigurationStatus({ message: "Đã khôi phục mapping từ cấu hình đã lưu và gợi ý nguồn." });
+  }
+
+  function audition(request: AuditionRequest) {
+    resetPlay();
+    setProbe({ request, mix: { masterGainDb, tracks: {} } });
+    try {
+      const { score, mix } = instrumentAudition(labSoundPack, request.instrumentId, request);
+      const sampleMix = { ...mix, masterGainDb };
+      setProbe({ request, mix: sampleMix });
+      void player.play(score, score.tempoBpm, sampleMix);
+    } catch (error) {
+      setPlayError(error instanceof Error ? error.message : "Không phát được âm sắc.");
+    }
   }
 
   function play(id: SectionId) {
     if (!source || !ready || !mapping[id]) return;
     resetPlay();
     try {
-      const tracks: Record<string, SffTrackSettings> = Object.fromEntries(Object.entries(instruments).filter(([, instrumentId]) => instrumentId).map(([row, instrumentId]) => [row, { instrumentId }]));
-      const { style, warnings: messages } = compileSffStyle(source, { sections: { [id]: mapping[id] }, tracks, soundPack: labSoundPack, title: sourceName });
+      const { style, warnings: messages } = compileSffStyle(source, { sections: { [id]: mapping[id] }, tracks: settings, soundPack: labSoundPack, title: sourceName });
       setWarnings(messages);
       const progression = readProgressionText(chords, PPQ * 4 * style.meter.numerator / style.meter.denominator);
       const sectionMix: MixerSettings = { masterGainDb, tracks: Object.fromEntries(style.tracks.map(track => [track.id, {
-        ...mixForTrack({ masterGainDb, tracks: {} }, track), ...mixEdits[track.id],
+        ...mixForTrack({ masterGainDb, tracks: {} }, track), ...settings[track.id]?.mix, ...mixEdits[track.id],
       }])) };
       const score = compileArrangement(style, {
         schemaVersion: 1, id: "style-import-lab", revision: 1, title: sourceName, style, tempoBpm: style.defaultTempoBpm, transposeSemitones: 0,
         sections: [{ id, type: id }], harmony: { mode: "global", progression }, mixer: sectionMix,
       });
+      const check = describePlaybackRegister(score, labSoundPack, settings);
+      setWarnings([...messages, ...check.warnings]);
+      setRangeBlocked(check.blockedTrackIds);
+      if (check.blockedTrackIds.length) throw new Error(check.warnings[0]);
       if (!score.events.length) throw new Error("Không có nốt phát cho section và hợp âm đã chọn. Kiểm tra điều kiện CASM.");
       setActive({ id, score });
-      void player.play(score, score.tempoBpm, sectionMix);
+      void player.play(score, score.tempoBpm, sectionMix, repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
     } catch (error) {
       setPlayError(error instanceof Error ? error.message : "Không phát được section.");
     }
@@ -219,7 +312,7 @@ export function StyleImportLab() {
     <header className="lab-heading">
       <p className="brand">THAIKEYBOARD <span>ARRANGER STUDIO</span></p>
       <h1>Style Import Lab</h1>
-      <p>Ánh xạ section, chọn âm sắc và nghe thử SFF với hòa âm của bạn.</p>
+      <nav className="lab-nav" aria-label="Đi tới khu vực Lab"><a href="#sound-library">Kho âm sắc</a><a href="#style-configuration">Cấu hình</a></nav>
     </header>
 
     <section className="panel source-panel" aria-labelledby="source-heading">
@@ -227,8 +320,9 @@ export function StyleImportLab() {
         <p role="status">{loading ? "Đang đọc file…" : sourceError ? "Đọc file thất bại" : source ? `${source.format} · ${source.ppq} PPQ · ${sourceSections.length} section` : "Chọn một file hoặc fixture."}{file && import.meta.env.PROD ? " · Xử lý trong trình duyệt" : ""}</p>
       </div>
       <div className="source-actions">
-        <button type="button" disabled={loading && "fixture" in selection && selection.fixture === "sff2"} className="subtle" onClick={() => setSelection({ fixture: "sff2" })}>Fixture SFF2</button>
-        <button type="button" disabled={loading && "fixture" in selection && selection.fixture === "sff1"} className="subtle" onClick={() => setSelection({ fixture: "sff1" })}>Fixture SFF1</button>
+        <button type="button" disabled={loading && "fixture" in selection && selection.fixture === "sff2"} className="subtle" onClick={() => chooseFixture("sff2")}>Fixture SFF2</button>
+        <button type="button" disabled={loading && "fixture" in selection && selection.fixture === "sff1"} className="subtle" onClick={() => chooseFixture("sff1")}>Fixture SFF1</button>
+        <button type="button" disabled={loading && "fixture" in selection && selection.fixture === "lantern-waltz"} className="subtle" onClick={() => chooseFixture("lantern-waltz")}>Lantern Waltz</button>
         <button type="button" className="primary upload" onClick={() => fileInput.current?.click()}>Mở file style</button>
         <input ref={fileInput} type="file" accept=".sty,.prs,.sst,.bcs,.mid,.sff,.sff2,application/octet-stream" onChange={selectFile} aria-label="Tải lên file style" hidden />
       </div>
@@ -269,16 +363,30 @@ export function StyleImportLab() {
         </div>
         <label className="chord-input"><span>Hợp âm</span><input type="text" inputMode="text" spellCheck={false} placeholder={defaultChords} value={chords} disabled={locked}
           onChange={event => { setChords(event.target.value); setPlayError(""); }} aria-describedby="chord-help" /></label>
-        <p className="chord-help" id="chord-help">Tách ô bằng dấu |. Viết G/B để thử bass đảo.</p>
+        <p className="chord-help" id="chord-help">Tách ô bằng dấu |. Viết C/E để thử bass đảo.</p>
         <div className="transport-foot"><p role="status" data-testid="playback-status">{!ready && file && !loading && !sourceError ? "Đang ở chế độ phân tích." : phaseLabels[snapshot.phase]}</p>
+          <label className="loop-control"><input type="checkbox" checked={repeat} onChange={event => {
+            setRepeat(event.target.checked);
+            if (active) player.setLoop(event.target.checked ? { startTick: 0, endTick: active.score.durationTicks } : undefined);
+          }} /> Lặp section</label>
           <label className="master-volume"><span>Master</span><input type="range" min="-32" max="0" step="1" value={masterGainDb} aria-label="Master volume" onChange={event => setMasterGainDb(Number(event.target.value))}/><output>{masterGainDb} dB</output></label></div>
         {problem && <p className="error" role="alert">{problem}</p>}
       </section>
     </div>
 
-    <Mixer rows={rows} mix={mix} instruments={instruments} locked={locked || loading} setInstrument={(id, value) => {
-      resetPlay(); setInstruments(previous => ({ ...previous, [id]: value }));
-    }} setTrackMix={setTrackMix}/>
+    <TrackMixer rows={rows} source={source} mapping={mappingError ? undefined : mapping} settings={settings} mix={mix} locked={locked || loading || !!mappingError}
+      setInstrument={chooseInstrument} setTrackMix={setTrackMix} setOptions={setOptions} setDrum={setDrum} saveDrum={saveDrum}
+      saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} />
+
+    <SoundAuditionPanel play={audition} sounding={probe && snapshot.phase !== "stopped" ? probe.request : undefined} stop={resetPlay}
+      error={probe ? (playError || snapshot.error) : undefined} />
+
+    <MappingControls registry={registry} hasStyle={!!source} disabled={loading || locked || !!mappingError} status={configurationStatus}
+      saveStyle={() => { const data = configuration(); registryAction(withStyleDefaults(registry, data.sourceSha256, data.tracks), "Đã lưu mapping riêng của Style."); }}
+      exportRegistry={() => downloadConfiguration("thaikeyboard-voice-registry.json", registry)}
+      importRegistry={value => registryAction(parseMappingRegistry(value), "Đã nhập registry. Mapping của Style hiện tại được giữ nguyên.")}
+      exportStyle={() => downloadConfiguration(`${sourceName.replace(/[^a-zA-Z0-9_.-]/g, "-")}-config.json`, configuration())}
+      importStyle={restoreStyle} reset={resetMapping} updateVoice={updateVoice} reportError={message => setConfigurationStatus({ message, error: true })} />
 
     {notes.length > 0 && <details className="panel warnings">
       <summary>Cảnh báo tương thích <span>{notes.length}</span></summary>

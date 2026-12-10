@@ -8,3 +8,14 @@ Các marker gồm `Verse`, `Chorus`, `Turn A`, `Turn B`. Các bè bass nguồn 2
 python3 -B client/src/modules/arranger-studio/tools/make-sff-lab-fixtures.py
 python3 -B client/src/modules/arranger-studio/tools/test_sff_lab_source.py
 ```
+
+## Fixture Core Sound Library · Lantern Waltz
+
+`lab-original-lantern-waltz.sty` chứa nhạc và thiết lập CASM do THAIKEYBOARD soạn riêng cho kiểm thử 03D. Dự án có quyền phân phối fixture kèm mã nguồn. Bản SFF2 này dùng 3/4, 112 BPM, hợp âm nguồn Fmaj7, 1920 PPQ và năm track. Các marker dành cho ánh xạ thủ công là `Lantern Walk` (Main A, 3 ô), `Lantern Rise` (Main B, 2 ô), `Little Turn` (Fill A, 1 ô) và `Final Turn` (Fill B, 1 ô).
+
+Bè Cloud ở kênh 5 có Bank MSB/LSB/PC0 `53/77/88` chưa được định danh trong bảng voice. Fixture giữ các nốt và công cụ kiểm thử có thể chọn nhạc cụ có cao độ bằng tay. Main B có hai sự kiện phím trống 109 trên kênh 10 để kiểm tra lựa chọn sample đích hoặc bỏ riêng phím đó. Hai nốt này cùng toàn bộ dữ liệu gốc phải giữ được khi đổi cấu hình.
+
+```sh
+python3 -B client/src/modules/arranger-studio/tools/make-core-sound-lab-fixture.py
+python3 -B client/src/modules/arranger-studio/tools/test_core_sound_lab_fixture.py
+```

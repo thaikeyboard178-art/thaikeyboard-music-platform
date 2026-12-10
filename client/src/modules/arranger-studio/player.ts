@@ -2,7 +2,7 @@ import type { Arrangement } from "./arrangement";
 import { sameRef, type MixerSettings, type Ref, type Style, type TickRange } from "./model";
 import { Sampler } from "./sampler";
 import { PlaybackSchedule, secondsPerTick } from "./schedule";
-import { loadSoundBank, requiredInstruments, type SoundBank, type SoundPackDefinition } from "./sound-bank";
+import { DecodedSampleCache, loadSoundBank, requiredInstruments, type SoundBank, type SoundPackDefinition } from "./sound-bank";
 
 const horizonSeconds = 0.14;
 const pollMs = 25;
@@ -36,12 +36,16 @@ export class ArrangerPlayer {
   private played = 0;
   private missed = 0;
   private timingBins = new Uint32Array(101);
+  private readonly decodedCache?: DecodedSampleCache;
 
   constructor(
     private readonly changed: () => void,
     private readonly resolveSoundPack: (ref: Ref) => SoundPackDefinition | undefined,
     private readonly newContext = () => new AudioContext(),
-  ) {}
+    cacheBytes?: number,
+  ) {
+    if (cacheBytes !== undefined && Number.isFinite(cacheBytes) && cacheBytes > 0) this.decodedCache = new DecodedSampleCache(cacheBytes);
+  }
 
   private clockTick(run: Run): number {
     return Math.max(0, (this.context!.currentTime - run.anchor) / run.secondsPerTick);
@@ -61,6 +65,7 @@ export class ArrangerPlayer {
     const p95LatenessMs = this.timingBins.findIndex(count => (total += count) >= target);
     return {
       ...this.loaded?.stats, scheduledEvents: this.played, missedEvents: this.missed,
+      retainedCacheBytes: this.decodedCache?.retainedBytes ?? 0,
       p95LatenessMs, peakVoices: this.sampler?.peakVoices ?? 0, activeVoices: this.sampler?.activeVoices ?? 0,
     };
   }
@@ -88,7 +93,7 @@ export class ArrangerPlayer {
       if (!pack || !sameRef(ref, pack)) throw new Error(`Thiếu sound pack ${ref.id}@${ref.revision} của style.`);
       const instruments = requiredInstruments(score);
       const key = JSON.stringify([ref.id, ref.revision, instruments]);
-      if (this.bank?.key !== key) this.bank = { key, pending: loadSoundBank(context, pack, instruments) };
+      if (this.bank?.key !== key) this.bank = { key, pending: loadSoundBank(context, pack, instruments, this.decodedCache) };
       const load = this.bank;
       const bank = await load.pending.catch(error => {
         if (this.bank === load) this.bank = undefined;
@@ -228,6 +233,11 @@ export class ArrangerPlayer {
     this.epoch++;
     this.cancelRun();
     this.sampler?.dispose();
+    this.sampler = undefined;
+    this.samplerStyle = undefined;
+    this.loaded = undefined;
+    this.bank = undefined;
+    this.decodedCache?.clear();
     this.context?.removeEventListener("statechange", this.handleContext);
     if (this.context && this.context.state !== "closed") void this.context.close();
   }

@@ -1,11 +1,12 @@
 import type { SffSource } from "../sff-style";
 
-type Fixture = "sff1" | "sff2";
+export type Fixture = "sff1" | "sff2" | "lantern-waltz";
 type Reply = { id: number; source: SffSource } | { id: number; error: string };
 
 const files: Record<Fixture, string> = {
   sff1: "fixtures/lab-original-sff1.sty",
   sff2: "fixtures/lab-original-sff2.sty",
+  "lantern-waltz": "fixtures/lab-original-lantern-waltz.sty",
 };
 const assetBase = new URL(import.meta.env.BASE_URL, document.baseURI);
 let worker: Worker | undefined;

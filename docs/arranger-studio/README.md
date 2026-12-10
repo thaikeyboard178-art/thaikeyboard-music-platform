@@ -1,6 +1,6 @@
 # MT-05 V2 — Arranger Studio
 
-**Trạng thái ngày 10/12/2026 (UTC+7)** — MT-05V2.03C đã kiểm chứng SFF playback và bàn giao Style Import Lab, chờ quyền kết xuất bản dựng Yamaha trên nhánh `mt-05v2-arranger-studio`. Acoustic Pop sáu section là bản đối chứng. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
+**Trạng thái ngày 10/12/2026 (UTC+7)** — MT-05V2.03D bàn giao Core Sound Library và ánh xạ âm sắc để thẩm âm trong Style Import Lab trên nhánh `mt-05v2-arranger-studio`. Acoustic Pop sáu section là bản đối chứng. [Bàn giao prototype .02](prototype-handoff.md) · [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
 
 | Tài liệu | Nội dung |
 | --- | --- |
@@ -16,5 +16,6 @@
 | [Reference Style & Voice Matching](reference-voice-matching.md) | Bốn section Yamaha, mapping CASM, nguồn sample và sáu sound check |
 | [Style Import Pipeline Stage 2](reference-import-stage2.md) | Importer dùng lại được, giới hạn CASM và bản nghe thử từ MIDI nguyên bản |
 | [SFF Playback Stage 2B](sff-playback-stage2b.md) | Style Import Lab, CASM Runtime và bàn giao fixture SFF1/SFF2 |
+| [Core Sound Library](core-sound-library-stage03d.md) | 24 preset, ánh xạ âm sắc và drum key, registry và kết quả kiểm thử |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)

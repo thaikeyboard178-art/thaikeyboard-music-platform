@@ -1,4 +1,5 @@
 import { pickCasmRegion, unsupportedCasmRegion, type CasmRule } from "./casm";
+import type { Arrangement } from "./arrangement";
 import { PPQ, sectionTypes, type PatternEvent, type Ref, type StudioSectionType, type StudioStyle, type StyleSection, type StyleTrack, type TrackMix } from "./model";
 import referencePlan from "./style-authoring/import-plans/funk-pop-rock-reference.json";
 import voiceCheckPack from "./style-authoring/voice-check/sample-pack.json";
@@ -16,6 +17,7 @@ export interface SffSourceTrack {
   readonly roleLabels?: readonly string[];
   readonly voices?: readonly (string | null)[];
   readonly controllerEvents?: Readonly<Record<string, number>>;
+  readonly midiRange?: readonly [number, number];
 }
 
 export interface SffNote {
@@ -64,10 +66,14 @@ export interface SffSource {
 }
 
 export type SectionMapping = Partial<Readonly<Record<StudioSectionType, string>>>;
+export type DrumKeyMapping = Readonly<Record<string, string | null>>;
 
 export interface SffTrackSettings {
   readonly instrumentId?: string;
   readonly mix?: Partial<TrackMix>;
+  readonly drumMap?: DrumKeyMapping;
+  readonly allowArticulationFallback?: boolean;
+  readonly allowOutOfRange?: boolean;
 }
 
 export interface SffLabTrack {
@@ -77,22 +83,37 @@ export interface SffLabTrack {
   readonly destinationChannels: readonly number[];
   readonly sourceVoice: string;
   readonly sourcePrograms: readonly string[];
+  readonly sourceBank: string;
+  readonly sourceFamily: string | null;
+  readonly sourceKitKey: string;
   readonly suggestedInstrumentId: string | null;
   readonly compatibleInstruments: readonly string[];
   readonly midiKeys: readonly number[];
+  readonly midiRange?: readonly [number, number];
+  readonly articulations: readonly string[];
   readonly role: string;
   readonly mix: TrackMix;
   readonly kind: "pitched" | "drum";
 }
 
-interface PackForImport extends Ref {
-  readonly instruments?: Readonly<Record<string, { readonly samples: readonly {
+interface ImportSample {
+    readonly id?: string;
     readonly hit?: string;
     readonly rootMidi?: number;
     readonly articulation?: string;
     readonly lowVelocity: number;
     readonly highVelocity: number;
-  }[] }>>;
+}
+
+interface ImportInstrument {
+  readonly family?: string;
+  readonly kind?: "pitched" | "drum";
+  readonly keyRange?: readonly [number, number];
+  readonly samples: readonly ImportSample[];
+}
+
+export interface PackForImport extends Ref {
+  readonly instruments?: Readonly<Record<string, ImportInstrument>>;
 }
 
 interface SffCompilePlan {
@@ -118,6 +139,7 @@ interface TrackChoice {
   readonly kind: SffLabTrack["kind"];
   readonly mix: TrackMix;
   readonly midiKeys: readonly number[];
+  readonly midiRange?: readonly [number, number];
 }
 
 const voiceNames: Readonly<Record<string, string>> = referencePlan.voiceCatalog;
@@ -126,7 +148,15 @@ const drumKeys = {
   "standard": { 36: "kick", 38: "snare", 40: "snare", 42: "hi-hat-closed", 44: "hi-hat-pedal", 45: "low-tom", 46: "hi-hat-open", 47: "mid-tom", 49: "crash", 54: "tambourine" },
   "dance": { 17: "scratch-a", 18: "scratch-b", 26: "vinyl", 32: "snare", 42: "hi-hat-closed", 46: "hi-hat-open" },
 } as const;
-const gmStandardKeys: Readonly<Record<number, string>> = { ...drumKeys.standard, 35: "kick" };
+const gmStandardKeys: Readonly<Record<number, string>> = {
+  35: "kick", 36: "kick", 37: "side-stick", 38: "snare", 39: "hand-clap", 40: "snare", 41: "low-tom", 42: "hi-hat-closed",
+  43: "low-tom", 44: "hi-hat-pedal", 45: "low-tom", 46: "hi-hat-open", 47: "mid-tom", 48: "mid-tom", 49: "crash",
+  50: "high-tom", 51: "ride", 52: "china", 53: "ride-bell", 54: "tambourine", 55: "splash", 56: "cowbell", 57: "crash",
+  58: "vibraslap", 59: "ride", 60: "high-bongo", 61: "low-bongo", 62: "muted-high-conga", 63: "high-conga", 64: "low-conga",
+  65: "high-timbale", 66: "low-timbale", 67: "high-agogo", 68: "low-agogo", 69: "cabasa", 70: "maracas", 71: "short-whistle",
+  72: "long-whistle", 73: "short-guiro", 74: "long-guiro", 75: "claves", 76: "high-woodblock", 77: "low-woodblock",
+  78: "mute-cuica", 79: "open-cuica", 80: "mute-triangle", 81: "open-triangle",
+};
 const sampleAliases: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   dance: { snare: "dance-snare", "hi-hat-closed": "dance-closed", "hi-hat-open": "dance-open" },
 };
@@ -247,7 +277,7 @@ function trackChoices(source: SffSource, sections: readonly SffSourceSection[], 
     const [msb, lsb, program] = track.bankAndProgram0[0] ?? [];
     const gmKit = track.sourceChannel === 10 && (msb == null || msb === 0) && (lsb == null || lsb === 0) && (program == null || program === 0);
     const kit = bank === "127/0/27" ? "dance" : bank === "127/0/0" || gmKit ? "standard" : undefined;
-    const rhythmLabel = track.roleLabels?.some(label => /^(rhy(?:thm)?|drums?)/i.test(label));
+    const rhythmLabel = track.roleLabels?.some(label => /^(rhy(?:thm)?|drums?|perc)/i.test(label));
     const kind = kit || msb === 127 || msb === 126 || rhythmLabel ? "drum" : "pitched";
     const voice = voiceNames[bank] || track.voices?.filter(Boolean).join(", ") || (gmKit ? "GM Standard Kit" : track.sourceName || "Voice chưa định danh");
     const mix = staticMix(entries[0]!, warnings);
@@ -257,8 +287,11 @@ function trackChoices(source: SffSource, sections: readonly SffSourceSection[], 
         warnings.add(`${id}: CC7/10/11 khác giữa các section. Bản ghép dùng thiết lập tại “${section.name}”.`);
       }
     }
-    return { id, entries, voice, bank, kind, kit, mix,
-      midiKeys: [...new Set(entries.flatMap(entry => entry.notes.map(note => note.pitch)))].sort((a, b) => a - b) };
+    const midiKeys = [...new Set(entries.flatMap(entry => entry.notes.map(note => note.pitch)))].sort((a, b) => a - b);
+    const metadataKeys = entries.flatMap(entry => entry.track.midiRange ?? []);
+    const range = midiKeys.length ? midiKeys : metadataKeys;
+    const midiRange = range.length ? [Math.min(...range), Math.max(...range)] as const : undefined;
+    return { id, entries, voice, bank, kind, kit, mix, midiKeys, midiRange };
   });
 }
 
@@ -272,26 +305,104 @@ function replacementHit(instrumentId: string, sound: string) {
   return sampleAliases[instrumentId]?.[sound] ?? sound;
 }
 
-function isPlayable(instrument: string, note: SffNote, choice: TrackChoice, pack: PackForImport) {
-  const declared = choice.kind === "drum" ? sourceDrumSound(choice, note.pitch) : undefined;
-  if (choice.kind === "drum" && !declared) return false;
-  const samples = pack.instruments?.[instrument]?.samples;
-  if (!samples) return !pack.instruments;
-  const articulation = declared === "vinyl" ? "vinyl" : note.articulation;
-  return samples.some(sample => sample.articulation === articulation && sample.lowVelocity <= note.velocity && sample.highVelocity >= note.velocity
-    && (declared === undefined || declared === "vinyl" ? sample.rootMidi !== undefined : sample.hit === replacementHit(instrument, declared)));
+export interface DrumSound {
+  readonly key: string;
+  readonly label: string;
+  readonly hit?: string;
+  readonly rootMidi?: number;
+  readonly articulation?: string;
+  readonly velocity: number;
+}
+
+function drumKey(sample: ImportSample): string | undefined {
+  if (sample.hit !== undefined) return sample.articulation ? `${sample.hit}:${sample.articulation}` : sample.hit;
+  if (sample.rootMidi !== undefined) return `@${sample.articulation ?? sample.id ?? sample.rootMidi}`;
+}
+
+function instrumentKind(instrument: ImportInstrument) {
+  if (instrument.kind) return instrument.kind;
+  // The older guitar bank also has a muted rake hit; Dance Kit's pitched vinyl requires an articulation.
+  const pitched = instrument.samples.some(sample => sample.rootMidi !== undefined && sample.articulation === undefined);
+  return !pitched && instrument.samples.some(sample => sample.hit !== undefined) ? "drum" : "pitched";
+}
+
+function getInstrument(pack: PackForImport, id: string): ImportInstrument | undefined {
+  return pack.instruments && Object.hasOwn(pack.instruments, id) ? pack.instruments[id] : undefined;
+}
+
+export function describeDrumSounds(pack: PackForImport, instrumentId: string): readonly DrumSound[] {
+  const instrument = getInstrument(pack, instrumentId);
+  if (!instrument || instrumentKind(instrument) !== "drum") return [];
+  const choices = new Map<string, DrumSound>();
+  for (const sample of instrument.samples) {
+    const key = drumKey(sample);
+    if (key === undefined || choices.has(key)) continue;
+    const label = (sample.hit ?? sample.articulation ?? sample.id ?? `MIDI ${sample.rootMidi}`).replaceAll("-", " ");
+    choices.set(key, { key, label: sample.hit && sample.articulation ? `${label} · ${sample.articulation}` : label,
+      hit: sample.hit, rootMidi: sample.rootMidi, articulation: sample.articulation,
+      velocity: Math.round((sample.lowVelocity + sample.highVelocity) / 2) });
+  }
+  return [...choices.values()];
+}
+
+function sourceKitKey(choice: TrackChoice, sourceSha256: string): string {
+  if (choice.kit === "standard" && choice.bank !== "127/0/0") return "gm-standard";
+  return choice.bank === "-/-/-" ? `unknown-${sourceSha256}-${choice.id}` : choice.bank;
+}
+
+function destinationDrumKey(choice: TrackChoice, midi: number, instrument: string, available: readonly DrumSound[], map?: DrumKeyMapping) {
+  if (map && Object.hasOwn(map, midi)) return map[midi];
+  const declared = sourceDrumSound(choice, midi);
+  if (!declared) return undefined;
+  const expected = declared === "vinyl" ? "@vinyl" : replacementHit(instrument, declared);
+  return available.some(sound => sound.key === expected) ? expected : undefined;
+}
+
+export function describeDrumKeys(source: SffSource, mapping: SectionMapping | undefined, trackId: string,
+  instrumentId: string, pack: PackForImport, drumMap?: DrumKeyMapping) {
+  const selected = mapping ? mappedSections(source, mapping).map(({ section }) => section) : source.sections;
+  const choice = trackChoices(source, selected, new Set()).find(row => row.id === trackId);
+  if (!choice || choice.kind !== "drum") return [];
+  const available = describeDrumSounds(pack, instrumentId);
+  return choice.midiKeys.map(midi => ({ midi, sourceLabel: sourceDrumSound(choice, midi)?.replaceAll("-", " ") ?? "Chưa định danh",
+    targetKey: destinationDrumKey(choice, midi, instrumentId, available, drumMap) }));
+}
+
+const familyByInstrument: Readonly<Record<string, string>> = {
+  piano: "Piano", organ: "Organ", guitar: "Electric Guitar", bass: "Bass", standard: "Drums", dance: "Drums",
+};
+
+function sourceFamily(choice: TrackChoice): string | null {
+  if (choice.kind === "drum") return "Drums";
+  const exact = familyByInstrument[stageVoices[choice.bank]];
+  if (exact) return exact;
+  const [msb, lsb, pc] = choice.entries[0]!.track.bankAndProgram0[0] ?? [];
+  // The GM program family applies only to GM-compatible bank selection.
+  if (pc == null || (msb != null && msb !== 0) || (lsb != null && lsb !== 0)) return null;
+  if (pc < 4) return "Piano";
+  if (pc < 8) return "Electric Piano";
+  if (pc >= 16 && pc < 24) return "Organ";
+  if (pc >= 24 && pc < 26) return "Acoustic Guitar";
+  if (pc >= 26 && pc < 32) return "Electric Guitar";
+  if (pc >= 32 && pc < 40) return "Bass";
+  if (pc >= 40 && pc < 52) return "Strings";
+  if (pc >= 56 && pc < 64) return "Brass";
+  if (pc >= 64 && pc < 80) return "Woodwind";
+  if (pc >= 80 && pc < 104) return "Synth";
+  return null;
 }
 
 function compatibleInstruments(choice: TrackChoice, pack: PackForImport): string[] {
-  const notes = choice.entries.flatMap(entry => entry.notes);
-  return Object.keys(pack.instruments ?? {}).filter(id => {
-    if (notes.length) return notes.every(note => isPlayable(id, note, choice, pack));
-    return pack.instruments?.[id]?.samples.some(sample => choice.kind === "drum" ? sample.hit !== undefined : sample.rootMidi !== undefined && sample.articulation === undefined);
-  });
+  return Object.entries(pack.instruments ?? {}).filter(([, instrument]) => instrumentKind(instrument) === choice.kind).map(([id]) => id);
 }
 
-function defaultInstrument(choice: TrackChoice) {
-  return stageVoices[choice.bank] ?? choice.kit ?? null;
+function defaultInstrument(choice: TrackChoice, pack: PackForImport) {
+  const exact = stageVoices[choice.bank] ?? choice.kit;
+  if (exact && (!pack.instruments || getInstrument(pack, exact))) return exact;
+  const family = byName(sourceFamily(choice) ?? "");
+  if (!family) return null;
+  return Object.entries(pack.instruments ?? {}).find(([id, instrument]) => instrumentKind(instrument) === choice.kind &&
+    byName(instrument.family ?? familyByInstrument[id] ?? "") === family)?.[0] ?? null;
 }
 
 export function describeSffTracks(source: SffSource, mapping?: SectionMapping, pack: PackForImport = voiceCheckPack): SffLabTrack[] {
@@ -309,12 +420,65 @@ export function describeSffTracks(source: SffSource, mapping?: SectionMapping, p
     return { id, kind, selector: track.selector, sourceChannel: track.sourceChannel,
       destinationChannels: [...destinations].sort((a, b) => a - b), sourceVoice: voice,
       sourcePrograms: track.bankAndProgram0.map(triple => triple.map(part => part ?? "–").join("/")),
-      role: roles || (kind === "drum" ? "RHY" : "COMPO"),
-      midiKeys, mix, suggestedInstrumentId: defaultInstrument(choice), compatibleInstruments: compatibleInstruments(choice, pack) };
+      role: roles || (kind === "drum" ? "RHY" : "COMPO"), sourceBank: choice.bank, sourceFamily: sourceFamily(choice), sourceKitKey: sourceKitKey(choice, source.sha256),
+      midiKeys, midiRange: choice.midiRange, mix,
+      articulations: [...new Set(entries.flatMap(entry => entry.notes.flatMap(note => note.articulation ? [note.articulation] : []))
+        .concat(choice.kit === "dance" && (midiKeys.includes(26) || !midiKeys.length) ? ["vinyl"] : []))],
+      suggestedInstrumentId: defaultInstrument(choice, pack), compatibleInstruments: compatibleInstruments(choice, pack) };
   });
 }
 
-export function describeSffWarnings(source: SffSource, mapping?: SectionMapping): readonly string[] {
+type UsableSound = { kind: "hit"; hit: string; articulation?: string } | { kind: "note"; midi: number; fixedMidi?: true; articulation?: string };
+type SoundChoice = { sound?: UsableSound; error?: string; warnings: readonly string[] };
+
+function noteSound(note: SffNote, choice: TrackChoice, config: SffTrackSettings, instrumentId: string, pack: PackForImport,
+  available: readonly DrumSound[]): SoundChoice {
+  const instrument = getInstrument(pack, instrumentId);
+  const atVelocity = (sample: ImportSample) => sample.lowVelocity <= note.velocity && sample.highVelocity >= note.velocity;
+  const warnings: string[] = [];
+  if (choice.kind === "drum") {
+    const output = destinationDrumKey(choice, note.pitch, instrumentId, available, config.drumMap);
+    if (output === null) return { warnings: [`Bỏ qua MIDI ${note.pitch} theo drum mapping.`] };
+    if (output === undefined) return { error: `MIDI ${note.pitch} chưa có drum mapping cho ${instrumentId}. Chọn tiếng hoặc bỏ qua key này.`, warnings };
+    const target = available.find(sound => sound.key === output);
+    if (!target || !instrument?.samples.some(sample => drumKey(sample) === output && atVelocity(sample))) {
+      return { error: `Drum mapping MIDI ${note.pitch} → ${output} không có mẫu ở velocity ${note.velocity} trong ${instrumentId}.`, warnings };
+    }
+    const sound: UsableSound = target.hit !== undefined ? { kind: "hit", hit: target.hit, articulation: target.articulation }
+      : { kind: "note", midi: target.rootMidi!, articulation: target.articulation, fixedMidi: true };
+    return { sound, warnings };
+  }
+
+  const range = instrument?.keyRange;
+  if (range && (note.pitch < range[0] || note.pitch > range[1])) {
+    const warning = `${instrumentId}: MIDI ${note.pitch} nằm ngoài âm vực ${range.join("–")}.`;
+    if (!config.allowOutOfRange) return { error: `${warning} Chọn âm sắc khác hoặc cho phép dời mẫu ngoài âm vực.`, warnings };
+    warnings.push(warning);
+  }
+  let articulation = note.articulation;
+  if (instrument && !instrument.samples.some(sample => sample.rootMidi !== undefined && sample.articulation === articulation && atVelocity(sample))) {
+    const warning = `${instrumentId}: không có mẫu ${articulation ?? "thường"} ở velocity ${note.velocity}.`;
+    if (!articulation || !config.allowArticulationFallback || !instrument.samples.some(sample => sample.rootMidi !== undefined &&
+      sample.articulation === undefined && atVelocity(sample))) {
+      return { error: `${warning} Chọn âm sắc khác hoặc xác nhận dùng mẫu thường nếu có.`, warnings };
+    }
+    warnings.push(`${warning} Dùng mẫu thường theo lựa chọn.`);
+    articulation = undefined;
+  }
+  return { sound: { kind: "note", midi: note.pitch, articulation }, warnings };
+}
+
+function planInstrument(choice: TrackChoice, trackSettings: Readonly<Record<string, SffTrackSettings>> | undefined, pack: PackForImport) {
+  const config = trackSettings?.[choice.id] ?? {};
+  const id = config.instrumentId ?? defaultInstrument(choice, pack);
+  if (!id) return { config, error: `Chọn instrument thay thế cho ${choice.voice}.` };
+  const instrument = getInstrument(pack, id);
+  if (pack.instruments && !instrument) return { config, error: `Sound Library thiếu instrument “${id}”.` };
+  if (instrument && choice.kind !== instrumentKind(instrument)) return { config, error: `Instrument “${id}” không phù hợp loại track ${choice.kind}.` };
+  return { config, id };
+}
+
+export function describeSffWarnings(source: SffSource, mapping?: SectionMapping, options?: Pick<SffCompilePlan, "soundPack" | "tracks">): readonly string[] {
   const sections = mapping ? mappedSections(source, mapping).map(({ section }) => section) : source.sections;
   const warnings = new Set(source.warnings);
   const choices = trackChoices(source, sections, warnings);
@@ -322,15 +486,25 @@ export function describeSffWarnings(source: SffSource, mapping?: SectionMapping)
     if (section.timingChanges?.length) warnings.add(`${section.name}: chưa phát tempo hoặc số chỉ nhịp thay đổi trong section.`);
   }
   for (const choice of choices) {
+    const pack = options?.soundPack ?? voiceCheckPack;
+    const instrument = options ? planInstrument(choice, options.tracks, pack) : undefined;
+    const drumSounds = instrument?.id && choice.kind === "drum" ? describeDrumSounds(pack, instrument.id) : [];
     for (const { section, track, rule, notes } of choice.entries) {
+      const prefix = `${section.name} · ${track.selector}: `;
       if (!rule) {
-        warnings.add(`${section.name} · ${track.selector}: chưa có luật CASM cho source channel.`);
+        warnings.add(`${prefix}chưa có luật CASM cho source channel.`);
       } else if (choice.kind === "pitched") {
         const regions = notes.length ? new Set(notes.map(note => pickCasmRegion(rule, note.pitch))) : Object.values(rule.regions);
         for (const region of regions) {
           const unsupported = unsupportedCasmRegion(region);
-          if (unsupported) warnings.add(`${section.name} · ${track.selector}: ${unsupported}`);
+          if (unsupported) warnings.add(`${prefix}${unsupported}`);
         }
+      }
+      if (instrument?.error) warnings.add(`${prefix}${instrument.error}`);
+      if (instrument?.id) for (const note of notes) {
+        const decision = noteSound(note, choice, instrument.config, instrument.id, pack, drumSounds);
+        for (const warning of decision.warnings) warnings.add(`${prefix}${warning}`);
+        if (decision.error) warnings.add(`${prefix}${decision.error}`);
       }
     }
   }
@@ -363,31 +537,28 @@ function compileSection(kind: StudioSectionType, section: SffSourceSection, plan
     const context = choice.entries.find(entry => entry.section === section);
     if (!context) continue;
     const selector = context.track.selector;
-    const instrumentId = plan.tracks?.[choice.id]?.instrumentId ?? defaultInstrument(choice);
     const ruleCount = section.casm.rules.filter(rule => rule.source === context.track.sourceChannel).length;
     if (context.track.bankAndProgram0.length > 1) throw new Error(`${section.name} · ${selector}: thay đổi chương trình trong section chưa được phát.`);
     if (ruleCount > 1) throw new Error(`${section.name} · ${selector}: có nhiều luật CASM cho một source channel.`);
     if (!context.rule) { warnings.add(`${section.name} · ${selector}: thiếu luật CASM. Bỏ qua ${context.notes.length} nốt trên track.`); continue; }
-    if (!instrumentId) throw new Error(`${section.name} · ${selector}: chọn instrument thay thế cho ${choice.voice} trước khi phát.`);
-    if (pack.instruments && !Object.hasOwn(pack.instruments, instrumentId)) throw new Error(`Sound Library thiếu instrument “${instrumentId}”.`);
+    const { id: instrumentId, config, error } = planInstrument(choice, plan.tracks, pack);
+    if (!instrumentId) throw new Error(`${section.name} · ${selector}: ${error}`);
+    const drumSounds = choice.kind === "drum" ? describeDrumSounds(pack, instrumentId) : [];
     for (const note of context.notes) {
       const [tick, endTick] = conversion(note, section, ppq, warnings);
       if (tick >= endTick) { warnings.add(`${section.name} · ${selector}: bỏ qua nốt quá ngắn để biểu diễn ở ${PPQ} PPQ.`); continue; }
-      if (!isPlayable(instrumentId, note, choice, pack)) {
-        warnings.add(`${section.name} · ${selector}: ${instrumentId} chưa phát được MIDI ${note.pitch}${note.articulation ? ` · ${note.articulation}` : ""}.`);
-        continue;
-      }
-      const common = { trackId: choice.id, durationTicks: endTick - tick, velocity: note.velocity, tick, rule: context.rule };
-      const drum = choice.kind === "drum" ? sourceDrumSound(choice, note.pitch) : undefined;
-      if (drum && drum !== "vinyl") {
-        events.push({ ...common, kind: "hit", hit: replacementHit(instrumentId, drum), articulation: note.articulation });
-      } else if (drum === "vinyl") {
-        events.push({ ...common, kind: "casm-note", sourceMidi: note.pitch, fixedMidi: true, articulation: "vinyl" });
-      } else {
+      if (choice.kind === "pitched") {
         const unsupported = unsupportedCasmRegion(pickCasmRegion(context.rule, note.pitch));
         if (unsupported) { warnings.add(`${section.name} · ${selector}: ${unsupported}`); continue; }
-        events.push({ ...common, kind: "casm-note", sourceMidi: note.pitch, articulation: note.articulation });
       }
+      const decision = noteSound(note, choice, config, instrumentId, pack, drumSounds);
+      if (decision.error) throw new Error(`${section.name} · ${selector}: ${decision.error}`);
+      for (const warning of decision.warnings) warnings.add(`${section.name} · ${selector}: ${warning}`);
+      if (!decision.sound) continue;
+      const { sound } = decision;
+      const common = { trackId: choice.id, durationTicks: endTick - tick, velocity: note.velocity, tick, rule: context.rule, articulation: sound.articulation };
+      if (sound.kind === "hit") events.push({ ...common, kind: "hit", hit: sound.hit });
+      else events.push({ ...common, kind: "casm-note", sourceMidi: sound.midi, ...(sound.fixedMidi ? { fixedMidi: true } : {}) });
     }
   }
   if (!events.length) throw new Error(`${section.name}: không còn sự kiện được hỗ trợ. ${[...warnings].filter(warning => warning.includes(section.name)).slice(0, 3).join(" ")}`);
@@ -411,22 +582,44 @@ export function compileSffStyle(source: SffSource, plan: SffCompilePlan): { styl
   const pack = plan.soundPack ?? voiceCheckPack;
   const choices = trackChoices(source, selected.map(({ section }) => section), warnings);
   const sections = Object.fromEntries(sectionTypes.map(kind => [kind, { patternBars: 1, events: [] }])) as unknown as Record<StudioSectionType, StyleSection>;
-  const active = new Set<string>();
   for (const { kind, section } of selected) {
     sections[kind] = compileSection(kind, section, plan, choices, pack, source.ppq, warnings);
-    for (const event of sections[kind].events) active.add(event.trackId);
   }
-  const tracks = choices.flatMap((choice): StyleTrack[] => {
-    if (!active.has(choice.id)) return [];
-    const config = plan.tracks?.[choice.id];
-    const instrumentId = config?.instrumentId ?? defaultInstrument(choice);
-    if (!instrumentId) throw new Error(`Chưa chọn instrument cho ${choice.id}.`);
-    return [{ id: choice.id, label: choice.voice, role: choice.entries[0]?.track.roleLabels?.[0] ?? (choice.kind === "drum" ? "RHY" : "COMPO"),
-      instrumentId, range: [0, 127], defaultMix: { ...choice.mix, ...config?.mix } }];
+  const tracks = choices.map((choice): StyleTrack => {
+    const { id: instrumentId, config, error } = planInstrument(choice, plan.tracks, pack);
+    if (!instrumentId) throw new Error(`${choice.id}: ${error}`);
+    return { id: choice.id, label: choice.voice, role: choice.entries[0]?.track.roleLabels?.[0] ?? (choice.kind === "drum" ? "RHY" : "COMPO"),
+      instrumentId, range: [0, 127], defaultMix: { ...choice.mix, ...config.mix } };
   });
   const style: StudioStyle = { schemaVersion: 2, id: `sff-${source.sha256}`, title: plan.title ?? "SFF Import Lab", revision: "1", ppq: PPQ,
     meter: { numerator: base.meter[0], denominator: base.meter[1] }, defaultTempoBpm: base.bpm,
     soundPack: { id: pack.id, revision: pack.revision }, sections, tracks };
   validateStyle(style);
   return { style, warnings: [...warnings] };
+}
+
+/** Check the rendered pitches as well as the source register because CASM may transpose a part. */
+export function describePlaybackRegister(score: Arrangement, pack: PackForImport, tracks: Readonly<Record<string, SffTrackSettings>>) {
+  const used = new Map<string, [number, number]>();
+  for (const event of score.events) {
+    if (event.kind !== "note") continue;
+    const [low, high] = used.get(event.trackId) ?? [127, 0];
+    const pitches = [event.midi, ...(event.pitchChanges ?? []).map(change => change.midi)];
+    used.set(event.trackId, [Math.min(low, ...pitches), Math.max(high, ...pitches)]);
+  }
+  const warnings: string[] = [];
+  const blockedTrackIds: string[] = [];
+  for (const track of score.style.tracks) {
+    const instrument = getInstrument(pack, track.instrumentId);
+    const allowed = instrument?.keyRange;
+    const actual = used.get(track.id);
+    if (!instrument || instrumentKind(instrument) !== "pitched" || !allowed || !actual || actual[0] >= allowed[0] && actual[1] <= allowed[1]) continue;
+    const scope = `${track.id} → ${track.instrumentId}: cao độ sau CASM ${actual.join("–")} vượt âm vực ${allowed.join("–")}.`;
+    if (tracks[track.id]?.allowOutOfRange) warnings.push(`${scope} Dùng nội suy mẫu theo lựa chọn.`);
+    else {
+      blockedTrackIds.push(track.id);
+      warnings.push(`${scope} Chọn âm sắc khác hoặc cho phép nội suy mẫu.`);
+    }
+  }
+  return { warnings, blockedTrackIds };
 }

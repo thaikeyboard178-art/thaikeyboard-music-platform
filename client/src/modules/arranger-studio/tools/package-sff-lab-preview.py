@@ -45,20 +45,36 @@ def copy_runtime(cache, output):
     (output / 'SOURCE.txt').write_text(f'Pyodide {PYODIDE_VERSION} (MPL-2.0)\n{url}\nSHA-512 {PYODIDE_DIGEST}\n')
 
 
-def copy_stage1(samples, output):
-    pack_file = MATERIAL / 'style-authoring/voice-check/sample-pack.json'
-    pack = json.loads(pack_file.read_text())
+def core_manifest():
+    folder = MATERIAL / 'style-authoring/core-sound-library'
+    pack = {'schemaVersion': 1, 'id': 'core-sound-library', 'revision': '1', 'loading': 'on-demand',
+            'instruments': {}, 'provenance': {}, 'sources': {}}
+    for name in ('sampled', 'synthesized'):
+        part = json.loads((folder / f'{name}.json').read_text())
+        for key in ('instruments', 'provenance', 'sources'):
+            collisions = pack[key].keys() & part[key].keys()
+            if collisions:
+                raise ValueError(f'Duplicate {key} in Core Sound Library: {sorted(collisions)}')
+            pack[key].update(part[key])
+    references = {sample['file'] for instrument in pack['instruments'].values() for sample in instrument['samples']}
+    if references != pack['provenance'].keys():
+        raise ValueError('Core Sound Library contains missing or unreferenced sample metadata.')
+    return pack
+
+
+def copy_core_assets(samples, output):
+    pack = core_manifest()
     assets = output / 'assets'
     assets.mkdir(parents=True, exist_ok=True)
     for filename, provenance in pack['provenance'].items():
         if Path(filename).name != filename:
             raise ValueError(f'Invalid sample filename {filename!r}.')
         payload = (samples / filename).read_bytes()
-        if sha256(payload).hexdigest() != provenance['sha256']:
-            raise ValueError(f'Checksum mismatch for the Stage 1 sample {filename}.')
+        if len(payload) != provenance['bytes'] or sha256(payload).hexdigest() != provenance['sha256']:
+            raise ValueError(f'Checksum mismatch for Core Sound Library sample {filename}.')
         (assets / filename).write_bytes(payload)
-    shutil.copyfile(pack_file, output / 'sample-pack.json')
-    lines = ['# THAIKEYBOARD · Stage 2B Style Import Lab', '', 'Bộ mẫu kế thừa Stage 1. Các mẫu đã được chọn, chuẩn hóa sample rate hoặc rút đuôi ở bước Voice Matching.', '']
+    (output / 'sample-pack.json').write_text(json.dumps(pack, ensure_ascii=False, indent=2) + '\n')
+    lines = ['# THAIKEYBOARD · Core Sound Library 1', '', 'Bộ mẫu kiểm chứng MT-05V2.03D. Mẫu có thể được chọn vùng MIDI/lực, chuyển sample rate, rút đuôi, làm vòng sustain hoặc tổng hợp nguyên bản. Chi tiết và checksum từng tệp trong sample-pack.json.', '']
     license_urls = {'CC0-1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
                     'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
                     'CC-BY-3.0': 'https://creativecommons.org/licenses/by/3.0/'}
@@ -73,7 +89,7 @@ def copy_stage1(samples, output):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('build_dir', type=Path)
-    parser.add_argument('stage1_assets', type=Path)
+    parser.add_argument('core_assets', type=Path)
     parser.add_argument('--cache-dir', type=Path, default=Path.home() / '.cache/thaikeyboard-style-import-lab')
     args = parser.parse_args()
     output = args.build_dir
@@ -81,7 +97,7 @@ def main():
         parser.error('Run the Vite Lab build before staging static assets.')
     try:
         copy_runtime(args.cache_dir, output / 'pyodide')
-        copy_stage1(args.stage1_assets, output)
+        copy_core_assets(args.core_assets, output)
         source = output / 'parser'
         source.mkdir(parents=True, exist_ok=True)
         for filename in ('style_midi.py', 'style_source.py', 'sff-lab-import.py'):
@@ -90,7 +106,7 @@ def main():
         (source / 'voice-catalog.json').write_text(json.dumps(plan['voiceCatalog'], ensure_ascii=False) + '\n')
         fixtures = output / 'fixtures'
         fixtures.mkdir(parents=True, exist_ok=True)
-        for dialect in ('sff1', 'sff2'):
+        for dialect in ('sff1', 'sff2', 'lantern-waltz'):
             filename = f'lab-original-{dialect}.sty'
             shutil.copyfile(MATERIAL / 'style-lab/fixtures' / filename, fixtures / filename)
     except (OSError, ValueError) as error:

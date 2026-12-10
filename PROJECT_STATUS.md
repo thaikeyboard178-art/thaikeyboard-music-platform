@@ -73,6 +73,12 @@ Chủ dự án đã duyệt nguyên lý vận hành của MT-05V2.02 và Addendu
 - **Đã kiểm chứng** CASM Root/Chord Mask, Bass On và đổi nguồn bass theo kênh đích, NTR Root Transpose/Root Fixed, NTT Bypass/Melody/Chord trong scope đã ghi, High Key, Note Limit và RTR 0–4. Lịch phát hai fixture SFF1/SFF2 trùng nhau. PCM xác nhận hai nguồn bass tách ở mốc đổi hợp âm và có pitch shift trên cùng voice guitar. [Báo cáo](docs/arranger-studio/sff-playback-stage2b.md)
 - **Điểm dừng** bàn giao Lab và bốn WAV từ fixture nguyên bản. FunkPopRock tiếp tục ở chế độ chỉ phân tích trong lúc chờ xác minh quyền kết xuất. Stage 3 và MT-05V2.04A tiếp tục tạm dừng.
 
+## Arranger Studio V2 — MT-05V2.03D
+
+- **Nền phát triển** `e9509beeb84c72832538b468135247bce27209a9`. Core Sound Library `@1` có 24 preset thuộc 12 họ âm sắc, asset/revision/giấy phép độc lập với Style. Lab nạp mẫu theo nhu cầu và nghe trực tiếp bằng Arranger Engine hiện tại.
+- **Lab** chọn voice khác family cho track có cao độ, đổi kit và xử lý riêng từng drum key, mixer có pan, registry cục bộ và JSON cấu hình. Hai bộ fixture SFF nguyên bản dùng để kiểm chứng nhập và sửa mapping. [Danh mục, kiến trúc và kiểm thử](docs/arranger-studio/core-sound-library-stage03d.md)
+- **Điểm dừng** chờ thẩm âm các preset và phối khí khi đổi voice. Admin Style Manager và AI Style Generator vẫn nằm trong lộ trình, chia sẻ Sound Library, Style Data Format và Arranger Engine khi triển khai.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

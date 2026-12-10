@@ -13,17 +13,21 @@ const arranger = fileURLToPath(new URL("../", import.meta.url));
 const dependencies = realpathSync(new URL("../../../../../node_modules", import.meta.url));
 const analyzer = resolve(arranger, "tools/sff-lab-import.py");
 const voiceCatalog = resolve(arranger, "style-authoring/import-plans/funk-pop-rock-reference.json");
-const pack = JSON.parse(readFileSync(resolve(arranger, "style-authoring/voice-check/sample-pack.json"), "utf8")) as {
-  provenance: Record<string, { sha256: string }>;
-};
-const assetRoot = process.env.ARRANGER_VOICE_ASSETS;
+const manifests = ["sampled", "synthesized"].map(name => JSON.parse(readFileSync(resolve(arranger,
+  `style-authoring/core-sound-library/${name}.json`), "utf8")) as { provenance: Record<string, { sha256: string }> });
+const provenance = Object.assign({}, ...manifests.map(manifest => manifest.provenance)) as Record<string, { sha256: string }>;
+const assetRoot = process.env.ARRANGER_CORE_SOUND_ASSETS;
 const previewHost = process.env.ARRANGER_LAB_ALLOWED_HOST;
 const maxUpload = 4 * 1024 * 1024;
 const prefix = "/__style-import-lab/";
 const fixtures = new Map([
   ["sff1", resolve(arranger, "style-lab/fixtures/lab-original-sff1.sty")],
   ["sff2", resolve(arranger, "style-lab/fixtures/lab-original-sff2.sty")],
+  ["lantern-waltz", resolve(arranger, "style-lab/fixtures/lab-original-lantern-waltz.sty")],
 ]);
+
+const audioContentType = (name: string) => name.endsWith(".mp3") ? "audio/mpeg"
+  : name.endsWith(".flac") ? "audio/flac" : name.endsWith(".ogg") ? "audio/ogg" : "audio/wav";
 
 class LabError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -140,15 +144,15 @@ function styleImportLabServer(): Plugin {
           if (route.startsWith("assets/")) {
             method(request, response, "GET");
             const filename = decodeURIComponent(route.slice("assets/".length));
-            if (!Object.hasOwn(pack.provenance, filename)) throw new LabError(404, "Không tìm thấy mẫu.");
-            if (!assetRoot) throw new LabError(503, "Chưa cấu hình thư mục ARRANGER_VOICE_ASSETS.");
+            if (!Object.hasOwn(provenance, filename)) throw new LabError(404, "Không tìm thấy mẫu.");
+            if (!assetRoot) throw new LabError(503, "Chưa cấu hình thư mục ARRANGER_CORE_SOUND_ASSETS.");
             const bytes = await readFile(resolve(assetRoot, filename)).catch(() => {
-              throw new LabError(503, `Thiếu mẫu ${filename} trong thư mục âm sắc Stage 1.`);
+              throw new LabError(503, `Thiếu mẫu ${filename} trong thư mục Core Sound Library.`);
             });
-            if (createHash("sha256").update(bytes).digest("hex") !== pack.provenance[filename].sha256) {
-              throw new LabError(503, "Checksum mẫu không khớp Sound Pack Stage 1.");
+            if (createHash("sha256").update(bytes).digest("hex") !== provenance[filename].sha256) {
+              throw new LabError(503, "Checksum mẫu không khớp Core Sound Library.");
             }
-            response.writeHead(200, { "Content-Type": filename.endsWith(".mp3") ? "audio/mpeg" : "audio/wav",
+            response.writeHead(200, { "Content-Type": audioContentType(filename),
               "Content-Length": bytes.length, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" });
             response.end(bytes);
             return;

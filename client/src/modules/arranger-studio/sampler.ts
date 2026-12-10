@@ -65,8 +65,9 @@ export class Sampler {
     const bus = this.buses.get(event.trackId);
     if (!bus) throw new Error(`Không tìm thấy track âm thanh ${event.trackId}.`);
     const { sample, rate } = this.bank.select(bus.track.instrumentId, event, cycle);
+    const canSustain = event.kind === "note" && sample.loopStartSeconds !== undefined && sample.loopEndSeconds !== undefined;
     const rates: { time: number; rate: number }[] = [{ time: when, rate }];
-    let rest = sample.buffer.duration;
+    let rest = canSustain ? Infinity : sample.buffer.duration;
     if (event.kind === "note") for (const change of pitchChanges) {
       if (change.time >= noteEnd) break;
       const previous = rates[rates.length - 1];
@@ -94,6 +95,11 @@ export class Sampler {
     const source = this.context.createBufferSource();
     const envelope = this.context.createGain();
     source.buffer = sample.buffer;
+    if (canSustain) {
+      source.loop = true;
+      source.loopStart = sample.loopStartSeconds!;
+      source.loopEnd = sample.loopEndSeconds!;
+    }
     for (const step of rates) if (step.time < ends) source.playbackRate.setValueAtTime(step.rate, step.time);
     source.connect(envelope).connect(bus.gain);
     const level = (event.velocity / 127) ** 1.1 * gainFromDb(sample.gainDb ?? 0);

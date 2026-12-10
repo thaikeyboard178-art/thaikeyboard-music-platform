@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CasmRegion, CasmRule } from "./casm";
-import { compileSffStyle, describeSffTracks, describeSffWarnings, suggestSectionMapping, type SffNote, type SffSource, type SffSourceSection, type SffSourceTrack } from "./sff-style";
+import { compileArrangement } from "./arrangement";
+import { compileSffStyle, describeDrumKeys, describeDrumSounds, describePlaybackRegister, describeSffTracks,
+  describeSffWarnings, suggestSectionMapping, type PackForImport, type SffNote, type SffSource, type SffSourceSection,
+  type SffSourceTrack } from "./sff-style";
 
 const region: CasmRegion = { ntr: 1, ntt: 2, bass: false, highKey: 11, noteLimit: [0, 127], rtr: 3 };
 const rule = (source: number, options: Partial<CasmRegion> = {}): CasmRule => {
@@ -49,13 +52,15 @@ describe("SFF normalized adapter", () => {
   it("keeps source kit identities, includes note-gated vinyl, and reports mismatches", () => {
     const source = makeSource([makeSection("Turn A", 0, [track(9, [127, 0, 27]), track(10, [127, 0, 0])],
       [rule(9), rule(10)], [note(9, 26, 0), note(9, 42, 202), note(10, 40, 604), note(10, 127, 1000)])]);
-    const result = compileSffStyle(source, { sections: suggestSectionMapping(source) });
+    const sections = suggestSectionMapping(source);
+    expect(() => compileSffStyle(source, { sections })).toThrow("MIDI 127 chưa có drum mapping");
+    const result = compileSffStyle(source, { sections, tracks: { "0:10": { drumMap: { 127: null } } } });
     expect(result.style.sections["fill-a"].events).toEqual([
       expect.objectContaining({ trackId: "0:9", kind: "casm-note", sourceMidi: 26, fixedMidi: true, articulation: "vinyl" }),
       expect.objectContaining({ trackId: "0:9", kind: "hit", hit: "dance-closed" }),
       expect.objectContaining({ trackId: "0:10", kind: "hit", hit: "snare" }),
     ]);
-    expect(result.warnings).toContain("Turn A · 0:10: standard chưa phát được MIDI 127.");
+    expect(result.warnings).toContain("Turn A · 0:10: Bỏ qua MIDI 127 theo drum mapping.");
   });
 
   it("applies initial mixer CC and warns about later controller changes", () => {
@@ -80,5 +85,71 @@ describe("SFF normalized adapter", () => {
     expect(describeSffTracks(source)).toMatchObject([{ sourceChannel: 2, suggestedInstrumentId: "bass", kind: "pitched" }]);
     expect(describeSffWarnings(source)).toContain("Verse · 0:2: CASM NTT 6 chưa hỗ trợ.");
     expect(() => compileSffStyle(source, { sections: { "main-a": "Verse" } })).toThrow("xác nhận quyền");
+  });
+});
+
+describe("Core Sound Library mapping", () => {
+  const fullVelocity = { lowVelocity: 1, highVelocity: 127 };
+  const pack = {
+    id: "core", revision: "test", instruments: {
+      standard: { kind: "drum", family: "Drums", samples: [{ id: "snare", hit: "snare", ...fullVelocity }, { id: "hat", hit: "hi-hat-closed", ...fullVelocity }] },
+      dance: { kind: "drum", family: "Drums", samples: [{ id: "scratch", hit: "scratch-a", ...fullVelocity }, { id: "vinyl", rootMidi: 26, articulation: "vinyl", ...fullVelocity }] },
+      piano: { kind: "pitched", family: "Piano", keyRange: [21, 108], samples: [{ id: "piano", rootMidi: 60, ...fullVelocity }] },
+      organ: { kind: "pitched", family: "Organ", samples: [{ id: "organ", rootMidi: 60, ...fullVelocity }] },
+      flute: { kind: "pitched", family: "Woodwind", keyRange: [60, 72], samples: [{ id: "flute", rootMidi: 67, ...fullVelocity }] },
+      rhodes: { kind: "pitched", family: "electric-piano", samples: [{ id: "rhodes", rootMidi: 60, ...fullVelocity }] },
+    },
+  } as const satisfies PackForImport;
+
+  it("retains the source track and requires an explicit decision for scratch or vinyl on an unrelated kit", () => {
+    const source = makeSource([makeSection("Turn A", 0, [track(9, [127, 0, 27]), track(10, [127, 0, 0])], [rule(9), rule(10)],
+      [note(9, 17, 0), note(9, 26, 201), note(10, 40, 603)])]);
+    const sections = suggestSectionMapping(source);
+    const original = structuredClone(source);
+    expect(describeDrumSounds(pack, "dance")).toEqual([expect.objectContaining({ key: "scratch-a", hit: "scratch-a" }),
+      expect.objectContaining({ key: "@vinyl", articulation: "vinyl", rootMidi: 26 })]);
+    expect(describeDrumKeys(source, sections, "0:9", "standard", pack)).toEqual([
+      { midi: 17, sourceLabel: "scratch a", targetKey: undefined }, { midi: 26, sourceLabel: "vinyl", targetKey: undefined },
+    ]);
+    expect(describeSffTracks(source, sections, pack)[0]?.compatibleInstruments).toEqual(["standard", "dance"]);
+    expect(() => compileSffStyle(source, { sections, soundPack: pack, tracks: { "0:9": { instrumentId: "standard" } } })).toThrow("MIDI 17 chưa có drum mapping");
+    const manual = compileSffStyle(source, { sections, soundPack: pack, tracks: { "0:9": { instrumentId: "standard", drumMap: { 17: "snare", 26: null } } } });
+    expect(manual.style.sections["fill-a"].events).toEqual([
+      expect.objectContaining({ kind: "hit", trackId: "0:9", hit: "snare", tick: 0, durationTicks: 200, velocity: 62 }),
+      expect.objectContaining({ kind: "hit", trackId: "0:10", hit: "snare", tick: 302, durationTicks: 200, velocity: 62 }),
+    ]);
+    const omitted = compileSffStyle(source, { sections, soundPack: pack, tracks: { "0:9": { instrumentId: "standard", drumMap: { 17: null, 26: null } } } });
+    expect(omitted.style.tracks.map(entry => entry.id)).toEqual(["0:9", "0:10"]);
+    expect(source).toEqual(original);
+  });
+
+  it("lets an organ use any pitched instrument and asks before approximating unsupported coverage", () => {
+    const source = makeSource([makeSection("Verse", 0, [track(14, [0, 121, 16])], [rule(14)], [
+      { ...note(14, 55, 213), articulation: "slide" },
+    ])]);
+    const sections = suggestSectionMapping(source);
+    const [row] = describeSffTracks(source, sections, pack);
+    expect(row).toMatchObject({ compatibleInstruments: ["piano", "organ", "flute", "rhodes"], midiRange: [55, 55], articulations: ["slide"] });
+    expect(() => compileSffStyle(source, { sections, soundPack: pack, tracks: { "0:14": { instrumentId: "flute" } } })).toThrow("ngoài âm vực");
+    const resolved = compileSffStyle(source, { sections, soundPack: pack, tracks: { "0:14": { instrumentId: "flute", allowArticulationFallback: true, allowOutOfRange: true } } });
+    expect(resolved.warnings).toEqual(expect.arrayContaining([expect.stringMatching(/ngoài âm vực/), expect.stringMatching(/Dùng mẫu thường/)]));
+    expect(resolved.style.sections["main-a"].events).toEqual([expect.objectContaining({ tick: 107, durationTicks: 200, sourceMidi: 55, velocity: 62 })]);
+    expect(source.sections[0]?.notes?.[0]?.articulation).toBe("slide");
+  });
+
+  it("suggests a Core instrument for a general MIDI voice by family", () => {
+    const source = makeSource([makeSection("Verse", 0, [track(2, [0, 0, 4]), track(5, [53, 77, 88])], [rule(2), rule(5)],
+      [note(2, 60, 131), note(5, 67, 220)])]);
+    expect(describeSffTracks(source, suggestSectionMapping(source), pack).map(row => row.suggestedInstrumentId)).toEqual(["rhodes", null]);
+  });
+
+  it("also checks pitches that leave the instrument range only after CASM transposition", () => {
+    const source = makeSource([makeSection("Verse", 0, [track(14, [0, 121, 16])], [rule(14, { ntr: 0, ntt: 0 })], [note(14, 68, 213)])]);
+    const style = compileSffStyle(source, { sections: { "main-a": "Verse" }, soundPack: pack, tracks: { "0:14": { instrumentId: "flute" } } }).style;
+    const score = compileArrangement(style, { schemaVersion: 1, style, id: "test", title: "test", revision: 1, tempoBpm: 95, transposeSemitones: 0,
+      sections: [{ id: "main", type: "main-a" }], harmony: { mode: "global", progression: { bars: 1, changes: [{ bar: 0, tickInBar: 0, symbol: "G" }] } },
+      mixer: { masterGainDb: -10, tracks: {} } });
+    expect(describePlaybackRegister(score, pack, {}).blockedTrackIds).toEqual(["0:14"]);
+    expect(describePlaybackRegister(score, pack, { "0:14": { allowOutOfRange: true } })).toMatchObject({ blockedTrackIds: [], warnings: [expect.stringMatching(/nội suy/)] });
   });
 });

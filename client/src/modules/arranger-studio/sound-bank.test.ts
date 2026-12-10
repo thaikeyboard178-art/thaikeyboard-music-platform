@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ScoreEvent } from "./arrangement";
-import { loadSoundBank, type SoundPackDefinition } from "./sound-bank";
+import { DecodedSampleCache, loadSoundBank, type SoundPackDefinition } from "./sound-bank";
 
 const velocity = { lowVelocity: 1, highVelocity: 127 };
 const pack: SoundPackDefinition = {
@@ -48,5 +48,34 @@ describe("sound pack instrument selection", () => {
     };
     expect(bank.select("mallet-kit", hit, 0).sample.id).toBe("tap");
     await expect(loadSoundBank(context, pack, ["organ"])).rejects.toThrow("organ trong sound pack library@2");
+  });
+
+  it("shares decoded files across instrument changes and evicts least recently used buffers", async () => {
+    const { context, fetch, decodeAudioData } = audioFixture();
+    const cache = new DecodedSampleCache(1920);
+    const alias = { ...pack, instruments: { ...pack.instruments, alternate: { samples: [pack.instruments.keys.samples[0]] } } };
+    const combined = await loadSoundBank(context, alias, ["keys", "alternate"], cache);
+    expect(combined.stats).toMatchObject({ downloadBytes: 32, decodedBytes: 1920 });
+    expect((await loadSoundBank(context, alias, ["alternate"], cache)).stats.downloadBytes).toBe(0);
+    await loadSoundBank(context, alias, ["mallet-kit"], cache);
+    expect(cache.retainedBytes).toBe(1920);
+    expect((await loadSoundBank(context, alias, ["keys"], cache)).stats.downloadBytes).toBe(16);
+    expect(fetch.mock.calls).toEqual([["/sustain.wav"], ["/short.wav"], ["/tap.wav"], ["/short.wav"]]);
+    expect(decodeAudioData).toHaveBeenCalledTimes(4);
+    cache.clear();
+    expect(cache.retainedBytes).toBe(0);
+  });
+
+  it("uses pitched round robin only when an instrument opts in and rejects invalid sustain loops", async () => {
+    const { context, decodeAudioData } = audioFixture();
+    const base = { rootMidi: 60, lowVelocity: 1, highVelocity: 127 };
+    const samples = [{ ...base, id: "one", url: "/one.wav" }, { ...base, id: "two", url: "/two.wav" }];
+    const choices = { ...pack, instruments: { ordinary: { samples }, repeated: { samples, roundRobin: true } } };
+    const bank = await loadSoundBank(context, choices, ["ordinary", "repeated"]);
+    expect(bank.select("ordinary", note, 1).sample.id).toBe("one");
+    expect(bank.select("repeated", note, 1).sample.id).toBe("two");
+    decodeAudioData.mockImplementation(async () => ({ length: 240, numberOfChannels: 1, duration: .1 }) as AudioBuffer);
+    const invalid = { ...pack, instruments: { bad: { samples: [{ ...samples[0], loopStartSeconds: .05, loopEndSeconds: .2 }] } } };
+    await expect(loadSoundBank(context, invalid, ["bad"])).rejects.toThrow("sustain loop không hợp lệ");
   });
 });
