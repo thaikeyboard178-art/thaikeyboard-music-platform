@@ -88,6 +88,16 @@ Sửa hai lỗi nhạc lý trên `mt-05v2-arranger-studio`, tiếp tục từ `9
 - **Kiểm thử** `music-theory-r02.test.ts` (29 ca) thất bại trên baseline và đạt sau sửa. Công cụ `tools/render-r02-listening.mjs` dựng năm bản nghe A–E kèm bảng note event. Chủ dự án chưa thẩm âm. R03 tạm dừng chờ nghiệm thu. [Audit](docs/arranger-studio/audits/MT-05V2-R02-AUDIT.md). Quy trình Post-Implementation Audit bắt buộc: xem `CLAUDE.md`.
 - **Closeout** nạp cấu hình Style được xác thực toàn bộ trước khi đổi state, fixture 6/8 nguyên bản và kiểm Chromium 12 ca, gỡ `r02-full-branch.bundle` khỏi working tree. [Closeout Audit](docs/arranger-studio/audits/MT-05V2-R02-CLOSEOUT-AUDIT.md)
 
+## Arranger Studio V2 — MT-05V2.R03
+
+Quy trình Style Manager và kiến trúc Style Library trên `mt-05v2-arranger-studio`, tiếp tục từ checkpoint R02 Closeout `175b210e8f4fe4010fc1848d4ddca470ad69814f`. Core Sound Library 03D, Arranger Engine và production V42 giữ nguyên.
+
+- **Admin Style Manager** Editor (sáu section kèm cờ trống, mixer theo track, dòng thời gian hợp âm `@n`, thanh phát cố định đáy), hộp thoại Lưu Style (danh mục, quyền, đường dẫn logic) và các hành động độc lập: Lưu nháp, Xuất bản, Cập nhật revision, Lưu thành Style mới, Gỡ xuất bản, Xuất file. Mở lại Style đã lưu sau reload không cần file nguồn.
+- **Style Library** Danh mục là dữ liệu (chín danh mục khởi tạo). Style ID, Revision (bản xuất bản bất biến, có băm nội dung) và Schema Version tách bạch. Thư viện người dùng chỉ thấy bản đã xuất bản; dự án ghim `styleId@revision`. [Mô hình dữ liệu](docs/arranger-studio/style-data-model.md)
+- **Lưu trữ** R03 chỉ có **kho thử nghiệm cục bộ (IndexedDB), CHƯA lưu lên server**. Đề xuất production Worker + D1 (không R2) nằm trong [Persistence Architecture Spec](docs/arranger-studio/style-library-architecture.md); cần chủ dự án duyệt trước khi chạm hạ tầng dùng chung.
+- **Kiểm thử** Arranger 166/166, Python 12/12, full regression 1758/1758, Sites smoke 5/5, Chromium Style Manager 32 ca, config-restore 12/12, 24 preset 24/24. Lượt cuối của Chromium Style Manager có 1 lỗi cuộc đua trong tập lệnh, đã sửa và chạy lại 3 lần đạt. [Audit](docs/arranger-studio/audits/MT-05V2-R03-AUDIT.md)
+- **Điểm dừng** chờ chủ dự án nghiệm thu quy trình Style Manager và phê duyệt kiến trúc lưu trữ trước R04.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)
