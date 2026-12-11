@@ -116,19 +116,20 @@ async function openStyleManager(who, { viaNav = true } = {}) {
 async function importStyle(page, path, firstSection, mapping, chords, outOfRange = []) {
   await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(path);
   await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
   await page.waitForFunction(text => document.body.innerText.includes(text), firstSection, { timeout: 90000 });
   await page.waitForTimeout(500);
   for (const [label, name] of Object.entries(mapping)) await page.getByLabel(`Section nguồn cho ${label}`).selectOption(name, { timeout: 60000 });
   await page.locator(".chord-input input").fill(chords);
   for (const track of outOfRange) {
     await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
-    await page.locator(`[data-track-id="${track}"]`).getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
   }
 }
 const sff1Mapping = { "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B" };
 const waltzMapping = { "Main A": "Lantern Walk", "Main B": "Lantern Rise", "Fill A": "Little Turn", "Fill B": "Final Turn" };
 async function fillSaveDialog(page, { name, category }) {
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog = dialogOf(page);
   await dialog.waitFor();
   await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill(name);
@@ -358,7 +359,7 @@ try {
   await popRow.first().getByRole("button", { name: /^Mở / }).click();
   await A.page.getByTestId("saved-style-editor").waitFor();
   await A.page.getByTestId("saved-style-editor").locator("[data-track-id]").first().waitFor();
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const publishDialog = dialogOf(A.page);
   await publishDialog.waitFor();
   const warning = publishDialog.getByTestId("mute-warning");
@@ -388,7 +389,7 @@ try {
   await A.page.getByLabel("Tiếng trống thay thế MIDI 109 kênh 10").selectOption("@omit");
   // The source Fill A reaches a bass note above the chosen instrument: the author's call is to allow the sample to be repitched.
   await A.page.getByRole("button", { name: "Phát Fill A", exact: true }).click();
-  await A.page.locator('[data-track-id="0:11"]').getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+  // R13: a note beyond the sample range is handled automatically; there is no box to tick.
   const waltzIds = Object.keys(await readMixer(A.page));
   await A.page.locator(`[data-track-id="${waltzIds[1]}"]:visible`).getByRole("button", { name: /^Mute/ }).click();
   const waltzDialog = await fillSaveDialog(A.page, { name: "Fixture Waltz R06B", category: "Waltz" });
@@ -444,7 +445,7 @@ try {
   await A.page.getByTestId("saved-style-editor").locator("[data-track-id]").first().waitFor();
   await setRange(A.page.locator(`[data-track-id="${ids[1]}"]:visible`).locator('input[type="range"][aria-label^="Volume"]'), -14);
   await A.page.route("**/api/admin/styles/**", route => route.request().method() === "GET" ? route.continue() : route.abort("connectionrefused"));
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const failDialog = dialogOf(A.page);
   await failDialog.waitFor();
   await failDialog.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
@@ -476,7 +477,7 @@ try {
   // Duplicate (Save As New) from the reopened Style
   await adminRows(A.page).filter({ hasText: "Fixture Pop R06B" }).first().getByRole("button", { name: /^Mở / }).click();
   await A.page.getByTestId("saved-style-editor").locator("[data-track-id]").first().waitFor();
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const copyDialog = dialogOf(A.page);
   await copyDialog.waitFor();
   await copyDialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill("Fixture Pop R06B bản sao");

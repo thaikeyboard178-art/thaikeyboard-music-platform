@@ -35,7 +35,10 @@ try {
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Xuất cấu hình Style", exact: true }).click()]);
     return JSON.parse(await readFile(await download.path(), "utf8"));
   };
-  const importerGains = await sliders(); // untouched importer defaults (Yamaha CC7 × CC11)
+  // R13: Basic Mix is applied automatically at import. "Giữ nguyên Source Mix" (Advanced settings) returns to the importer's own faders.
+  await page.getByRole("button", { name: "Giữ nguyên Source Mix", exact: true }).click();
+  await page.waitForTimeout(300);
+  const importerGains = await sliders(); // importer defaults (Yamaha CC7 × CC11)
   const closeTo = (actual, expected, label) => assert(Math.abs(actual - expected) <= 0.051, `${label}: ${actual} vs ${expected}`);
   for (const name of ["B", "C", "A", "C", "B", "A"]) {
     await importProfile(name);

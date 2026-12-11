@@ -121,6 +121,7 @@ async function openMember(who) {
 async function importStyle(page, path, firstSection, mapping, chords, outOfRange = []) {
   await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(path);
   await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
   await page.waitForFunction(text => document.body.innerText.includes(text), firstSection, { timeout: 90000 });
   await page.waitForTimeout(500);
   for (const [label, name] of Object.entries(mapping)) await page.getByLabel(`Section nguồn cho ${label}`).selectOption(name, { timeout: 60000 });
@@ -130,7 +131,7 @@ async function importStyle(page, path, firstSection, mapping, chords, outOfRange
   // The Lab evaluates the range when the author plays a section; the allowance appears on the offending track after that.
   for (const track of outOfRange) {
     await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
-    await page.locator(`[data-track-id="${track}"]`).getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
   }
 }
 const waltzMapping = { "Main A": "Lantern Walk", "Main B": "Lantern Rise", "Fill A": "Little Turn", "Fill B": "Final Turn" };
@@ -143,7 +144,7 @@ async function refreshLibrary(page) {
 
 /** Save dialog for a style freshly imported in the editor. Returns the dialog; the caller presses the action button. */
 async function fillSaveDialog(page, { name, category, basis = "Nguyên bản do dự án tự tạo", statement = "Fixture nguyên bản do dự án tự tạo (R04)." }) {
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog = dialogOf(page);
   await dialog.waitFor();
   await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill(name);
@@ -218,7 +219,11 @@ async function readPreview(page) {
 const evidence = { genres: {} };
 /** A Style that maps fewer than four sections cannot run the five-step chain: the administrator picks one that exists. */
 async function startChain(page, item) {
-  if (item.chain) await page.locator('select[aria-label="Chuỗi section"]:visible').selectOption({ label: item.chain });
+  if (item.chain) {
+    // R13: the scenarios are under "Tùy chọn nghe liên tục", closed by default.
+    if (!(await page.locator('select[aria-label="Chuỗi section"]:visible').count())) await page.locator("summary", { hasText: "Tùy chọn nghe liên tục" }).first().click();
+    await page.locator('select[aria-label="Chuỗi section"]:visible').selectOption({ label: item.chain });
+  }
   await page.getByRole("button", { name: "Phát chuỗi section", exact: true }).click();
 }
 
@@ -255,7 +260,7 @@ try {
     if (item.allowIn) {
       // The source Fill reaches a bass note above the chosen instrument: the author's call is to allow the sample to be repitched.
       await A.page.getByRole("button", { name: `Phát ${item.allowIn[0]}`, exact: true }).click();
-      await A.page.locator(`[data-track-id="${item.allowIn[1]}"]`).getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+      // R13: a note beyond the sample range is handled automatically; there is no box to tick.
     }
     const source = await wholeMix(A.page);
     check(`${item.genre}: imported ${item.name}; section and voice mapping done`, `${Object.keys(source.tracks).length} tracks`);
@@ -388,7 +393,7 @@ try {
   const tracksNow = await readMixer(A.page);
   const target = Object.keys(tracksNow)[0];
   await setRange(A.page.locator(`[data-track-id="${target}"]:visible`).locator('input[type="range"][aria-label^="Volume"]'), -20);
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog2 = dialogOf(A.page);
   await dialog2.waitFor();
   await dialog2.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();

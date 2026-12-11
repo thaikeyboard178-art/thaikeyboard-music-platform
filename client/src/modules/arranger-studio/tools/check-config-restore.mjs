@@ -89,7 +89,7 @@ try {
     if (seen.at(-1) !== heading) seen.push(heading);
     await page.waitForTimeout(40);
   }
-  await page.getByRole("button", { name: "Dừng", exact: true }).click();
+  await page.getByRole("button", { name: "Dừng phát nhanh", exact: true }).click();
   const gFirst = seen.find(line => line.startsWith("96 BPM · G"));
   assert(gFirst, `Chord G was not displayed: ${JSON.stringify(seen)}`);
   assert.match(gFirst, /Vị trí 5$/, gFirst);

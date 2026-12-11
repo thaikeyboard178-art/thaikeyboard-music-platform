@@ -1,0 +1,66 @@
+/* R13 · Simplified Admin Style Manager. Three areas (Style info, Audition, Instruments and Mixer) and one closed Advanced block.
+   Clean, flat, brand colour #FF583B. Scoped to .lab-simple so the student Studio and the other modules are untouched. */
+.lab-simple { --brand: #ff583b; --brand-ink: #c8381c; --brand-soft: #ffece6; display: grid; gap: 12px; }
+.lab-simple .panel { box-shadow: none; }
+
+/* Area A */
+.lab-simple .style-header { padding: 12px 14px; display: grid; gap: 8px; }
+.lab-simple .header-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.lab-simple .header-status { align-items: center; gap: 6px 16px; font-size: .84rem; }
+.lab-simple .style-header .toolbar-field { display: grid; gap: 2px; font-size: .74rem; color: #6b625a; min-width: 0; }
+.lab-simple .style-header .toolbar-name { flex: 1 1 200px; }
+.lab-simple .style-header .toolbar-name input { width: 100%; }
+.lab-simple .style-header .toolbar-genre select { min-width: 110px; }
+.lab-simple .style-header .toolbar-tempo input { width: 76px; }
+.lab-simple .style-header .toolbar-meter strong { font-size: 1rem; line-height: 2; }
+.lab-simple .header-actions { display: flex; gap: 8px; margin-left: auto; }
+.lab-simple .header-actions button, .lab-simple .import-button { padding: 6px 16px; font-weight: 600; }
+.lab-simple .process-status { margin: 0; flex: 1 1 320px; }
+.lab-simple .process-status.working { color: #8a6a12; }
+.lab-simple .process-status.ready { color: #1f6d3a; }
+.lab-simple .process-status.error { color: var(--brand-ink); }
+.lab-simple .library-status { margin: 0; color: #6b625a; }
+.lab-simple button.link { background: none; border: 0; padding: 0; min-height: 0; color: var(--brand-ink); text-decoration: underline; cursor: pointer; font: inherit; }
+.lab-simple .dev-fixtures { font-size: .74rem; color: #6b625a; display: inline-flex; gap: 6px; align-items: center; }
+.lab-simple .dev-fixtures button { min-height: 26px; padding: 2px 8px; font-size: .74rem; }
+
+/* Area B */
+.lab-simple .wb-main { display: block; }
+.lab-simple .simple-audition { padding: 14px 16px; display: grid; gap: 10px; }
+.lab-simple .simple-audition .play-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lab-simple .simple-audition .play-grid button { min-height: 38px; padding: 4px 6px; font-size: .86rem; }
+.lab-simple .simple-audition .play-grid button.playing { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-ink); }
+.lab-simple .main-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lab-simple .main-transport .play-main { padding: 6px 22px; font-weight: 700; }
+.lab-simple .simple-audition .progress { margin: 0; }
+.lab-simple .simple-audition .chord-input { margin: 0; }
+.lab-simple .simple-audition .chord-help { margin: 0; font-size: .74rem; color: #6b625a; }
+.lab-simple .continuous-audition { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid #ece4d8; }
+.lab-simple .continuous-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lab-simple .listen-options summary { cursor: pointer; font-size: .8rem; color: #6b625a; }
+.lab-simple .listen-options[open] { display: grid; gap: 8px; }
+.lab-simple .soft-note { margin: 0; font-size: .78rem; color: #6b625a; }
+
+/* Area C */
+.lab-simple .wb-studio { display: grid; gap: 12px; position: static; max-height: none; overflow: visible; padding: 0; }
+.lab-simple .mixer-panel { padding: 12px 14px 8px; }
+.lab-simple .mixer-panel .panel-heading { display: flex; align-items: center; gap: 10px; }
+.lab-simple .mixer-panel .panel-heading .remix { margin-left: auto; min-height: 30px; font-size: .78rem; }
+
+/* Advanced */
+.lab-simple .advanced-settings > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.lab-simple .advanced-settings > summary small { font-weight: 400; color: #6b625a; margin-left: 8px; }
+.lab-simple .advanced-body { display: grid; gap: 16px; padding-top: 10px; }
+.lab-simple .adv-block h3 { margin: 0 0 6px; font-size: .95rem; }
+.lab-simple .adv-block .count { background: var(--brand-soft); color: var(--brand-ink); border-radius: 9px; padding: 0 7px; font-size: .74rem; margin-left: 6px; }
+.lab-simple .track-advanced-list { display: grid; gap: 6px; }
+.lab-simple .track-advanced > summary { cursor: pointer; font-size: .86rem; }
+.lab-simple .track-advanced > summary small { color: #6b625a; margin-left: 6px; }
+.lab-simple .track-advanced-body { display: grid; gap: 8px; padding: 8px 0 4px 14px; }
+.lab-simple .track-advanced-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lab-simple .compat-report ul { margin: 0; padding-left: 18px; font-size: .82rem; display: grid; gap: 3px; }
+
+@media (max-width: 939px) {
+  .lab-simple .header-actions { margin-left: 0; width: 100%; }
+  .lab-simple .header-actions button { flex: 1; }
+}

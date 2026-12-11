@@ -151,13 +151,23 @@ async function importStyle(page, item) {
   }
   await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(item.file);
   await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
   await page.waitForFunction(text => document.body.innerText.includes(text), item.first, { timeout: 90000 });
   await page.waitForTimeout(500);
   for (const [label, name] of Object.entries(item.mapping)) await page.getByLabel(`Section nguồn cho ${label}`).selectOption(name, { timeout: 60000 });
   await page.locator(".chord-input input").fill(item.adminChords);
+  if (item.outOfRange.length) {
+    // R13: the Admin default now lets every track stretch samples. This Style keeps the old explicit choice (only the listed tracks may),
+    // so the Studio's own handling of a track the Admin did not allow stays covered.
+    for (const row of await page.locator("[data-track-advanced]").all()) {
+      const id = await row.getAttribute("data-track-advanced");
+      const box = row.getByRole("checkbox", { name: /Ngoài âm vực/ });
+      if (await box.count() && !item.outOfRange.includes(id)) await box.uncheck();
+    }
+  }
   for (const track of item.outOfRange) {
     await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
-    await page.locator(`[data-track-id="${track}"]`).getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
   }
   if (item.voices) {
     await page.getByLabel("Âm sắc kênh 5").selectOption("warm-pad");
@@ -167,12 +177,12 @@ async function importStyle(page, item) {
   }
   if (item.allowIn) {
     await page.getByRole("button", { name: `Phát ${item.allowIn[0]}`, exact: true }).click();
-    await page.locator(`[data-track-id="${item.allowIn[1]}"]`).getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
   }
   await page.locator("button.stop").first().click().catch(() => undefined);
 }
 async function fillSaveDialog(page, { name, category }) {
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog = dialogOf(page);
   await dialog.waitFor();
   await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill(name);
@@ -655,7 +665,7 @@ try {
   await adminRows(A.page).filter({ hasText: "Fixture Pop R07" }).first().getByRole("button", { name: /^Mở / }).click();
   await A.page.getByTestId("saved-style-editor").locator("[data-track-id]").first().waitFor();
   await setRange(adminMixerRows(A.page).first().locator('input[type="range"][aria-label^="Volume"]'), -9);
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const updateDialog = dialogOf(A.page);
   await updateDialog.waitFor();
   await acknowledge(updateDialog);

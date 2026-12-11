@@ -615,7 +615,7 @@ export function describePlaybackRegister(score: Arrangement, pack: PackForImport
     const actual = used.get(track.id);
     if (!instrument || instrumentKind(instrument) !== "pitched" || !allowed || !actual || actual[0] >= allowed[0] && actual[1] <= allowed[1]) continue;
     const scope = `${track.id} → ${track.instrumentId}: cao độ sau CASM ${actual.join("–")} vượt âm vực ${allowed.join("–")}.`;
-    if (tracks[track.id]?.allowOutOfRange) warnings.push(`${scope} Dùng nội suy mẫu theo lựa chọn.`);
+    if (tracks[track.id]?.allowOutOfRange) warnings.push(`${scope} Dùng nội suy mẫu gần nhất, giữ nguyên quãng tám.`);
     else {
       blockedTrackIds.push(track.id);
       warnings.push(`${scope} Chọn âm sắc khác hoặc cho phép nội suy mẫu.`);

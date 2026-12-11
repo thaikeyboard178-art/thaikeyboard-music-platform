@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import React, { useMemo } from "react";
 import type { MixerSettings, TrackMix } from "../model";
 import type { MixLevels } from "../sampler";
 import { LevelMeter } from "../style-manager/LevelMeter";
@@ -88,16 +88,65 @@ function InstrumentFallbacks({ row, instrumentId, settings, setOptions, blockedR
   if (!target) return null;
   const missing = row.articulations.filter(articulation => !target.articulations?.includes(articulation));
   const outside = blockedRange || !!row.midiRange && !!target.keyRange && (row.midiRange[0] < target.keyRange[0] || row.midiRange[1] > target.keyRange[1]);
-  if (!missing.length && !outside) return null;
+  // R13: the register choice is always shown in Advanced settings, so the automatic default (allowed) can be seen and changed.
+  const registerChoice = outside || !!target.keyRange;
+  if (!missing.length && !registerChoice) return null;
   return <div className="track-fallbacks">
     {missing.length > 0 && <label title={missing.join(", ")}><input type="checkbox" checked={!!settings.allowArticulationFallback} disabled={disabled}
       onChange={event => setOptions({ allowArticulationFallback: event.target.checked })} /> Thiếu {missing.join(", ")} · cho dùng articulation mặc định</label>}
-    {outside && <label><input type="checkbox" checked={!!settings.allowOutOfRange} disabled={disabled}
+    {registerChoice && <label><input type="checkbox" checked={settings.allowOutOfRange ?? true} disabled={disabled}
       onChange={event => setOptions({ allowOutOfRange: event.target.checked })} /> Ngoài âm vực · cho nội suy mẫu</label>}
   </div>;
 }
 
-export function TrackMixer({ rows, source, mapping, settings, mix, locked, setInstrument, setTrackMix, setOptions, setDrum, saveDrum, saveVoice, audition, rangeBlocked = [], savedVoices, levels, roles = {} }: {
+/** Per-track technical detail (R13: Advanced settings): source voice and CASM, drum key mapping, sample and register handling. */
+export function TrackAdvanced({ rows, source, mapping, settings, locked, setOptions, setDrum, saveDrum, saveVoice, audition, rangeBlocked = [], savedVoices }: {
+  rows: readonly SffLabTrack[];
+  source?: SffSource;
+  mapping?: SectionMapping;
+  settings: Readonly<Record<string, SffTrackSettings>>;
+  locked: boolean;
+  setOptions: (id: string, edit: SffTrackSettings) => void;
+  setDrum: (id: string, midi: number, replacement?: string | null) => void;
+  saveDrum: (row: SffLabTrack) => void;
+  saveVoice: (row: SffLabTrack) => void;
+  audition: (request: AuditionRequest) => void;
+  rangeBlocked?: readonly string[];
+  savedVoices: Readonly<Record<string, string>>;
+}) {
+  const alternates = (row: SffLabTrack) => rows.filter(other => other.id !== row.id && other.destinationChannels.some(channel => row.destinationChannels.includes(channel)));
+  if (!rows.length) return <p className="section-empty">Chưa có track.</p>;
+  return <div className="track-advanced-list" data-testid="track-advanced">
+    {rows.map(row => {
+      const choice = settings[row.id] ?? {};
+      const instrument = choice.instrumentId ?? "";
+      const compatible = !!instrument && row.compatibleInstruments.includes(instrument);
+      return <details className="track-advanced" open key={row.id} data-track-advanced={row.id}>
+        <summary>{row.sourceVoice || `Kênh ${row.sourceChannel}`} <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""} · {instrumentInfo(instrument)?.displayName ?? (instrument || "chưa chọn âm sắc")}</small></summary>
+        <div className="track-advanced-body">
+          {row.sourcePrograms.length > 0 && <p className="hint">Chương trình nguồn {row.sourcePrograms.join(", ")}</p>}
+          {alternates(row).length > 0 && <small className="casm-alternate" title="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
+          {source && <SourceDetails row={row} source={source} />}
+          <div className="track-advanced-actions">
+            {compatible && <button type="button" className="audition-track" aria-label={`Nghe thử âm sắc đã chọn cho kênh ${row.sourceChannel}`} onClick={() => audition({ instrumentId: instrument })}>Nghe thử âm sắc</button>}
+            {compatible && bankTriple.test(row.sourceBank) && <button type="button" className="save-voice" disabled={locked} aria-label={`Lưu voice mặc định kênh ${row.sourceChannel}`}
+              onClick={() => saveVoice(row)}>{savedVoices[row.sourceBank] === instrument ? "Đã lưu mặc định" : "Lưu mặc định"}</button>}
+          </div>
+          {row.kind === "drum" && source && compatible && <DrumMapping row={row} source={source} mapping={mapping} instrumentId={instrument}
+            settings={choice} locked={locked} audition={audition} setDrum={(midi, replacement) => setDrum(row.id, midi, replacement)} save={() => saveDrum(row)} />}
+          {row.kind === "pitched" && instrument && <InstrumentFallbacks row={row} instrumentId={instrument} settings={choice}
+            disabled={locked} blockedRange={rangeBlocked.includes(row.id)} setOptions={edit => setOptions(row.id, edit)} />}
+        </div>
+      </details>;
+    })}
+  </div>;
+}
+
+export function TrackMixer({ rows, source, mapping, settings, mix, locked, setInstrument, setTrackMix, setOptions, setDrum, saveDrum, saveVoice, audition, rangeBlocked = [], savedVoices, levels, roles = {}, compact = false, heading, actions }: {
+  /** R13: the table of the Style's tracks without the technical detail (that is in Advanced settings). */
+  compact?: boolean;
+  heading?: string;
+  actions?: React.ReactNode;
   rows: readonly SffLabTrack[];
   source?: SffSource;
   mapping?: SectionMapping;
@@ -121,7 +170,7 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
   const alternates = (row: SffLabTrack) => rows.filter(other => other.id !== row.id && other.destinationChannels.some(channel => row.destinationChannels.includes(channel)));
   const soloActive = rows.some(row => mix.tracks[row.id]?.solo && !mix.tracks[row.id]?.mute);
   return <section className="panel mixer-panel" aria-labelledby="mixer-heading">
-    <header className="panel-heading"><div><h2 id="mixer-heading">Track và âm sắc</h2></div><span>{rows.length} track</span></header>
+    <header className="panel-heading"><div><h2 id="mixer-heading">{heading ?? "Track và âm sắc"}</h2></div><span>{rows.length} track</span>{actions}</header>
     {rows.length === 0 ? <p className="section-empty">Chọn một section nguồn để xem các track.</p> : <div className="mixer-table" role="table" aria-label="Mixer từng track">
       <div className="mixer-row mixer-table-heading" role="row"><span role="columnheader">Voice nguồn</span><span role="columnheader">Âm sắc phát</span><span role="columnheader">Volume</span><span role="columnheader">Mức</span><span role="columnheader">Pan</span><span role="columnheader">Solo / Mute</span></div>
       {rows.map(row => {
@@ -137,9 +186,9 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
         }
         return <div className={`mixer-row${state.mute || (soloActive && !state.solo) ? " muted" : ""}`} role="row" key={row.id} data-track-id={row.id}>
           <div role="cell" className="track-identity"><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}{roles[row.id] && <span className="role-badge" data-role={roles[row.id]}>{roleLabels[roles[row.id]]}</span>}</strong>
-            {alternates(row).length > 0 && <small className="casm-alternate" title="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
-            <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""}{row.sourcePrograms.length ? ` · ${row.sourcePrograms.join(", ")}` : ""}</small>
-            {source && <SourceDetails row={row} source={source} />}
+            {!compact && alternates(row).length > 0 && <small className="casm-alternate" title="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
+            {!compact && <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""}{row.sourcePrograms.length ? ` · ${row.sourcePrograms.join(", ")}` : ""}</small>}
+            {!compact && source && <SourceDetails row={row} source={source} />}
           </div>
           <div role="cell" className="track-instrument-cell">
             <label className="mobile-mixer-label" htmlFor={`instrument-${row.id}`}>Âm sắc phát</label>
@@ -150,9 +199,9 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
               </optgroup>)}
               {instrument && !row.compatibleInstruments.includes(instrument) && <option value={instrument} disabled>{instrument} · thiếu âm sắc tương thích</option>}
             </select></div>
-            {instrument && row.compatibleInstruments.includes(instrument) &&
+            {!compact && instrument && row.compatibleInstruments.includes(instrument) &&
               <button type="button" className="audition-track" aria-label={`Nghe thử âm sắc đã chọn cho kênh ${row.sourceChannel}`} onClick={() => audition({ instrumentId: instrument })}>Nghe thử</button>}
-            {instrument && row.compatibleInstruments.includes(instrument) && bankTriple.test(row.sourceBank) &&
+            {!compact && instrument && row.compatibleInstruments.includes(instrument) && bankTriple.test(row.sourceBank) &&
               <button type="button" className="save-voice" disabled={locked} aria-label={`Lưu voice mặc định kênh ${row.sourceChannel}`}
                 onClick={() => saveVoice(row)}>{savedVoices[row.sourceBank] === instrument ? "Đã lưu mặc định" : "Lưu mặc định"}</button>}
           </div>
@@ -164,10 +213,10 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
             onChange={event => setTrackMix(row.id, { pan: Number(event.target.value) })} /><output>{panDisplay(state.pan)}</output></label>
           <div role="cell" className="mix-toggles"><button type="button" className="toggle" aria-label={`Solo kênh ${row.sourceChannel}`} aria-pressed={state.solo} onClick={() => setTrackMix(row.id, { solo: !state.solo })}>Solo</button>
             <button type="button" className="toggle" aria-label={`Mute kênh ${row.sourceChannel}`} aria-pressed={state.mute} onClick={() => setTrackMix(row.id, { mute: !state.mute })}>Mute</button></div>
-          {row.kind === "drum" && source && instrument && row.compatibleInstruments.includes(instrument) &&
+          {!compact && row.kind === "drum" && source && instrument && row.compatibleInstruments.includes(instrument) &&
             <div role="cell" className="mixer-row-detail"><DrumMapping row={row} source={source} mapping={mapping} instrumentId={instrument}
               settings={choice} locked={locked} audition={audition} setDrum={(midi, replacement) => setDrum(row.id, midi, replacement)} save={() => saveDrum(row)} /></div>}
-          {row.kind === "pitched" && instrument && <div role="cell" className="mixer-row-detail pitched-row-detail"><InstrumentFallbacks row={row} instrumentId={instrument} settings={choice}
+          {!compact && row.kind === "pitched" && instrument && <div role="cell" className="mixer-row-detail pitched-row-detail"><InstrumentFallbacks row={row} instrumentId={instrument} settings={choice}
             disabled={locked} blockedRange={rangeBlocked.includes(row.id)} setOptions={edit => setOptions(row.id, edit)} /></div>}
         </div>;
       })}

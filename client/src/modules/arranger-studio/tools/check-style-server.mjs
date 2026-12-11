@@ -122,6 +122,7 @@ async function openMember(who) {
 async function importStyle(page, path, firstSection, mapping, chords, outOfRange = []) {
   await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(path);
   await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
   await page.waitForFunction(text => document.body.innerText.includes(text), firstSection, { timeout: 90000 });
   await page.waitForTimeout(500);
   for (const [label, name] of Object.entries(mapping)) await page.getByLabel(`Section nguồn cho ${label}`).selectOption(name, { timeout: 60000 });
@@ -131,7 +132,7 @@ async function importStyle(page, path, firstSection, mapping, chords, outOfRange
   // The Lab evaluates the range when the author plays a section; the allowance appears on the offending track after that.
   for (const track of outOfRange) {
     await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
-    await page.locator(`[data-track-id="${track}"]`).getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
   }
 }
 const waltzMapping = { "Main A": "Lantern Walk", "Main B": "Lantern Rise", "Fill A": "Little Turn", "Fill B": "Final Turn" };
@@ -144,7 +145,7 @@ async function refreshLibrary(page) {
 
 /** Save dialog for a style freshly imported in the editor. Returns the dialog; the caller presses the action button. */
 async function fillSaveDialog(page, { name, category, basis = "Nguyên bản do dự án tự tạo", statement = "Fixture nguyên bản do dự án tự tạo (R04)." }) {
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog = dialogOf(page);
   await dialog.waitFor();
   await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill(name);
@@ -298,7 +299,7 @@ try {
   await A.page.getByTestId("saved-style-editor").waitFor();
   await toolbar(A.page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).fill("101");
   await toolbar(A.page).getByRole("textbox", { name: "Tên Style", exact: true }).fill("Lantern Waltz bản sửa R04");
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog2 = dialogOf(A.page);
   await dialog2.waitFor();
   assert(/bản đang xuất bản không bị thay đổi/.test(await dialog2.getByTestId("dialog-revision").innerText()));
@@ -355,7 +356,7 @@ try {
   await adminRows(A.page).first().getByRole("button", { name: /^Mở / }).click();
   await A.page.getByTestId("saved-style-editor").waitFor();
   await toolbar(A.page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).fill("104");
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog3 = dialogOf(A.page);
   await dialog3.waitFor();
   await dialog3.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
@@ -475,14 +476,14 @@ try {
   await A.page.getByTestId("saved-style-editor").waitFor();
   const beforeRace = (await probe("admin", "GET", `/api/admin/styles/${harborId}`)).body;
   await toolbar(A.page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).fill("91");
-  await toolbar(A.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const winner = dialogOf(A.page);
   await winner.waitFor();
   await winner.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
   await winner.getByTestId("save-state").filter({ hasText: "Đã lưu lên server" }).waitFor({ timeout: 20000 });
   await closeDialog(A.page);
   await toolbar(A2.page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).fill("77");
-  await toolbar(A2.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A2.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const loser = dialogOf(A2.page);
   await loser.waitFor();
   await loser.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
@@ -500,7 +501,7 @@ try {
   for (let attempt = 0; attempt < 60 && shown !== "91"; attempt += 1) { shown = await toolbar(A2.page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).inputValue(); if (shown !== "91") await sleep(250); }
   assert.equal(shown, "91", "reopen shows the newest data");
   await toolbar(A2.page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).fill("77");
-  await toolbar(A2.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A2.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const retry = dialogOf(A2.page);
   await retry.waitFor();
   await retry.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
@@ -515,7 +516,7 @@ try {
   const downCatalogEtag = (await probe("member", "GET", "/api/styles/catalog")).headers.etag;
   await stopBed("SIGTERM");
   await toolbar(A2.page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).fill("66");
-  await toolbar(A2.page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(A2.page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const offline = dialogOf(A2.page);
   await offline.waitFor();
   await offline.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();

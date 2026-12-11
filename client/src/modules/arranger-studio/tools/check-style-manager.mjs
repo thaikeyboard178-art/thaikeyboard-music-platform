@@ -56,6 +56,15 @@ async function shot(page, name) {
 const tab = (page, name) => page.getByRole("tab", { name, exact: true });
 const toolbar = page => page.locator('[data-testid="editor-toolbar"]:visible');
 const dialogOf = page => page.getByRole("dialog");
+// R13: the Lab header has no "Mở Style" menu any more (Nhập Style… + dev fixtures are always visible);
+// the saved-style editor toolbar still has it. Hook adaptation only.
+const openImportView = async page => {
+  const menu = toolbar(page).getByText("Mở Style", { exact: true });
+  if (await menu.count()) {
+    await menu.click();
+    await page.getByRole("button", { name: "Mở file Yamaha (.sty)…" }).click();
+  }
+};
 const savedEditor = page => page.locator('[data-testid="saved-style-editor"]');
 const dockPosition = page => page.locator('[data-testid="dock-position"]:visible');
 
@@ -119,6 +128,8 @@ try {
   await author.act("Mở file style", () => page.locator('input[aria-label="Tải lên file style"]').evaluate(() => undefined));
   await author.act("Chọn file", () => page.locator('input[aria-label="Tải lên file style"]').setInputFiles(waltz));
   await author.act("Xác nhận quyền phát", () => page.getByLabel("Tôi có quyền dựng và phát thử file này.").check());
+  // R13: the section mapping now lives in Advanced settings (closed by default); the file is auto-mapped, this flow maps by hand.
+  await page.getByRole("button", { name: "Nâng cao", exact: true }).click(); // not one of the counted operations
   await page.waitForFunction(() => document.body.innerText.includes("Lantern Walk"), null, { timeout: 60000 });
   for (const [label, name] of [["Main A", "Lantern Walk"], ["Main B", "Lantern Rise"], ["Fill A", "Little Turn"], ["Fill B", "Final Turn"]]) {
     await author.act(`Map ${label} → ${name}`, () => page.getByLabel(`Section nguồn cho ${label}`).selectOption(name));
@@ -138,16 +149,16 @@ try {
   await author.act("Nhập Fmaj7 | Fm7", () => page.locator(".chord-input input").fill("Fmaj7 | Fm7"));
   await author.act("Phát Main A", () => page.getByRole("button", { name: "Phát Main A", exact: true }).click());
   const seenA = await playUntil(page, /Ô \d/);
-  await author.act("Dừng", () => page.getByRole("button", { name: "Dừng", exact: true }).click());
+  await author.act("Dừng", () => page.getByRole("button", { name: "Dừng phát nhanh", exact: true }).click());
   await author.act("Phát Main B", () => page.getByRole("button", { name: "Phát Main B", exact: true }).click());
   await playUntil(page, /Ô \d/);
-  await author.act("Dừng", () => page.getByRole("button", { name: "Dừng", exact: true }).click());
+  await author.act("Dừng", () => page.getByRole("button", { name: "Dừng phát nhanh", exact: true }).click());
   const baselineSteps = author.steps.length;
   assert.equal(baselineSteps, 21, "the 21 shared steps of the R01 scenario");
   check("R01 scenario steps reproduced on the new surface", `${baselineSteps} shared operations; Main A showed ${seenA.at(-1)}`);
 
   await shot(page, "01-editor-desktop-lantern-waltz");
-  await author.act("Lưu Style…", () => toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click());
+  await author.act("Lưu Style…", () => toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click());
   const dialogSave = dialogOf(page);
   await dialogSave.waitFor();
   assert(await dialogSave.getByText(/CHƯA lưu lên server|chưa lưu lên server/).first().isVisible());
@@ -220,7 +231,7 @@ try {
   check("saved Style plays without its source file", `${seenSaved.at(-1)} · ${shownChord}`);
 
   // ---- publish ---------------------------------------------------------------------------------------------------
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialogPublish = dialogOf(page);
   await dialogPublish.waitFor();
   const needsAck = await dialogPublish.getByLabel("Tôi đã xem các cảnh báo trên trước khi xuất bản.").count();
@@ -251,7 +262,7 @@ try {
   await savedEditor(page).waitFor();
   await toolbar(page).getByRole("spinbutton", { name: "Tempo mặc định (BPM)" }).fill("101");
   await toolbar(page).getByRole("textbox", { name: "Tên Style", exact: true }).fill("Lantern Waltz bản sửa");
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialogEdit = dialogOf(page);
   await dialogEdit.waitFor();
   assert(/bản đang xuất bản không bị thay đổi/.test(await dialogEdit.getByTestId("dialog-revision").innerText()));
@@ -286,7 +297,7 @@ try {
 
   // ---- Save As New ------------------------------------------------------------------------------------------------
   await tab(page, "Style Editor").click();
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialogCopy = dialogOf(page);
   await dialogCopy.waitFor();
   await dialogCopy.getByRole("textbox", { name: "Tên Style", exact: true }).fill("Lantern Waltz bản sao");
@@ -348,7 +359,7 @@ try {
   await page.getByRole("button", { name: "Lưu trữ Bossa Nova", exact: true }).click();
   await page.getByTestId("admin-message").filter({ hasText: "Đã lưu trữ danh mục" }).waitFor();
   await tab(page, "Style Editor").click();
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const categoryOptions = await dialogOf(page).getByLabel("Danh mục Style").locator("option").allInnerTexts();
   assert(!categoryOptions.includes("Bossa Nova") && categoryOptions.includes("Traditional"), categoryOptions.join(","));
   await dialogOf(page).getByRole("button", { name: "Đóng", exact: true }).click();
@@ -357,8 +368,7 @@ try {
   // ---- Flow 3: 4/4 fixture and 6/8 file, saved, reloaded, reopened -----------------------------------------------
   await tab(page, "Style Editor").click();
   // Back to the import view through the toolbar menu of the saved editor.
-  await toolbar(page).getByText("Mở Style", { exact: true }).click();
-  await page.getByRole("button", { name: "Mở file Yamaha (.sty)…" }).click();
+  await openImportView(page);
   await page.getByRole("button", { name: "Fixture SFF2" }).click();
   await waitReadyLab(page);
   const funk = new Ledger("fixture-4-4-edit-save");
@@ -370,8 +380,8 @@ try {
   await funk.act("Mute track thứ hai", () => page.locator('button[aria-label^="Mute kênh"]').nth(1).click());
   await funk.act("Phát Main A", () => page.getByRole("button", { name: "Phát Main A", exact: true }).click());
   await playUntil(page, /Ô \d/);
-  await funk.act("Dừng", () => page.getByRole("button", { name: "Dừng", exact: true }).click());
-  await funk.act("Lưu Style…", () => toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click());
+  await funk.act("Dừng", () => page.getByRole("button", { name: "Dừng phát nhanh", exact: true }).click());
+  await funk.act("Lưu Style…", () => toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click());
   const dialogFunk = dialogOf(page);
   await dialogFunk.waitFor();
   await funk.act("Đổi tên Style", () => dialogFunk.getByRole("textbox", { name: "Tên Style", exact: true }).fill("Funk Pop 4/4 thử nghiệm"));
@@ -400,10 +410,12 @@ try {
   await page.getByRole("button", { name: "Dừng phát nhanh", exact: true }).click();
   check("4/4 Style: instrument change and mute persisted across reload and play from the library", `instrument ${chosenInstrument}`);
 
-  await toolbar(page).getByText("Mở Style", { exact: true }).click();
-  await page.getByRole("button", { name: "Mở file Yamaha (.sty)…" }).click();
+  await openImportView(page);
   await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(harbor);
   await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  // R13: the section selects live in the (closed by default) Advanced area; hook adaptation only.
+  const advancedToggle = page.getByRole("button", { name: "Nâng cao", exact: true });
+  if ((await advancedToggle.getAttribute("aria-pressed")) !== "true") await advancedToggle.click();
   await page.waitForFunction(() => document.body.innerText.includes("Harbor A"), null, { timeout: 90000 });
   await page.waitForTimeout(500);
   await page.getByLabel("Section nguồn cho Main A").selectOption("Harbor A");
@@ -420,9 +432,9 @@ try {
   const soundingChip = await page.locator('[data-testid="chord-timeline"]:visible .chord-chip.sounding').innerText();
   assert(/^G/.test(soundingChip), soundingChip);
   check("chord timeline shows positions per bar and highlights the sounding chord", `${timeline} · sounding ${soundingChip.replace(/\s+/g, " ")}`);
-  await page.getByRole("button", { name: "Dừng", exact: true }).click();
+  await page.getByRole("button", { name: "Dừng phát nhanh", exact: true }).click();
   check("6/8: chord G@4 sounds at position 4 (R02 rule) in the editor", harborSeen.at(-1));
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialogHarbor = await saveInDialog(page, { name: "Harbor Swing 6/8 thử nghiệm", category: "Jazz", basis: "Nguyên bản do dự án tự tạo", statement: "Fixture nguyên bản 6/8 do dự án tự tạo." });
   const harborAck = dialogHarbor.getByLabel("Tôi đã xem các cảnh báo trên trước khi xuất bản.");
   if (await harborAck.count()) await harborAck.check();
@@ -458,7 +470,7 @@ try {
     report.layout[name] = { viewport: [width, height], dock: box, pageHeight };
     await shot(page, `07-editor-${name}-scrolled-bottom`);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+    await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
     const dialog = dialogOf(page);
     await dialog.waitFor();
     const dialogBox = await dialog.boundingBox();

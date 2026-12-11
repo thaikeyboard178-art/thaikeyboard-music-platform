@@ -189,6 +189,7 @@ async function publishFixture(page) {
   await tab(page, "Style Editor").click();
   await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(fixture("lab-original-sff2.sty"));
   await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
   await page.waitForFunction(() => document.body.innerText.includes("Verse"), null, { timeout: 90000 });
   await page.waitForTimeout(500);
   for (const [label, name] of Object.entries({ "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B" })) {
@@ -196,9 +197,9 @@ async function publishFixture(page) {
   }
   await page.locator(".chord-input input").fill("C | Dm | Em | F");
   await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
-  await page.locator('[data-track-id="0:2"]').getByRole("checkbox", { name: /Ngoài âm vực/ }).check();
+  // R13: a note beyond the sample range is handled automatically; there is no box to tick.
   await page.locator("button.stop").first().click().catch(() => undefined);
-  await toolbar(page).getByRole("button", { name: "Lưu Style…", exact: true }).click();
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
   await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill("Fixture Pop R10");

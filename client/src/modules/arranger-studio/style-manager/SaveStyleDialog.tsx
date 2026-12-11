@@ -37,6 +37,8 @@ export interface SaveStyleDialogProps {
   /** After a data conflict: close this dialog and open the newest data of the Style. Nothing is overwritten. */
   readonly onReopen?: (styleId: string) => void;
   readonly onClose: () => void;
+  /** R13: which of the three header buttons opened the dialog. The matching action is highlighted so one more click completes it. */
+  readonly intent?: "draft" | "publish" | "export";
 }
 
 const basisLabels: Readonly<Record<RightsBasis, string>> = {
@@ -229,11 +231,11 @@ export function SaveStyleDialog(props: SaveStyleDialogProps) {
         {result.issues.length > 0 && <ul>{result.issues.map(item => <li key={item}>{item}</li>)}</ul>}</div>}
       {saveState === "conflict" && link && props.onReopen && <p><button type="button" data-testid="reopen-fresh" onClick={() => props.onReopen?.(link.styleId)}>Mở lại dữ liệu mới nhất</button></p>}
       <div className="dialog-actions">
-        <button type="button" onClick={() => void run("draft")} disabled={!canDraft}>Lưu bản nháp</button>
-        <button type="button" className="primary" onClick={() => void run("publish")} disabled={!canPublish}>{published ? "Cập nhật và xuất bản bản mới" : "Xuất bản"}</button>
+        <button type="button" data-action="draft" className={props.intent === "draft" ? "primary" : undefined} onClick={() => void run("draft")} disabled={!canDraft}>Lưu bản nháp</button>
+        <button type="button" data-action="publish" className={props.intent && props.intent !== "publish" ? undefined : "primary"} onClick={() => void run("publish")} disabled={!canPublish}>{published ? "Cập nhật và xuất bản bản mới" : "Xuất bản"}</button>
         <button type="button" onClick={() => void run("save-as-new")} disabled={!canDraft}>Lưu thành Style mới</button>
         {published && <button type="button" onClick={() => void run("unpublish")} disabled={busy}>Gỡ xuất bản</button>}
-        <button type="button" onClick={exportFile} disabled={!built.document}>Xuất file (không lưu vào thư viện)</button>
+        <button type="button" data-action="export" className={props.intent === "export" ? "primary" : undefined} onClick={exportFile} disabled={!built.document}>Xuất file (không lưu vào thư viện)</button>
       </div>
     </div>
   </div>;

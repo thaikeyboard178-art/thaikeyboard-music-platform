@@ -35,6 +35,8 @@ try {
   pass("panel is present and ready on the SFF2 fixture");
 
   // The five owner progressions are offered with the exact spelling.
+  // R13: the scenarios sit under "Tùy chọn nghe liên tục", closed by default.
+  await panel.locator("summary", { hasText: "Tùy chọn nghe liên tục" }).click();
   const presets = await panel.getByRole("group", { name: "Vòng hòa âm kiểm chứng" }).getByRole("button").allTextContents();
   assert.deepEqual(presets.map(text => text.replace(/^[A-E] · /, "")), ["C | G | Am | F", "Am | F | Dm | E7", "Cmaj7 | G/B | Am7 | F/A", "Dm7 | G7(b9) | Cm | Cm", "C, Am7 | Dm7, G7"]);
   pass("five progressions A–E offered exactly as written");
@@ -89,6 +91,8 @@ try {
   pass("Section Mode: a chord typed for one step is the chord that sounds", own.join(" "));
 
   // A section without source data stays unplayable and says why.
+  // R13: the section mapping is in Advanced settings (closed by default).
+  await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
   await page.getByLabel("Section nguồn cho Fill A").selectOption("");
   await panel.getByLabel("Chuỗi section", { exact: true }).selectOption({ label: "Main A → Fill A → Main B" });
   assert(await panel.getByRole("button", { name: "Phát chuỗi section" }).isDisabled());
