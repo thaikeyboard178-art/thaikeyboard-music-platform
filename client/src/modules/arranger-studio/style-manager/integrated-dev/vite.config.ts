@@ -47,8 +47,24 @@ function memberLibraryPage(): Plugin {
   };
 }
 
+/** `/dev/arranger-studio`: the User Arranger Studio (R07) for a signed-in account (development only; see arranger-studio.tsx). */
+function arrangerStudioPage(): Plugin {
+  const entry = fileURLToPath(new URL("./arranger-studio.tsx", import.meta.url));
+  return {
+    name: "r07-arranger-studio",
+    configureServer(server) {
+      server.middlewares.use("/dev/arranger-studio", async (request, response) => {
+        const html = `<!doctype html><html lang="vi"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />` +
+          `<title>Arranger Studio (dev)</title></head><body><div id="root"></div><script type="module" src="/@fs${entry}"></script></body></html>`;
+        response.setHeader("Content-Type", "text/html");
+        response.end(await server.transformIndexHtml(request.url ?? "/", html));
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [publicPlatformConfig(), memberLibraryPage(), react(), tailwindcss(), styleImportLabServer()],
+  plugins: [publicPlatformConfig(), memberLibraryPage(), arrangerStudioPage(), react(), tailwindcss(), styleImportLabServer()],
   resolve: {
     alias: {
       "@": resolve(repo, "client", "src"),

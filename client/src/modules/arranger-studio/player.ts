@@ -1,4 +1,5 @@
 import type { Arrangement } from "./arrangement";
+import { clicksBetween, noClicks, pulseTicks, type ClickOptions } from "./click";
 import { sameRef, type MixerSettings, type Ref, type Style, type TickRange } from "./model";
 import { Sampler, type MixLevels } from "./sampler";
 import { PlaybackSchedule, secondsPerTick } from "./schedule";
@@ -10,11 +11,21 @@ const leadSeconds = 0.045;
 
 export type PlayerPhase = "stopped" | "loading" | "playing" | "paused";
 
+export interface PlayerSnapshot {
+  readonly phase: PlayerPhase;
+  readonly tick: number;
+  readonly error: string;
+  /** True while the count-in clicks before the music (R07). */
+  readonly countingIn?: boolean;
+}
+
 interface Run {
   schedule: PlaybackSchedule;
   anchor: number;
   secondsPerTick: number;
   queued: number;
+  /** Seconds of count-in before `anchor` (0 without count-in). */
+  countIn: number;
 }
 
 export class ArrangerPlayer {
@@ -36,6 +47,8 @@ export class ArrangerPlayer {
   private played = 0;
   private missed = 0;
   private timingBins = new Uint32Array(101);
+  private click: ClickOptions = noClicks;
+  private readonly clickVoices = new Set<AudioScheduledSourceNode>();
   private readonly decodedCache?: DecodedSampleCache;
 
   constructor(
@@ -55,8 +68,16 @@ export class ArrangerPlayer {
     return this.run ? this.run.schedule.position(this.clockTick(this.run)) : this.position;
   }
 
-  snapshot() {
-    return { phase: this.phase, tick: this.currentTick, error: this.error };
+  snapshot(): PlayerSnapshot {
+    const run = this.run;
+    const countingIn = !!run && run.countIn > 0 && !!this.context && this.context.currentTime < run.anchor;
+    return { phase: this.phase, tick: this.currentTick, error: this.error, countingIn };
+  }
+
+  /** Metronome and count-in (R07). Off by default, so every earlier screen plays exactly as before. */
+  setClick(click: ClickOptions): void {
+    this.click = click;
+    if (!click.metronome) this.silenceClicks(true);
   }
 
   metrics() {
@@ -70,7 +91,8 @@ export class ArrangerPlayer {
     };
   }
 
-  async play(score: Arrangement, tempo: number, mix: MixerSettings, loop?: TickRange): Promise<void> {
+  /** `countIn` false: no count-in even when it is on (R07 uses it to swap in an edited score without stopping the music). */
+  async play(score: Arrangement, tempo: number, mix: MixerSettings, loop?: TickRange, countIn = true): Promise<void> {
     if (this.phase === "playing" || this.phase === "loading") return;
     const request = ++this.epoch;
     this.score = score;
@@ -109,17 +131,25 @@ export class ArrangerPlayer {
       this.loaded = bank;
       this.sampler.setMix(this.mix!);
       if (this.position >= score.durationTicks) this.position = 0;
-      this.startRun();
+      this.startRun(countIn);
     } catch (error) {
       if (request === this.epoch) this.fail(error);
     }
   }
 
-  private startRun(): void {
+  private startRun(fromPlay = false): void {
     this.cancelRun();
     const schedule = new PlaybackSchedule(this.score!, this.position, this.loop);
-    this.run = { schedule, anchor: this.context!.currentTime + leadSeconds, secondsPerTick: secondsPerTick(this.tempo), queued: 0 };
+    const tickSeconds = secondsPerTick(this.tempo);
+    const countIn = fromPlay && this.click.countInBars > 0 ? this.click.countInBars * this.score!.barTicks * tickSeconds : 0;
+    this.run = { schedule, anchor: this.context!.currentTime + leadSeconds + countIn, secondsPerTick: tickSeconds, queued: 0, countIn };
     this.position = schedule.startTick;
+    if (countIn > 0) {
+      const pulse = this.pulse();
+      const beats = Math.round(this.click.countInBars * this.score!.barTicks / pulse);
+      const barPulses = Math.round(this.score!.barTicks / pulse);
+      for (let beat = 0; beat < beats; beat++) this.playClick(this.run.anchor - countIn + beat * pulse * tickSeconds, beat % barPulses === 0);
+    }
     this.phase = "playing";
     this.pump();
     this.changed();
@@ -160,6 +190,12 @@ export class ArrangerPlayer {
         this.timingBins[Math.min(100, Math.ceil((when - planned) * 1000))]++;
         this.played++;
       }
+      if (this.click.metronome) {
+        for (const click of clicksBetween(run.schedule, run.queued, through, this.pulse(), this.score!.barTicks)) {
+          const at = run.anchor + click.elapsed * run.secondsPerTick;
+          if (at >= context.currentTime - 0.005) this.playClick(Math.max(at, context.currentTime + 0.001), click.accent);
+        }
+      }
     } catch (error) {
       this.fail(error);
       return;
@@ -177,6 +213,45 @@ export class ArrangerPlayer {
     this.timer = undefined;
     this.run = undefined;
     this.sampler?.silence();
+    this.silenceClicks(false);
+  }
+
+  private pulse(): number {
+    const score = this.score!;
+    return pulseTicks(score.style.meter, score.beatTicks);
+  }
+
+  /** A short synthesized click straight to the output: it is a guide for the student, not part of the mix or of an export. */
+  private playClick(when: number, accent: boolean): void {
+    const context = this.context;
+    if (!context) return;
+    const tone = context.createOscillator();
+    const level = context.createGain();
+    tone.frequency.value = accent ? 1760 : 1175;
+    level.gain.setValueAtTime(0.0001, when);
+    level.gain.exponentialRampToValueAtTime(accent ? 0.5 : 0.3, when + 0.002);
+    level.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+    tone.connect(level).connect(context.destination);
+    tone.start(when);
+    tone.stop(when + 0.06);
+    this.clickVoices.add(tone);
+    tone.onended = () => {
+      this.clickVoices.delete(tone);
+      level.disconnect();
+    };
+  }
+
+  /** Stops clicks not yet heard. `futureOnly` keeps a click already sounding (turning the metronome off mid-beat). */
+  private silenceClicks(futureOnly: boolean): void {
+    const now = this.context?.currentTime ?? 0;
+    for (const voice of this.clickVoices) {
+      try {
+        voice.stop(futureOnly ? Math.max(now, now + 0.001) : 0);
+      } catch {
+        // already stopped
+      }
+      if (!futureOnly) this.clickVoices.delete(voice);
+    }
   }
 
   private fail(error: unknown): void {
