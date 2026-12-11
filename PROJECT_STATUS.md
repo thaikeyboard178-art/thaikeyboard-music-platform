@@ -130,6 +130,17 @@ Hiệu chỉnh Instrument Gain và Style Mixer trên `mt-05v2-arranger-studio`, 
 - **Kiểm thử** Arranger 306/306, Python 12/12, full regression 1898/1898 (lượt đầu 1897/1898: một test Piano Academy flaky, đạt khi chạy riêng và khi chạy lại; không có thay đổi ở Piano Academy), Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24, Audition Lab 7/7, R05A (nạp hồ sơ + trang nghe) PASS, hai trình duyệt Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS. [Audit](docs/arranger-studio/audits/MT-05V2-R05A-AUDIT.md)
 - **Điểm dừng** chờ chủ dự án nghe A/B/C và chọn phương án mixing; quyết định về Instrument Gain toàn cục. Chưa bắt đầu R06.
 
+## Arranger Studio V2 — MT-05V2.R06
+
+Admin Style Manager và quy trình mixing trên `mt-05v2-arranger-studio`, tiếp tục từ checkpoint R05A `aa5a9d208de33699086f5d00de909d7d7a44f29f`. Core Sound Library 03D, Arranger Engine (đường tín hiệu), pattern, CASM, Harmony Engine, hạ tầng dùng chung và production V42 giữ nguyên. **Chưa merge `main`, chưa deploy, không migration production, không PR.**
+
+- **Đã làm** quy trình Import → Mapping → Basic Mix → Audition → Manual Edit → Save Draft → Publish chạy trong giao diện (không JSON/commit/build): bố cục hai cột có cột studio dính (Playback, Nghe liên tục, Basic Mix, Mixer); Basic Mix tạo bản mix khởi điểm theo thể loại, vai trò track, Instrument Calibration, Source Mix và mức đo thật từng track (không AI); đồng hồ mức từng track + Master có cảnh báo clip; so sánh Trước/Sau; Reset/Giữ Source Mix. Bốn tầng mixing tách bạch: Instrument Calibration (chỉ đọc) / Basic Mix / Admin Style Mix (lưu cùng Revision) / User Mixer. **Solo không bao giờ được lưu**; Mute được lưu như trước.
+- **Kiểm chứng** trên Worker + D1 thật, hai trình duyệt, ba nhóm thể loại bằng fixture nguyên bản (Pop 4/4, Waltz 3/4, Jazz 6/8): mở lại khôi phục đúng mixer, Member nhận đúng Admin Style Mix, Revision mới không làm đổi bản đang xuất bản (26/26).
+- **Chưa đánh giá** chất lượng âm nhạc của Basic Mix; bảng mục tiêu theo thể loại là giá trị khởi điểm chưa ai nghe. Chưa áp dụng guitar −11 dB / organ −9 dB (chỉ đề xuất).
+- **Chờ duyệt** tích hợp Admin Dashboard (`AdminPage.tsx`, `adminData.ts`): chưa sửa file dùng chung nào; phương án phục vụ nhập Yamaha và Sound Library ở production chưa quyết.
+- **Kiểm thử** Arranger 334/334, Python 12/12, full regression 1926/1926, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32 (lượt đầu FAIL ở kiểm tra 19 do cuộc đua của kịch bản cũ; chạy lại đạt 32/32), 24 preset 24/24, Audition Lab 7/7, R05A PASS, workflow R06 26/26, hai trình duyệt Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS. [Audit](docs/arranger-studio/audits/MT-05V2-R06-AUDIT.md)
+- **Điểm dừng** chờ chủ dự án nghe Source ↔ Basic Mix, quyết định tích hợp Admin Dashboard, Mute, Instrument Calibration. Chưa bắt đầu R07.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)
