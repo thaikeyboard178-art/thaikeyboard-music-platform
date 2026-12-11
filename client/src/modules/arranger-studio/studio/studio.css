@@ -314,3 +314,16 @@
 .arranger-studio .as-kept code { font-family: inherit; font-weight: 600; white-space: pre-wrap; }
 .arranger-studio .as-kept-sections { margin: 8px 0; padding-left: 22px; display: grid; gap: 4px; }
 .arranger-studio .as-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* MT-05V2.R09 · MIDI performance panel */
+.arranger-studio .as-center > .as-performance { padding: 14px; border: 1px solid var(--as-line); border-radius: 12px; background: var(--as-panel); }
+.arranger-studio .as-performance > .as-hint { margin: 0 0 10px; }
+.arranger-studio .as-performance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.arranger-studio .as-performance-grid label { display: grid; gap: 4px; font-size: 12.5px; color: var(--as-muted); }
+.arranger-studio .as-performance-grid select, .arranger-studio .as-performance-grid input { width: 100%; color: var(--as-ink); }
+.arranger-studio .as-performance-actions { margin-bottom: 8px; }
+.arranger-studio .as-record { font-weight: 600; color: var(--as-clip); border-color: #f2c6bf; }
+.arranger-studio .as-record.is-recording, .arranger-studio .as-record[aria-pressed="true"] { background: var(--as-clip); border-color: var(--as-clip); color: #fff; }
+.arranger-studio .as-performance-connect { margin-bottom: 10px; }
+.arranger-studio .as-performance-sound { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--as-muted); }
+.arranger-studio .as-performance-sound select { color: var(--as-ink); max-width: 220px; }

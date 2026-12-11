@@ -95,7 +95,8 @@ export class DecodedSampleCache {
 
 export function requiredInstruments(score: Arrangement): string[] {
   const active = new Set(score.events.map(event => event.trackId));
-  return [...new Set(score.style.tracks.filter(track => active.has(track.id)).map(track => track.instrumentId))].sort();
+  // A "live" track (the student's own playing, R09) needs its sound even before it has any note.
+  return [...new Set(score.style.tracks.filter(track => active.has(track.id) || track.role === "live").map(track => track.instrumentId))].sort();
 }
 
 export async function loadSoundBank(

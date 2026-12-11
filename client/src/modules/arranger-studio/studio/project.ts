@@ -9,6 +9,7 @@
  * Style Import Lab and the Style Manager use. There is no second engine.
  */
 import { compileArrangement, type Arrangement } from "../arrangement";
+import { coreInstrumentCatalog } from "../core-sound-library";
 import { parseChord } from "../chords";
 import {
   isMain, mixForTrack, usesHarmony, type Harmony, type MixerSettings, type Progression, type Project, type SectionInstance,
@@ -18,6 +19,7 @@ import { readProgressionText } from "../progression-text";
 import { secondsPerTick } from "../schedule";
 import { describeSections, meterBarTicks, meterUnitTicks, sectionLabels, sectionOrder, type Playback } from "../style-library/document";
 import { neutralMix, persistentMixer } from "../style-library/mixer-state";
+import { readPerformance, type ProjectPerformance } from "./performance";
 
 export const projectFormat = "thaikeyboard-arranger-project";
 export const projectSchemaVersion = 1;
@@ -80,7 +82,14 @@ export interface StudioProject {
   readonly loop: { readonly mode: LoopMode; readonly sectionId?: string };
   readonly metronome: boolean;
   readonly countInBars: 0 | 1 | 2;
+  /** The student's MIDI performance (R09): a separate track over the accompaniment. It never takes part in the harmony. */
+  readonly performance?: ProjectPerformance;
 }
+
+/** Instruments the performance may use: the pitched instruments of the Core Sound Library. */
+export const performanceInstruments = coreInstrumentCatalog.filter(instrument => instrument.kind === "pitched")
+  .map(instrument => ({ id: instrument.id, name: instrument.displayName }));
+const isPerformanceInstrument = (id: string) => performanceInstruments.some(instrument => instrument.id === id);
 
 // ---- chords and bars ---------------------------------------------------------------------------------------------------
 
@@ -538,6 +547,7 @@ export function readProject(value: unknown): StudioProject {
   const loop = isRecord(value.loop) && (value.loop.mode === "off" || value.loop.mode === "song" || value.loop.mode === "section") ? value.loop : { mode: "off" };
   const countIn = value.countInBars === 1 || value.countInBars === 2 ? value.countInBars : 0;
   const mixer = readMix(value.mixer);
+  const performance = readPerformance(value.performance, isPerformanceInstrument);
   return {
     format: projectFormat, schemaVersion: projectSchemaVersion, id: value.id, title: value.title, createdAt: value.createdAt, updatedAt: value.updatedAt,
     style: { styleId: style.styleId, revision: style.revision, name: style.name, categoryName: style.categoryName,
@@ -547,6 +557,7 @@ export function readProject(value: unknown): StudioProject {
     ...(mixer ? { mixer } : {}),
     loop: { mode: loop.mode as LoopMode, ...(loop.mode === "section" && isText(loop.sectionId, 80) && ids.has(loop.sectionId) ? { sectionId: loop.sectionId } : {}) },
     metronome: value.metronome === true, countInBars: countIn,
+    ...(performance ? { performance } : {}),
   };
 }
 

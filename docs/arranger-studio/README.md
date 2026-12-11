@@ -23,5 +23,6 @@
 | [Sound Library Delivery](sound-library-delivery.md) | Vị trí 401 mẫu, phục dựng, giới hạn Sites và đề xuất R2 (riêng) |
 | [User Arranger Studio (R07)](user-studio-r07.md) | Studio của học viên: thư viện Style, hợp âm, cấu trúc bài, mixer, dự án, xuất WAV/MIDI |
 | [Tích hợp ứng dụng chính (R08)](main-app-integration-r08.md) | Route `/arranger-studio`, banner Trang chủ, đăng nhập, deep link, kiểm thử Chromium |
+| [Ghi phần biểu diễn MIDI (R09)](midi-performance-r09.md) | Đàn MIDI qua Web MIDI, track "Biểu diễn" riêng không điều khiển hợp âm, punch-in, bù trễ, xuất WAV/MIDI tách bạch |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)

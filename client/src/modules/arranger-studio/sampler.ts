@@ -31,7 +31,7 @@ export interface MixLevels {
 /** A sample at or above this level counts as clipping (-0.1 dBFS). */
 export const clipThreshold = 10 ** (-0.1 / 20);
 
-interface Voice {
+export interface Voice {
   readonly source: AudioBufferSourceNode;
   readonly envelope: GainNode;
   readonly started: number;
@@ -127,8 +127,9 @@ export class Sampler {
     }
   }
 
+  /** Schedules one event; returns the voice it started (for `releaseVoice`), or undefined when nothing sounds. */
   schedule(event: ScoreEvent, when: number, noteEnd: number, cycle: number, cutoff?: number,
-    pitchChanges: readonly ScheduledPitch[] = []): void {
+    pitchChanges: readonly ScheduledPitch[] = []): Voice | undefined {
     const bus = this.buses.get(event.trackId);
     if (!bus) throw new Error(`Không tìm thấy track âm thanh ${event.trackId}.`);
     const { sample, rate } = this.bank.select(bus.track.instrumentId, event, cycle);
@@ -147,7 +148,7 @@ export class Sampler {
     const lastRate = rates[rates.length - 1];
     const naturalEnd = lastRate.time + rest / lastRate.rate;
     const limit = Math.min(naturalEnd, cutoff ?? Infinity);
-    if (limit <= when) return;
+    if (limit <= when) return undefined;
     const release = Math.min(limit, event.kind === "hit" ? naturalEnd : noteEnd);
     const ends = Math.min(limit, release + sample.releaseSeconds);
     const fadeStart = Math.max(when, Math.min(release, ends - 0.006));
@@ -192,6 +193,12 @@ export class Sampler {
     };
     source.start(when);
     source.stop(ends);
+    return voice;
+  }
+
+  /** Ends a voice started by `schedule` (a key released on a MIDI keyboard while monitoring, R09). */
+  releaseVoice(voice: Voice, time = this.context.currentTime): void {
+    this.release(voice, time, 0.06);
   }
 
   private release(voice: Voice, time: number, fade: number): void {

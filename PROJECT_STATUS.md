@@ -186,6 +186,15 @@ Tích hợp Arranger Studio vào ứng dụng chính, tiếp tục từ checkpoi
 - **Trước khi merge `main`** cần quyết định hosting Style API và mẫu âm 03D cho production.
 - **Tiếp theo** (không dừng chờ nghiệm thu từng bước, theo chỉ đạo): thu MIDI biểu diễn, thu micro/audio interface, xuất MP3 (đã được phép dùng lamejs), rồi tích hợp tổng thể và bàn giao.
 
+## Arranger Studio V2 — MT-05V2.R09
+
+Ghi phần biểu diễn MIDI trong Arranger Studio, tiếp tục từ checkpoint R08 `60b200371acce8d44c6f7f183e2a3356a2a299f5`. **Chưa merge `main`, chưa deploy, không migration production, không PR.**
+
+- **Đã làm** bảng "Biểu diễn (MIDI)": kết nối đàn qua Web MIDI (chỉ hỏi quyền khi bấm), ghi cùng nhạc đệm thành track riêng "Biểu diễn" (âm sắc có cao độ của Core 03D, cùng engine), nghe ngay khi chơi, pedal giữ, punch-in, bù trễ theo thiết bị, ±10 ms, dải mixer riêng, lưu trong dự án. Xuất: nhạc đệm (như R07) / nhạc đệm + biểu diễn / chỉ biểu diễn, cả WAV và MIDI. **Phần biểu diễn không điều khiển hợp âm.** Trình duyệt không có Web MIDI được báo rõ, không có nút giả.
+- **File dùng chung:** không sửa. Không thêm dependency.
+- **Kiểm thử** Arranger 378/378, full regression 1975/1975, Python 12/12, Sites smoke 5/5, các bài Chromium trước giữ nguyên kết quả, ghi MIDI R09 12/12. Tất cả đạt ngay lượt đầu trên mã cuối. [Audit](docs/arranger-studio/audits/MT-05V2-R09-AUDIT.md) · [Tài liệu](docs/arranger-studio/midi-performance-r09.md)
+- **Tiếp theo:** thu micro/audio interface (R10), xuất MP3 (R11), tích hợp tổng thể và bàn giao (R12).
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

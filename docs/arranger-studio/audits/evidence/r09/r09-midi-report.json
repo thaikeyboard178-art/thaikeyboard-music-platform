@@ -1,0 +1,116 @@
+{
+ "origin": "http://127.0.0.1:4197",
+ "checks": [
+  {
+   "name": "integrated dev environment started (main client; Worker + D1 test bed in front, fresh D1)",
+   "detail": "http://127.0.0.1:4197"
+  },
+  {
+   "name": "Admin publishes the fixture Pop 4/4 Style (Dashboard -> Style Manager)",
+   "detail": ""
+  },
+  {
+   "name": "A browser without Web MIDI says so and shows no record button; a refused MIDI permission is reported, still no record button",
+   "detail": ""
+  },
+  {
+   "name": "Recording over the accompaniment: 4 notes land in bars 2–3; an E minor triad played over bar 3 leaves the written F chord in place",
+   "detail": "heard in bar 3 while playing Em: F"
+  },
+  {
+   "name": "Stored performance: C5 at bar 2 beat 1, the triad at bar 3 beat 1 held by the pedal, chords of the project unchanged (C | Am | F | G)",
+   "detail": "72@4012-4397 64@7869-8855 67@7870-8855 71@7870-8855"
+  },
+  {
+   "name": "The performance is a mixer strip of its own (Biểu diễn) and is heard on playback through the same engine",
+   "detail": "meter -17.3 dB in bar 2"
+  },
+  {
+   "name": "Punch-in from bar 3 replaces only what follows (bar 2 kept); +10 ms moves every note 14 ticks at 90 BPM; the instrument changes to Rhodes",
+   "detail": "72@4026 79@8666"
+  },
+  {
+   "name": "After a reload the saved project opens with its performance (2 notes, Rhodes) and its mixer strip; without a keyboard connected it can still be edited, cleared and exported",
+   "detail": ""
+  },
+  {
+   "name": "Exports kept apart: accompaniment only (no Biểu diễn track), accompaniment + performance, performance only — MIDI and WAV",
+   "detail": "MIDI tracks 9/10/1; performance WAV peak 0.118"
+  },
+  {
+   "name": "'Xóa phần biểu diễn' (confirmed) removes the notes and the mixer strip",
+   "detail": ""
+  },
+  {
+   "name": "Leaving the Studio closes the audio; a key pressed afterwards reaches nothing",
+   "detail": ""
+  },
+  {
+   "name": "No console errors in any browser",
+   "detail": "0 network notes ignored"
+  }
+ ],
+ "consoleErrors": [],
+ "ignoredConsole": [],
+ "screenshots": [
+  "r09-recorded.png"
+ ],
+ "observations": {
+  "afterTake": {
+   "disabled": false,
+   "title": "",
+   "text": "● Ghi"
+  },
+  "recorded": {
+   "notes": [
+    {
+     "key": 72,
+     "velocity": 100,
+     "startTick": 4012,
+     "endTick": 4397
+    },
+    {
+     "key": 64,
+     "velocity": 90,
+     "startTick": 7869,
+     "endTick": 8855
+    },
+    {
+     "key": 67,
+     "velocity": 90,
+     "startTick": 7870,
+     "endTick": 8855
+    },
+    {
+     "key": 71,
+     "velocity": 90,
+     "startTick": 7870,
+     "endTick": 8855
+    }
+   ],
+   "sentBar2": 4568.600000000559,
+   "clock": {
+    "currentTime": 3.3610884353741497,
+    "performanceNow": 4582.799999999814,
+    "outputLatency": 0.032,
+    "baseLatency": 0.01,
+    "stampContextTime": 3.3203050000000003,
+    "stampPerformanceTime": 4575.600000000559,
+    "position": "Ô 2 · phách 1"
+   }
+  },
+  "exports": {
+   "midiTracks": {
+    "accompaniment": 9,
+    "both": 10,
+    "performance": 1
+   },
+   "wavBytes": {
+    "accompaniment": 6991364,
+    "both": 6991364,
+    "performance": 6991364
+   },
+   "performancePeak": 0.118072509765625
+  }
+ }
+}

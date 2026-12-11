@@ -1,13 +1,17 @@
 import type { Arrangement } from "./arrangement";
 import { clicksBetween, noClicks, pulseTicks, type ClickOptions } from "./click";
 import { sameRef, type MixerSettings, type Ref, type Style, type TickRange } from "./model";
-import { Sampler, type MixLevels } from "./sampler";
+import { Sampler, type MixLevels, type Voice } from "./sampler";
 import { PlaybackSchedule, secondsPerTick } from "./schedule";
 import { DecodedSampleCache, loadSoundBank, requiredInstruments, type SoundBank, type SoundPackDefinition } from "./sound-bank";
 
 const horizonSeconds = 0.14;
 const pollMs = 25;
 const leadSeconds = 0.045;
+/** A recorded note this close before the first beat belongs to the first beat (R09). */
+const earlyGraceSeconds = 0.15;
+/** A monitored key held longer than this stops by itself. */
+const monitorMaxSeconds = 30;
 
 export type PlayerPhase = "stopped" | "loading" | "playing" | "paused";
 
@@ -297,6 +301,55 @@ export class ArrangerPlayer {
     this.position = this.currentTick;
     this.loop = loop;
     if (this.run) this.startRun();
+  }
+
+  /**
+   * The song position the student HEARD at a `performance.now()` time in ms (a MIDI message's time stamp, R09). The audio output
+   * is behind the context clock by the output latency, so a key pressed with the beat the student hears lands on that beat.
+   * Undefined when nothing plays, during the count-in, and after the end of a run without loop. A note a few ms before the
+   * first beat is put on the first beat.
+   */
+  tickAtPerformanceTime(performanceMs: number): number | undefined {
+    const run = this.run;
+    const context = this.context;
+    if (!run || !context || this.phase !== "playing") return undefined;
+    const heard = this.heardContextTime(context, performanceMs);
+    const elapsed = (heard - run.anchor) / run.secondsPerTick;
+    if (elapsed < -earlyGraceSeconds / run.secondsPerTick) return undefined;
+    const clamped = Math.max(0, elapsed);
+    if (!run.schedule.loop && clamped >= run.schedule.firstLength) return undefined;
+    return run.schedule.position(clamped);
+  }
+
+  /** The context time whose sound reaches the speakers at `performanceMs`. */
+  private heardContextTime(context: AudioContext, performanceMs: number): number {
+    const stamp = typeof context.getOutputTimestamp === "function" ? context.getOutputTimestamp() : undefined;
+    if (stamp && stamp.contextTime !== undefined && stamp.performanceTime !== undefined && stamp.performanceTime > 0) {
+      return stamp.contextTime + (performanceMs - stamp.performanceTime) / 1000;
+    }
+    const latency = (context.outputLatency || 0) + (context.baseLatency || 0);
+    return context.currentTime - latency + (performanceMs - performance.now()) / 1000;
+  }
+
+  /**
+   * Sounds a key pressed on a MIDI keyboard now, through the bus of `trackId`, so the student hears what they play (R09).
+   * Returns a handle for `monitorRelease`; undefined when the sounds are not loaded yet. Monitoring is never recorded by itself.
+   */
+  monitor(trackId: string, key: number, velocity: number): Voice | undefined {
+    const context = this.context;
+    const sampler = this.sampler;
+    if (!context || !sampler || context.state !== "running" || !this.score?.style.tracks.some(track => track.id === trackId)) return undefined;
+    const when = context.currentTime + 0.003;
+    try {
+      return sampler.schedule({ id: -1, trackId, sectionId: "", startTick: 0, endTick: 1, velocity: Math.max(1, Math.min(127, velocity)), kind: "note", midi: key, chordSymbol: "" },
+        when, when + monitorMaxSeconds, 0);
+    } catch {
+      return undefined;
+    }
+  }
+
+  monitorRelease(voice: Voice | undefined): void {
+    if (voice && this.context) this.sampler?.releaseVoice(voice, this.context.currentTime);
   }
 
   /** Levels while playing (and for the tail after stopping); undefined before the first note or without analysers. */

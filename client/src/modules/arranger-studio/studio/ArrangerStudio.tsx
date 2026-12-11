@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import type { Arrangement } from "../arrangement";
 import type { StudioSectionType } from "../model";
+import type { Voice } from "../sampler";
+import { secondsPerTick } from "../schedule";
 import { describePlaybackRegister } from "../sff-style";
 import { labSoundPack } from "../style-import-lab/sound-pack";
-import { compileDocumentSection, describeSections, meterLabel, sectionLabels } from "../style-library/document";
+import { compileDocumentSection, describeSections, meterBarTicks, meterLabel, sectionLabels } from "../style-library/document";
 import type { PlaybackDocument, PublishedSummary } from "../style-library/model";
 import { rangePolicy } from "../style-library/rules";
 import type { PinnedStyle, UserCatalogStore } from "../style-library/store";
@@ -14,15 +16,21 @@ import { usePlayer } from "../style-manager/use-player";
 import { ChordEditor } from "./ChordEditor";
 import { download, renderWav, safeFileBase } from "./exporters";
 import { exportMidi } from "./midi-export";
+import { PerformancePanel } from "./PerformancePanel";
+import {
+  emptyPerformance, latencyRangeMs, latencyToTicks, mergeTake, mixerForPart, mixerWithPerformance, notesBefore, PerformanceRecorder, performanceTrack,
+  performanceTrackId, shiftNotes, withPerformance, type MidiInputMessage, type PartChoice, type ProjectPerformance,
+} from "./performance";
 import {
   barsToText, changeMasterGain, changeTrackMix, compileProject, createProject, describePosition, describeTimeline, durationSeconds, effectiveMixer, formatTime, silenceTracks,
-  loopRange, newId, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
+  loopRange, newId, performanceInstruments, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
 } from "./project";
 import { DeviceProjectStore, projectFileName, projectFileText, readProjectFile, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
 import { StudioLibrary } from "./StudioLibrary";
 import { StudioMixer } from "./StudioMixer";
 import { TimelineEditor } from "./TimelineEditor";
 import { TransportBar } from "./TransportBar";
+import { useMidiInputs } from "./use-midi";
 import "./studio.css";
 
 export interface ArrangerStudioProps {
@@ -66,6 +74,28 @@ const nowIso = () => new Date().toISOString();
 const noTracks: readonly string[] = [];
 const keyOf = (project: StudioProject | undefined) => project ? JSON.stringify(storedProject(project)) : "";
 
+/** The MIDI latency adjustment belongs to the device (keyboard, interface, speakers), not to a project. */
+const latencyKey = "thaikeyboard.arranger-studio.midi-latency-ms.v1";
+function readLatency(): number {
+  try {
+    const value = Number(window.localStorage.getItem(latencyKey) ?? 0);
+    return Number.isInteger(value) && value >= latencyRangeMs[0] && value <= latencyRangeMs[1] ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+interface ActiveTake {
+  readonly recorder: PerformanceRecorder;
+  readonly fromTick: number;
+  readonly base: ProjectPerformance;
+  readonly inputName?: string;
+  started: boolean;
+}
+
+const exportSuffix: Record<PartChoice, string> = { accompaniment: "", both: "-kem-bieu-dien", performance: "-bieu-dien" };
+const exportName: Record<PartChoice, string> = { accompaniment: "nhạc đệm", both: "nhạc đệm kèm phần biểu diễn", performance: "phần biểu diễn" };
+
 export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref }: ArrangerStudioProps) {
   const [projects] = useState<ProjectStore>(() => projectStore ?? new DeviceProjectStore(window.localStorage));
   const { setRoot, layout } = useLayout();
@@ -88,6 +118,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const { player, snapshot } = usePlayer();
   const busyPlayer = snapshot.phase === "playing" || snapshot.phase === "loading";
   const { levels, clear } = useLevels(player, snapshot.phase === "playing" && source.current === "project");
+  const midi = useMidiInputs();
+  const [take, setTake] = useState<{ readonly fromTick: number; readonly notes: number }>();
+  const recording = useRef<ActiveTake | undefined>(undefined);
+  const [latencyMs, setLatencyMs] = useState(readLatency);
 
   const document = styleState.status === "ready" ? styleState.document : undefined;
   const dirty = !!project && keyOf(project) !== savedKey;
@@ -168,23 +202,28 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const played = useMemo(() => heard ? silenceTracks(heard, outOfRange) : undefined, [heard, outOfRange]);
   const loop = useMemo(() => compiled && project ? loopRange(compiled, project.loop) : undefined, [compiled, project]);
   const totalSeconds = score && project ? durationSeconds(score, project.tempoBpm) : undefined;
+  // The student's MIDI performance (R09) is added to the compiled accompaniment, never compiled with it: the harmony comes only
+  // from the written chords. `score`/`played` stay the accompaniment alone; `fullScore`/`fullPlayed` are what is heard.
+  const performance = project?.performance;
+  const fullScore = useMemo(() => score && withPerformance(score, performance), [score, performance]);
+  const fullPlayed = useMemo(() => played && mixerWithPerformance(played, performance, solo), [played, performance, solo]);
 
   // ---- player follows the project ------------------------------------------------------------------------------------------
   useEffect(() => { player.setClick({ metronome: !!project?.metronome, countInBars: project?.countInBars ?? 0 }); }, [player, project?.metronome, project?.countInBars]);
-  useEffect(() => { if (played && source.current === "project") player.setMix(played); }, [player, played]);
+  useEffect(() => { if (fullPlayed && source.current === "project") player.setMix(fullPlayed); }, [player, fullPlayed]);
   useEffect(() => { if (project && source.current === "project") player.setTempo(project.tempoBpm); }, [player, project?.tempoBpm]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (source.current === "project") player.setLoop(loop); }, [player, loop]);
+  useEffect(() => { if (source.current === "project" && !recording.current) player.setLoop(loop); }, [player, loop]);
   // An edit while the music plays: the new score takes over at the same position, without a count-in.
   useEffect(() => {
-    if (source.current !== "project" || !playing.current) return;
-    if (!score) { player.stop(); playing.current = undefined; return; }
-    if (playing.current !== score && (snapshot.phase === "playing" || snapshot.phase === "loading") && project && played) {
-      playing.current = score;
+    if (source.current !== "project" || !playing.current || recording.current) return;
+    if (!fullScore) { player.stop(); playing.current = undefined; return; }
+    if (playing.current !== fullScore && (snapshot.phase === "playing" || snapshot.phase === "loading") && project && fullPlayed) {
+      playing.current = fullScore;
       player.pause();
-      void player.play(score, project.tempoBpm, played, loop, false);
+      void player.play(fullScore, project.tempoBpm, fullPlayed, loop, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [score]);
+  }, [fullScore]);
   useEffect(() => {
     if (snapshot.phase === "stopped" && source.current === "preview") setPreview(undefined);
   }, [snapshot.phase]);
@@ -229,16 +268,21 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
 
   // ---- transport -------------------------------------------------------------------------------------------------------------
   function play() {
-    if (!score || !project || !played) return;
+    if (!fullScore || !project || !fullPlayed || recording.current) return;
     if (source.current === "preview") {
       player.stop();
       setPreview(undefined);
     }
     source.current = "project";
-    playing.current = score;
-    void player.play(score, project.tempoBpm, played, loop);
+    playing.current = fullScore;
+    void player.play(fullScore, project.tempoBpm, fullPlayed, loop);
+  }
+  function pause() {
+    if (recording.current) finishTake(player.currentTick);
+    player.pause();
   }
   function stop() {
+    if (recording.current) finishTake(player.currentTick);
     player.stop();
     playing.current = undefined;
     source.current = "project";
@@ -246,11 +290,132 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }
   function seek(fraction: number) {
     if (!score || source.current !== "project") return;
+    if (recording.current) pause();
     player.seek(Math.floor(fraction * score.durationTicks / (score.beatTicks)) * score.beatTicks);
   }
   function seekSection(id: string) {
     const span = score?.sections.find(item => compiled?.owner.get(item.id) === id);
-    if (span) player.seek(span.startTick);
+    if (!span) return;
+    if (recording.current) pause();
+    player.seek(span.startTick);
+  }
+
+  // ---- MIDI performance (R09) -------------------------------------------------------------------------------------------------
+  const reason = !project ? "Chọn Style để bắt đầu." : styleState.status === "blocked" ? "Style của dự án không phát được." : !document ? "Đang tải Style…" : compilation.error ? `Chưa phát được — ${compilation.error}` : undefined;
+  const recordBlocked = reason ?? (!score ? "Chưa có nhạc đệm để ghi cùng." : undefined);
+  /** Starts recording from the current position (after the count-in when it is on). Loop is off while recording. */
+  function startTake() {
+    if (!score || !project || !played || recordBlocked || recording.current || midi.status !== "ready" || !midi.inputId) return;
+    if (source.current === "preview") {
+      player.stop();
+      setPreview(undefined);
+    }
+    source.current = "project";
+    player.pause();
+    const fromTick = player.currentTick >= score.durationTicks ? 0 : player.currentTick;
+    if (fromTick !== player.currentTick) player.seek(fromTick);
+    const base = project.performance ?? emptyPerformance();
+    const offset = latencyToTicks(latencyMs, secondsPerTick(project.tempoBpm));
+    recording.current = { recorder: new PerformanceRecorder(stamp => player.tickAtPerformanceTime(stamp), offset), fromTick, base, inputName: midi.inputName, started: false };
+    setTake({ fromTick, notes: 0 });
+    // What plays while recording: the accompaniment and the notes kept before the punch-in point. The new take is heard live.
+    const live = withPerformance(score, base, true, notesBefore(base.notes, fromTick));
+    playing.current = live;
+    void player.play(live, project.tempoBpm, mixerWithPerformance(played, base, solo), undefined);
+  }
+  /** Ends the take at `endTick` and puts it into the performance (punch-in from where recording started). */
+  function finishTake(endTick: number) {
+    const active = recording.current;
+    if (!active) return;
+    recording.current = undefined;
+    releaseMonitors();
+    setTake(undefined);
+    const notes = active.recorder.finish(endTick);
+    if (!notes.length) {
+      setNotice({ kind: "info", text: "Không có nốt nào được ghi; phần biểu diễn giữ nguyên." });
+      return;
+    }
+    const recordedAt = nowIso();
+    edit(current => {
+      const base = current.performance ?? active.base;
+      return { ...current, performance: { ...base, notes: mergeTake(base.notes, notes, active.fromTick, Math.max(endTick, active.fromTick + 1)),
+        ...(active.inputName ? { inputName: active.inputName } : {}), recordedAt } };
+    });
+    const bar = score ? Math.floor(active.fromTick / score.barTicks) + 1 : 1;
+    setNotice({ kind: "ok", text: `Đã ghi ${notes.length} nốt từ ô ${bar}. Bấm Lưu để giữ phần biểu diễn trong dự án.` });
+  }
+  function cancelTake() {
+    recording.current = undefined;
+    releaseMonitors();
+    setTake(undefined);
+  }
+  function toggleRecord() {
+    if (recording.current) pause();
+    else startTake();
+  }
+  // The take ends with the music: at the end of the song, or when playback stops for any other reason.
+  useEffect(() => {
+    const active = recording.current;
+    if (!active) return;
+    if (snapshot.phase === "playing") active.started = true;
+    else if (snapshot.phase === "stopped" || snapshot.phase === "paused") {
+      if (active.started && !snapshot.error) finishTake(snapshot.phase === "stopped" && score ? score.durationTicks : player.currentTick);
+      else cancelTake();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot.phase]);
+
+  // Keys pressed on the MIDI keyboard: recorded while a take runs, and always heard through the performance track when it can sound.
+  const monitors = useRef(new Map<number, Voice | undefined>());
+  const pedal = useRef({ down: false, held: new Set<number>() });
+  function releaseMonitors() {
+    for (const voice of monitors.current.values()) player.monitorRelease(voice);
+    monitors.current.clear();
+    pedal.current = { down: false, held: new Set() };
+  }
+  const onMidi = useRef<(message: MidiInputMessage) => void>(() => undefined);
+  onMidi.current = (message: MidiInputMessage) => {
+    const active = recording.current;
+    if (active) {
+      active.recorder.receive(message);
+      setTake(current => current && current.notes !== active.recorder.noteCount ? { ...current, notes: active.recorder.noteCount } : current);
+    }
+    const [status = 0, key = 0, value = 0] = Array.from(message.data);
+    const kind = status & 0xf0;
+    if (kind === 0xb0 && key === 64) {
+      const down = value >= 64;
+      if (!down) for (const held of pedal.current.held) { player.monitorRelease(monitors.current.get(held)); monitors.current.delete(held); }
+      pedal.current = { down, held: down ? pedal.current.held : new Set() };
+    } else if (kind === 0x90 && value > 0) {
+      player.monitorRelease(monitors.current.get(key));
+      pedal.current.held.delete(key);
+      monitors.current.set(key, player.monitor(performanceTrackId, key, value));
+    } else if (kind === 0x80 || kind === 0x90) {
+      if (pedal.current.down) pedal.current.held.add(key);
+      else { player.monitorRelease(monitors.current.get(key)); monitors.current.delete(key); }
+    }
+  };
+  useEffect(() => {
+    midi.listen(message => onMidi.current(message));
+    return () => midi.listen(undefined);
+  }, [midi.listen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function editPerformance(change: (performance: ProjectPerformance) => ProjectPerformance) {
+    edit(current => ({ ...current, performance: change(current.performance ?? emptyPerformance()) }));
+  }
+  function nudge(ms: number) {
+    if (!project) return;
+    const ticks = Math.round(ms / 1000 / secondsPerTick(project.tempoBpm));
+    if (ticks) editPerformance(current => ({ ...current, notes: shiftNotes(current.notes, ticks) }));
+  }
+  function clearPerformance() {
+    if (!window.confirm("Xóa toàn bộ phần biểu diễn MIDI của dự án này? Nhạc đệm và hợp âm không thay đổi.")) return;
+    editPerformance(current => ({ ...current, notes: [] }));
+    setSolo(current => { if (!current.has(performanceTrackId)) return current; const next = new Set(current); next.delete(performanceTrackId); return next; });
+  }
+  function changeLatency(ms: number) {
+    setLatencyMs(ms);
+    try { window.localStorage.setItem(latencyKey, String(ms)); } catch { /* the value still applies to this session */ }
   }
 
   // ---- library -----------------------------------------------------------------------------------------------------------------
@@ -382,13 +547,18 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }
 
   // ---- exports ---------------------------------------------------------------------------------------------------------------
-  async function exportWav() {
-    if (!score || !project || !played) return;
+  /** The score and mixer of one export choice. The accompaniment alone is exactly the R07 export. */
+  function partOf(part: PartChoice) {
+    return part === "accompaniment" ? { target: score, mixer: played } : { target: fullScore, mixer: fullPlayed && mixerForPart(fullPlayed, part) };
+  }
+  async function exportWav(part: PartChoice = "accompaniment") {
+    const { target, mixer } = partOf(part);
+    if (!target || !project || !mixer) return;
     setBusy("Đang xuất WAV…");
     try {
-      const { blob, seconds } = await renderWav({ ...score, tempoBpm: project.tempoBpm }, played);
-      download(blob, `${safeFileBase(project.title)}.wav`);
-      setNotice({ kind: "ok", text: `Đã xuất WAV nhạc đệm (${formatTime(seconds)}, 44.1 kHz, 16-bit stereo).` });
+      const { blob, seconds } = await renderWav({ ...target, tempoBpm: project.tempoBpm }, mixer);
+      download(blob, `${safeFileBase(project.title)}${exportSuffix[part]}.wav`);
+      setNotice({ kind: "ok", text: `Đã xuất WAV ${exportName[part]} (${formatTime(seconds)}, 44.1 kHz, 16-bit stereo).` });
     } catch (error) {
       setNotice({ kind: "error", text: `Không xuất được WAV: ${(error as Error).message}` });
     } finally {
@@ -396,13 +566,15 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       setDialog(undefined);
     }
   }
-  function exportMid() {
-    if (!score || !project || !played || !compiled) return;
+  function exportMid(part: PartChoice = "accompaniment") {
+    const { target, mixer } = partOf(part);
+    if (!target || !project || !mixer || !compiled) return;
     const labels = new Map(timeline.map(entry => [entry.section.id, entry.label]));
-    const result = exportMidi({ score: { ...score, tempoBpm: project.tempoBpm }, mixer: played, title: project.title,
+    const result = exportMidi({ score: { ...target, tempoBpm: project.tempoBpm }, mixer, title: project.title,
       sectionName: id => labels.get(compiled.owner.get(id) ?? id) ?? id });
-    download(new Blob([new Uint8Array(result.bytes)], { type: "audio/midi" }), `${safeFileBase(project.title)}.mid`);
-    setNotice({ kind: "ok", text: `Đã xuất MIDI nhạc đệm: ${result.tracks - 1} track, ${result.notes} nốt.${result.leftOut.length ? ` Bỏ qua track đang tắt: ${result.leftOut.join(", ")}.` : ""}${result.skippedHits.length ? ` Âm không có mã GM: ${result.skippedHits.join(", ")}.` : ""}` });
+    download(new Blob([new Uint8Array(result.bytes)], { type: "audio/midi" }), `${safeFileBase(project.title)}${exportSuffix[part]}.mid`);
+    const leftOut = part === "performance" ? [] : result.leftOut;
+    setNotice({ kind: "ok", text: `Đã xuất MIDI ${exportName[part]}: ${result.tracks - 1} track, ${result.notes} nốt.${leftOut.length ? ` Bỏ qua track đang tắt: ${leftOut.join(", ")}.` : ""}${result.skippedHits.length ? ` Âm không có mã GM: ${result.skippedHits.join(", ")}.` : ""}` });
     setDialog(undefined);
   }
   function exportProjectFile() {
@@ -444,12 +616,23 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     progress={score && source.current === "project" && snapshot.phase !== "stopped" ? snapshot.tick / score.durationTicks : undefined}
     playingSection={position?.sectionId} onSeekSection={seekSection} />;
 
-  const mixerPanel = project && document && heard ? <StudioMixer tracks={document.style.tracks} mixer={heard} outOfRange={outOfRange} customized={!!project.mixer} levels={levels}
-    onTrack={(trackId, change) => edit(current => ({ ...current, mixer: changeTrackMix(document, current, trackId, change) }))}
+  const showPerformanceStrip = !!take || !!performance?.notes.length;
+  const stripPerformance = performance ?? emptyPerformance();
+  const mixerPanel = project && document && heard ? <StudioMixer
+    tracks={showPerformanceStrip ? [...document.style.tracks, performanceTrack(stripPerformance.instrumentId)] : document.style.tracks}
+    mixer={showPerformanceStrip ? mixerWithPerformance(heard, stripPerformance, solo) : heard} outOfRange={outOfRange} customized={!!project.mixer} levels={levels}
+    onTrack={(trackId, change) => trackId === performanceTrackId
+      ? editPerformance(current => ({ ...current, mix: { ...current.mix, ...change } }))
+      : edit(current => ({ ...current, mixer: changeTrackMix(document, current, trackId, change) }))}
     onSolo={trackId => setSolo(current => { const next = new Set(current); if (next.has(trackId)) next.delete(trackId); else next.add(trackId); return next; })}
     onMaster={gainDb => edit(current => ({ ...current, mixer: changeMasterGain(document, current, gainDb) }))}
     onReset={() => edit(current => { const { mixer: _dropped, ...rest } = current; return rest; })} onClearClip={clear} />
     : <div className="as-mixer"><div className="as-panel-head"><h2>Mixer</h2></div><p className="as-empty">Chọn Style để thấy các track của Style.</p></div>;
+
+  const performancePanel = project && document && <PerformancePanel midi={midi} performance={performance} barTicks={score?.barTicks ?? meterBarTicks(project.style.meter)}
+    instruments={performanceInstruments} recording={!!take} liveNotes={take?.notes ?? 0} blocked={recordBlocked}
+    latencyMs={latencyMs} onLatency={changeLatency} onRecord={toggleRecord}
+    onInstrument={instrumentId => editPerformance(current => ({ ...current, instrumentId }))} onNudge={nudge} onClear={clearPerformance} />;
 
   const welcome = <div className="as-welcome" data-testid="studio-welcome">
     <h2>Bắt đầu một bài đệm</h2>
@@ -482,13 +665,12 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       Tạm tắt {[...new Set(outOfRange.map(id => document.style.tracks.find(track => track.id === id)?.label ?? id))].join(", ")}: với các hợp âm này, nốt nhạc vượt âm vực của âm sắc
       và Style chưa cho phép kéo giãn mẫu cho track đó. Phần còn lại vẫn phát bình thường; đổi hợp âm, nốt bass hoặc Dịch giọng để nghe lại track này.</p>}
     {document ? (layout === "narrow"
-      ? (pane === "harmony" ? harmonyPanel : pane === "timeline" ? timelinePanel : null)
-      : <>{harmonyPanel}{timelinePanel}</>)
+      ? (pane === "harmony" ? <>{harmonyPanel}{performancePanel}</> : pane === "timeline" ? timelinePanel : null)
+      : <>{harmonyPanel}{timelinePanel}{performancePanel}</>)
       : styleState.status === "loading" ? <p className="as-muted">Đang tải Style của dự án…</p>
         : styleState.status === "blocked" ? keptWork : null}
   </>;
 
-  const reason = !project ? "Chọn Style để bắt đầu." : styleState.status === "blocked" ? "Style của dự án không phát được." : !document ? "Đang tải Style…" : compilation.error ? `Chưa phát được — ${compilation.error}` : undefined;
   const loopEntry = project?.loop.sectionId ? timeline.find(entry => entry.section.id === project.loop.sectionId) : undefined;
   const selectedEntry = timeline.find(entry => entry.section.id === selected);
   const previewing = preview && busyPlayer && source.current === "preview";
@@ -544,8 +726,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
         {drawer === "library" ? libraryPanel : mixerPanel}
       </aside>}
     </div>
-    <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason} reason={reason}
-      onPlay={play} onPause={() => player.pause()} onStop={stop}
+    <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !take} reason={take ? "Đang ghi phần biểu diễn." : reason}
+      onPlay={play} onPause={pause} onStop={stop}
       loop={project?.loop.mode ?? "off"} loopSectionLabel={loopEntry && project?.loop.mode === "section" ? loopEntry.label : selectedEntry?.label}
       onLoop={mode => edit(current => ({ ...current, loop: mode === "section" ? { mode, ...(selected ? { sectionId: selected } : current.loop.sectionId ? { sectionId: current.loop.sectionId } : {}) } : { mode } }))}
       tempo={project?.tempoBpm ?? 0} onTempo={bpm => edit(current => ({ ...current, tempoBpm: bpm }))}
@@ -572,13 +754,19 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     {dialog === "export" && project && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-export-title" data-testid="export-dialog">
       <div className="as-dialog-card">
         <div className="as-panel-head"><h2 id="as-export-title">Xuất</h2><button type="button" className="as-ghost" aria-label="Đóng" onClick={() => setDialog(undefined)}>✕</button></div>
-        <p className="as-hint">Xuất <b>nhạc đệm</b> của dự án theo hòa âm, cấu trúc, tempo và mixer hiện tại. Đây không phải bản thu phần chơi của bạn.</p>
+        <p className="as-hint">Xuất <b>nhạc đệm</b> của dự án theo hòa âm, cấu trúc, tempo và mixer hiện tại. Nhạc đệm không chứa phần bạn chơi; phần biểu diễn MIDI có nút xuất riêng bên dưới.</p>
         <div className="as-export-list">
           <button type="button" data-testid="export-wav" disabled={!score || !!busy} onClick={() => void exportWav()}>{busy || "Âm thanh WAV (nhạc đệm)"}</button>
-          <button type="button" data-testid="export-midi" disabled={!score} onClick={exportMid}>MIDI (nhạc đệm, .mid)</button>
+          <button type="button" data-testid="export-midi" disabled={!score} onClick={() => exportMid()}>MIDI (nhạc đệm, .mid)</button>
+          {performance?.notes.length ? <>
+            <button type="button" data-testid="export-wav-both" disabled={!fullScore || !!busy} onClick={() => void exportWav("both")}>{busy || "WAV nhạc đệm + biểu diễn"}</button>
+            <button type="button" data-testid="export-wav-performance" disabled={!fullScore || !!busy} onClick={() => void exportWav("performance")}>{busy || "WAV chỉ phần biểu diễn"}</button>
+            <button type="button" data-testid="export-midi-both" disabled={!fullScore} onClick={() => exportMid("both")}>MIDI nhạc đệm + biểu diễn</button>
+            <button type="button" data-testid="export-midi-performance" disabled={!fullScore} onClick={() => exportMid("performance")}>MIDI chỉ phần biểu diễn</button>
+          </> : null}
           <button type="button" data-testid="export-project" onClick={exportProjectFile}>Tệp dự án (.tkarranger.json)</button>
         </div>
-        <p className="as-hint">MP3 và thu âm (micro, MIDI) chưa có trong phiên bản này.</p>
+        <p className="as-hint">MP3 và thu âm micro chưa có trong phiên bản này.</p>
         {!score && <p className="as-error">Cần sửa lỗi hòa âm hoặc cấu trúc trước khi xuất âm thanh.</p>}
       </div>
     </div>}
