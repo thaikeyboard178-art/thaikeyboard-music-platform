@@ -1,0 +1,15 @@
+PASS source library read from the persisted D1 — 11 categories · 3 Styles · 6 revisions {"superseded":1,"revoked":1,"published":3,"draft":1} · 27 sound references · fingerprint ccca759242c1de5e…
+PASS backup exported from the source — 46311 bytes · format thaikeyboard-style-library-backup v1 · digest 08fed26b2b36bdbe…
+PASS new D1 created from drizzle/ migrations only (empty library, seeded categories only)
+PASS backup restored into the new D1 — {"meta":1,"categories":11,"styles":3,"revisions":6,"soundRefs":27,"audit":18}
+PASS a second restore into the now non-empty library is refused and changes nothing — Chỉ khôi phục vào kho Style trống (cơ sở dữ liệu vừa được migrate).
+PASS integrity checks on the restored library pass (9 SQL invariants + SHA-256 re-verification of every non-draft document)
+PASS Categories identical — 11
+PASS Style IDs, versions, newest revision, published revision identical — sty_0e9287357456@3 sty_606ed20f9f6e@1 sty_dbf304d7ad62@1
+PASS Revisions identical: number, state, Category, name, content hash, size, revoke reason — 6 revisions · 5 with a content hash
+PASS Sound references identical — 27
+PASS library fingerprint identical (documents byte for byte) — ccca759242c1de5ebdf7849e18dd0a4f4e931070f9e97c21c7d02b4acc7300c4
+PASS catalog version moved forward by one (members revalidate after a restore) — 10 → 11
+PASS the built Worker serves the SAME member catalog (categories, Styles, revisions) from the restored D1 — 3 published Styles
+PASS pinned revisions behave the same after restore (revoked answers 410, the others 200) — sty_0e92@1:200 sty_0e92@2:410 sty_0e92@3:200 sty_606e@1:200 sty_dbf3@1:200
+ALL 14 RECOVERY CHECKS PASSED

@@ -1,0 +1,33 @@
+PASS test environment is labelled — KHO THỬ NGHIỆM CỤC BỘ — dữ liệu chỉ nằm trong trình duyệt này (IndexedDB), chưa lưu lên server và chưa dùng cho người dùng thật.
+PASS unassigned Intro and Outro are flagged empty in the section selector
+PASS R01 scenario steps reproduced on the new surface — 21 shared operations; Main A showed Fmaj7 · Ô 1 · Vị trí 1
+PASS logical library path is shown — Style Library / Waltz / Lantern Waltz · fixture 3/4
+PASS Publish is blocked until the administrator confirms rights
+PASS Save Draft says where it saved — Đã lưu bản nháp 1 vào kho thử nghiệm cục bộ — CHƯA lưu lên server. Người dùng chưa thấy bản này.
+PASS toolbar shows the library status — Trong kho: Bản nháp · đang sửa bản 1
+PASS User Style Library shows no Draft
+PASS reopened from the library with no file chosen — name "Lantern Waltz · fixture 3/4", 3/4, 112 BPM
+PASS instrument choice, kit, volume and chords persisted — Warm Pad, Rock Kit, -12 dB, Fmaj7 | Fm7
+PASS saved Style flags Intro and Outro as empty and plays Main A/B
+PASS saved Style plays without its source file — Fmaj7 · Ô 1 · Vị trí 1 · Đang phát: Fmaj7 · Ô 1 · Vị trí 1
+PASS Publish succeeds after validation — import warnings acknowledged
+PASS User Style Library lists the published Style, auditions it and selects revision 1 — Đã chọn: Lantern Waltz · fixture 3/4 · ghim bản 1 cho dự án (sty_22d6ecafe452)
+PASS editing a draft leaves the published revision untouched for users — still revision 1, 112 BPM
+PASS revision history shows draft 2 above published 1 — [["2","draft"],["1","published"]]
+PASS publishing revision 2 supersedes revision 1; users now see revision 2 — [["2","published"],["1","superseded"]]
+PASS Save As New creates an independent Draft with a new Style ID that asks for rights again
+PASS Unpublish removes the Style from users, keeps both revisions and survives a reload — [["2","withdrawn"],["1","superseded"]]
+PASS categories can be added, renamed and reordered, and persist after reload — Pop · Ballad · Rock · Latin · Jazz · Dance · Country · Waltz · Bossa Nova · Traditional
+PASS an archived category can no longer receive Styles — Pop · Ballad · Rock · Latin · Jazz · Dance · Country · Waltz · Traditional
+PASS a category that still has a published Style cannot be archived — Danh mục còn Style đang xuất bản. Gỡ xuất bản hoặc chuyển Style trước khi lưu trữ.
+PASS 4/4 Style: instrument change and mute persisted across reload and play from the library — instrument piano
+PASS 6/8 chord timeline reports an out-of-range @n before playback — Ô 1: kiểm tra hợp âm hoặc vị trí “G@7” (hợp lệ từ @1 đến @6).
+PASS chord timeline shows positions per bar and highlights the sounding chord — Ô 1 C G @4 Ô 2 Am F @6 · sounding G @4
+PASS 6/8: chord G@4 sounds at position 4 (R02 rule) in the editor — G · Ô 1 · Vị trí 4
+PASS 6/8 Style reopened from the library without its file: meter 6/8 and G@4 at position 4 — G · Ô 1 · Vị trí 4
+PASS desktop 1280x900: no horizontal overflow, dock and Save dialog fit, transport reachable at page bottom — page 1159px
+PASS tablet 820x1180: no horizontal overflow, dock and Save dialog fit, transport reachable at page bottom — page 1573px
+PASS mobile 390x844: no horizontal overflow, dock and Save dialog fit, transport reachable at page bottom — page 1934px
+PASS 390x844 touch: Play and Stop stay reachable at the bottom of a long page — dock bottom 844px
+PASS no console errors or page errors — favicon 404 ignored
+32 checks passed. Operations: authoring 28 (R01: 23), reopen 5 (R01: 8).

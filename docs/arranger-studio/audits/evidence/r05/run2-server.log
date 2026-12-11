@@ -1,0 +1,24 @@
+PASS test bed started on workerd with a fresh D1 — http://127.0.0.1:4196 · migrations applied by the bed
+PASS Admin A: banner says the library is on the server, session line names the administrator — Tài khoản: Quản trị A · quản trị viên
+PASS Member B (other browser, other account): library tab only, no admin UI, empty library — Tài khoản: Thành viên B · thành viên (chỉ xem thư viện)
+PASS Admin created the Category through the UI; the server holds it — cat_9d29ee508142
+PASS Draft saved: UI says 'Đã lưu lên server' only after the Worker confirmed — Đã lưu bản nháp 1 lên server. Người dùng chưa thấy bản này.
+PASS the Style exists on the server as a Draft — sty_0e9287357456
+PASS Member cannot see the Draft: library empty; direct reads of the Style and of revision 1 answer 404
+PASS Admin published revision 1 from the catalog list
+PASS Member B (different browser) sees the published Style in its Category and plays it with the Sound Library — Lantern Waltz · R04 Lounge R04 · 112 BPM · 3/4 ▶ Nghe thử Chọn · Đang nghe thử: Fmaj7 · Ô 1
+PASS Member's project pins revision 1 — Đã chọn: Lantern Waltz · R04 · ghim bản 1 cho dự án (sty_0e9287357456)
+PASS User DTO has no rights, audit, actor or source metadata; member ETag revalidates (304); admin responses are no-store — ETag W/"cat-3"
+PASS Draft 2 saved on the server; Member still receives published revision 1 unchanged — Lantern Waltz · R04 Lounge R04 · 112 BPM · 3/4 ▶ Nghe thử Chọn
+PASS Revision 2 published; Member sees 2, and the project pinned to revision 1 still plays it (superseded) — [["2","published"],["1","superseded"]]
+PASS Unpublish: the Style leaves the library at once; the project pinned to revision 2 still plays it (withdrawn)
+PASS Hard Revoke of revision 2: HTTP 410 for the project pinned to it and the UI says so; revision 1 (superseded) still serves its pins; revision 3 is current — [["3","published"],["2","revoked"],["1","superseded"]]
+PASS 4/4 fixture: imported, saved and published by Admin A; Member B lists and plays it — SFF1 4/4 R04 Rock · 95 BPM · 4/4 ▶ Nghe thử Chọn
+PASS 6/8 fixture: imported, saved and published by Admin A; Member B lists and plays it — Harbor Swing 6/8 R04 Jazz · 96 BPM · 6/8 ▶ Nghe thử Chọn
+PASS Unauthorized access: anonymous 401 (3 routes); member and teacher 403 on every admin route; spoofed sign-in headers ignored; cross-site 403; wrong account 409; non-JSON 415; client-claimed actor ignored — anonymous 401,401,401 · member 403,403,403,403,403,403,403,403 · spoof 403 · cross-site 403 · account 409 · json 415
+PASS Concurrent write: two administrators edit the same Style; the stale save is refused (UI 'Xung đột dữ liệu', nothing overwritten, conflict audited); reopening shows the newest data and the retry succeeds — server tempo 91 → 77 after retry (revisions before race 1)
+PASS Server stopped: Admin save shows 'Lỗi kết nối — dữ liệu CHƯA được lưu' (no success, no silent fallback); Member sees a connection error and keeps the last list — Không kết nối được máy chủ. Dữ liệu CHƯA được lưu — kiểm tra mạng rồi thử lại.
+PASS Clean restart (SIGTERM): admin list and member catalog version are byte-identical; the offline save really did not reach the server — catalog W/"cat-10"
+PASS Crash (SIGKILL) and restart: nothing lost; a fresh member page lists the same published Styles — 3 cards
+PASS Backup downloaded by Admin (members get 403) — 45999 bytes → style-library-backup.json
+ALL 23 CHECKS PASSED; 0 console errors; 11 expected network errors (server stopped on purpose / refused requests).

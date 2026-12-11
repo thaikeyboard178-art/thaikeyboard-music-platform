@@ -109,6 +109,16 @@ Style Library phía máy chủ trên `mt-05v2-arranger-studio`, tiếp tục t�
 - **Sound Library** 401 mẫu không nhúng vào Worker và chưa có nơi phục vụ ở production. [Báo cáo phân phối](docs/arranger-studio/sound-library-delivery.md) kèm các phương án; lựa chọn (đề xuất R2) cần duyệt riêng. [Audit](docs/arranger-studio/audits/MT-05V2-R04-AUDIT.md)
 - **Điểm dừng** chờ chủ dự án nghiệm thu R04 và quyết định về phân phối mẫu âm thanh, hạng mục hạ tầng còn lại và kế hoạch áp migration `0006` lên production.
 
+## Arranger Studio V2 — MT-05V2.R05
+
+Kiểm chứng chất lượng âm nhạc trên `mt-05v2-arranger-studio`, tiếp tục từ checkpoint R04 `8389e60e58de8f473d27af3ccad5ba30a07c78eb`. Core Sound Library 03D, Arranger Engine, hạ tầng dùng chung và production V42 giữ nguyên. **Chưa merge `main`, chưa deploy, không migration production. Chất lượng âm nhạc chưa được nghiệm thu; chỉ chủ dự án nghe và quyết định.**
+
+- **File tham chiếu** `FunkPopRock.T108.prs` không còn trong môi trường; cần chủ dự án cấp lại. Âm thanh hiện có đến từ fixture gốc của THAIKEYBOARD, **không phải Style tham chiếu**.
+- **Đã làm** panel “Nghe liên tục” trong Style Import Lab (chuỗi Main/Fill, vòng hòa âm A–E, Global và Section Mode, tempo, solo/mute/volume, đổi âm sắc); công cụ kết xuất WAV Full Mix, stem, chuyển tiếp và A–E; [Voice Matching Report](docs/arranger-studio/voice-matching-r05.md); danh sách giới hạn thật (nốt vượt âm vực, cân bằng, mix nhỏ, khoảng lặng trước nối section).
+- **Lỗi** sửa lỗi thông báo từ chối phát (nêu sai track); lỗi class trùng của chính R05 làm hỏng 2 kiểm tra Chromium cũ ở lượt đầu, đã sửa và chạy lại.
+- **Kiểm thử** Arranger 290/290, Python 12/12, full regression 1882/1882, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24, Audition Lab 7/7, hai trình duyệt Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS. [Audit](docs/arranger-studio/audits/MT-05V2-R05-AUDIT.md)
+- **Điểm dừng** chờ chủ dự án cấp lại file tham chiếu, nghe và nghiệm thu. Chưa bắt đầu R06.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

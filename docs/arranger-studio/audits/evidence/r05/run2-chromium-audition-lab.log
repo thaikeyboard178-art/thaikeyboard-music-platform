@@ -1,0 +1,8 @@
+PASS panel is present and ready on the SFF2 fixture
+PASS five progressions A–E offered exactly as written
+PASS progressions A–E play in Global and Section Mode and the chord display follows — {"A Global Mode":["C","G","Am","F"],"A Section Mode":["C","G","Am","F"],"B Global Mode":["Am","F","Dm","E7"],"B Section Mode":["Am","F","Dm","E7"],"C Global Mode":["Cmaj7","G/B","Am7","F/A"],"C Section Mode":["Cmaj7","G/
+PASS Section Mode: a chord typed for one step is the chord that sounds — Em7
+PASS unassigned section disables the sequence and names it
+PASS solo from the mixer is accepted during a continuous playback
+PASS no console errors or page errors — favicon 404 ignored
+7 checks passed.
