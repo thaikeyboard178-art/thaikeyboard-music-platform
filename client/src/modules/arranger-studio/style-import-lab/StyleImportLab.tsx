@@ -21,6 +21,8 @@ import { ChordTimeline } from "../style-manager/ChordTimeline";
 import { EditorToolbar } from "../style-manager/EditorToolbar";
 import { SaveStyleDialog, type SavedResult, type SaveForm } from "../style-manager/SaveStyleDialog";
 import { TransportDock } from "../style-manager/TransportDock";
+import { planAudition, type AuditionSectionType } from "./audition-scenarios";
+import { ContinuousAudition, type ContinuousRequest } from "./ContinuousAudition";
 
 const sections = [
   { id: "intro", label: "Intro" }, { id: "main-a", label: "Main A" }, { id: "main-b", label: "Main B" },
@@ -49,6 +51,11 @@ type Row = ReturnType<typeof describeSffTracks>[number];
 const defaultChords = "C | Cm | Dm | C/E";
 const waltzChords = "Fmaj7";
 const phaseLabels = { stopped: "Đã dừng", loading: "Đang nạp âm sắc…", playing: "Đang phát", paused: "Tạm dừng" };
+
+/** The message that explains the refusal: the first warning of a track that blocks playback, not one of a track already allowed. */
+function blockingMessage(check: { warnings: readonly string[]; blockedTrackIds: readonly string[] }): string {
+  return check.warnings.find(message => check.blockedTrackIds.some(id => message.startsWith(`${id} →`))) ?? check.warnings[0];
+}
 
 function describeMix(rows: readonly Row[], settings: Readonly<Record<string, SffTrackSettings>>, edits: Record<string, Partial<TrackMix>>, masterGainDb: number, score?: Arrangement): MixerSettings {
   const byId = new Map(score?.style.tracks.map(track => [track.id, track.defaultMix]));
@@ -96,7 +103,8 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
   const [playError, setPlayError] = useState("");
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const [rangeBlocked, setRangeBlocked] = useState<readonly string[]>([]);
-  const [active, setActive] = useState<{ id: SectionId; score: Arrangement }>();
+  const [active, setActive] = useState<{ id: SectionId | "sequence"; score: Arrangement }>();
+  const [lastSequence, setLastSequence] = useState<ContinuousRequest>();
   const [styleName, setStyleName] = useState("");
   const [tempoEdit, setTempoEdit] = useState<number>();
   const [libraryLink, setLibraryLink] = useState<{ styleId: string; revision: number; version: number }>();
@@ -353,12 +361,37 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       const check = describePlaybackRegister(score, labSoundPack, settings);
       setWarnings([...messages, ...check.warnings]);
       setRangeBlocked(check.blockedTrackIds);
-      if (check.blockedTrackIds.length) throw new Error(check.warnings[0]);
+      if (check.blockedTrackIds.length) throw new Error(blockingMessage(check));
       if (!score.events.length) throw new Error("Không có nốt phát cho section và hợp âm đã chọn. Kiểm tra điều kiện CASM.");
       setActive({ id, score });
       void player.play(score, score.tempoBpm, sectionMix, repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
     } catch (error) {
       setPlayError(error instanceof Error ? error.message : "Không phát được section.");
+    }
+  }
+
+  /** R05: several mapped sections one after another, with Global or Section Mode harmony. Same compiler, same sampler. */
+  function playSequence(request: ContinuousRequest) {
+    if (!source || !ready) return;
+    resetPlay();
+    setLastSequence(request);
+    try {
+      const kinds = [...new Set(request.sequence)];
+      const plan = { sections: Object.fromEntries(kinds.map(kind => [kind, mapping[kind]])), tracks: settings, soundPack: labSoundPack, title: sourceName };
+      const { style, warnings: messages } = compileSffStyle(source, plan);
+      const sequenceMix: MixerSettings = { masterGainDb, tracks: Object.fromEntries(style.tracks.map(track => [track.id, {
+        ...mixForTrack({ masterGainDb, tracks: {} }, track), ...settings[track.id]?.mix, ...mixEdits[track.id],
+      }])) };
+      const { score } = planAudition(style, { ...request, tempoBpm: tempoEdit ?? style.defaultTempoBpm, mixer: sequenceMix });
+      const check = describePlaybackRegister(score, labSoundPack, settings);
+      setWarnings([...messages, ...check.warnings]);
+      setRangeBlocked(check.blockedTrackIds);
+      if (check.blockedTrackIds.length) throw new Error(blockingMessage(check));
+      if (!score.events.length) throw new Error("Không có nốt phát cho chuỗi và hợp âm đã chọn. Kiểm tra điều kiện CASM.");
+      setActive({ id: "sequence", score });
+      void player.play(score, score.tempoBpm, sequenceMix, repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
+    } catch (error) {
+      setPlayError(error instanceof Error ? error.message : "Không phát được chuỗi section.");
     }
   }
 
@@ -465,6 +498,9 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       </section>
     </div>
 
+    <ContinuousAudition mapped={autoSections.filter(id => mapping[id]) as AuditionSectionType[]} ready={ready} playing={locked && active?.id === "sequence"}
+      onPlay={playSequence} onStop={resetPlay} position={active?.id === "sequence" && now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />
+
     <TrackMixer rows={rows} source={source} mapping={mappingError ? undefined : mapping} settings={settings} mix={mix} locked={locked || loading || !!mappingError}
       setInstrument={chooseInstrument} setTrackMix={setTrackMix} setOptions={setOptions} setDrum={setDrum} saveDrum={saveDrum}
       saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} />
@@ -489,7 +525,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
 
     {visible && <TransportDock phase={snapshot.phase} sectionLabel={dockSection ? sectionLabel(dockSection) : undefined} canPlay={ready && !!(dockSection ?? firstMapped)}
       onPlay={() => { const id = dockSection ?? firstMapped; if (id) play(id); }} onStop={resetPlay}
-      onRestart={() => { const id = active?.id ?? dockSection ?? firstMapped; if (id) play(id); }}
+      onRestart={() => { const id = active?.id ?? dockSection ?? firstMapped; if (id === "sequence") { if (lastSequence) playSequence(lastSequence); } else if (id) play(id); }}
       repeat={repeat} onRepeat={value => { setRepeat(value); if (active) player.setLoop(value ? { startTick: 0, endTick: active.score.durationTicks } : undefined); }}
       tempo={tempo} onTempo={setTempoEdit} progress={active ? snapshot.tick / active.score.durationTicks : 0}
       position={now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />}

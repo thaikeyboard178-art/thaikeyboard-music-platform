@@ -20,5 +20,5 @@ Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Khôn
 ## Tệp đóng gói
 Bundle, ZIP, log và bản nghe phải được tạo ngoài working tree (ví dụ scratchpad). Trước `git add` luôn xem `git status`; không dùng `git add -A` khi có tệp lạ. Không đưa tệp nhị phân lớn vào Git khi chưa được duyệt.
 
-## Kiểm thử baseline (checkpoint R04)
-Arranger Studio 283, Python 12, full regression 1875, Sites smoke 5, Chromium config-restore 12, Chromium Style Manager 32, Chromium 24 preset 24, nghiệm thu hai trình duyệt trên Worker + D1 (`tools/check-style-server.mjs`) 23, kiểm tra sao lưu/khôi phục (`tools/check-style-recovery.mjs`) 14, cô lập Draft/Revision trên IndexedDB (`tools/check-style-isolation.mjs`) 1. Không sửa test cũ chỉ để PASS; nếu một kỳ vọng cũ đang mã hóa lỗi thì nêu rõ trong Audit.
+## Kiểm thử baseline (checkpoint R05)
+Arranger Studio 290, Python 12, full regression 1882, Chromium Audition Lab (`tools/check-audition-lab.mjs`) 7, Sites smoke 5, Chromium config-restore 12, Chromium Style Manager 32, Chromium 24 preset 24, nghiệm thu hai trình duyệt trên Worker + D1 (`tools/check-style-server.mjs`) 23, kiểm tra sao lưu/khôi phục (`tools/check-style-recovery.mjs`) 14, cô lập Draft/Revision trên IndexedDB (`tools/check-style-isolation.mjs`) 1. Không sửa test cũ chỉ để PASS; nếu một kỳ vọng cũ đang mã hóa lỗi thì nêu rõ trong Audit.

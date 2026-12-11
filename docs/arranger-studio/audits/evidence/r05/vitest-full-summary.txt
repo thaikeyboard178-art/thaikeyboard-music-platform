@@ -1,0 +1,8 @@
+reg1/full.log: Test Files  166 passed (166)
+reg1/full.log:      Tests  1882 passed (1882)
+reg2/full.log: Test Files  166 passed (166)
+reg2/full.log:      Tests  1882 passed (1882)
+reg1/arranger.log: Test Files  24 passed (24)
+reg1/arranger.log:      Tests  290 passed (290)
+reg2/arranger.log: Test Files  24 passed (24)
+reg2/arranger.log:      Tests  290 passed (290)

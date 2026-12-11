@@ -1,0 +1,38 @@
+{
+  "browser": "158.0.8127.88",
+  "rangeRefusals": [
+    "A Global Mode: 0:2 → bass: cao độ sau CASM 36–52 vượt âm vực 33–51. Chọn âm sắc khác hoặc cho phép nội suy mẫu.",
+    "B Global Mode: 0:15 → guitar: cao độ sau CASM 64–76 vượt âm vực 52–74. Chọn âm sắc khác hoặc cho phép nội suy mẫu.",
+    "C Global Mode: 0:12 → guitar: cao độ sau CASM 59–76 vượt âm vực 52–74. Chọn âm sắc khác hoặc cho phép nội suy mẫu."
+  ],
+  "results": [
+    {
+      "name": "panel is present and ready on the SFF2 fixture",
+      "detail": ""
+    },
+    {
+      "name": "five progressions A–E offered exactly as written",
+      "detail": ""
+    },
+    {
+      "name": "progressions A–E play in Global and Section Mode and the chord display follows",
+      "detail": "{\"A Global Mode\":[\"C\",\"G\",\"Am\",\"F\"],\"A Section Mode\":[\"C\",\"G\",\"Am\",\"F\"],\"B Global Mode\":[\"Am\",\"F\",\"Dm\",\"E7\"],\"B Section Mode\":[\"Am\",\"F\",\"Dm\",\"E7\"],\"C Global Mode\":[\"Cmaj7\",\"G/B\",\"Am7\",\"F/A\"],\"C Section Mode\":[\"Cmaj7\",\"G/"
+    },
+    {
+      "name": "Section Mode: a chord typed for one step is the chord that sounds",
+      "detail": "Em7"
+    },
+    {
+      "name": "unassigned section disables the sequence and names it",
+      "detail": ""
+    },
+    {
+      "name": "solo from the mixer is accepted during a continuous playback",
+      "detail": ""
+    },
+    {
+      "name": "no console errors or page errors",
+      "detail": "favicon 404 ignored"
+    }
+  ]
+}

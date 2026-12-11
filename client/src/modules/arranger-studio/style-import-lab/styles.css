@@ -206,3 +206,17 @@ summary { cursor: pointer; }
   .drum-key { grid-template-columns: minmax(52px,.62fr) minmax(82px,1fr) auto; }
   .drum-key button { padding-inline: 6px; }
 }
+
+/* R05 · Nghe liên tục */
+.continuous-audition .continuous-grid { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; margin-bottom: .75rem; }
+.continuous-audition .continuous-grid label { display: grid; gap: .25rem; }
+.continuous-audition .harmony-mode { border: 1px solid var(--line, #c9c9c9); border-radius: 8px; padding: .35rem .75rem; display: flex; gap: 1rem; }
+.continuous-audition .progression-presets { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.continuous-audition .progression-presets button.chosen { background: #1f3a5f; color: #fff; }
+.continuous-audition .section-steps { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .4rem; }
+.continuous-audition .section-steps li { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem; align-items: center; }
+.continuous-audition .continuous-actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: .75rem; }
+@media (max-width: 520px) { .continuous-audition .section-steps li { grid-template-columns: 1fr; } }
+.continuous-audition .continuous-grid .harmony-mode label { display: inline-flex; gap: .4rem; align-items: center; }
+.continuous-audition .continuous-chords { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 9px; align-items: center; margin-top: 11px; font-size: .85rem; }
+.continuous-audition .continuous-chords input { min-height: 37px; width: 100%; }
