@@ -1,0 +1,111 @@
+{
+ "origin": "http://127.0.0.1:4197",
+ "checks": [
+  {
+   "name": "integrated dev environment started (main client; Worker + D1 test bed in front, fresh D1)",
+   "detail": "http://127.0.0.1:4197"
+  },
+  {
+   "name": "Admin publishes the fixture Pop 4/4 Style (Dashboard -> Style Manager)",
+   "detail": ""
+  },
+  {
+   "name": "A project with a recorded take (bar 2, 90 BPM) to export",
+   "detail": "startTick 3840.01"
+  },
+  {
+   "name": "The export dialog offers WAV (default) or MP3 for every audio button, credits LAME with a link; the encoder is not loaded yet",
+   "detail": ""
+  },
+  {
+   "name": "Accompaniment as MP3: MPEG-1 Layer III, 192 kbps, 44.1 kHz stereo, the expected size; decoded, it matches the WAV render; progress shown; encoder fetched once",
+   "detail": "0.91 MB vs WAV 6.67 MB, correlation 0.9996, encoder delay 1105 samples"
+  },
+  {
+   "name": "The full mix and the take alone export as MP3 too; the take starts at its project position (plus the encoder delay); MIDI unchanged",
+   "detail": "take onset 2.6918 s = 2.6667 s + 0.0251 s delay"
+  },
+  {
+   "name": "Back to WAV gives the WAV exported before (same header and length, every sample within 1 step of 16 bits, as two WAV exports in a row); a new visit starts on WAV",
+   "detail": "66 samples differ by 1 step (two WAV exports in a row: 64)"
+  },
+  {
+   "name": "No console errors in any browser",
+   "detail": "0 network notes ignored"
+  }
+ ],
+ "consoleErrors": [],
+ "ignoredConsole": [],
+ "screenshots": [
+  "r11-export-dialog.png"
+ ],
+ "observations": {
+  "accompaniment": {
+   "name": "Bai-moi-Fixture-Pop-R11.mp3",
+   "bytes": 952320,
+   "wavBytes": 6991364,
+   "frame": {
+    "offset": 0,
+    "mpeg1": true,
+    "layer3": true,
+    "kbps": 192,
+    "sampleRate": 44100,
+    "channelMode": 0
+   },
+   "mp3": {
+    "seconds": 39.68,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.48007816076278687,
+    "onset": 0.029705215419501135
+   },
+   "wav": {
+    "seconds": 39.63333333333333,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.491073340177536,
+    "onset": 0.0046485260770975055
+   },
+   "match": {
+    "lag": 1105,
+    "correlation": 0.9995522967843794
+   }
+  },
+  "all": {
+   "bytes": 952320,
+   "mp3": {
+    "seconds": 39.68,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.48007816076278687,
+    "onset": 0.029705215419501135
+   }
+  },
+  "take": {
+   "bytes": 952320,
+   "expectedStart": 2.666671646259621,
+   "delay": 0.02505668934240363,
+   "mp3": {
+    "seconds": 39.68,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.061323944479227066,
+    "onset": 2.691814058956916
+   }
+  },
+  "wavRepeat": {
+   "beforeVsAfter": {
+    "sameLength": true,
+    "max": 1,
+    "count": 66,
+    "firstSeconds": 0.1575283446712018
+   },
+   "afterVsAgain": {
+    "sameLength": true,
+    "max": 1,
+    "count": 64,
+    "firstSeconds": 0.06844671201814059
+   }
+  }
+ }
+}

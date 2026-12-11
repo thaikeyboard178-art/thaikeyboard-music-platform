@@ -3,7 +3,8 @@
  * MIDI performance (a track of the score) and their audio take (mixed in after the render).
  *
  * WAV renders offline with the same Sampler and schedule the player uses (`renderAudition` + `encodeWav`, R05), at the project's
- * tempo and with the student's mixer. MIDI writes the compiled notes (midi-export.ts).
+ * tempo and with the student's mixer. MP3 (R11) is the very same render, encoded by LAME (mp3.ts) instead of written as WAV.
+ * MIDI writes the compiled notes (midi-export.ts).
  */
 import type { Arrangement } from "../arrangement";
 import { encodeWav, renderAudition } from "../audition";
@@ -11,6 +12,7 @@ import type { MixerSettings } from "../model";
 import { loadSoundBank, requiredInstruments } from "../sound-bank";
 import { resolveLabSoundPack } from "../style-import-lab/sound-pack";
 import { mixTakeInto, takeGains } from "./audio-take";
+import { encodeMp3, mp3Kbps } from "./mp3";
 
 /** A recorded take to mix into an export (R10): mono samples placed at `startSeconds` of the song. */
 export interface ExportClip {
@@ -19,7 +21,8 @@ export interface ExportClip {
   readonly startSeconds: number;
 }
 
-export async function renderWav(score: Arrangement, mixer: MixerSettings, clip?: ExportClip): Promise<{ blob: Blob; seconds: number; peak: number }> {
+/** The rendered song (44.1 kHz stereo) exactly as both audio formats hold it. */
+async function renderMix(score: Arrangement, mixer: MixerSettings, clip?: ExportClip): Promise<AudioBuffer> {
   const pack = resolveLabSoundPack(score.style.soundPack);
   if (!pack) throw new Error(`Thiếu sound pack ${score.style.soundPack.id}@${score.style.soundPack.revision} của Style.`);
   const bank = await loadSoundBank(new OfflineAudioContext(2, 128, 44100), pack, requiredInstruments(score));
@@ -29,8 +32,22 @@ export async function renderWav(score: Arrangement, mixer: MixerSettings, clip?:
     mixTakeInto(Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index)), buffer.sampleRate,
       clip.samples, clip.sampleRate, clip.startSeconds, takeGains(mixer));
   }
+  return buffer;
+}
+
+export async function renderWav(score: Arrangement, mixer: MixerSettings, clip?: ExportClip): Promise<{ blob: Blob; seconds: number; peak: number }> {
+  const buffer = await renderMix(score, mixer, clip);
   const { bytes, peak } = encodeWav(buffer);
   return { blob: new Blob([bytes], { type: "audio/wav" }), seconds: buffer.duration, peak };
+}
+
+/** R11: the same render as `renderWav`, as a constant-bit-rate MP3 (`mp3Kbps`). `onProgress` reports the encoding, 0..1. */
+export async function renderMp3(score: Arrangement, mixer: MixerSettings, clip?: ExportClip, onProgress?: (done: number) => void):
+  Promise<{ blob: Blob; seconds: number; kbps: number }> {
+  const buffer = await renderMix(score, mixer, clip);
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
+  const { blob } = await encodeMp3(channels, buffer.sampleRate, { onProgress });
+  return { blob, seconds: buffer.duration, kbps: mp3Kbps };
 }
 
 export function download(blob: Blob, fileName: string): void {

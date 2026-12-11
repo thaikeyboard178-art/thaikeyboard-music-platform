@@ -276,6 +276,11 @@
 .arranger-studio .as-project-list li span { display: grid; flex: 1; min-width: 0; }
 .arranger-studio .as-project-list small { color: var(--as-muted); font-size: 12px; }
 .arranger-studio .as-export-list { display: grid; gap: 8px; margin: 6px 0 12px; }
+.arranger-studio .as-export-format { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 6px; padding: 0; border: 0; }
+.arranger-studio .as-export-format legend { width: 100%; padding: 0; margin-bottom: 4px; font-weight: 600; }
+.arranger-studio .as-export-format label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.arranger-studio .as-export-format small { color: var(--as-muted, #6b6b6b); }
+.arranger-studio .as-credit { font-size: 12px; }
 .arranger-studio .as-export-list button { min-height: 44px; text-align: left; font-weight: 600; }
 
 /* Welcome */
@@ -334,3 +339,4 @@
 .arranger-studio .as-input-meter i { display: block; height: 100%; background: var(--as-ok); transition: width 80ms linear; }
 .arranger-studio .as-input-meter i.is-hot { background: var(--as-clip); }
 .arranger-studio .as-audio-take .as-warn .as-ghost { margin-left: 6px; text-decoration: underline; }
+.arranger-studio .as-credit a { color: inherit; text-decoration: underline; }

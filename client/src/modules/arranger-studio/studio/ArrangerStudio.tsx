@@ -20,7 +20,8 @@ import {
 import { AudioTakePanel } from "./AudioTakePanel";
 import { AudioCapture, trimCapture } from "./capture";
 import { ChordEditor } from "./ChordEditor";
-import { download, renderWav, safeFileBase, type ExportClip } from "./exporters";
+import { download, renderMp3, renderWav, safeFileBase, type ExportClip } from "./exporters";
+import { mp3Credit, mp3CreditLink, mp3Kbps } from "./mp3";
 import { exportMidi } from "./midi-export";
 import { PerformancePanel } from "./PerformancePanel";
 import {
@@ -128,6 +129,9 @@ function bufferOf(samples: Float32Array, sampleRate: number): AudioBuffer | unde
 /** WAV exports: the three of R09 plus, with an audio take (R10), everything heard and the take alone. */
 type WavPart = PartChoice | "all" | "take";
 const exportSuffix: Record<WavPart, string> = { accompaniment: "", both: "-kem-bieu-dien", performance: "-bieu-dien", all: "-toan-bo", take: "-ban-thu" };
+/** R11: the audio format of every audio export in the dialog; WAV stays the default, as in R07. */
+type AudioFormat = "wav" | "mp3";
+const formatLabel: Record<AudioFormat, string> = { wav: "WAV", mp3: "MP3" };
 const exportName: Record<WavPart, string> = { accompaniment: "nhạc đệm", both: "nhạc đệm kèm phần biểu diễn", performance: "phần biểu diễn", all: "toàn bộ (như đang nghe)", take: "bản thu" };
 
 export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref }: ArrangerStudioProps) {
@@ -140,6 +144,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const [selected, setSelected] = useState<string>();
   const [notice, setNotice] = useState<{ kind: "ok" | "error" | "info"; text: string }>();
   const [busy, setBusy] = useState("");
+  const [audioFormat, setAudioFormat] = useState<AudioFormat>("wav");
   const [collapsed, setCollapsed] = useState({ library: false, mixer: false });
   const [drawer, setDrawer] = useState<"library" | "mixer">();
   const [pane, setPane] = useState<Pane>("library");
@@ -750,13 +755,22 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   async function exportWav(part: WavPart = "accompaniment") {
     const { target, mixer, clip } = wavPartOf(part);
     if (!target || !project || !mixer) return;
-    setBusy("Đang xuất WAV…");
+    const format = audioFormat;
+    const name = formatLabel[format];
+    setBusy(`Đang xuất ${name}…`);
     try {
-      const { blob, seconds } = await renderWav({ ...target, tempoBpm: project.tempoBpm }, mixer, clip);
-      download(blob, `${safeFileBase(project.title)}${exportSuffix[part]}.wav`);
-      setNotice({ kind: "ok", text: `Đã xuất WAV ${exportName[part]} (${formatTime(seconds)}, 44.1 kHz, 16-bit stereo).` });
+      const song = { ...target, tempoBpm: project.tempoBpm };
+      if (format === "mp3") {
+        const { blob, seconds, kbps } = await renderMp3(song, mixer, clip, done => setBusy(`Đang mã hóa MP3… ${Math.round(done * 100)}%`));
+        download(blob, `${safeFileBase(project.title)}${exportSuffix[part]}.mp3`);
+        setNotice({ kind: "ok", text: `Đã xuất MP3 ${exportName[part]} (${formatTime(seconds)}, 44.1 kHz, ${kbps} kbps stereo, ${(blob.size / 1048576).toFixed(1)} MB).` });
+      } else {
+        const { blob, seconds } = await renderWav(song, mixer, clip);
+        download(blob, `${safeFileBase(project.title)}${exportSuffix[part]}.wav`);
+        setNotice({ kind: "ok", text: `Đã xuất WAV ${exportName[part]} (${formatTime(seconds)}, 44.1 kHz, 16-bit stereo).` });
+      }
     } catch (error) {
-      setNotice({ kind: "error", text: `Không xuất được WAV: ${(error as Error).message}` });
+      setNotice({ kind: "error", text: `Không xuất được ${name}: ${(error as Error).message}` });
     } finally {
       setBusy("");
       setDialog(undefined);
@@ -959,23 +973,29 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       <div className="as-dialog-card">
         <div className="as-panel-head"><h2 id="as-export-title">Xuất</h2><button type="button" className="as-ghost" aria-label="Đóng" onClick={() => setDialog(undefined)}>✕</button></div>
         <p className="as-hint">Xuất <b>nhạc đệm</b> của dự án theo hòa âm, cấu trúc, tempo và mixer hiện tại. Nhạc đệm không chứa phần bạn chơi; phần biểu diễn MIDI có nút xuất riêng bên dưới.</p>
+        <fieldset className="as-export-format" data-testid="export-format" disabled={!!busy}>
+          <legend>Định dạng âm thanh</legend>
+          <label><input type="radio" name="as-export-format" value="wav" data-testid="export-format-wav" checked={audioFormat === "wav"} onChange={() => setAudioFormat("wav")} /> WAV <small>(không nén, 16-bit)</small></label>
+          <label><input type="radio" name="as-export-format" value="mp3" data-testid="export-format-mp3" checked={audioFormat === "mp3"} onChange={() => setAudioFormat("mp3")} /> MP3 <small>({mp3Kbps} kbps, nhỏ hơn khoảng 7 lần)</small></label>
+        </fieldset>
         <div className="as-export-list">
-          <button type="button" data-testid="export-wav" disabled={!score || !!busy} onClick={() => void exportWav()}>{busy || "Âm thanh WAV (nhạc đệm)"}</button>
+          <button type="button" data-testid="export-wav" disabled={!score || !!busy} onClick={() => void exportWav()}>{busy || `Âm thanh ${formatLabel[audioFormat]} (nhạc đệm)`}</button>
           <button type="button" data-testid="export-midi" disabled={!score} onClick={() => exportMid()}>MIDI (nhạc đệm, .mid)</button>
           {performance?.notes.length ? <>
-            <button type="button" data-testid="export-wav-both" disabled={!fullScore || !!busy} onClick={() => void exportWav("both")}>{busy || "WAV nhạc đệm + biểu diễn"}</button>
-            <button type="button" data-testid="export-wav-performance" disabled={!fullScore || !!busy} onClick={() => void exportWav("performance")}>{busy || "WAV chỉ phần biểu diễn"}</button>
+            <button type="button" data-testid="export-wav-both" disabled={!fullScore || !!busy} onClick={() => void exportWav("both")}>{busy || `${formatLabel[audioFormat]} nhạc đệm + biểu diễn`}</button>
+            <button type="button" data-testid="export-wav-performance" disabled={!fullScore || !!busy} onClick={() => void exportWav("performance")}>{busy || `${formatLabel[audioFormat]} chỉ phần biểu diễn`}</button>
             <button type="button" data-testid="export-midi-both" disabled={!fullScore} onClick={() => exportMid("both")}>MIDI nhạc đệm + biểu diễn</button>
             <button type="button" data-testid="export-midi-performance" disabled={!fullScore} onClick={() => exportMid("performance")}>MIDI chỉ phần biểu diễn</button>
           </> : null}
           {audioTake && takeClip ? <>
-            <button type="button" data-testid="export-wav-all" disabled={!heardScore || !!busy} onClick={() => void exportWav("all")}>{busy || (performance?.notes.length ? "WAV toàn bộ (nhạc đệm + biểu diễn + bản thu)" : "WAV nhạc đệm + bản thu")}</button>
-            <button type="button" data-testid="export-wav-take" disabled={!heardScore || !!busy} onClick={() => void exportWav("take")}>{busy || "WAV chỉ bản thu"}</button>
+            <button type="button" data-testid="export-wav-all" disabled={!heardScore || !!busy} onClick={() => void exportWav("all")}>{busy || `${formatLabel[audioFormat]} ${performance?.notes.length ? "toàn bộ (nhạc đệm + biểu diễn + bản thu)" : "nhạc đệm + bản thu"}`}</button>
+            <button type="button" data-testid="export-wav-take" disabled={!heardScore || !!busy} onClick={() => void exportWav("take")}>{busy || `${formatLabel[audioFormat]} chỉ bản thu`}</button>
           </> : null}
           <button type="button" data-testid="export-project" onClick={exportProjectFile}>Tệp dự án (.tkarranger.json)</button>
         </div>
         {audioTake && !takeClip && <p className="as-warn" data-testid="export-take-note">Bản thu chưa xuất được: {tempoNote ?? (takeReady ? "" : "âm thanh của bản thu không có trên thiết bị này.")}</p>}
-        <p className="as-hint">MIDI không chứa bản thu âm thanh. MP3 chưa có trong phiên bản này.</p>
+        <p className="as-hint">Định dạng chọn ở trên áp dụng cho mọi nút âm thanh; MIDI và tệp dự án không đổi. MIDI không chứa bản thu âm thanh.</p>
+        <p className="as-hint as-credit" data-testid="mp3-credit">{mp3Credit} <a href={mp3CreditLink} target="_blank" rel="noopener noreferrer">lame.sourceforge.net</a></p>
         {!score && <p className="as-error">Cần sửa lỗi hòa âm hoặc cấu trúc trước khi xuất âm thanh.</p>}
       </div>
     </div>}

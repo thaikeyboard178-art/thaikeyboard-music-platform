@@ -25,5 +25,6 @@
 | [Tích hợp ứng dụng chính (R08)](main-app-integration-r08.md) | Route `/arranger-studio`, banner Trang chủ, đăng nhập, deep link, kiểm thử Chromium |
 | [Ghi phần biểu diễn MIDI (R09)](midi-performance-r09.md) | Đàn MIDI qua Web MIDI, track "Biểu diễn" riêng không điều khiển hợp âm, punch-in, bù trễ, xuất WAV/MIDI tách bạch |
 | [Thu âm micro / audio interface (R10)](audio-recording-r10.md) | Thu qua micro hoặc audio interface cùng nhạc đệm, track "Bản thu" riêng, bù trễ, âm thanh lưu trên thiết bị (IndexedDB), xuất WAV toàn bộ / chỉ bản thu |
+| [Xuất MP3 (R11)](export-mp3-r11.md) | Chọn WAV hoặc MP3 192 kbps cho mọi nút âm thanh trong hộp Xuất, bộ mã hóa LAME (lamejs, LGPL) chỉ tải khi cần, giấy phép và giới hạn |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
