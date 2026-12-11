@@ -1,0 +1,98 @@
+{
+ "origin": "http://127.0.0.1:4197",
+ "checks": [
+  {
+   "name": "Built site: /arranger-studio is served; the Studio is a lazy chunk and the MP3 encoder another one, reached only from the Studio by a dynamic import",
+   "detail": "/assets/ArrangerStudioPage-CJcYxL4s.js → /assets/lamejs-Do3B6Rdb.js (165 KB)"
+  },
+  {
+   "name": "integrated dev environment started (main client; Worker + D1 test bed in front, fresh D1)",
+   "detail": "http://127.0.0.1:4197"
+  },
+  {
+   "name": "Admin publishes the fixture Pop 4/4 Style (Dashboard -> Style Manager)",
+   "detail": ""
+  },
+  {
+   "name": "Member: Home banner → Studio → Style, chords C | Am | F | G, tempo 90, transpose −1",
+   "detail": ""
+  },
+  {
+   "name": "A MIDI performance (4 notes, bars 2–3) and a microphone take (bars 2–3) in the same project; each recording locks the other; both have mixer strips",
+   "detail": "10 strips"
+  },
+  {
+   "name": "Mixer change, save and reload keep everything: chords, transpose, tempo, performance, take and its volume",
+   "detail": "take gain -0.4 dB"
+  },
+  {
+   "name": "Exports of the whole project: WAV and MP3 of everything (the MP3 matches the WAV), MIDI with the performance track, never the audio take",
+   "detail": "MP3 0.91 MB, correlation 0.9997, MIDI 9 tracks"
+  },
+  {
+   "name": "Phone layout (390 px): the Harmony tab holds the MIDI and microphone panels, the Mixer tab both new strips, transport on screen, no sideways scroll",
+   "detail": ""
+  },
+  {
+   "name": "Leaving the Studio closes every audio context, releases the microphone; a key pressed afterwards reaches nothing",
+   "detail": "1 context(s), 1 capture track(s) ended"
+  },
+  {
+   "name": "No console errors in any browser",
+   "detail": "0 network notes ignored"
+  }
+ ],
+ "consoleErrors": [],
+ "ignoredConsole": [],
+ "screenshots": [
+  "r12-project.png",
+  "r12-phone-harmony.png",
+  "r12-phone-mixer.png"
+ ],
+ "observations": {
+  "built": {
+   "entry": "/assets/index-D-fMjzkx.js",
+   "studioChunk": "/assets/ArrangerStudioPage-CJcYxL4s.js",
+   "encoderChunk": "lamejs-Do3B6Rdb.js",
+   "encoderBytes": 168947
+  },
+  "project": {
+   "title": "Bài hành trình R12",
+   "transposeSemitones": -1,
+   "tempoBpm": 90,
+   "notes": 4,
+   "take": {
+    "startTick": 3840.0259461240576,
+    "frames": 257963,
+    "gainDb": -0.4
+   }
+  },
+  "exports": {
+   "wavAll": {
+    "rate": 44100,
+    "firstSeconds": 0.0046485260770975055,
+    "peak": 0.44622802734375,
+    "seconds": 39.63333333333333
+   },
+   "mp3All": {
+    "seconds": 39.68,
+    "rate": 44100,
+    "channels": 2,
+    "peak": 0.43159642815589905,
+    "onset": 0.029682539682539682
+   },
+   "correlation": 0.9996633716063478,
+   "midiTracks": [
+    "Bài hành trình R12:0",
+    "ElectricBass Cool!:40",
+    "Dance Kit:44",
+    "Standard Kit 1:119",
+    "SlideSolid Cool!:84",
+    "GrandPiano Live!:70",
+    "CurvedBars Cool!:0",
+    "SlideSolid Cool!:56",
+    "Biểu diễn:4"
+   ]
+  }
+ }
+}

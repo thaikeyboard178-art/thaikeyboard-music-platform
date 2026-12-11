@@ -73,6 +73,8 @@ Quy tắc âm vực từ R05/R06 vẫn giữ nguyên: một track chỉ được
 | Thu âm micro / audio interface | Không (không có `getUserMedia`/`MediaRecorder` trong repo) | **Chưa làm.** Không có nút giả |
 | Thu MIDI biểu diễn | Không (không có `requestMIDIAccess`) | **Chưa làm.** Khi làm, MIDI biểu diễn không được điều khiển hòa âm |
 
+> **Cập nhật R09–R11:** ba dòng "Chưa làm" ở bảng trên nay đã có: [ghi phần biểu diễn MIDI (R09)](midi-performance-r09.md), [thu âm micro / audio interface (R10)](audio-recording-r10.md), [xuất MP3 (R11)](export-mp3-r11.md). Các nút xuất nhạc đệm của R07 giữ nguyên. Bảng và đoạn dưới giữ nguyên như lúc R07 bàn giao.
+
 Mọi file xuất là **nhạc đệm** của dự án, không phải bản thu phần chơi của học viên. Hộp "Xuất" ghi rõ điều này, kèm dòng "MP3 và thu âm (micro, MIDI) chưa có trong phiên bản này."
 
 ## 5. Tích hợp vào ứng dụng chính — CẦN PHÊ DUYỆT RIÊNG (chưa sửa)

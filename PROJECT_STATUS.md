@@ -213,6 +213,15 @@ Xuất MP3 trong Arranger Studio, tiếp tục từ checkpoint R10 `35f4f9b7a198
 - **Kiểm thử** Arranger 394/394, full regression 1991/1991, Python 12/12, Sites smoke 5/5, các bài Chromium trước giữ nguyên kết quả, xuất MP3 R11 8/8. [Audit](docs/arranger-studio/audits/MT-05V2-R11-AUDIT.md) · [Tài liệu](docs/arranger-studio/export-mp3-r11.md)
 - **Tiếp theo:** tích hợp tổng thể và bàn giao (R12).
 
+## Arranger Studio V2 — MT-05V2.R12 (bàn giao Module 5 để nghiệm thu)
+
+Tích hợp tổng thể và bàn giao Module 5, tiếp tục từ checkpoint R11 `2c967b6c1c17f5161d022cfa4dba8ff74c4622a0`. **Chưa merge `main`, chưa deploy, không migration production, không PR.** Production vẫn là V42 `8d960db691aee07c9efff226f468ee6bff9ceb9b`.
+
+- **Module 5 đã đủ chức năng theo phạm vi đã thống nhất:** Admin Style Manager (nhập, ánh xạ, nghe, mix, xuất bản, thư viện Worker + D1) và Arranger Studio của học viên (thư viện Style, hòa âm, cấu trúc, phát, mixer, dự án, biểu diễn MIDI, thu âm micro, xuất WAV / MP3 / MIDI), vào từ banner Trang chủ.
+- **R12 không đổi mã sản phẩm.** Thêm bài Chromium hành trình trọn vẹn (một dự án dùng mọi chức năng, giao diện điện thoại, bản dựng) và tài liệu bàn giao.
+- **Kiểm thử** Arranger 394/394, Python 12/12, Sites smoke 5/5, mọi bài Chromium của Module 5, hành trình trọn vẹn R12 10/10. Full regression lượt đầu 1990/1991: một test Piano Academy (`treble-notes-lesson.test.tsx`, ngoài Module 5, không đổi) hỏng khi chạy cả bộ, đạt 5/5 khi chạy riêng; lượt chạy lại 1991/1991. Test không bị sửa. [Bàn giao để nghiệm thu](docs/arranger-studio/module5-handover-r12.md) · [Audit](docs/arranger-studio/audits/MT-05V2-R12-AUDIT.md)
+- **Chờ chủ dự án:** nghiệm thu Module 5; quyết định hosting Style API (Worker + D1), phục vụ mẫu âm 03D, bộ phân tích SFF trên production, rồi mới merge `main` và triển khai.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)
