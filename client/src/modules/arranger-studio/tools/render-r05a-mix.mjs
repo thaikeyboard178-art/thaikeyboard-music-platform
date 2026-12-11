@@ -34,6 +34,8 @@ assert(profileFiles[anchorName], "The anchor profile is not in --profiles.");
 const names = { A: "A — Original R05 Mix", B: "B — Balanced Mix", C: "C — Groove-focused Mix",
   ...Object.fromEntries((option("--labels") ?? "").split(",").filter(Boolean).map(pair => { const i = pair.indexOf("="); return [pair.slice(0, i), `${pair.slice(0, i)} — ${pair.slice(i + 1)}`]; })) };
 const pageOnly = args.includes("--page-only");
+// R06: --title "…" names the comparison page (default: the R05A FunkPopRock page).
+const pageTitle = option("--title") ?? "MT-05V2.R05A · So sánh Mixer A/B/C — FunkPopRock";
 const analyzeOnly = args.includes("--analyze-only");
 const matchOnly = args.includes("--match-only");
 const require = createRequire(import.meta.url);
@@ -228,7 +230,7 @@ ${trackIds.map(id => `<tr><td>${esc(rowLabel(id))}</td><td>${esc(first.mixer.tra
     return `<td>${mix.gainDb.toFixed(1)}</td><td>${(10 ** (mix.gainDb / 20) * 100).toFixed(0)}%</td><td>${cc7(mix.gainDb)}</td>`;
   }).join("")}</tr>`).join("")}
 <tr><td><strong>Master</strong></td><td></td>${profileNames.map(name => { const master = report.profiles[name].master; return `<td>${master.applied.toFixed(1)}</td><td>${(10 ** (master.applied / 20) * 100).toFixed(0)}%</td><td></td>`; }).join("")}</tr></table>
-<p class="small">*CC7 tương đương nếu CC11 = 127 (chỉ có nghĩa khi ≤ 0 dB). Pan không đổi giữa ba phương án.</p>`;
+<p class="small">*CC7 tương đương nếu CC11 = 127 (chỉ có nghĩa khi ≤ 0 dB). Pan không đổi giữa các phương án.</p>`;
   const stems = report.profiles[profileNames[0]].renders[matchOn.id].stems;
   const stemTable = `<table><tr><th>Track</th>${profileNames.map(name => `<th>${esc(names[name] ?? name)}<br>stem LUFS · so với Standard Kit</th>`).join("")}</tr>
 ${stems.map(stem => `<tr><td>${esc(rowLabel(stem.track))}</td>${profileNames.map(name => {
@@ -243,12 +245,12 @@ ${stems.map(stem => `<tr><td>${esc(rowLabel(stem.track))}</td>${profileNames.map
 ${profileNames.map((name, index) => `<audio preload="auto" data-profile="${name}" src="${esc(report.profiles[name].renders[scenario.id].file)}"${index ? " hidden" : ""}></audio>`).join("")}
 <table class="levels"><tr><th>Phương án</th><th>Loudness (LUFS)</th><th>Peak (dBFS)</th><th>Mẫu chạm 0 dBFS</th></tr>
 ${profileNames.map(name => { const item = report.profiles[name].renders[scenario.id]; return `<tr><td>${esc(names[name] ?? name)}</td><td>${item.integratedLufs.toFixed(1)}</td><td>${item.peakDb.toFixed(1)}</td><td>${item.samplesAtFullScale}</td></tr>`; }).join("")}</table></section>`;
-  return `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MT-05V2.R05A · So sánh Mixer A/B/C</title>
+  return `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(pageTitle)}</title>
 <style>body{font:15px/1.5 system-ui;margin:1rem auto;max-width:1040px;padding:0 1rem;color:#1b1b1b}section{border:1px solid #bbb;border-radius:8px;padding:1rem;margin:1rem 0}
 table{border-collapse:collapse;font-size:.85rem;margin:.5rem 0}td,th{border:1px solid #ccc;padding:.2rem .5rem;text-align:left}.note{background:#fff6dd;border:1px solid #e3c870;padding:.6rem .8rem;border-radius:6px}
 .switch{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0}button{font:inherit;padding:.45rem .8rem;border:1px solid #666;border-radius:6px;background:#f3f3f3;cursor:pointer}
 button[aria-pressed=true]{background:#1f3a5f;color:#fff}.play{margin-left:auto}.small{font-size:.8rem;color:#555}#blind-bar{position:sticky;top:0;background:#fff;padding:.5rem 0;border-bottom:1px solid #ddd;z-index:2}</style>
-<h1>MT-05V2.R05A · So sánh Mixer A/B/C — FunkPopRock</h1>
+<h1>${esc(pageTitle)}</h1>
 <p class="note"><strong>Nguồn:</strong> ${esc(report.source.format)} · SHA-256 <code>${esc(report.source.sha256.slice(0, 16))}…</code> · mapping ${Object.entries(report.map).map(([kind, name]) => `${esc(kind)} ← ${esc(name)}`).join(" · ")}.
 Chỉ khác nhau mixer: nốt, timing, velocity, CASM, hòa âm và âm sắc giống hệt (dấu vân tay danh sách sự kiện trùng nhau trong <code>mix-report.json</code>).
 Mức tổng được cân bằng bằng <em>master gain</em> theo loudness BS.1770 (không compressor, limiter, EQ hay reverb), nên bản nghe to hơn không phải là bản tốt hơn.
