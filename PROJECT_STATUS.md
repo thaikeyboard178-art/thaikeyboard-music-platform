@@ -113,11 +113,11 @@ Style Library phía máy chủ trên `mt-05v2-arranger-studio`, tiếp tục t�
 
 Kiểm chứng chất lượng âm nhạc trên `mt-05v2-arranger-studio`, tiếp tục từ checkpoint R04 `8389e60e58de8f473d27af3ccad5ba30a07c78eb`. Core Sound Library 03D, Arranger Engine, hạ tầng dùng chung và production V42 giữ nguyên. **Chưa merge `main`, chưa deploy, không migration production. Chất lượng âm nhạc chưa được nghiệm thu; chỉ chủ dự án nghe và quyết định.**
 
-- **File tham chiếu** `FunkPopRock.T108.prs` không còn trong môi trường; cần chủ dự án cấp lại. Âm thanh hiện có đến từ fixture gốc của THAIKEYBOARD, **không phải Style tham chiếu**.
-- **Đã làm** panel “Nghe liên tục” trong Style Import Lab (chuỗi Main/Fill, vòng hòa âm A–E, Global và Section Mode, tempo, solo/mute/volume, đổi âm sắc); công cụ kết xuất WAV Full Mix, stem, chuyển tiếp và A–E; [Voice Matching Report](docs/arranger-studio/voice-matching-r05.md); danh sách giới hạn thật (nốt vượt âm vực, cân bằng, mix nhỏ, khoảng lặng trước nối section).
+- **File tham chiếu** `FunkPopRock.T108.prs` do chủ dự án cấp lại (SHA-256 `00272bcd…6db` khớp). Đã kết xuất và đo trên file thật (Main B→A, Main C→B, Fill In BB→A, Fill In CC→B); file nguồn và WAV từ file **không nằm trong Git**. Lượt đầu trên fixture gốc chỉ là vật thay thế.
+- **Đã làm** panel “Nghe liên tục” trong Style Import Lab (chuỗi Main/Fill, vòng hòa âm A–E, Global và Section Mode, tempo, solo/mute/volume, đổi âm sắc); công cụ kết xuất WAV Full Mix, stem, chuyển tiếp và A–E; [Voice Matching Report](docs/arranger-studio/voice-matching-r05.md); danh sách giới hạn thật trên file thật (nốt vượt âm vực của bass, guitar, organ; guitar nổi hơn bass ≈ 10 dB; mix nhỏ; cuối Main B thưa; khối OTSc/Auto Start/Ctb2/SysEx chưa phát).
 - **Lỗi** sửa lỗi thông báo từ chối phát (nêu sai track); lỗi class trùng của chính R05 làm hỏng 2 kiểm tra Chromium cũ ở lượt đầu, đã sửa và chạy lại.
 - **Kiểm thử** Arranger 290/290, Python 12/12, full regression 1882/1882, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24, Audition Lab 7/7, hai trình duyệt Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS. [Audit](docs/arranger-studio/audits/MT-05V2-R05-AUDIT.md)
-- **Điểm dừng** chờ chủ dự án cấp lại file tham chiếu, nghe và nghiệm thu. Chưa bắt đầu R06.
+- **Điểm dừng** chờ chủ dự án nghe và nghiệm thu chất lượng âm nhạc. Chưa bắt đầu R06.
 
 ## Điểm khôi phục
 

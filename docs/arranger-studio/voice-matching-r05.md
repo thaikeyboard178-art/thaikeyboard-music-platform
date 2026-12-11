@@ -2,100 +2,92 @@
 
 Baseline `8389e60e58de8f473d27af3ccad5ba30a07c78eb`. Báo cáo này **không** kết luận chất lượng âm nhạc. Số đo chỉ cho biết dữ liệu có khớp âm vực, velocity, độ dài nốt và key trống hay không. Chỉ chủ dự án quyết định nghe có đạt hay không.
 
-## 1. Tình trạng file tham chiếu — cần chủ dự án cấp lại
+## 1. File tham chiếu
 
-`FunkPopRock.T108.prs` (SHA-256 ghi trước đó `00272bcdb14d8c44b0de6f393465079947ba1d7536ddad23fe065b3d0797f6db`) **không còn trong môi trường R05**. Đã tìm toàn bộ hệ thống tệp, lịch sử Git và các thư mục gắn kèm. Chỉ còn tài liệu phân tích, danh mục voice trong `style-authoring/import-plans/funk-pop-rock-reference.json` và hai đoạn MIDI do dự án tự biên soạn.
+Chủ dự án đã cấp lại `FunkPopRock.T108.prs` (79.283 byte). SHA-256 **khớp đúng** giá trị đã ghi ở R03/R04: `00272bcdb14d8c44b0de6f393465079947ba1d7536ddad23fe065b3d0797f6db`. File được đọc qua importer Python hiện có của Lab với xác nhận quyền (`--rights-confirmed`), 1.920 PPQ, 4/4, 95 BPM. File và WAV sinh từ file **chỉ dùng kiểm chứng nội bộ**, không nằm trong Git hay thư viện phát hành; Git chỉ có số đo tổng hợp (`audits/evidence/r05/render-report-reference-FunkPopRock.json`, không chứa dữ liệu nốt).
 
-Hệ quả:
-
-- Mọi âm thanh R05 hiện có đến từ **fixture gốc của THAIKEYBOARD** `lab-original-sff2.sty` (95 BPM, 4/4, cùng bố cục 10 track và cùng danh mục voice). Đó **không phải** Style tham chiếu và không được nghe như thể là nó.
-- Mục 3 dưới đây dựa trên phân tích đã ghi ở `reference-voice-matching.md`. R05 **không kiểm chứng lại** các con số đó với file.
-- Để hoàn tất đối chiếu thật: chủ dự án cấp lại file, sau đó chạy cục bộ (kết quả nằm ngoài repo):
-
-```bash
-node client/src/modules/arranger-studio/tools/render-r05-validation.mjs <thu-muc-ra> \
-  --source file:/duong/dan/FunkPopRock.T108.prs --rights-confirmed \
-  --map "main-a=Main B,main-b=Main C,fill-a=Fill In BB,fill-b=Fill In CC"
-```
-
-Lệnh này cho cùng bộ WAV, `render-report.json` và `index.html` trên dữ liệu thật. Công cụ từ chối chạy nếu thiếu `--rights-confirmed`. Không đưa đầu ra vào Git hay thư viện phát hành.
+Ánh xạ dùng đúng chỉ đạo: **Main A = Main B** (4 ô, 558 note-on thô), **Main B = Main C** (4 ô, 753), **Fill A = Fill In BB** (1 ô, 160), **Fill B = Fill In CC** (1 ô, 198). Các số note-on thô khớp phân tích đã ghi ở `reference-voice-matching.md`. Dữ liệu biểu diễn gốc được giữ nguyên, không bịa pattern thay thế.
 
 ## 2. Core Sound Library 03D (không đổi)
 
-24 preset, 401 mẫu. Các voice dùng ở đây:
+24 preset, 401 mẫu. Các voice được dùng:
 
-| ID | Tên | Âm vực phím | Articulation | Lớp lực |
-| --- | --- | --- | --- | --- |
-| `standard` | Standard Kit | trống | natural | kick/snare nhẹ–mạnh |
-| `dance` | Dance Kit | trống | natural, vinyl | một lớp |
-| `bass` | Fingered Electric Bass | 33–51 | natural | p, mp, mf, f |
-| `guitar` | Clean Electric Guitar | 52–74 | natural | soft, regular |
-| `piano` | Grand Piano | 21–108 | natural | một lớp |
-| `organ` | Drawbar Organ | 52–72 | natural | một lớp |
+| ID | Tên | Âm vực phím | Lớp lực |
+| --- | --- | --- | --- |
+| `standard` | Standard Kit | trống | kick/snare nhẹ–mạnh |
+| `dance` | Dance Kit (natural, vinyl) | trống | một lớp |
+| `bass` | Fingered Electric Bass | 33–51 | p, mp, mf, f |
+| `guitar` | Clean Electric Guitar | 52–74 | soft, regular |
+| `piano` | Grand Piano | 21–108 | một lớp |
+| `organ` | Drawbar Organ | 52–72 | một lớp |
 
 Lựa chọn khác có sẵn nhưng **chưa áp dụng** vì đổi màu âm là quyết định của chủ dự án: `electric-muted` (50–77), `synth-bass` (24–64), `rock-organ` (36–88), `rock-kit`.
 
-## 3. Đối chiếu voice nguồn → Core (từ phân tích đã ghi, chưa kiểm lại)
+## 3. Voice Matching đo trên file thật
 
-| Nguồn | Bank MSB/LSB/PC0 | Voice nguồn | Note / velocity nguồn | Voice Core | Nhận xét |
-| --- | --- | --- | --- | --- | --- |
-| ch 2, 11 | `0/114/33` | ElectricBass Cool! | MIDI 36–48 / 68–95 | `bass` | Cùng loại. Nguồn tới 48 (C3) trước CASM; Core dừng ở 51. Còn dư địa nhỏ nhưng CASM dời cao độ có thể vượt (mục 4). |
-| ch 4 | `0/113/0` | GrandPiano Live! quãng tám trầm | 24–36 / 105–113 | `piano` | Core phủ từ 21. Cần nghe độ trầm có lấn bass. |
-| ch 5, 14 | `0/121/16` | CurvedBars Cool! | 55–67 / 50 | `organ` | Âm vực Core 52–72 phủ nguồn. Một lớp lực, nên không có khác biệt velocity. |
-| ch 9 | `127/0/27` | Dance Kit | key 17, 32, 42 (và 18, 26, 46 ở nguồn) | `dance` | Core có đủ vinyl/scratch cho key đã khai báo; phân tích trước ghi mỗi key một biến thể. |
-| ch 10 | `127/0/0` | Standard Kit 1 | key 36, 40, 42, 46 (và 44, 45, 47, 49, 54) | `standard` | Core xử lý kick/snare/hat; tom, crash, tambourine phụ thuộc mapping cho từng key. |
-| ch 12, 15 | `0/110/27` | SlideSolid Cool! | 55–72 / 10–104 | `guitar` | Cùng loại guitar điện sạch. Core chỉ có hai lớp lực; âm vực tối đa 74. |
-| ch 7 | CASM `CCCRASH` → 10 | không có note-on trong bốn đoạn | — | — | Không cần voice. |
+Mỗi hàng là một track nguồn. “Âm vực nguồn” là phạm vi MIDI trong file. “Âm vực phát” là phạm vi thực sự đưa vào voice Core sau CASM và các lần đổi hợp âm của năm vòng A–E (18 kết xuất). Voice nguồn → Core: chỉ cùng loại chức năng, không đổi sang loại khác.
 
-Nguồn → Core là **sự tương đương gần đúng về chức năng**. Voice nguồn là bộ lấy mẫu của hãng khác. Core là mẫu CC0/CC-BY khác nguồn, nên màu âm sẽ khác. Không có voice nào bị thay bằng voice chức năng khác.
+| Track | Voice nguồn (bank) | Core | Âm vực nguồn | Velocity min / trung vị / max | Gate ms | Mix dB / pan |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0:2 Bs b | ElectricBass Cool! `0/114/33` | `bass` | 36–48 | 68 / 75 / 95 | 66 / 191 / 625 | −4,46 / 0 |
+| 0:11 Bs a | ElectricBass Cool! `0/114/33` | `bass` | 36–48 | 68 / 75 / 95 | 66 / 191 / 625 | −4,46 / 0 |
+| 0:4 Pf Bs | GrandPiano Live! `0/113/0` | `piano` | 24–36 | 105 / 109 / 113 | 145 / 263 / 388 | −10,10 / +0,16 |
+| 0:13 Pf | GrandPiano Live! `0/113/0` | `piano` | 55–64 | 58 / 98 / 116 | 46 / 87 / 582 | −10,10 / +0,16 |
+| 0:5 Ogn Rt | CurvedBars Cool! `0/121/16` | `organ` | 60 | 50 / 50 / 50 | 230 / 1816 / 2447 | −8,03 / 0 |
+| 0:14 Ogn | CurvedBars Cool! `0/121/16` | `organ` | 59–67 | 50 / 50 / 50 | 230 / 1816 / 2447 | −8,03 / 0 |
+| 0:9 Pc | Dance Kit `127/0/27` | `dance` | 17–46 | 24 / 60 / 127 | 7 (vinyl 5046) | −10,03 / 0 |
+| 0:10 Dr | Standard Kit 1 `127/0/0` | `standard` | 36–54 | 14 / 80 / 116 | 1–12 | −6,51 / 0 |
+| 0:12 60Cl | SlideSolid Cool! `0/110/27` | `guitar` | 59–71 | 10 / 76 / 104 | 20 / 132 / 171 | −12,53 / −0,50 |
+| 0:15 ClGt | SlideSolid Cool! `0/110/27` | `guitar` | 55–67 | 10 / 77 / 104 | 20 / 132 / 487 | −16,02 / +0,51 |
 
-## 4. Số đo trên fixture (R05, fixture SFF2, nguồn gốc dự án)
+Pan và gain đến từ CC10 và CC7/CC11 trong file. Mọi track dùng articulation `natural`; Dance Kit dùng thêm `vinyl` (key 26).
 
-Từ `render-report.json` (không commit; bản tóm tắt nằm trong evidence). Section ánh xạ: Verse→Main A, Chorus→Main B, Turn A→Fill A, Turn B→Fill B.
+### Key trống: mọi key khai báo đều có đích trong Core
 
-| Track | Voice nguồn | Core chọn | Âm vực nguồn | Velocity min/trung vị/max | Gate ms | Mix (dB / pan) | Key trống |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 0:2 | ElectricBass Cool! `0/114/33` | `bass` | 36–47 | 76 / 85,5 / 91 | 163 / 194 / 260 | −3,19 / 0 | — |
-| 0:9 | Dance Kit `127/0/27` | `dance` | 17–42 | 54 / 67,5 / 77 | 31 / 42 / 42 | −3,19 / 0 | 17→scratch-a; 32→dance-snare; 42→dance-closed |
-| 0:10 | Standard Kit 1 `127/0/0` | `standard` | 36–46 | 62 / 87,5 / 108 | 31 / 47 / 145 | −2,67 / 0 | 36→kick; 40→snare; 42→hi-hat-closed; 46→hi-hat-open |
-| 0:11 | ElectricBass Cool! | `bass` | 36–43 | 74 / 84,5 / 96 | 125 / 176 / 330 | −3,19 / 0 | — |
-| 0:12 | SlideSolid Cool! `0/110/27` | `guitar` | 60–67 | 79 / 84,5 / 95 | 115 / 174 / 201 | −2,67 / −0,27 | — |
-| 0:13 | GrandPiano Live! `0/113/0` | `piano` | 48–67 | 75 / 75 / 75 | 319 | −3,19 / 0 | — |
-| 0:14 | CurvedBars Cool! `0/121/16` | `organ` | 55–60 | 70 / 73 / 76 | 432 / 534 / 637 | −4,12 / 0 | — |
-| 0:15 | SlideSolid Cool! | `guitar` | 64–72 | 69 / 75 / 82 | 105 / 137 / 168 | −3,19 / +0,30 | — |
+| Kit | Key nguồn → mẫu Core |
+| --- | --- |
+| Dance Kit | 17 scratch a → `scratch-a`; 18 scratch b → `scratch-b`; 26 vinyl → `@vinyl`; 32 snare → `dance-snare`; 42 hi-hat closed → `dance-closed`; 46 hi-hat open → `dance-open` |
+| Standard Kit 1 | 36 kick → `kick`; 40 snare → `snare`; 42 hi-hat closed → `hi-hat-closed`; 44 hi-hat pedal → `hi-hat-pedal`; 45 low tom → `low-tom`; 46 hi-hat open → `hi-hat-open`; 47 mid tom → `mid-tom`; 49 crash → `crash`; 54 tambourine → `tambourine` |
 
-Tất cả track dùng articulation `natural`; Dance Kit còn có `vinyl`. CC7, CC10, CC11 có trong dữ liệu.
+“Có đích” chỉ nghĩa tên mẫu tồn tại. Chưa nói mẫu nghe giống kit gốc.
 
-### Âm vực sau khi CASM đổi hợp âm — vượt âm vực voice
+### Âm vực sau CASM — vượt âm vực voice Core
 
-Với năm vòng hòa âm A–E, **engine từ chối phát nếu không tick "Ngoài âm vực · cho nội suy mẫu"** (đúng luật hiện có). Công cụ render tự bật cho các track bị vượt và ghi lại rõ ràng.
+Engine từ chối phát nếu không bật “Ngoài âm vực · cho nội suy mẫu” (luật hiện có). Công cụ render bật cho các track đó và **ghi lại rõ**. Với chính vòng A (`C | G | Am | F`) Main A cũng bị ảnh hưởng.
 
-| Track | Core | Âm vực cho phép | Cao nhất sau CASM | Vượt | Số kết xuất bị ảnh hưởng (trong 18) |
-| --- | --- | --- | --- | --- | --- |
-| 0:2 Bass | `bass` | 33–51 | 52 (E3) | +1 bán cung | 14 |
-| 0:15 Gtr Two | `guitar` | 52–74 | 81 (A5) | +7 bán cung | 8 |
-| 0:12 Gtr One | `guitar` | 52–74 | 76 (E5) | +2 bán cung | 4 |
+| Track | Core | Âm vực Core | Phát thấp nhất | Phát cao nhất | Lệch | Số kết xuất (trên 18) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0:11 Bass | `bass` | 33–51 | 28 (E1) | 50 | **−5 bán cung dưới** | 14 |
+| 0:12 Guitar | `guitar` | 52–74 | 57 | 81 (A5) | **+7 bán cung trên** | 14 |
+| 0:14 Organ | `organ` | 52–72 | 57 | 76 (E5) | **+4 bán cung trên** | 14 |
+| 0:15 Guitar | `guitar` | 52–74 | 55 | 76 (E5) | **+2 bán cung trên** | 8 |
 
-Vượt âm vực phụ thuộc vòng: A chỉ chạm bass (+1); B thêm guitar 0:15 tới 76; C chạm 0:12 tới 76 và 0:15 tới 81; D bass 42–52 và guitar 0:15 tới 79; E chỉ guitar, tới 76. Không có trường hợp xuống dưới âm vực. Các nốt đó được nội suy từ mẫu gần nhất, nên **cần nghe** (file `progressions/B_*.wav`, `C_*.wav` cho guitar; `main-a.wav` cho bass).
+Các nốt này được nội suy từ mẫu gần nhất; **cần nghe** (xem `full-mix/main-a.wav`, `main-b.wav`, các stem `0-11_bass`, `0-12_guitar`, `0-14_organ`, `0-15_guitar`).
 
 ### Cân bằng và mức
 
-- Peak −5,85…−8,91 dBFS, RMS khoảng −26,5…−29 dB (master mặc định −9 dB, còn khoảng 8 dB headroom). Không có mẫu ≥ 0,999, không clip.
-- Peak stem Main A: guitar 0:12 −8,4 dB; guitar 0:15 −10,7; standard kit −15,8; bass −20,1/−19,8; dance −24,4; piano −22,6; organ −22,6. Guitar nổi hơn bass khoảng 12 dB. Cần nghe xem cân bằng này có hợp ý không.
-- Bass và guitar có gain mix −3,19/−2,67 dB; chỉ guitar có pan (−0,27/+0,30). Các track khác ở giữa.
+- Full Mix: peak −9,7…−11,6 dBFS, RMS khoảng −27,5…−30,7 dB. Không có mẫu ≥ 0,999, không clip. Dư khoảng 10 dB headroom; mix **khá nhỏ**.
+- Peak/RMS stem Main A (dB): guitar 0:12 −12,2 / −33,6; organ 0:14 −20,8 / −38,8; standard kit −19,4 / −42,9; piano 0:13 −21,8 / −42,1; bass 0:11 −21,8 / −43,4; bass 0:2 −21,7 / −48,2; dance −23,0 / −49,1; piano 0:4 −25,1 / −41,7. Guitar nổi hơn bass khoảng 10 dB theo RMS (dù gain mix của bass cao hơn guitar: mẫu Core có mức khác nhau). Cần nghe cân bằng.
+- Velocity 10–14 (nốt ma, hi-hat nhẹ) có trong dữ liệu; Core guitar chỉ có hai lớp lực — cần nghe xem nốt velocity thấp có nghe được không.
 
-### Toàn vẹn phát
+### Số nốt: nguồn so với phát
 
-- Mọi voice được lên lịch đều được khởi chạy (ví dụ Main A 124/124, Main B 128/128, Fill A 34/34, Fill B 35/35, chuỗi 445/445). Không có nốt rớt, không cắt release.
-- Tổng stem bằng Full Mix (sai số ≤ 1e-7).
-- Đuôi âm −180 dB, nhưng do thêm 2,3 s đệm, kiểm chứng "không kẹt nốt" **yếu**.
+Sau CASM, số event ở vòng A (Main A / Main B / Fill A / Fill B) là 526 / 717 / 151 / 189 so với note-on thô 558 / 753 / 160 / 198: chênh do mask loại hợp âm và nguồn bass/organ loại trừ nhau (đúng thiết kế CASM). Track 0:5 organ nguồn không phát gì với vòng A (hợp âm trưởng thường); phát khi vòng có Am7/G7/Cm… (5–18 event). Bass 0:2 không phát với vòng C và E (bass dùng 0:11). Mọi event được lên lịch đều được khởi chạy (ví dụ Main A 526/526, Main B 717/717, chuỗi chuyển tiếp 2109/2109), không cắt release, tổng stem = Full Mix (≤ 1e-7).
 
 ### Biên section
 
-Ở 120 ms trước mỗi chỗ nối section, RMS −41…−47 dB so với khoảng −21 dB sau, tức rớt ≈ 25 dB. Nốt cuối trước chỗ nối là cú đánh Dance Kit nhỏ (ví dụ Main A: hit bắt đầu tick 15246/15360). Đây là đặc tính mẫu fixture, không phải lỗi engine. Bước nhảy mẫu lớn nhất tại chỗ nối 0,0028–0,0146, nhỏ hơn mức điển hình 0,094, nên không có tiếng lách tách.
+Trong chuỗi Main A → Fill A → Main B → Fill B → Main A (Global A), RMS 120 ms trước / sau mỗi chỗ nối: Main A→Fill A −27,9 → −28,2; Fill A→Main B −27,2 → −26,4; Main B→Fill B **−34,8 → −27,1**; Fill B→Main A −29,7 → −30,0 dB. Loop Main A: −27,9 → −29,1; loop Main B: **−34,4 → −25,3**. Cuối Main B có đoạn thưa (khoảng 8–9 dB tụt). Bước mẫu lớn nhất tại chỗ nối 0,027–0,043 (thấp hơn peak 0,32): không có nhảy mức lớn.
+
+### Dữ liệu chưa được phát
+
+Importer báo: *chưa phát khối mở rộng OTSc*; *CASM Auto Start chưa hỗ trợ ở 15 section*; *Ctb2 extension chưa hỗ trợ ở 11 section*; *SysEx chưa hỗ trợ ở 15 section* (số liệu cả file, không riêng bốn section). Chưa biết các phần này có làm Main A/B, Fill A/B khác bản Yamaha gốc hay không — cần chủ dự án nghe, và đây là giới hạn của Runtime hiện tại.
+
+## 4. Lượt chạy trên fixture gốc (tham khảo, đã thay bằng mục 3)
+
+Trước khi có file, R05 đã chạy cùng quy trình trên fixture `lab-original-sff2.sty` (nguồn gốc dự án; không phải Style tham chiếu): bass vượt +1 bán cung, guitar +7/+2, guitar nổi hơn bass ≈ 12 dB, khoảng lặng ≈ 25 dB trước chỗ nối do nốt cuối nhỏ. Số đo kỹ thuật không cho biết chất lượng nhạc. Các bản WAV fixture không còn là sản phẩm chính; dùng bản từ file thật ở mục 3.
 
 ## 5. Điều R05 chưa chứng minh
 
-- Chưa có kết quả trên file tham chiếu thật.
-- Số đo kỹ thuật không nói gì về chất lượng âm nhạc: groove, nhấn, cân bằng cảm nhận, màu âm Core so với voice gốc.
-- Các nốt vượt âm vực chỉ được nội suy; chưa biết chúng nghe chấp nhận được không.
+- Chưa có đánh giá nghe: groove, nhấn, cân bằng cảm nhận, màu âm Core so với voice Yamaha gốc, nốt nội suy ngoài âm vực.
+- Chưa so với bản Yamaha gốc (không có audio gốc để đối chiếu).
+- Các khối chưa phát (OTSc, Auto Start, Ctb2 extension, SysEx) chưa được đánh giá tác động.
