@@ -119,6 +119,17 @@ Kiểm chứng chất lượng âm nhạc trên `mt-05v2-arranger-studio`, tiế
 - **Kiểm thử** Arranger 290/290, Python 12/12, full regression 1882/1882, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24, Audition Lab 7/7, hai trình duyệt Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS. [Audit](docs/arranger-studio/audits/MT-05V2-R05-AUDIT.md)
 - **Điểm dừng** chờ chủ dự án nghe và nghiệm thu chất lượng âm nhạc. Chưa bắt đầu R06.
 
+## Arranger Studio V2 — MT-05V2.R05A
+
+Hiệu chỉnh Instrument Gain và Style Mixer trên `mt-05v2-arranger-studio`, tiếp tục từ checkpoint R05 `61179360e259db351b6847baff44f3c0c2435cbc`. Core Sound Library 03D, Arranger Engine, pattern, CASM, Harmony Engine, hạ tầng dùng chung và production V42 giữ nguyên. **Chưa merge `main`, chưa deploy, không migration production. Chưa có phương án mixing nào được chọn hay nghiệm thu; chỉ chủ dự án nghe và quyết định.**
+
+- **Nguyên nhân gốc** sáu âm sắc FunkPopRock không có Instrument Gain; mẫu guitar lớn hơn bass 11,4 dB ở cùng velocity và mixer 0 dB, còn mixer mặc định suy từ CC7×CC11 của Yamaha không bù được. Bản R05 (A): guitar hơn bass 12,2 dB. Không phát hiện gain bị áp hai lần hay bỏ sót.
+- **Đã làm** đo Instrument Gain của cả 24 âm sắc Core (peak, độ lớn K-weighted, transient, sustain, velocity, layer, key trống); phân tích đường đi gain; ba hồ sơ Style Mixer cho `FunkPopRock.T108.prs`: A (R05 nguyên trạng), B (Balanced), C (Groove-focused), cân độ lớn trong ±0,02 LU, master −9 dB cho cả ba; 15 WAV và trang HTML nghe A/B/C (giữ vị trí phát, nghe mù). Hồ sơ ở `docs/arranger-studio/mix-profiles/`. WAV và file Yamaha chỉ dùng nội bộ, không nằm trong Git.
+- **Ba tầng** Instrument Gain / Style Mixer / User Mixer được tách bạch; 5 test chứng minh mixer lưu cùng Style và Revision, mở lại tái tạo đúng, User Mixer không ghi ngược.
+- **Chưa áp dụng** thay đổi Instrument Gain toàn cục của Core (đề xuất guitar −11 dB, organ −9 dB kèm phân tích ảnh hưởng) — cần chủ dự án duyệt.
+- **Kiểm thử** Arranger 306/306, Python 12/12, full regression 1898/1898 (lượt đầu 1897/1898: một test Piano Academy flaky, đạt khi chạy riêng và khi chạy lại; không có thay đổi ở Piano Academy), Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24, Audition Lab 7/7, R05A (nạp hồ sơ + trang nghe) PASS, hai trình duyệt Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS. [Audit](docs/arranger-studio/audits/MT-05V2-R05A-AUDIT.md)
+- **Điểm dừng** chờ chủ dự án nghe A/B/C và chọn phương án mixing; quyết định về Instrument Gain toàn cục. Chưa bắt đầu R06.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

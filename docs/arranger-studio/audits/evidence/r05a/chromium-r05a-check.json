@@ -1,0 +1,405 @@
+{
+  "restore": [
+    {
+      "profile": "B",
+      "master": -9,
+      "rows": [
+        {
+          "id": "0:2",
+          "profile": 3.4,
+          "slider": 3.4,
+          "exported": 3.4
+        },
+        {
+          "id": "0:4",
+          "profile": -6.7,
+          "slider": -6.7,
+          "exported": -6.7
+        },
+        {
+          "id": "0:5",
+          "profile": -10,
+          "slider": -10,
+          "exported": -10
+        },
+        {
+          "id": "0:9",
+          "profile": -1,
+          "slider": -1,
+          "exported": -1
+        },
+        {
+          "id": "0:10",
+          "profile": 3.5,
+          "slider": 3.5,
+          "exported": 3.5
+        },
+        {
+          "id": "0:11",
+          "profile": 3.2,
+          "slider": 3.2,
+          "exported": 3.2
+        },
+        {
+          "id": "0:12",
+          "profile": -19,
+          "slider": -19,
+          "exported": -19
+        },
+        {
+          "id": "0:13",
+          "profile": -6.7,
+          "slider": -6.7,
+          "exported": -6.7
+        },
+        {
+          "id": "0:14",
+          "profile": -14.1,
+          "slider": -14.1,
+          "exported": -14.1
+        },
+        {
+          "id": "0:15",
+          "profile": -22.8,
+          "slider": -22.8,
+          "exported": -22.8
+        }
+      ]
+    },
+    {
+      "profile": "C",
+      "master": -9,
+      "rows": [
+        {
+          "id": "0:2",
+          "profile": 5.2,
+          "slider": 5.2,
+          "exported": 5.2
+        },
+        {
+          "id": "0:4",
+          "profile": -4.9,
+          "slider": -4.9,
+          "exported": -4.9
+        },
+        {
+          "id": "0:5",
+          "profile": -15.2,
+          "slider": -15.2,
+          "exported": -15.2
+        },
+        {
+          "id": "0:9",
+          "profile": -0.2,
+          "slider": -0.2,
+          "exported": -0.2
+        },
+        {
+          "id": "0:10",
+          "profile": 3.3,
+          "slider": 3.3,
+          "exported": 3.3
+        },
+        {
+          "id": "0:11",
+          "profile": 5,
+          "slider": 5,
+          "exported": 5
+        },
+        {
+          "id": "0:12",
+          "profile": -23.2,
+          "slider": -23.2,
+          "exported": -23.2
+        },
+        {
+          "id": "0:13",
+          "profile": -10.9,
+          "slider": -10.9,
+          "exported": -10.9
+        },
+        {
+          "id": "0:14",
+          "profile": -19.3,
+          "slider": -19.3,
+          "exported": -19.3
+        },
+        {
+          "id": "0:15",
+          "profile": -27,
+          "slider": -27,
+          "exported": -27
+        }
+      ]
+    },
+    {
+      "profile": "A",
+      "master": -9,
+      "rows": [
+        {
+          "id": "0:2",
+          "profile": -4.5,
+          "slider": -4.5,
+          "exported": -4.4598025735033096
+        },
+        {
+          "id": "0:4",
+          "profile": -10.1,
+          "slider": -10.1,
+          "exported": -10.10353810932777
+        },
+        {
+          "id": "0:5",
+          "profile": -8,
+          "slider": -8,
+          "exported": -8.02854935856053
+        },
+        {
+          "id": "0:9",
+          "profile": -10,
+          "slider": -10,
+          "exported": -10.034874592559891
+        },
+        {
+          "id": "0:10",
+          "profile": -6.5,
+          "slider": -6.5,
+          "exported": -6.513049411446264
+        },
+        {
+          "id": "0:11",
+          "profile": -4.5,
+          "slider": -4.5,
+          "exported": -4.4598025735033096
+        },
+        {
+          "id": "0:12",
+          "profile": -12.5,
+          "slider": -12.5,
+          "exported": -12.53364932472589
+        },
+        {
+          "id": "0:13",
+          "profile": -10.1,
+          "slider": -10.1,
+          "exported": -10.10353810932777
+        },
+        {
+          "id": "0:14",
+          "profile": -8,
+          "slider": -8,
+          "exported": -8.02854935856053
+        },
+        {
+          "id": "0:15",
+          "profile": -16,
+          "slider": -16,
+          "exported": -16.021345229559174
+        }
+      ]
+    },
+    {
+      "profile": "C",
+      "master": -9,
+      "rows": [
+        {
+          "id": "0:2",
+          "profile": 5.2,
+          "slider": 5.2,
+          "exported": 5.2
+        },
+        {
+          "id": "0:4",
+          "profile": -4.9,
+          "slider": -4.9,
+          "exported": -4.9
+        },
+        {
+          "id": "0:5",
+          "profile": -15.2,
+          "slider": -15.2,
+          "exported": -15.2
+        },
+        {
+          "id": "0:9",
+          "profile": -0.2,
+          "slider": -0.2,
+          "exported": -0.2
+        },
+        {
+          "id": "0:10",
+          "profile": 3.3,
+          "slider": 3.3,
+          "exported": 3.3
+        },
+        {
+          "id": "0:11",
+          "profile": 5,
+          "slider": 5,
+          "exported": 5
+        },
+        {
+          "id": "0:12",
+          "profile": -23.2,
+          "slider": -23.2,
+          "exported": -23.2
+        },
+        {
+          "id": "0:13",
+          "profile": -10.9,
+          "slider": -10.9,
+          "exported": -10.9
+        },
+        {
+          "id": "0:14",
+          "profile": -19.3,
+          "slider": -19.3,
+          "exported": -19.3
+        },
+        {
+          "id": "0:15",
+          "profile": -27,
+          "slider": -27,
+          "exported": -27
+        }
+      ]
+    },
+    {
+      "profile": "B",
+      "master": -9,
+      "rows": [
+        {
+          "id": "0:2",
+          "profile": 3.4,
+          "slider": 3.4,
+          "exported": 3.4
+        },
+        {
+          "id": "0:4",
+          "profile": -6.7,
+          "slider": -6.7,
+          "exported": -6.7
+        },
+        {
+          "id": "0:5",
+          "profile": -10,
+          "slider": -10,
+          "exported": -10
+        },
+        {
+          "id": "0:9",
+          "profile": -1,
+          "slider": -1,
+          "exported": -1
+        },
+        {
+          "id": "0:10",
+          "profile": 3.5,
+          "slider": 3.5,
+          "exported": 3.5
+        },
+        {
+          "id": "0:11",
+          "profile": 3.2,
+          "slider": 3.2,
+          "exported": 3.2
+        },
+        {
+          "id": "0:12",
+          "profile": -19,
+          "slider": -19,
+          "exported": -19
+        },
+        {
+          "id": "0:13",
+          "profile": -6.7,
+          "slider": -6.7,
+          "exported": -6.7
+        },
+        {
+          "id": "0:14",
+          "profile": -14.1,
+          "slider": -14.1,
+          "exported": -14.1
+        },
+        {
+          "id": "0:15",
+          "profile": -22.8,
+          "slider": -22.8,
+          "exported": -22.8
+        }
+      ]
+    },
+    {
+      "profile": "A",
+      "master": -9,
+      "rows": [
+        {
+          "id": "0:2",
+          "profile": -4.5,
+          "slider": -4.5,
+          "exported": -4.4598025735033096
+        },
+        {
+          "id": "0:4",
+          "profile": -10.1,
+          "slider": -10.1,
+          "exported": -10.10353810932777
+        },
+        {
+          "id": "0:5",
+          "profile": -8,
+          "slider": -8,
+          "exported": -8.02854935856053
+        },
+        {
+          "id": "0:9",
+          "profile": -10,
+          "slider": -10,
+          "exported": -10.034874592559891
+        },
+        {
+          "id": "0:10",
+          "profile": -6.5,
+          "slider": -6.5,
+          "exported": -6.513049411446264
+        },
+        {
+          "id": "0:11",
+          "profile": -4.5,
+          "slider": -4.5,
+          "exported": -4.4598025735033096
+        },
+        {
+          "id": "0:12",
+          "profile": -12.5,
+          "slider": -12.5,
+          "exported": -12.53364932472589
+        },
+        {
+          "id": "0:13",
+          "profile": -10.1,
+          "slider": -10.1,
+          "exported": -10.10353810932777
+        },
+        {
+          "id": "0:14",
+          "profile": -8,
+          "slider": -8,
+          "exported": -8.02854935856053
+        },
+        {
+          "id": "0:15",
+          "profile": -16,
+          "slider": -16,
+          "exported": -16.021345229559174
+        }
+      ]
+    }
+  ],
+  "page": [
+    "switch A/B/C",
+    "playhead kept (0.40 s → 0.75 s), one variant at a time",
+    "blind mode hides names and reveals the mapping"
+  ]
+}
