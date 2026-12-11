@@ -65,9 +65,26 @@ function identityHeaders(cookieHeader) {
   return { "oai-authenticated-user-id": person.id, "oai-authenticated-user-email": person.email, "oai-authenticated-user-full-name": encodeURIComponent(person.name), "oai-authenticated-user-full-name-encoding": "percent-encoded-utf-8" };
 }
 
+/** TEST ONLY: a page to pick a test account by hand (R06B). It sets the same cookie the automated checks set. */
+function accountPage() {
+  const rows = Object.entries(people).map(([key, person]) => `<li><a href="/dev/login?as=${key}&amp;next=${encodeURIComponent(key.startsWith("admin") ? "/admin" : "/dev/member-style-library")}">${person.name}</a> <small>(${person.role})</small></li>`).join("");
+  return `<!doctype html><html lang="vi"><meta charset="utf-8"><title>Tài khoản thử nghiệm</title><body style="font:16px system-ui;max-width:34rem;margin:3rem auto;line-height:1.7">` +
+    `<h1>Tài khoản thử nghiệm (không phải production)</h1><ul>${rows}<li><a href="/dev/login?as=none&amp;next=/admin">Đăng xuất</a></li></ul>` +
+    `<p>Quản trị → <code>/admin</code> → <b>Style Manager</b>. Thành viên → <code>/dev/member-style-library</code>.</p></body></html>`;
+}
+
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
+    if (url.pathname === "/dev/accounts") { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(accountPage()); return; }
+    if (url.pathname === "/dev/login") {
+      const as = url.searchParams.get("as") ?? "";
+      const next = url.searchParams.get("next") ?? "/";
+      const known = as === "none" || Object.hasOwn(people, as);
+      res.writeHead(known ? 302 : 400, known ? { location: next.startsWith("/") && !next.startsWith("//") ? next : "/", "set-cookie": `tk-test-user=${as === "none" ? "" : as}; Path=/; SameSite=Lax${as === "none" ? "; Max-Age=0" : ""}` } : { "content-type": "text/plain" });
+      res.end(known ? "" : "unknown test account");
+      return;
+    }
     if (url.pathname.startsWith("/api/")) {
       const headers = new Headers();
       for (const [name, value] of Object.entries(req.headers)) {

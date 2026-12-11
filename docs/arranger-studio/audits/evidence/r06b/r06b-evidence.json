@@ -1,0 +1,24 @@
+{
+ "inside": {
+  "primaryBackground": "rgb(255, 88, 59)",
+  "h2Margin": "0px",
+  "pMargin": "0px",
+  "buttonMinHeight": "42px",
+  "buttonRadius": "7px",
+  "font": "Inter, system-ui, -apple-system, \"Segoe UI\", sans-serif"
+ },
+ "wideLayoutAt1600": "true",
+ "wideLayoutAt1280": "true",
+ "popId": "sty_c1241bbf9642",
+ "waltzId": "sty_03f994455f68",
+ "mutedTrack": "0:10",
+ "links": [
+  "Tổng quan",
+  "Thành viên",
+  "Hoạt động học tập",
+  "Thống kê Module",
+  "Style Manager",
+  "Hệ thống",
+  "Nhật ký quản trị"
+ ]
+}

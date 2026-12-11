@@ -310,6 +310,8 @@ try {
   await tab(page, "Thư viện người dùng").click();
   await page.getByTestId("user-library-empty").waitFor({ timeout: 5000 }); // the library loads asynchronously after the tab opens
   await tab(page, "Quản lý kho").click();
+  // R06B: the catalog list is mounted anew and loads asynchronously; wait for its first row before counting (this wait is the only change; found in R06).
+  await page.locator('[data-testid="catalog-admin"] li[data-style-id]').first().waitFor();
   assert.equal(await page.locator('[data-testid="catalog-admin"] li[data-status="unpublished"]').count(), 1);
   await page.reload();
   await tab(page, "Quản lý kho").click();

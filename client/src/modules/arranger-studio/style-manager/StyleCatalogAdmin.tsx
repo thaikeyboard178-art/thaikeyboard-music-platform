@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { meterLabel, sectionLabels } from "../style-library/document";
+import { mutedTrackLabels, mutePublishWarning } from "../style-library/mixer-state";
 import { publicationStatus, type PublicationStatus, type RevisionInfo, type StyleCategory, type StyleSummary } from "../style-library/model";
 import type { StyleCatalogStore, StyleDetail } from "../style-library/store";
 import type { Issue } from "../style-library/validate";
@@ -23,7 +24,7 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
   const [open, setOpen] = useState<StyleDetail>();
   const [newCategory, setNewCategory] = useState("");
   const [renaming, setRenaming] = useState<{ id: string; name: string }>();
-  const [publishCheck, setPublishCheck] = useState<{ styleId: string; revision: number; version: number; issues: readonly Issue[]; acknowledged: boolean; warnings: number }>();
+  const [publishCheck, setPublishCheck] = useState<{ styleId: string; revision: number; version: number; issues: readonly Issue[]; acknowledged: boolean; warnings: number; muted: readonly string[] }>();
   const [revoking, setRevoking] = useState<{ styleId: string; revision: number; version: number; reason: string }>();
   const [message, setMessage] = useState<{ text: string; error?: boolean; issues?: readonly string[] }>();
 
@@ -64,7 +65,7 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
       const issues = await catalog.checkPublish(styleId, revision);
       // The version token is taken together with the document that was reviewed: a change made meanwhile makes the publish a conflict.
       const reviewed = await catalog.getRevision(styleId, revision);
-      setPublishCheck({ styleId, revision, version: reviewed.styleVersion, issues, acknowledged: false, warnings: reviewed.document.warnings.length });
+      setPublishCheck({ styleId, revision, version: reviewed.styleVersion, issues, acknowledged: false, warnings: reviewed.document.warnings.length, muted: mutedTrackLabels(reviewed.document) });
     } catch (error) {
       report(error);
     }
@@ -108,7 +109,8 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
         {publishCheck.issues.filter(issue => issue.severity === "error").length > 0
           ? <><p className="error">Chưa thể xuất bản:</p><ul>{publishCheck.issues.filter(issue => issue.severity === "error").map(issue => <li key={issue.message}>{issue.message}</li>)}</ul></>
           : <><ul>{publishCheck.issues.filter(issue => issue.code !== "import-warnings").map(issue => <li key={issue.message}>{issue.message}</li>)}</ul>
-            {publishCheck.warnings > 0 && <label className="confirm"><input type="checkbox" checked={publishCheck.acknowledged} onChange={event => setPublishCheck({ ...publishCheck, acknowledged: event.target.checked })} /><span>Tôi đã xem {publishCheck.warnings} cảnh báo lưu cùng Style.</span></label>}</>}
+            {publishCheck.warnings > 0 && <label className="confirm"><input type="checkbox" checked={publishCheck.acknowledged} onChange={event => setPublishCheck({ ...publishCheck, acknowledged: event.target.checked })} /><span>Tôi đã xem {publishCheck.warnings} cảnh báo lưu cùng Style.</span></label>}
+            {publishCheck.muted.length > 0 && <div className="notice mute-warning" role="alert" data-testid="mute-warning"><strong>Track đang Mute</strong><p>{mutePublishWarning(publishCheck.muted)}</p></div>}</>}
         <div className="row-actions">
           <button type="button" className="primary" disabled={publishCheck.issues.some(issue => issue.severity === "error") || publishCheck.warnings > 0 && !publishCheck.acknowledged}
             onClick={() => void attempt(async () => { await catalog.publish(publishCheck.styleId, publishCheck.revision, testAdmin, { acknowledgedWarnings: publishCheck.acknowledged, expectedVersion: publishCheck.version }); setPublishCheck(undefined); return "Đã xuất bản."; })}>Xác nhận xuất bản</button>

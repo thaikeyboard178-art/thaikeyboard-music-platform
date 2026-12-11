@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import "../style-import-lab/styles.css";
+import "./manager.css";
+import "./workbench.css";
 import type { SessionDto } from "../style-library/api";
 import { StyleImportLab } from "../style-import-lab/StyleImportLab";
 import { createCatalog, describeError, noticeFor } from "./catalog-instance";
@@ -16,8 +19,35 @@ const tabs: readonly { id: Tab; label: string }[] = [
  * One shell for both subsystems. The first two tabs are the Admin Style Manager; the third is the User Style Library
  * exactly as users will see it. They share one catalog, one engine and one Sound Library.
  */
-export function StyleManager() {
-  const [catalog] = useState(() => createCatalog());
+export type StyleManagerProps = {
+  /** "server": always the Worker + D1 library (Admin Dashboard). Omitted: the URL decides (`?library=server`), as in the Lab. */
+  library?: "server" | "local";
+  /** Rendered inside the Admin Dashboard, which already has the page's `main` and title. */
+  embedded?: boolean;
+};
+
+/** Width, in px, of the Style Manager's own box from which sources and mixer sit side by side. Measured on the box, not the viewport:
+ * inside the Admin Dashboard the sidebar takes a part of the window. */
+export const WIDE_LAYOUT_MIN_WIDTH = 940;
+
+function useWideLayout() {
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    if (!root) return;
+    const measure = () => setWide(root.getBoundingClientRect().width >= WIDE_LAYOUT_MIN_WIDTH);
+    measure();
+    if (typeof ResizeObserver === "undefined") { window.addEventListener("resize", measure); return () => window.removeEventListener("resize", measure); }
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [root]);
+  return { setRoot, wide };
+}
+
+export function StyleManager({ library, embedded = false }: StyleManagerProps = {}) {
+  const [catalog] = useState(() => createCatalog(undefined, library));
+  const { setRoot, wide } = useWideLayout();
   const server = catalog.environment.savesToServer;
   // The server decides who is an administrator. The page only hides what the server would refuse anyway.
   const [session, setSession] = useState<SessionDto>();
@@ -47,13 +77,13 @@ export function StyleManager() {
   }
 
   if (server && !session) {
-    return <div className="style-manager"><div className="manager-bar"><p className="env-banner" role="note" data-testid="environment-banner">{noticeFor(catalog.environment)}</p></div>
+    return <div className="style-manager" ref={setRoot} data-wide={wide}><div className="manager-bar"><p className="env-banner" role="note" data-testid="environment-banner">{noticeFor(catalog.environment)}</p></div>
       {sessionError ? <div className="error panel pad" role="alert" data-testid="session-error"><p>{sessionError}</p><button type="button" onClick={() => setAttempt(value => value + 1)}>Thử lại</button></div>
         : <p className="panel pad" role="status">Đang kiểm tra tài khoản…</p>}</div>;
   }
   const visibleTabs = member ? tabs.filter(item => item.id === "library") : tabs;
 
-  return <div className="style-manager" data-library={server ? "server" : "local"} data-role={session?.role ?? "local"}>
+  return <div className="style-manager" ref={setRoot} data-wide={wide} data-library={server ? "server" : "local"} data-role={session?.role ?? "local"}>
     <div className="manager-bar">
       <p className="env-banner" role="note" data-testid="environment-banner">{noticeFor(catalog.environment)}</p>
       {session && <p className="session-line" data-testid="session-line">Tài khoản: {session.name} · {session.role === "admin" ? "quản trị viên" : "thành viên (chỉ xem thư viện)"}</p>}
@@ -65,7 +95,7 @@ export function StyleManager() {
     {!member && <div id="panel-editor" role="tabpanel" aria-labelledby="tab-editor" hidden={tab !== "editor"}>
       {opened && <div className="saved-editor-wrap"><SavedStyleEditor key={opened.styleId} catalog={catalog} target={opened} active={tab === "editor"} onSaved={saved}
         onOpenLibrary={() => setTab("admin")} onOpenSource={() => setOpened(undefined)} refreshKey={refreshKey} onSwitch={setOpened} /></div>}
-      <div hidden={!!opened}><StyleImportLab catalog={catalog} active={tab === "editor" && !opened} refreshKey={refreshKey} onSaved={saved} onOpenLibrary={() => setTab("admin")} onReopen={reopen} /></div>
+      <div hidden={!!opened}><StyleImportLab catalog={catalog} embedded={embedded} active={tab === "editor" && !opened} refreshKey={refreshKey} onSaved={saved} onOpenLibrary={() => setTab("admin")} onReopen={reopen} /></div>
     </div>}
     {!member && <div id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden={tab !== "admin"}>
       {tab === "admin" && <StyleCatalogAdmin catalog={catalog} refreshKey={refreshKey} changed={changed} onOpen={(styleId, revision) => { setOpened({ styleId, revision }); setTab("editor"); }} />}

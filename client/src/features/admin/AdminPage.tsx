@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import {
   Activity,
@@ -6,6 +6,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   Menu,
+  Music2,
   Server,
   Users,
 } from "lucide-react";
@@ -26,11 +27,20 @@ import {
 import { modules, type Section } from "./adminData";
 import "./admin.css";
 
+// Style Manager (Module 5) is a large editor that only administrators open, so it is its own chunk and is requested only when
+// the "Style Manager" section is opened. Always the server-side Style Library: no `?library=server` and no local fallback.
+const StyleManagerSection = React.lazy(() =>
+  import("../../modules/arranger-studio/style-manager/StyleManager").then(m => ({
+    default: m.StyleManager,
+  }))
+);
+
 const nav = [
   { id: "overview", name: "Tổng quan", Icon: LayoutDashboard },
   { id: "members", name: "Thành viên", Icon: Users },
   { id: "sessions", name: "Hoạt động học tập", Icon: Activity },
   { id: "modules", name: "Thống kê Module", Icon: BookOpen },
+  { id: "styles", name: "Style Manager", Icon: Music2 },
   { id: "system", name: "Hệ thống", Icon: Server },
   { id: "audit", name: "Nhật ký quản trị", Icon: ClipboardList },
 ] as const;
@@ -64,6 +74,12 @@ function Dashboard({ actor }: { actor: string }) {
         );
       case "modules":
         return <ModuleView id={module} select={selectModule} />;
+      case "styles":
+        return (
+          <Suspense fallback={<p role="status">Đang mở Style Manager…</p>}>
+            <StyleManagerSection library="server" embedded />
+          </Suspense>
+        );
       case "system":
         return <SystemView />;
       case "audit":

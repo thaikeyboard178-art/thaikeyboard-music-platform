@@ -51,6 +51,8 @@ export interface StyleImportLabProps {
   readonly onOpenLibrary?: () => void;
   /** After a data conflict the administrator asks for the newest data of that Style. */
   readonly onReopen?: (styleId: string) => void;
+  /** Shown inside another page (the Admin Dashboard): no second `main` landmark, no second page title. */
+  readonly embedded?: boolean;
 }
 type SourceSelection = { fixture: Fixture } | { file: File; authorized: boolean };
 type Row = ReturnType<typeof describeSffTracks>[number];
@@ -91,7 +93,7 @@ async function loadSource(selection: SourceSelection, signal: AbortSignal): Prom
   return result;
 }
 
-export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0, onSaved, onOpenLibrary, onReopen }: StyleImportLabProps = {}) {
+export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0, onSaved, onOpenLibrary, onReopen, embedded = false }: StyleImportLabProps = {}) {
   const [selection, setSelection] = useState<SourceSelection>({ fixture: "sff2" });
   const [source, setSource] = useState<SffSource>();
   const [sourceError, setSourceError] = useState("");
@@ -477,10 +479,12 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
     ? { basis: "original", statement: `Fixture nguyên bản do dự án tự tạo: ${sourceName}.`, confirmed: false }
     : { basis: null, statement: "", confirmed: false };
 
-  return <main className="lab">
+  const Page = embedded ? "div" : "main";
+  return <Page className="lab">
     <header className="lab-heading">
-      <p className="brand">THAIKEYBOARD <span>ARRANGER STUDIO</span></p>
-      <h1>Style Import Lab</h1>
+      {embedded ? <h2 className="lab-title">Nhập và chỉnh Style</h2> : <>
+        <p className="brand">THAIKEYBOARD <span>ARRANGER STUDIO</span></p>
+        <h1>Style Import Lab</h1></>}
       <nav className="lab-nav" aria-label="Đi tới khu vực Lab"><a href="#sound-library" onClick={() => setAdvancedOpen(true)}>Kho âm sắc</a><a href="#style-configuration" onClick={() => setAdvancedOpen(true)}>Cấu hình</a></nav>
     </header>
 
@@ -599,5 +603,5 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
         setSavedSignature(signature);
         onSaved?.(result);
       }} onClose={() => setSaving(false)} />}
-  </main>;
+  </Page>;
 }

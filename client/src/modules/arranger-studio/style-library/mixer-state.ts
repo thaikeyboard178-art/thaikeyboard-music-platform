@@ -5,6 +5,7 @@
  * Mute IS stored (a track the administrator switched off stays off, as before R06) and the editor tells the administrator so.
  */
 import type { MixerSettings, TrackMix } from "../model";
+import type { StyleDocument } from "./model";
 
 export const neutralMix: TrackMix = { gainDb: 0, pan: 0, mute: false, solo: false };
 
@@ -37,6 +38,18 @@ export function mixerNotes(mixer: MixerSettings, label: (trackId: string) => str
   if (Object.values(mixer.tracks).some(mix => mix.solo)) notes.push("Solo chỉ để nghe kiểm tra: không được lưu cùng Style.");
   return notes;
 }
+
+/** The tracks a Style would publish switched OFF, by the label the administrator sees. Ordered as the Style lists its tracks. */
+export function mutedTrackLabels(document: Pick<StyleDocument, "style" | "mixer">): string[] {
+  const order = document.style.tracks.map(track => track.id);
+  const muted = Object.entries(document.mixer.tracks).filter(([, mix]) => mix.mute).map(([id]) => id)
+    .sort((a, b) => (order.indexOf(a) + 1 || 1e9) - (order.indexOf(b) + 1 || 1e9));
+  return muted.map(id => document.style.tracks.find(track => track.id === id)?.label ?? id);
+}
+
+/** The warning shown before Publish. Empty when no track is muted. */
+export const mutePublishWarning = (labels: readonly string[]): string => labels.length === 0 ? ""
+  : `${labels.length} track đang Mute và sẽ được xuất bản ở trạng thái TẮT, người dùng sẽ không nghe: ${labels.join(", ")}. Nếu không chủ ý, hãy bật lại track trước khi xuất bản.`;
 
 /** Peak level to words for the meters. */
 export function clipWarning(peakDb: number | undefined, clipped: boolean | undefined): "clip" | "hot" | "ok" {

@@ -1,0 +1,132 @@
+{
+ "origin": "http://127.0.0.1:4197",
+ "checks": [
+  {
+   "name": "integrated dev environment started: main client + parser + 03D samples on one dev server, Worker + D1 test bed in front",
+   "detail": "http://127.0.0.1:4197"
+  },
+  {
+   "name": "Manual sign-in at /dev/accounts: Quản trị A reaches the Dashboard with 'Style Manager'; Thành viên B reaches the User Style Library only",
+   "detail": ""
+  },
+  {
+   "name": "Admin Dashboard shows the navigation item 'Style Manager' beside the six existing items",
+   "detail": "Tổng quan · Thành viên · Hoạt động học tập · Thống kê Module · Style Manager · Hệ thống · Nhật ký quản trị"
+  },
+  {
+   "name": "Member: no navigation item, access gate shown at /admin and /admin/styles, chunk never downloaded, Style admin API answers 401/403",
+   "detail": ""
+  },
+  {
+   "name": "Teacher: no navigation item, access gate shown at /admin and /admin/styles, chunk never downloaded, Style admin API answers 401/403",
+   "detail": ""
+  },
+  {
+   "name": "Lazy loading: five other Admin pages opened without the Style Manager chunk, parser, sound or Style API; the chunk is requested only when 'Style Manager' is opened",
+   "detail": ""
+  },
+  {
+   "name": "Server library is the default: URL /admin/styles without any parameter; banner 'KHO TRÊN MÁY CHỦ'; account from the platform session; one h1 and one main",
+   "detail": "http://127.0.0.1:4197/admin/styles"
+  },
+  {
+   "name": "Server unreachable at the Dashboard: no editor, no local store created (no fallback to IndexedDB)",
+   "detail": ""
+  },
+  {
+   "name": "Style Manager cannot reach the Style API: session error with 'Thử lại'; no editor, no IndexedDB store (no fallback)",
+   "detail": ""
+  },
+  {
+   "name": "Import from the Admin Dashboard: .sty file parsed by the Python parser; Section and Voice mapping done",
+   "detail": "8 tracks"
+  },
+  {
+   "name": "Basic Mix from the Dashboard: measured with the 03D samples, previewed and applied (algorithm unchanged)",
+   "detail": ""
+  },
+  {
+   "name": "Playback from the Admin Dashboard: Core Sound Library 03D samples served; continuous audition runs; meters move",
+   "detail": "3 track meters, master -14.7 dBFS"
+  },
+  {
+   "name": "Save Draft from the Dashboard: the server confirmed; Mute stored, Solo not stored",
+   "detail": "sty_c1241bbf9642"
+  },
+  {
+   "name": "After import, mix and save: no IndexedDB Style store exists in the browser; the data is on the server only",
+   "detail": ""
+  },
+  {
+   "name": "Publish (Save dialog): clear Mute warning naming the track, shown before the Publish button; published only after the server confirmed",
+   "detail": "Track đang Mute 1 track đang Mute và sẽ được xuất bản ở trạng thái TẮT, người dùng sẽ không nghe: Standard Kit 1. Nếu không chủ ý, hãy bật lại track trước khi xuất bản."
+  },
+  {
+   "name": "Publish (catalog): the same Mute warning, shown before the confirm button",
+   "detail": "sty_03f994455f68"
+  },
+  {
+   "name": "Member (other browser/account) lists and plays the published Style; receives the Admin Style Mix exactly; Admin Style Mix unchanged afterwards",
+   "detail": ""
+  },
+  {
+   "name": "Server unreachable while saving: 'Lỗi kết nối — dữ liệu CHƯA được lưu'; no success reported; nothing stored; no local copy made",
+   "detail": ""
+  },
+  {
+   "name": "Category Management from the Dashboard: a category is added and stored on the server",
+   "detail": ""
+  },
+  {
+   "name": "Revision History from the Dashboard",
+   "detail": "[[\"1\",\"published\"]]"
+  },
+  {
+   "name": "Duplicate (Save As New) from the Dashboard: an independent Draft with a new Style ID",
+   "detail": ""
+  },
+  {
+   "name": "Unpublish from the Dashboard: the Member no longer receives the Style",
+   "detail": ""
+  },
+  {
+   "name": "Hard Revoke from the Dashboard: reason required; the Member's request for the revoked revision answers 410",
+   "detail": ""
+  },
+  {
+   "name": "Loaded Style Manager CSS: every selector of the three stylesheets is scoped under .style-manager",
+   "detail": "452 selectors"
+  },
+  {
+   "name": "CSS does not leak: computed styles of body, h1, h2, p, button, input, select, a, main, ul, label and :root variables are identical before and after the Style Manager CSS has loaded, on 6 other Admin pages, Home, Piano Academy and a training module",
+   "detail": "9 pages × 11 probes × 21 properties"
+  },
+  {
+   "name": "Inside the Dashboard the Style Manager keeps its own look (accent #FF583B, 42 px controls, 7 px radius, no Dashboard heading/paragraph margins)",
+   "detail": "{\"primaryBackground\":\"rgb(255, 88, 59)\",\"h2Margin\":\"0px\",\"pMargin\":\"0px\",\"buttonMinHeight\":\"42px\",\"buttonRadius\":\"7px\",\"font\":\"Inter, system-ui, -apple-system, \\\"Segoe UI\\\", sans-serif\"}"
+  },
+  {
+   "name": "Dashboard screenshots captured at 1600 and 1280; no horizontal page overflow at 1280",
+   "detail": "wide layout true/true"
+  }
+ ],
+ "consoleErrors": [],
+ "ignoredConsole": [
+  "A-offline: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4197/api/platform/config.js",
+  "A-offline: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4197/api/member",
+  "A-session-only: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4197/api/styles/session",
+  "A-admin: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4197/api/admin/styles/preflight",
+  "A-admin: Failed to load resource: net::ERR_CONNECTION_REFUSED http://127.0.0.1:4197/api/admin/styles/sty_c1241bbf9642/draft"
+ ],
+ "screenshots": [
+  "r06b-01-admin-style-manager-import.png",
+  "r06b-02-admin-playing-mixer.png",
+  "r06b-03-mute-warning-before-publish.png",
+  "r06b-04-catalog-publish-mute-warning.png",
+  "r06b-05-member-plays.png",
+  "r06b-06-admin-dashboard-style-manager-1600.png",
+  "r06b-07-admin-dashboard-style-manager-1280.png"
+ ],
+ "finished": "2026-12-11T05:37:20.766Z",
+ "failure": null
+}

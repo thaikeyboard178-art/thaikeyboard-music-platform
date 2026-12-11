@@ -45,6 +45,7 @@ export type Section =
   | "members"
   | "sessions"
   | "modules"
+  | "styles"
   | "system"
   | "audit";
 export type Page<T> = { items: T[]; page: number; hasMore: boolean };

@@ -24,8 +24,12 @@ export function librarySelection(search: string = typeof window === "undefined" 
   return new URLSearchParams(search).get("library") === "server" ? "server" : "local";
 }
 
-export function createCatalog(search?: string): CatalogHandle {
-  return librarySelection(search) === "server" ? new HttpCatalogStore() : createTestCatalog();
+/**
+ * `library` is the caller's explicit choice. The Admin Dashboard passes "server": the Style Manager there always uses the Worker + D1
+ * library, never needs `?library=server`, and never falls back to the local test store. Without it (the Lab) the URL decides.
+ */
+export function createCatalog(search?: string, library?: "server" | "local"): CatalogHandle {
+  return (library ?? librarySelection(search)) === "server" ? new HttpCatalogStore() : createTestCatalog();
 }
 
 export const environmentNotice = "KHO THỬ NGHIỆM CỤC BỘ — dữ liệu chỉ nằm trong trình duyệt này (IndexedDB), chưa lưu lên server và chưa dùng cho người dùng thật.";

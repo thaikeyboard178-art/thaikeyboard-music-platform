@@ -1,0 +1,4 @@
+/* Page-level rules of the STAND-ALONE Lab page only (imported by main.tsx, never by the Style Manager component).
+   Before R06B these lived, unscoped, in styles.css; the Admin Dashboard must not receive them. */
+:root { background: #f5f1e9; color: #282723; }
+body { margin: 0; }

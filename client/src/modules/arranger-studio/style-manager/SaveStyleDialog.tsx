@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { makeExport } from "../style-library/document";
 import { rightsBases, type RightsBasis, type RightsInfo, type StyleCategory, type StyleDocument } from "../style-library/model";
+import { mutedTrackLabels, mutePublishWarning } from "../style-library/mixer-state";
 import type { StyleCatalogStore, StyleDetail } from "../style-library/store";
 import type { Issue } from "../style-library/validate";
 import { downloadConfiguration } from "../style-import-lab/MappingControls";
@@ -115,6 +116,8 @@ export function SaveStyleDialog(props: SaveStyleDialogProps) {
   const published = detail?.status === "published";
   const needsAcknowledgement = documentWarnings.length > 0;
   const canDraft = !!built.document && !busy && !buildError && draftBlockers.length === 0;
+  const mutedLabels = built.document ? mutedTrackLabels(built.document) : [];
+  // The Mute warning informs, it does not gate: Mute is a stored part of the Admin Style Mix (R06 owner decision) and the administrator may intend it.
   const canPublish = canDraft && publishBlockers.length === 0 && (!needsAcknowledgement || acknowledged);
   const where = catalog.environment.savesToServer ? "lên server" : "vào kho thử nghiệm cục bộ — CHƯA lưu lên server";
 
@@ -214,6 +217,7 @@ export function SaveStyleDialog(props: SaveStyleDialogProps) {
           <ul>{documentWarnings.map(item => <li key={item}>{item}</li>)}</ul></details>}
         {needsAcknowledgement && <label className="confirm"><input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
           <span>Tôi đã xem các cảnh báo trên trước khi xuất bản.</span></label>}
+        {mutedLabels.length > 0 && <div className="notice mute-warning" role="alert" data-testid="mute-warning"><strong>Track đang Mute</strong><p>{mutePublishWarning(mutedLabels)}</p></div>}
       </section>
 
       {problem && <p className="error" role="alert" data-testid="dialog-problem">{problem}</p>}

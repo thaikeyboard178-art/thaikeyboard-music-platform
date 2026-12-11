@@ -106,7 +106,7 @@ function method(request: IncomingMessage, response: ServerResponse, allowed: "GE
   throw new LabError(405, "Phương thức không được hỗ trợ.");
 }
 
-function styleImportLabServer(): Plugin {
+export function styleImportLabServer(): Plugin {
   let jobs = 0;
   const fixtureReports = new Map<string, Promise<string>>();
   return {
