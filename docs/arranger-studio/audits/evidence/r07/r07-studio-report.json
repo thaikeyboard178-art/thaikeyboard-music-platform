@@ -1,0 +1,209 @@
+{
+ "origin": "http://127.0.0.1:4197",
+ "checks": [
+  {
+   "name": "integrated dev environment started (main client + parser + 03D samples; Worker + D1 test bed in front, fresh D1)",
+   "detail": "http://127.0.0.1:4197"
+  },
+  {
+   "name": "Member opens Arranger Studio (other browser, Member account): empty server library, welcome steps, Play disabled until a Style is chosen",
+   "detail": ""
+  },
+  {
+   "name": "Admin (Dashboard): Pop 4/4 imported, mapped, mixed, saved as Draft (hidden from Member), published",
+   "detail": "sty_e62a9e9240dc · 8 tracks · sections fill-a,fill-b,main-a,main-b"
+  },
+  {
+   "name": "Admin (Dashboard): Waltz 3/4 imported, mapped, mixed, saved as Draft (hidden from Member), published",
+   "detail": "sty_b21cb58ab942 · 5 tracks · sections fill-a,fill-b,main-a,main-b"
+  },
+  {
+   "name": "Admin (Dashboard): Jazz 6/8 imported, mapped, mixed, saved as Draft (hidden from Member), published",
+   "detail": "sty_876644accd94 · 3 tracks · sections main-a,main-b"
+  },
+  {
+   "name": "Member library: exactly the three published Styles (no Draft), categories from the Admin bank, genre filter and search, tempo and meter shown, no internal data",
+   "detail": "Tất cả · Pop1 · Jazz1 · Waltz1"
+  },
+  {
+   "name": "Library preview plays the Style (Main, Admin Style Mix) and stops",
+   "detail": ""
+  },
+  {
+   "name": "Pop chosen: project pinned to revision 1; mixer has one strip per real track with its sound, initialised exactly from the Admin Style Mix",
+   "detail": "8 strips; Fingered Electric Bass, Dance Kit, Standard Kit, Fingered Electric Bass, Clean Electric Guitar, Grand Piano, Drawbar Organ, Clean Electric Guitar"
+  },
+  {
+   "name": "Timeline offers only the sections the Style really has (no Intro/Outro for this Style); default arrangement built from them",
+   "detail": "main-a → fill-a → main-b → fill-b → main-a"
+  },
+  {
+   "name": "Chord Progression Editor: quick text with several chords per bar, positions and slash chords; visual edit of root, kind, slash bass, position; add/duplicate/delete bars; a wrong chord names its bar",
+   "detail": "\"Ô 2: Hợp âm “Xyz” chưa được hỗ trợ hoặc chưa đúng cú pháp.\""
+  },
+  {
+   "name": "Arrangement Timeline: Main length, repeat ×2, duplicate, reorder, delete; Fill keeps its pattern length; total length shown",
+   "detail": "main-a → fill-a → main-b → fill-b → main-a · Tổng: 18 ô · 0:45"
+  },
+  {
+   "name": "Play (Global Mode): sections Main A → Fill A → Main B follow; every chord heard in order incl. slash and split bars; harmony continues across sections; level meters move",
+   "detail": "Main A → Fill A → Main B · C Am F Dm7 G/B G7 C Am F Dm7 G/B"
+  },
+  {
+   "name": "Live mixer change while playing: playback continues from the same place; the project now has its own mix",
+   "detail": "Ô 8 · phách 3 → Ô 8 · phách 4"
+  },
+  {
+   "name": "Loop the selected section: playback stays inside Main B (both passes) and wraps",
+   "detail": "bars 6,9,10,11,12,13"
+  },
+  {
+   "name": "Stop: position back to the start, no further voices are started",
+   "detail": ""
+  },
+  {
+   "name": "Count-in (1 bar) then Metronome: 'Đếm…' before the music, clicks synthesized on the beat",
+   "detail": "11 clicks"
+  },
+  {
+   "name": "Section Mode: Main B plays its own progression from its first bar; Transpose +2 renames and transposes what is heard",
+   "detail": "Main B Am7,Em · transposed D Bm G Em7 A/C#"
+  },
+  {
+   "name": "Out-of-range chord (Admin range policy kept): only the affected track is left out and marked, the song still plays, the student's Mute is untouched",
+   "detail": "0:12, 0:15 · \"Tạm tắt SlideSolid Cool!: với các hợp âm này, nốt nhạc vượt âm vực của…\""
+  },
+  {
+   "name": "Project saved on this device (clearly labelled, not on the server); the Admin Style Mix on the server is unchanged; the Member cannot write the Style (admin API 401/403); the Studio only reads /api/styles",
+   "detail": ""
+  },
+  {
+   "name": "Reopened after a reload: title, Style + revision, Global and Section progressions, mode, transpose, tempo, timeline and personal mixer restored; Solo not saved",
+   "detail": ""
+  },
+  {
+   "name": "Exports of the accompaniment: MIDI (.mid, MThd), WAV (RIFF/WAVE, length = song + release tail), project file (no Solo)",
+   "detail": "3412 B MIDI · 4216004 B WAV (23.9 s) · 6237 B project"
+  },
+  {
+   "name": "Project file opens again as a new, unsaved project (does not overwrite the stored one)",
+   "detail": ""
+  },
+  {
+   "name": "3/4 (Fixture Waltz R07): positions counted in the meter unit (1–3), split bars play at the right place, project saved",
+   "detail": "Fmaj7 Fm7 C Fmaj7 Fm7 C Fmaj7 Fm7 C Fmaj7 · sections offered: ＋ Main A, ＋ Main B, ＋ Fill A, ＋ Fill B"
+  },
+  {
+   "name": "6/8 (Fixture Jazz R07): positions counted in the meter unit (1–6), split bars play at the right place, project saved",
+   "detail": "C G Am F C G Am F C G Am F — · sections offered: ＋ Main A, ＋ Main B"
+  },
+  {
+   "name": "Admin published revision 2: the saved project stays on its pinned revision 1, says a newer one exists, and still plays",
+   "detail": ""
+  },
+  {
+   "name": "Admin unpublished the Style: it leaves the Member's library; the saved project still opens and plays its pinned revision, with a clear notice",
+   "detail": ""
+  },
+  {
+   "name": "Admin Hard Revoked revision 1: the project opens, keeps and shows the student's work read-only, says the revision was revoked and refuses to play it",
+   "detail": ""
+  },
+  {
+   "name": "Leaving the Studio while playing (in-app navigation): every AudioContext is closed and no voice starts afterwards",
+   "detail": "closed"
+  },
+  {
+   "name": "Tablet 1024×768: centre workspace with Library and Mixer as drawers; transport fixed and reachable; no horizontal overflow",
+   "detail": ""
+  },
+  {
+   "name": "Phone 390×844: tabs Style / Hòa âm / Cấu trúc / Mixer; Play/Stop, chord and position always visible in the fixed transport; no horizontal overflow",
+   "detail": ""
+  }
+ ],
+ "consoleErrors": [],
+ "ignoredConsole": [
+  "B-member: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:4197/api/styles/sty_e62a9e9240dc",
+  "B-member: Failed to load resource: the server responded with a status of 410 (Gone) http://127.0.0.1:4197/api/styles/sty_e62a9e9240dc/revisions/1",
+  "B-member: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:4197/api/styles/sty_e62a9e9240dc"
+ ],
+ "screenshots": [
+  "r07-01-desktop-playing-global.png",
+  "r07-02-desktop-waltz-3-4.png",
+  "r07-03-pinned-superseded.png",
+  "r07-04-pinned-revoked.png",
+  "r07-05-desktop-jazz-6-8-playing.png",
+  "r07-06-desktop-columns-collapsed.png",
+  "r07-07-tablet-1024.png",
+  "r07-08-tablet-mixer-drawer.png",
+  "r07-09-phone-harmony-playing.png",
+  "r07-10-phone-timeline.png",
+  "r07-11-phone-mixer.png"
+ ],
+ "observations": {
+  "popGlobal": {
+   "sections": [
+    "Main A",
+    "Fill A",
+    "Main B"
+   ],
+   "chords": [
+    "C",
+    "Am",
+    "F",
+    "Dm7",
+    "G/B",
+    "G7",
+    "C",
+    "Am",
+    "F",
+    "Dm7",
+    "G/B"
+   ]
+  },
+  "waltz": {
+   "heard": [
+    "Fmaj7",
+    "Fm7",
+    "C",
+    "Fmaj7",
+    "Fm7",
+    "C",
+    "Fmaj7",
+    "Fm7",
+    "C",
+    "Fmaj7"
+   ],
+   "offered": [
+    "＋ Main A",
+    "＋ Main B",
+    "＋ Fill A",
+    "＋ Fill B"
+   ]
+  },
+  "jazz": {
+   "heard": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "—"
+   ],
+   "offered": [
+    "＋ Main A",
+    "＋ Main B"
+   ]
+  }
+ },
+ "finished": "2026-12-11T07:19:52.147Z",
+ "failure": null
+}

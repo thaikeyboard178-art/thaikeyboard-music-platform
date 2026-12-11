@@ -151,6 +151,31 @@ Tích hợp Style Manager vào Admin Dashboard trên `mt-05v2-arranger-studio`, 
 - **Kiểm thử** Arranger 345/345, Python 12/12, full regression 1942/1942, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32 (hai lượt đầu FAIL vì lỗi của R06B — chặn Mute và lề `body` của Lab — đã sửa; kịch bản cũ không bị sửa ngoài bước chờ async đã được cho phép), 24 preset 24/24, Audition Lab 7/7, R05A PASS, workflow R06 26/26, Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS, Dashboard tích hợp 27/27. [Audit](docs/arranger-studio/audits/MT-05V2-R06B-AUDIT.md) · [Hướng dẫn chạy](docs/arranger-studio/admin-integration-r06b.md)
 - **Điểm dừng** chờ chủ dự án chạy môi trường tích hợp, nghe Source ↔ Basic Mix, quyết định phương án phục vụ parser/mẫu cho production và có chặn cứng Mute hay không. Chưa bắt đầu R07.
 
+## Arranger Studio V2 — MT-05V2.R07
+
+User Arranger Studio (màn hình học viên) trên `mt-05v2-arranger-studio`, tiếp tục từ checkpoint R06B `899bb353d8bf646c31fa9d0d9b517e0cd4ecdd0a`. Chỉ sửa trong Module 5, không file dùng chung nào bị sửa. Core Sound Library 03D, Importer, Style Library/D1 và hợp đồng API R04, Basic Mix, Instrument Calibration, Authentication, Authorization, App Router, Home, Navigation, hosting và production V42 giữ nguyên. **Chưa merge `main`, chưa deploy, không migration production, không PR.**
+
+- **Đã làm** Arranger Studio cho học viên, chạy trong môi trường dev tích hợp tại `/dev/arranger-studio`.
+  - Bàn làm việc gồm Thư viện Style, Hòa âm, Cấu trúc bài, Mixer và thanh phát cố định; tablet dùng ngăn kéo, điện thoại dùng tab.
+  - Thư viện Style lấy từ máy chủ (R04), chỉ có Style đã xuất bản.
+  - Trình soạn hợp âm theo ô: nhiều hợp âm một ô, hợp âm chéo, Dịch giọng, nhập nhanh tùy chọn.
+  - Hòa âm Global hoặc Section trên cùng engine.
+  - Cấu trúc 6 loại đoạn, chỉ những đoạn Style có.
+  - Mixer riêng khởi tạo từ Admin Style Mix, không ghi ngược, Solo không lưu.
+  - Lặp, metronome, đếm vào.
+  - Dự án lưu trên thiết bị, có ghi rõ "chưa lưu lên máy chủ"; tệp dự án; xuất WAV và MIDI nhạc đệm.
+  - Xử lý bản ghim khi Admin ra bản mới, gỡ xuất bản hoặc thu hồi cứng.
+- **Kiểm chứng** E2E hai trình duyệt trên Worker + D1 (30/30). Admin xuất bản Pop 4/4, Waltz 3/4 và Jazz 6/8 từ Dashboard; Member đi trọn quy trình chọn Style → hòa âm → cấu trúc → Phát → mixer → Dừng → lưu → mở lại. Các trường hợp được kiểm: hợp âm chéo, nhiều hợp âm một ô, cả hai chế độ, Member không sửa được Admin Mix, bản đã gỡ và bản đã thu hồi.
+- **Chưa làm / nói rõ**
+  - Route trong ứng dụng chính đang chờ phê duyệt (`App.tsx`, `Home.tsx`, có thể cả `TrainingShell.tsx` và `manus-routes.json`).
+  - Production chưa có Style API và mẫu 03D.
+  - Chưa lưu dự án trên máy chủ.
+  - Chưa có MP3, thu âm micro, thu MIDI biểu diễn (không có nút giả).
+  - Hợp âm làm một track vượt âm vực mà Admin chưa cho phép kéo giãn: chỉ track đó bị tạm tắt, có thông báo.
+  - Chất lượng âm nhạc chưa được nghe đánh giá.
+- **Kiểm thử** Arranger 360/360, Python 12/12, full regression 1957/1957, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24, Audition Lab 7/7, R05A PASS, workflow R06 26/26, Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS, Dashboard R06B 27/27, User Studio 30/30. Tất cả đạt ngay lượt đầu trên mã cuối. Commit mã nguồn `a3010a75782aad719e6a01d6e825ac3fef2be9f0`. [Audit](docs/arranger-studio/audits/MT-05V2-R07-AUDIT.md) · [Tài liệu Studio](docs/arranger-studio/user-studio-r07.md)
+- **Điểm dừng:** chờ chủ dự án nghiệm thu giao diện và chức năng, phê duyệt các file dùng chung để gắn route, và quyết định về hosting, chính sách âm vực và phạm vi ghi âm. Chưa bắt đầu R08.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

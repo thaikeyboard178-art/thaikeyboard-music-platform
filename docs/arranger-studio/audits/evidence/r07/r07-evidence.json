@@ -1,0 +1,310 @@
+{
+ "styles": {
+  "pop": {
+   "styleId": "sty_e62a9e9240dc",
+   "name": "Fixture Pop R07",
+   "meter": "4/4",
+   "tracks": [
+    {
+     "id": "0:2",
+     "label": "ElectricBass Cool!",
+     "instrumentId": "bass"
+    },
+    {
+     "id": "0:9",
+     "label": "Dance Kit",
+     "instrumentId": "dance"
+    },
+    {
+     "id": "0:10",
+     "label": "Standard Kit 1",
+     "instrumentId": "standard"
+    },
+    {
+     "id": "0:11",
+     "label": "ElectricBass Cool!",
+     "instrumentId": "bass"
+    },
+    {
+     "id": "0:12",
+     "label": "SlideSolid Cool!",
+     "instrumentId": "guitar"
+    },
+    {
+     "id": "0:13",
+     "label": "GrandPiano Live!",
+     "instrumentId": "piano"
+    },
+    {
+     "id": "0:14",
+     "label": "CurvedBars Cool!",
+     "instrumentId": "organ"
+    },
+    {
+     "id": "0:15",
+     "label": "SlideSolid Cool!",
+     "instrumentId": "guitar"
+    }
+   ],
+   "adminMixer": {
+    "masterGainDb": -9,
+    "tracks": {
+     "0:10": {
+      "gainDb": -2.6733850255332166,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": -3.189530297658925,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:12": {
+      "gainDb": -2.6733850255332166,
+      "mute": false,
+      "pan": -0.265625,
+      "solo": false
+     },
+     "0:13": {
+      "gainDb": -3.189530297658925,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:14": {
+      "gainDb": -4.12439836850545,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:15": {
+      "gainDb": -3.189530297658925,
+      "mute": false,
+      "pan": 0.30158730158730157,
+      "solo": false
+     },
+     "0:2": {
+      "gainDb": -5,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:9": {
+      "gainDb": -3.189530297658925,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     }
+    }
+   },
+   "sections": [
+    "fill-a",
+    "fill-b",
+    "main-a",
+    "main-b"
+   ]
+  },
+  "waltz": {
+   "styleId": "sty_b21cb58ab942",
+   "name": "Fixture Waltz R07",
+   "meter": "3/4",
+   "tracks": [
+    {
+     "id": "0:3",
+     "label": "GrandPiano Live!",
+     "instrumentId": "piano"
+    },
+    {
+     "id": "0:5",
+     "label": "Cloud",
+     "instrumentId": "warm-pad"
+    },
+    {
+     "id": "0:8",
+     "label": "Flute",
+     "instrumentId": "flute"
+    },
+    {
+     "id": "0:10",
+     "label": "Standard Kit 1",
+     "instrumentId": "rock-kit"
+    },
+    {
+     "id": "0:11",
+     "label": "ElectricBass Cool!",
+     "instrumentId": "bass"
+    }
+   ],
+   "adminMixer": {
+    "masterGainDb": -9,
+    "tracks": {
+     "0:10": {
+      "gainDb": -3.2927673703746723,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": -2.7440024034358808,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:3": {
+      "gainDb": -5,
+      "mute": false,
+      "pan": -0.34375,
+      "solo": false
+     },
+     "0:5": {
+      "gainDb": -4.398823539712782,
+      "mute": false,
+      "pan": 0.19047619047619047,
+      "solo": false
+     },
+     "0:8": {
+      "gainDb": -3.980145402999924,
+      "mute": false,
+      "pan": 0.4126984126984127,
+      "solo": false
+     }
+    }
+   },
+   "sections": [
+    "fill-a",
+    "fill-b",
+    "main-a",
+    "main-b"
+   ]
+  },
+  "jazz": {
+   "styleId": "sty_876644accd94",
+   "name": "Fixture Jazz R07",
+   "meter": "6/8",
+   "tracks": [
+    {
+     "id": "0:3",
+     "label": "GrandPiano Live!",
+     "instrumentId": "piano"
+    },
+    {
+     "id": "0:10",
+     "label": "Standard Kit 1",
+     "instrumentId": "standard"
+    },
+    {
+     "id": "0:11",
+     "label": "ElectricBass Cool!",
+     "instrumentId": "bass"
+    }
+   ],
+   "adminMixer": {
+    "masterGainDb": -9,
+    "tracks": {
+     "0:10": {
+      "gainDb": -2.4306497583277693,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": -2.4306497583277693,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     },
+     "0:3": {
+      "gainDb": -5,
+      "mute": false,
+      "pan": 0,
+      "solo": false
+     }
+    }
+   },
+   "sections": [
+    "main-a",
+    "main-b"
+   ]
+  }
+ },
+ "exports": {
+  "midi": {
+   "name": "Bai-Pop-cua-em.mid",
+   "bytes": 3412
+  },
+  "wav": {
+   "name": "Bai-Pop-cua-em.wav",
+   "bytes": 4216004,
+   "seconds": 23.9
+  },
+  "project": {
+   "name": "Bai-Pop-cua-em.tkarranger.json",
+   "bytes": 6237
+  }
+ },
+ "observations": {
+  "popGlobal": {
+   "sections": [
+    "Main A",
+    "Fill A",
+    "Main B"
+   ],
+   "chords": [
+    "C",
+    "Am",
+    "F",
+    "Dm7",
+    "G/B",
+    "G7",
+    "C",
+    "Am",
+    "F",
+    "Dm7",
+    "G/B"
+   ]
+  },
+  "waltz": {
+   "heard": [
+    "Fmaj7",
+    "Fm7",
+    "C",
+    "Fmaj7",
+    "Fm7",
+    "C",
+    "Fmaj7",
+    "Fm7",
+    "C",
+    "Fmaj7"
+   ],
+   "offered": [
+    "＋ Main A",
+    "＋ Main B",
+    "＋ Fill A",
+    "＋ Fill B"
+   ]
+  },
+  "jazz": {
+   "heard": [
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "C",
+    "G",
+    "Am",
+    "F",
+    "—"
+   ],
+   "offered": [
+    "＋ Main A",
+    "＋ Main B"
+   ]
+  }
+ }
+}
