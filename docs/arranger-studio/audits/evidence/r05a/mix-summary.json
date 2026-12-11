@@ -1,0 +1,1530 @@
+{
+ "generatedBy": "render-r05a-mix.mjs",
+ "note": "Aggregate measurements only. No note data and no audio. WAV and the Style file are internal validation material and are not in Git.",
+ "styleSha256": "00272bcdb14d8c44b0de6f393465079947ba1d7536ddad23fe065b3d0797f6db",
+ "loudness": "ITU-R BS.1770 K-weighted, gated integrated (LUFS scale; relative use only)",
+ "anchor": "A",
+ "matchedOn": "progression-a",
+ "masters": {
+  "A": {
+   "declared": -9,
+   "applied": -9,
+   "offsetDb": 0,
+   "matchedLufs": -24.42,
+   "limitedByMaximum": false
+  },
+  "B": {
+   "declared": -9,
+   "applied": -9,
+   "offsetDb": 0,
+   "measuredBeforeLufs": -24.41,
+   "matchedLufs": -24.41,
+   "limitedByMaximum": false
+  },
+  "C": {
+   "declared": -9,
+   "applied": -9,
+   "offsetDb": 0,
+   "measuredBeforeLufs": -24.4,
+   "matchedLufs": -24.4,
+   "limitedByMaximum": false
+  }
+ },
+ "importerRows": [
+  {
+   "id": "0:2",
+   "role": "Bs b",
+   "kind": "pitched",
+   "sourceVoice": "ElectricBass Cool!",
+   "sourceBank": "0/114/33",
+   "importerGainDb": -4.4598025735033096,
+   "importerPan": 0
+  },
+  {
+   "id": "0:4",
+   "role": "Pf Bs",
+   "kind": "pitched",
+   "sourceVoice": "GrandPiano Live!",
+   "sourceBank": "0/113/0",
+   "importerGainDb": -10.10353810932777,
+   "importerPan": 0.15873015873015872
+  },
+  {
+   "id": "0:5",
+   "role": "Ogn Rt",
+   "kind": "pitched",
+   "sourceVoice": "CurvedBars Cool!",
+   "sourceBank": "0/121/16",
+   "importerGainDb": -8.02854935856053,
+   "importerPan": 0
+  },
+  {
+   "id": "0:9",
+   "role": "Pc",
+   "kind": "drum",
+   "sourceVoice": "Dance Kit",
+   "sourceBank": "127/0/27",
+   "importerGainDb": -10.034874592559891,
+   "importerPan": 0
+  },
+  {
+   "id": "0:10",
+   "role": "Dr",
+   "kind": "drum",
+   "sourceVoice": "Standard Kit 1",
+   "sourceBank": "127/0/0",
+   "importerGainDb": -6.513049411446264,
+   "importerPan": 0
+  },
+  {
+   "id": "0:11",
+   "role": "Bs a",
+   "kind": "pitched",
+   "sourceVoice": "ElectricBass Cool!",
+   "sourceBank": "0/114/33",
+   "importerGainDb": -4.4598025735033096,
+   "importerPan": 0
+  },
+  {
+   "id": "0:12",
+   "role": "60Cl",
+   "kind": "pitched",
+   "sourceVoice": "SlideSolid Cool!",
+   "sourceBank": "0/110/27",
+   "importerGainDb": -12.53364932472589,
+   "importerPan": -0.5
+  },
+  {
+   "id": "0:13",
+   "role": "Pf",
+   "kind": "pitched",
+   "sourceVoice": "GrandPiano Live!",
+   "sourceBank": "0/113/0",
+   "importerGainDb": -10.10353810932777,
+   "importerPan": 0.15873015873015872
+  },
+  {
+   "id": "0:14",
+   "role": "Ogn",
+   "kind": "pitched",
+   "sourceVoice": "CurvedBars Cool!",
+   "sourceBank": "0/121/16",
+   "importerGainDb": -8.02854935856053,
+   "importerPan": 0
+  },
+  {
+   "id": "0:15",
+   "role": "ClGt",
+   "kind": "pitched",
+   "sourceVoice": "SlideSolid Cool!",
+   "sourceBank": "0/110/27",
+   "importerGainDb": -16.021345229559174,
+   "importerPan": 0.5079365079365079
+  }
+ ],
+ "profiles": {
+  "A": {
+   "master": {
+    "declared": -9,
+    "applied": -9,
+    "offsetDb": 0,
+    "matchedLufs": -24.42,
+    "limitedByMaximum": false
+   },
+   "renders": {
+    "main-a": {
+     "integratedLufs": -26.121630005218446,
+     "momentaryMaxLufs": -22.76166328809018,
+     "peakDb": -10.90799900726389,
+     "rmsDb": -30.65101906726678,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "97575e1c",
+     "scheduledOccurrences": 526,
+     "sourcesStarted": 526,
+     "durationSeconds": 10.105263157894736,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -10.034874592559891,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": -6.513049411446264,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -12.53364932472589,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       }
+      }
+     }
+    },
+    "main-b": {
+     "integratedLufs": -23.534548796740072,
+     "momentaryMaxLufs": -21.53317597960642,
+     "peakDb": -11.164462316669916,
+     "rmsDb": -28.243611134552395,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "7bba17ce",
+     "scheduledOccurrences": 717,
+     "sourcesStarted": 717,
+     "durationSeconds": 10.105263157894736,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -10.034874592559891,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": -6.513049411446264,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -12.53364932472589,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -16.021345229559174,
+        "pan": 0.5079365079365079
+       }
+      }
+     }
+    },
+    "sequence": {
+     "integratedLufs": -24.863500995992467,
+     "momentaryMaxLufs": -21.158799711183992,
+     "peakDb": -10.30037561930257,
+     "rmsDb": -28.85456047547266,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "1c05fe22",
+     "scheduledOccurrences": 2109,
+     "sourcesStarted": 2109,
+     "durationSeconds": 35.368421052631575,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -10.034874592559891,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": -6.513049411446264,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -12.53364932472589,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -16.021345229559174,
+        "pan": 0.5079365079365079
+       }
+      }
+     }
+    },
+    "progression-a": {
+     "integratedLufs": -24.42119280370525,
+     "momentaryMaxLufs": -21.158799717709506,
+     "peakDb": -10.30037561930257,
+     "rmsDb": -28.530977128581565,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "35c113c3",
+     "scheduledOccurrences": 1583,
+     "sourcesStarted": 1583,
+     "durationSeconds": 25.263157894736842,
+     "tempoBpm": 95,
+     "stemSumError": 5.960464477539063e-08,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -10.034874592559891,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": -6.513049411446264,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -12.53364932472589,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -16.021345229559174,
+        "pan": 0.5079365079365079
+       }
+      }
+     },
+     "stems": [
+      {
+       "track": "0:2",
+       "instrument": "bass",
+       "integratedLufs": -38.331026353270566,
+       "peakDb": -21.263140581118286
+      },
+      {
+       "track": "0:4",
+       "instrument": "piano",
+       "integratedLufs": -37.44802242547929,
+       "peakDb": -25.047084553089384
+      },
+      {
+       "track": "0:5",
+       "instrument": "organ",
+       "integratedLufs": null,
+       "peakDb": null
+      },
+      {
+       "track": "0:9",
+       "instrument": "dance",
+       "integratedLufs": -42.491046522318754,
+       "peakDb": -21.8386430391391
+      },
+      {
+       "track": "0:10",
+       "instrument": "standard",
+       "integratedLufs": -39.43921997235149,
+       "peakDb": -19.41375306763237
+      },
+      {
+       "track": "0:11",
+       "instrument": "bass",
+       "integratedLufs": -38.33157901993313,
+       "peakDb": -20.877689236895982
+      },
+      {
+       "track": "0:12",
+       "instrument": "guitar",
+       "integratedLufs": -26.127355765638434,
+       "peakDb": -12.16389727492032
+      },
+      {
+       "track": "0:13",
+       "instrument": "piano",
+       "integratedLufs": -38.71282875836798,
+       "peakDb": -21.825475281060413
+      },
+      {
+       "track": "0:14",
+       "instrument": "organ",
+       "integratedLufs": -32.40427237175354,
+       "peakDb": -20.770754271025158
+      },
+      {
+       "track": "0:15",
+       "instrument": "guitar",
+       "integratedLufs": -29.725186890975973,
+       "peakDb": -15.543524235159381
+      }
+     ]
+    },
+    "progression-c": {
+     "integratedLufs": -24.208285244740225,
+     "momentaryMaxLufs": -20.636463213500985,
+     "peakDb": -10.274513691924458,
+     "rmsDb": -28.171033862696785,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "115f27ec",
+     "scheduledOccurrences": 1587,
+     "sourcesStarted": 1587,
+     "durationSeconds": 25.263157894736842,
+     "tempoBpm": 95,
+     "stemSumError": 5.960464477539063e-08,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -10.034874592559891,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": -6.513049411446264,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": -4.4598025735033096,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -12.53364932472589,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.10353810932777,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -8.02854935856053,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -16.021345229559174,
+        "pan": 0.5079365079365079
+       }
+      }
+     },
+     "stems": [
+      {
+       "track": "0:2",
+       "instrument": "bass",
+       "integratedLufs": null,
+       "peakDb": null
+      },
+      {
+       "track": "0:4",
+       "instrument": "piano",
+       "integratedLufs": -38.33336227026756,
+       "peakDb": -26.162355722399905
+      },
+      {
+       "track": "0:5",
+       "instrument": "organ",
+       "integratedLufs": -38.468015783149895,
+       "peakDb": -28.976703764194642
+      },
+      {
+       "track": "0:9",
+       "instrument": "dance",
+       "integratedLufs": -42.49104652044457,
+       "peakDb": -21.8386430391391
+      },
+      {
+       "track": "0:10",
+       "instrument": "standard",
+       "integratedLufs": -39.486767295156874,
+       "peakDb": -19.433394969855765
+      },
+      {
+       "track": "0:11",
+       "instrument": "bass",
+       "integratedLufs": -38.00926145024037,
+       "peakDb": -20.985014771783604
+      },
+      {
+       "track": "0:12",
+       "instrument": "guitar",
+       "integratedLufs": -25.861215682013416,
+       "peakDb": -11.702049811980542
+      },
+      {
+       "track": "0:13",
+       "instrument": "piano",
+       "integratedLufs": -39.06399314787402,
+       "peakDb": -21.87109133031534
+      },
+      {
+       "track": "0:14",
+       "instrument": "organ",
+       "integratedLufs": -32.42525833385796,
+       "peakDb": -21.85324374977611
+      },
+      {
+       "track": "0:15",
+       "instrument": "guitar",
+       "integratedLufs": -29.630216275445978,
+       "peakDb": -14.578070315969107
+      }
+     ]
+    }
+   }
+  },
+  "B": {
+   "master": {
+    "declared": -9,
+    "applied": -9,
+    "offsetDb": 0,
+    "measuredBeforeLufs": -24.41,
+    "matchedLufs": -24.41,
+    "limitedByMaximum": false
+   },
+   "renders": {
+    "main-a": {
+     "integratedLufs": -25.400943516718467,
+     "momentaryMaxLufs": -23.397886496770138,
+     "peakDb": -7.107811765761473,
+     "rmsDb": -28.30066936554843,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "97575e1c",
+     "scheduledOccurrences": 526,
+     "sourcesStarted": 526,
+     "durationSeconds": 10.105263157894736,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 3.4,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -10,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -1,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.5,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 3.2,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -19,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -14.1,
+        "pan": 0
+       }
+      }
+     }
+    },
+    "main-b": {
+     "integratedLufs": -24.220327411394862,
+     "momentaryMaxLufs": -21.783922208051447,
+     "peakDb": -7.434811356454732,
+     "rmsDb": -27.309754747626055,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "7bba17ce",
+     "scheduledOccurrences": 717,
+     "sourcesStarted": 717,
+     "durationSeconds": 10.105263157894736,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 3.4,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -10,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -1,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.5,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 3.2,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -19,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -14.1,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -22.8,
+        "pan": 0.5079365079365079
+       }
+      }
+     }
+    },
+    "sequence": {
+     "integratedLufs": -24.627348519704945,
+     "momentaryMaxLufs": -20.83112377909955,
+     "peakDb": -6.858714815691023,
+     "rmsDb": -27.073106931662604,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "1c05fe22",
+     "scheduledOccurrences": 2109,
+     "sourcesStarted": 2109,
+     "durationSeconds": 35.368421052631575,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 3.4,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -10,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -1,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.5,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 3.2,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -19,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -14.1,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -22.8,
+        "pan": 0.5079365079365079
+       }
+      }
+     }
+    },
+    "progression-a": {
+     "integratedLufs": -24.407586469884404,
+     "momentaryMaxLufs": -20.831123767958083,
+     "peakDb": -6.858715956020052,
+     "rmsDb": -26.93752874961008,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "35c113c3",
+     "scheduledOccurrences": 1583,
+     "sourcesStarted": 1583,
+     "durationSeconds": 25.263157894736842,
+     "tempoBpm": 95,
+     "stemSumError": 1.1920928955078125e-07,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 3.4,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -10,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -1,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.5,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 3.2,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -19,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -14.1,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -22.8,
+        "pan": 0.5079365079365079
+       }
+      }
+     },
+     "stems": [
+      {
+       "track": "0:2",
+       "instrument": "bass",
+       "integratedLufs": -30.47122428325055,
+       "peakDb": -13.403338580204435
+      },
+      {
+       "track": "0:4",
+       "instrument": "piano",
+       "integratedLufs": -34.04448415680307,
+       "peakDb": -21.643545920950906
+      },
+      {
+       "track": "0:5",
+       "instrument": "organ",
+       "integratedLufs": null,
+       "peakDb": null
+      },
+      {
+       "track": "0:9",
+       "instrument": "dance",
+       "integratedLufs": -33.45617218813078,
+       "peakDb": -12.803769005857546
+      },
+      {
+       "track": "0:10",
+       "instrument": "standard",
+       "integratedLufs": -29.426171081160764,
+       "peakDb": -9.400703775177234
+      },
+      {
+       "track": "0:11",
+       "instrument": "bass",
+       "integratedLufs": -30.671776359863177,
+       "peakDb": -13.217886002770285
+      },
+      {
+       "track": "0:12",
+       "instrument": "guitar",
+       "integratedLufs": -32.5937065490916,
+       "peakDb": -18.630248771344053
+      },
+      {
+       "track": "0:13",
+       "instrument": "piano",
+       "integratedLufs": -35.309290485965995,
+       "peakDb": -18.421937143943197
+      },
+      {
+       "track": "0:14",
+       "instrument": "organ",
+       "integratedLufs": -38.47572279641933,
+       "peakDb": -26.84220401567522
+      },
+      {
+       "track": "0:15",
+       "instrument": "guitar",
+       "integratedLufs": -36.503841852035016,
+       "peakDb": -22.322179183000937
+      }
+     ]
+    },
+    "progression-c": {
+     "integratedLufs": -24.418715101780567,
+     "momentaryMaxLufs": -20.94393738897482,
+     "peakDb": -6.799460070820587,
+     "rmsDb": -26.99296904175009,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "115f27ec",
+     "scheduledOccurrences": 1587,
+     "sourcesStarted": 1587,
+     "durationSeconds": 25.263157894736842,
+     "tempoBpm": 95,
+     "stemSumError": 1.1920928955078125e-07,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 3.4,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -10,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -1,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.5,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 3.2,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -19,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -6.7,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -14.1,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -22.8,
+        "pan": 0.5079365079365079
+       }
+      }
+     },
+     "stems": [
+      {
+       "track": "0:2",
+       "instrument": "bass",
+       "integratedLufs": null,
+       "peakDb": null
+      },
+      {
+       "track": "0:4",
+       "instrument": "piano",
+       "integratedLufs": -34.92982400184112,
+       "peakDb": -22.758817595383857
+      },
+      {
+       "track": "0:5",
+       "instrument": "organ",
+       "integratedLufs": -40.43946632277015,
+       "peakDb": -30.948154290868363
+      },
+      {
+       "track": "0:9",
+       "instrument": "dance",
+       "integratedLufs": -33.456172182873445,
+       "peakDb": -12.803769005857546
+      },
+      {
+       "track": "0:10",
+       "instrument": "standard",
+       "integratedLufs": -29.473718393594282,
+       "peakDb": -9.420346535225367
+      },
+      {
+       "track": "0:11",
+       "instrument": "bass",
+       "integratedLufs": -30.349458791626486,
+       "peakDb": -13.325211527444372
+      },
+      {
+       "track": "0:12",
+       "instrument": "guitar",
+       "integratedLufs": -32.327566466732094,
+       "peakDb": -18.168400940924585
+      },
+      {
+       "track": "0:13",
+       "instrument": "piano",
+       "integratedLufs": -35.6604548784577,
+       "peakDb": -18.46755346740506
+      },
+      {
+       "track": "0:14",
+       "instrument": "organ",
+       "integratedLufs": -38.49670875781251,
+       "peakDb": -27.924694699594678
+      },
+      {
+       "track": "0:15",
+       "instrument": "guitar",
+       "integratedLufs": -36.40887123899739,
+       "peakDb": -21.356725124216478
+      }
+     ]
+    }
+   }
+  },
+  "C": {
+   "master": {
+    "declared": -9,
+    "applied": -9,
+    "offsetDb": 0,
+    "measuredBeforeLufs": -24.4,
+    "matchedLufs": -24.4,
+    "limitedByMaximum": false
+   },
+   "renders": {
+    "main-a": {
+     "integratedLufs": -25.392669782043303,
+     "momentaryMaxLufs": -22.782276135478348,
+     "peakDb": -7.063517702637398,
+     "rmsDb": -28.0307647531582,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "97575e1c",
+     "scheduledOccurrences": 526,
+     "sourcesStarted": 526,
+     "durationSeconds": 10.105263157894736,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 5.2,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -4.9,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -15.2,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -0.2,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.3,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 5,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -23.2,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.9,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -19.3,
+        "pan": 0
+       }
+      }
+     }
+    },
+    "main-b": {
+     "integratedLufs": -24.25202916301794,
+     "momentaryMaxLufs": -21.815097840973014,
+     "peakDb": -7.215933340652917,
+     "rmsDb": -27.016473652781222,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "7bba17ce",
+     "scheduledOccurrences": 717,
+     "sourcesStarted": 717,
+     "durationSeconds": 10.105263157894736,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 5.2,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -4.9,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -15.2,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -0.2,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.3,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 5,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -23.2,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.9,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -19.3,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -27,
+        "pan": 0.5079365079365079
+       }
+      }
+     }
+    },
+    "sequence": {
+     "integratedLufs": -24.608762014115456,
+     "momentaryMaxLufs": -20.486835754001866,
+     "peakDb": -6.840782850412948,
+     "rmsDb": -26.797605849920863,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "1c05fe22",
+     "scheduledOccurrences": 2109,
+     "sourcesStarted": 2109,
+     "durationSeconds": 35.368421052631575,
+     "tempoBpm": 95,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 5.2,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -4.9,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -15.2,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -0.2,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.3,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 5,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -23.2,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.9,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -19.3,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -27,
+        "pan": 0.5079365079365079
+       }
+      }
+     }
+    },
+    "progression-a": {
+     "integratedLufs": -24.395542212745934,
+     "momentaryMaxLufs": -20.486835755986082,
+     "peakDb": -6.840784557378886,
+     "rmsDb": -26.66737580020119,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "35c113c3",
+     "scheduledOccurrences": 1583,
+     "sourcesStarted": 1583,
+     "durationSeconds": 25.263157894736842,
+     "tempoBpm": 95,
+     "stemSumError": 1.1920928955078125e-07,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 5.2,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -4.9,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -15.2,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -0.2,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.3,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 5,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -23.2,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.9,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -19.3,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -27,
+        "pan": 0.5079365079365079
+       }
+      }
+     },
+     "stems": [
+      {
+       "track": "0:2",
+       "instrument": "bass",
+       "integratedLufs": -28.671224068650996,
+       "peakDb": -11.603337767839516
+      },
+      {
+       "track": "0:4",
+       "instrument": "piano",
+       "integratedLufs": -32.24448486158778,
+       "peakDb": -19.843547296132876
+      },
+      {
+       "track": "0:5",
+       "instrument": "organ",
+       "integratedLufs": null,
+       "peakDb": null
+      },
+      {
+       "track": "0:9",
+       "instrument": "dance",
+       "integratedLufs": -32.656171866720804,
+       "peakDb": -12.003769752200164
+      },
+      {
+       "track": "0:10",
+       "instrument": "standard",
+       "integratedLufs": -29.626170907290987,
+       "peakDb": -9.600703362443193
+      },
+      {
+       "track": "0:11",
+       "instrument": "bass",
+       "integratedLufs": -28.87177656172068,
+       "peakDb": -11.417886035186829
+      },
+      {
+       "track": "0:12",
+       "instrument": "guitar",
+       "integratedLufs": -36.79370678257171,
+       "peakDb": -22.830249202990874
+      },
+      {
+       "track": "0:13",
+       "instrument": "piano",
+       "integratedLufs": -39.50929061628601,
+       "peakDb": -22.62193741794446
+      },
+      {
+       "track": "0:14",
+       "instrument": "organ",
+       "integratedLufs": -43.67572271557866,
+       "peakDb": -32.04220413075929
+      },
+      {
+       "track": "0:15",
+       "instrument": "guitar",
+       "integratedLufs": -40.70384224627317,
+       "peakDb": -26.52217984296927
+      }
+     ]
+    },
+    "progression-c": {
+     "integratedLufs": -24.46883564790289,
+     "momentaryMaxLufs": -20.565808259751023,
+     "peakDb": -6.842302751910437,
+     "rmsDb": -26.81807704458524,
+     "samplesAtFullScale": 0,
+     "eventFingerprint": "115f27ec",
+     "scheduledOccurrences": 1587,
+     "sourcesStarted": 1587,
+     "durationSeconds": 25.263157894736842,
+     "tempoBpm": 95,
+     "stemSumError": 1.1920928955078125e-07,
+     "mixer": {
+      "masterGainDb": -9,
+      "tracks": {
+       "0:2": {
+        "instrument": "bass",
+        "gainDb": 5.2,
+        "pan": 0
+       },
+       "0:4": {
+        "instrument": "piano",
+        "gainDb": -4.9,
+        "pan": 0.15873015873015872
+       },
+       "0:5": {
+        "instrument": "organ",
+        "gainDb": -15.2,
+        "pan": 0
+       },
+       "0:9": {
+        "instrument": "dance",
+        "gainDb": -0.2,
+        "pan": 0
+       },
+       "0:10": {
+        "instrument": "standard",
+        "gainDb": 3.3,
+        "pan": 0
+       },
+       "0:11": {
+        "instrument": "bass",
+        "gainDb": 5,
+        "pan": 0
+       },
+       "0:12": {
+        "instrument": "guitar",
+        "gainDb": -23.2,
+        "pan": -0.5
+       },
+       "0:13": {
+        "instrument": "piano",
+        "gainDb": -10.9,
+        "pan": 0.15873015873015872
+       },
+       "0:14": {
+        "instrument": "organ",
+        "gainDb": -19.3,
+        "pan": 0
+       },
+       "0:15": {
+        "instrument": "guitar",
+        "gainDb": -27,
+        "pan": 0.5079365079365079
+       }
+      }
+     },
+     "stems": [
+      {
+       "track": "0:2",
+       "instrument": "bass",
+       "integratedLufs": null,
+       "peakDb": null
+      },
+      {
+       "track": "0:4",
+       "instrument": "piano",
+       "integratedLufs": -33.12982470602193,
+       "peakDb": -20.95881866949688
+      },
+      {
+       "track": "0:5",
+       "instrument": "organ",
+       "integratedLufs": -45.63946622497416,
+       "peakDb": -36.148153860638466
+      },
+      {
+       "track": "0:9",
+       "instrument": "dance",
+       "integratedLufs": -32.6561718663982,
+       "peakDb": -12.003768721213904
+      },
+      {
+       "track": "0:10",
+       "instrument": "standard",
+       "integratedLufs": -29.673718225936337,
+       "peakDb": -9.620345785346409
+      },
+      {
+       "track": "0:11",
+       "instrument": "bass",
+       "integratedLufs": -28.549458993859403,
+       "peakDb": -11.525211882808929
+      },
+      {
+       "track": "0:12",
+       "instrument": "guitar",
+       "integratedLufs": -36.52756670123735,
+       "peakDb": -22.368401122320765
+      },
+      {
+       "track": "0:13",
+       "instrument": "piano",
+       "integratedLufs": -39.86045500695811,
+       "peakDb": -22.667553633220376
+      },
+      {
+       "track": "0:14",
+       "instrument": "organ",
+       "integratedLufs": -43.6967086776324,
+       "peakDb": -33.124694516855214
+      },
+      {
+       "track": "0:15",
+       "instrument": "guitar",
+       "integratedLufs": -40.608871628513995,
+       "peakDb": -25.55672444271781
+      }
+     ]
+    }
+   }
+  }
+ }
+}

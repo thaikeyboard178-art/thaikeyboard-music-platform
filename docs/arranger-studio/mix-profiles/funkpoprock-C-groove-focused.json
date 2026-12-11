@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 2,
+  "sourceSha256": "00272bcdb14d8c44b0de6f393465079947ba1d7536ddad23fe065b3d0797f6db",
+  "sections": {
+    "main-a": "Main B",
+    "main-b": "Main C",
+    "fill-a": "Fill In BB",
+    "fill-b": "Fill In CC"
+  },
+  "tracks": {
+    "0:2": {
+      "mix": {
+        "gainDb": 5.2
+      }
+    },
+    "0:4": {
+      "mix": {
+        "gainDb": -4.9
+      }
+    },
+    "0:5": {
+      "mix": {
+        "gainDb": -15.2
+      }
+    },
+    "0:9": {
+      "mix": {
+        "gainDb": -0.2
+      }
+    },
+    "0:10": {
+      "mix": {
+        "gainDb": 3.3
+      }
+    },
+    "0:11": {
+      "allowOutOfRange": true,
+      "mix": {
+        "gainDb": 5
+      }
+    },
+    "0:12": {
+      "allowOutOfRange": true,
+      "mix": {
+        "gainDb": -23.2
+      }
+    },
+    "0:13": {
+      "mix": {
+        "gainDb": -10.9
+      }
+    },
+    "0:14": {
+      "allowOutOfRange": true,
+      "mix": {
+        "gainDb": -19.3
+      }
+    },
+    "0:15": {
+      "allowOutOfRange": true,
+      "mix": {
+        "gainDb": -27
+      }
+    }
+  },
+  "masterGainDb": -9
+}

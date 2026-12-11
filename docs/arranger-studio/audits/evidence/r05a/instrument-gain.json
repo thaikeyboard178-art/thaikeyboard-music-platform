@@ -1,0 +1,3806 @@
+{
+  "generatedBy": "measure-instrument-gain.mjs",
+  "browser": "158.0.8127.88",
+  "method": {
+    "velocities": [
+      16,
+      40,
+      64,
+      90,
+      110,
+      127
+    ],
+    "noteSeconds": 1,
+    "renderSeconds": 4,
+    "mixerStages": "track 0 dB · pan 0 · master 0 dB",
+    "loudness": "ITU-R BS.1770 K-weighted, loudest 400 ms block (LUFS scale, relative use only)"
+  },
+  "instruments": [
+    {
+      "id": "piano",
+      "displayName": "Grand Piano",
+      "kind": "pitched",
+      "family": "piano",
+      "keyRange": [
+        21,
+        108
+      ],
+      "sampleCount": 16,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        24,
+        65,
+        105
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -40.39,
+          "peakDb": -27.67
+        },
+        {
+          "velocity": 40,
+          "loudness": -31.63,
+          "peakDb": -18.91
+        },
+        {
+          "velocity": 64,
+          "loudness": -27.14,
+          "peakDb": -14.42
+        },
+        {
+          "velocity": 90,
+          "loudness": -23.89,
+          "peakDb": -11.16
+        },
+        {
+          "velocity": 110,
+          "loudness": -21.97,
+          "peakDb": -9.25
+        },
+        {
+          "velocity": 127,
+          "loudness": -20.59,
+          "peakDb": -7.87
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 24,
+          "loudness": -21.34,
+          "peakDb": -11.16
+        },
+        {
+          "midi": 65,
+          "loudness": -23.32,
+          "peakDb": -12.2
+        },
+        {
+          "midi": 105,
+          "loudness": -35.83,
+          "peakDb": -21.96
+        }
+      ],
+      "registerSpreadDb": 14.49,
+      "transient": {
+        "onsetPeakDb": -12.2,
+        "crestDb": 12.82,
+        "timeToPeakMs": 20
+      },
+      "sustain": {
+        "sustainDb": -15.34,
+        "releaseMs": 130,
+        "activeSeconds": 1.15
+      },
+      "referenceLoudness": -23.89,
+      "referencePeakDb": -11.16,
+      "layerSteps": [],
+      "velocityRangeDb": 19.8
+    },
+    {
+      "id": "organ",
+      "displayName": "Drawbar Organ",
+      "kind": "pitched",
+      "family": "organ",
+      "keyRange": [
+        52,
+        72
+      ],
+      "sampleCount": 4,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        55,
+        62,
+        69
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -28.67,
+          "peakDb": -22.83
+        },
+        {
+          "velocity": 40,
+          "loudness": -19.91,
+          "peakDb": -14.08
+        },
+        {
+          "velocity": 64,
+          "loudness": -15.42,
+          "peakDb": -9.59
+        },
+        {
+          "velocity": 90,
+          "loudness": -12.17,
+          "peakDb": -6.33
+        },
+        {
+          "velocity": 110,
+          "loudness": -10.25,
+          "peakDb": -4.41
+        },
+        {
+          "velocity": 127,
+          "loudness": -8.88,
+          "peakDb": -3.04
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 55,
+          "loudness": -12.45,
+          "peakDb": -6.33
+        },
+        {
+          "midi": 62,
+          "loudness": -11.88,
+          "peakDb": -7.1
+        },
+        {
+          "midi": 69,
+          "loudness": -12.19,
+          "peakDb": -6.95
+        }
+      ],
+      "registerSpreadDb": 0.57,
+      "transient": {
+        "onsetPeakDb": -7.1,
+        "crestDb": 8.12,
+        "timeToPeakMs": 680
+      },
+      "sustain": {
+        "sustainDb": 1.22,
+        "releaseMs": 150,
+        "activeSeconds": 1.16
+      },
+      "referenceLoudness": -12.17,
+      "referencePeakDb": -6.33,
+      "layerSteps": [],
+      "velocityRangeDb": 19.79
+    },
+    {
+      "id": "guitar",
+      "displayName": "Clean Electric Guitar",
+      "kind": "pitched",
+      "family": "electric-guitar",
+      "keyRange": [
+        52,
+        74
+      ],
+      "sampleCount": 12,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        93
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        55,
+        63,
+        71
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -26.85,
+          "peakDb": -19.79
+        },
+        {
+          "velocity": 40,
+          "loudness": -18.09,
+          "peakDb": -11.04
+        },
+        {
+          "velocity": 64,
+          "loudness": -13.6,
+          "peakDb": -6.55
+        },
+        {
+          "velocity": 90,
+          "loudness": -10.35,
+          "peakDb": -3.29
+        },
+        {
+          "velocity": 110,
+          "loudness": -10.08,
+          "peakDb": -1.37
+        },
+        {
+          "velocity": 127,
+          "loudness": -8.7,
+          "peakDb": 0
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 55,
+          "loudness": -8.31,
+          "peakDb": -3.29
+        },
+        {
+          "midi": 63,
+          "loudness": -11.36,
+          "peakDb": -3.3
+        },
+        {
+          "midi": 71,
+          "loudness": -12.49,
+          "peakDb": -3.29
+        }
+      ],
+      "registerSpreadDb": 4.18,
+      "transient": {
+        "onsetPeakDb": -3.3,
+        "crestDb": 10.75,
+        "timeToPeakMs": 20
+      },
+      "sustain": {
+        "sustainDb": -0.78,
+        "releaseMs": 40,
+        "activeSeconds": 1.04
+      },
+      "referenceLoudness": -10.35,
+      "referencePeakDb": -3.29,
+      "layerSteps": [
+        {
+          "velocity": "92 → 93",
+          "measuredDb": -0.12,
+          "velocityCurveDb": 0.1,
+          "layerStepDb": -0.22
+        }
+      ],
+      "velocityRangeDb": 18.15
+    },
+    {
+      "id": "bass",
+      "displayName": "Fingered Electric Bass",
+      "kind": "pitched",
+      "family": "bass",
+      "keyRange": [
+        33,
+        51
+      ],
+      "sampleCount": 20,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        52,
+        71,
+        87
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        36,
+        42,
+        48
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -47.03,
+          "peakDb": -40.17
+        },
+        {
+          "velocity": 40,
+          "loudness": -38.28,
+          "peakDb": -31.42
+        },
+        {
+          "velocity": 64,
+          "loudness": -28.64,
+          "peakDb": -20.59
+        },
+        {
+          "velocity": 90,
+          "loudness": -21.73,
+          "peakDb": -8.04
+        },
+        {
+          "velocity": 110,
+          "loudness": -19.81,
+          "peakDb": -6.13
+        },
+        {
+          "velocity": 127,
+          "loudness": -18.44,
+          "peakDb": -4.75
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 36,
+          "loudness": -21.82,
+          "peakDb": -8.18
+        },
+        {
+          "midi": 42,
+          "loudness": -22.45,
+          "peakDb": -8.04
+        },
+        {
+          "midi": 48,
+          "loudness": -21.04,
+          "peakDb": -10.94
+        }
+      ],
+      "registerSpreadDb": 1.41,
+      "transient": {
+        "onsetPeakDb": -8.04,
+        "crestDb": 16.01,
+        "timeToPeakMs": 20
+      },
+      "sustain": {
+        "sustainDb": -5.33,
+        "releaseMs": 80,
+        "activeSeconds": 1.09
+      },
+      "referenceLoudness": -21.73,
+      "referencePeakDb": -8.04,
+      "layerSteps": [
+        {
+          "velocity": "51 → 52",
+          "measuredDb": 5.22,
+          "velocityCurveDb": 0.19,
+          "layerStepDb": 5.03
+        },
+        {
+          "velocity": "70 → 71",
+          "measuredDb": 4.02,
+          "velocityCurveDb": 0.14,
+          "layerStepDb": 3.88
+        },
+        {
+          "velocity": "86 → 87",
+          "measuredDb": -1.3,
+          "velocityCurveDb": 0.11,
+          "layerStepDb": -1.41
+        }
+      ],
+      "velocityRangeDb": 28.59
+    },
+    {
+      "id": "standard",
+      "displayName": "Standard Kit",
+      "kind": "drum",
+      "family": "drums",
+      "keyRange": null,
+      "sampleCount": 13,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        76,
+        83
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "drumKeys": [
+        {
+          "key": "kick",
+          "samples": 2,
+          "loudnessAtVelocity100": -23.01,
+          "peakDb": -4.8,
+          "onsetPeakDb": -4.8,
+          "crestDb": 17.06,
+          "decay20Ms": 90,
+          "activeSeconds": 1.23,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -43.57
+            },
+            {
+              "velocity": 40,
+              "loudness": -34.81
+            },
+            {
+              "velocity": 64,
+              "loudness": -30.32
+            },
+            {
+              "velocity": 90,
+              "loudness": -24.02
+            },
+            {
+              "velocity": 110,
+              "loudness": -22.1
+            },
+            {
+              "velocity": 127,
+              "loudness": -20.72
+            }
+          ],
+          "takeSpreadDb": 0
+        },
+        {
+          "key": "snare",
+          "samples": 2,
+          "loudnessAtVelocity100": -22.68,
+          "peakDb": -4.64,
+          "onsetPeakDb": -4.64,
+          "crestDb": 19.11,
+          "decay20Ms": 80,
+          "activeSeconds": 1.15,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -45.99
+            },
+            {
+              "velocity": 40,
+              "loudness": -37.23
+            },
+            {
+              "velocity": 64,
+              "loudness": -32.74
+            },
+            {
+              "velocity": 90,
+              "loudness": -23.69
+            },
+            {
+              "velocity": 110,
+              "loudness": -21.77
+            },
+            {
+              "velocity": 127,
+              "loudness": -20.4
+            }
+          ],
+          "takeSpreadDb": 0
+        },
+        {
+          "key": "hi-hat-closed",
+          "samples": 2,
+          "loudnessAtVelocity100": -41.98,
+          "peakDb": -24.83,
+          "onsetPeakDb": -24.83,
+          "crestDb": 21.8,
+          "decay20Ms": 70,
+          "activeSeconds": 0.48,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -59.49
+            },
+            {
+              "velocity": 40,
+              "loudness": -50.73
+            },
+            {
+              "velocity": 64,
+              "loudness": -46.24
+            },
+            {
+              "velocity": 90,
+              "loudness": -42.98
+            },
+            {
+              "velocity": 110,
+              "loudness": -41.07
+            },
+            {
+              "velocity": 127,
+              "loudness": -39.69
+            }
+          ],
+          "takeSpreadDb": 0.61
+        },
+        {
+          "key": "hi-hat-open",
+          "samples": 1,
+          "loudnessAtVelocity100": -22.33,
+          "peakDb": -13.41,
+          "onsetPeakDb": -13.59,
+          "crestDb": 13.95,
+          "decay20Ms": 490,
+          "activeSeconds": 1.21,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -39.84
+            },
+            {
+              "velocity": 40,
+              "loudness": -31.08
+            },
+            {
+              "velocity": 64,
+              "loudness": -26.59
+            },
+            {
+              "velocity": 90,
+              "loudness": -23.34
+            },
+            {
+              "velocity": 110,
+              "loudness": -21.42
+            },
+            {
+              "velocity": 127,
+              "loudness": -20.05
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "crash",
+          "samples": 1,
+          "loudnessAtVelocity100": -22.02,
+          "peakDb": -11.97,
+          "onsetPeakDb": -11.97,
+          "crestDb": 15.09,
+          "decay20Ms": 1190,
+          "activeSeconds": 3.37,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -39.53
+            },
+            {
+              "velocity": 40,
+              "loudness": -30.78
+            },
+            {
+              "velocity": 64,
+              "loudness": -26.29
+            },
+            {
+              "velocity": 90,
+              "loudness": -23.03
+            },
+            {
+              "velocity": 110,
+              "loudness": -21.11
+            },
+            {
+              "velocity": 127,
+              "loudness": -19.74
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "hi-hat-pedal",
+          "samples": 1,
+          "loudnessAtVelocity100": -44.29,
+          "peakDb": -26.82,
+          "onsetPeakDb": -26.82,
+          "crestDb": 21.23,
+          "decay20Ms": 80,
+          "activeSeconds": 0.13,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -61.8
+            },
+            {
+              "velocity": 40,
+              "loudness": -53.04
+            },
+            {
+              "velocity": 64,
+              "loudness": -48.55
+            },
+            {
+              "velocity": 90,
+              "loudness": -45.3
+            },
+            {
+              "velocity": 110,
+              "loudness": -43.38
+            },
+            {
+              "velocity": 127,
+              "loudness": -42.01
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "low-tom",
+          "samples": 1,
+          "loudnessAtVelocity100": -24.16,
+          "peakDb": -7.91,
+          "onsetPeakDb": -7.91,
+          "crestDb": 16.8,
+          "decay20Ms": 470,
+          "activeSeconds": 1.69,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -41.66
+            },
+            {
+              "velocity": 40,
+              "loudness": -32.91
+            },
+            {
+              "velocity": 64,
+              "loudness": -28.42
+            },
+            {
+              "velocity": 90,
+              "loudness": -25.16
+            },
+            {
+              "velocity": 110,
+              "loudness": -23.24
+            },
+            {
+              "velocity": 127,
+              "loudness": -21.87
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "mid-tom",
+          "samples": 1,
+          "loudnessAtVelocity100": -22.47,
+          "peakDb": -7.66,
+          "onsetPeakDb": -7.66,
+          "crestDb": 15.91,
+          "decay20Ms": 430,
+          "activeSeconds": 1.7,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -39.98
+            },
+            {
+              "velocity": 40,
+              "loudness": -31.23
+            },
+            {
+              "velocity": 64,
+              "loudness": -26.74
+            },
+            {
+              "velocity": 90,
+              "loudness": -23.48
+            },
+            {
+              "velocity": 110,
+              "loudness": -21.56
+            },
+            {
+              "velocity": 127,
+              "loudness": -20.19
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "tambourine",
+          "samples": 2,
+          "loudnessAtVelocity100": -40.37,
+          "peakDb": -26.99,
+          "onsetPeakDb": -50.65,
+          "crestDb": 18.49,
+          "decay20Ms": 120,
+          "activeSeconds": 0.61,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -57.88
+            },
+            {
+              "velocity": 40,
+              "loudness": -49.13
+            },
+            {
+              "velocity": 64,
+              "loudness": -44.64
+            },
+            {
+              "velocity": 90,
+              "loudness": -41.38
+            },
+            {
+              "velocity": 110,
+              "loudness": -39.46
+            },
+            {
+              "velocity": 127,
+              "loudness": -38.09
+            }
+          ],
+          "takeSpreadDb": 0.9
+        }
+      ],
+      "gaps": [],
+      "keySpreadDb": 22.27,
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -42.95,
+          "keys": 9
+        },
+        {
+          "velocity": 40,
+          "loudness": -34.19,
+          "keys": 9
+        },
+        {
+          "velocity": 64,
+          "loudness": -29.7,
+          "keys": 9
+        },
+        {
+          "velocity": 90,
+          "loudness": -25.47,
+          "keys": 9
+        },
+        {
+          "velocity": 110,
+          "loudness": -23.55,
+          "keys": 9
+        },
+        {
+          "velocity": 127,
+          "loudness": -22.18,
+          "keys": 9
+        }
+      ],
+      "referenceLoudness": -24.46,
+      "referencePeakDb": -4.64,
+      "layerSteps": [
+        {
+          "velocity": "75 → 76",
+          "perKey": [
+            {
+              "key": "kick",
+              "layerStepDb": 0
+            },
+            {
+              "key": "snare",
+              "layerStepDb": 5.8
+            },
+            {
+              "key": "hi-hat-closed",
+              "layerStepDb": 0
+            },
+            {
+              "key": "hi-hat-open",
+              "layerStepDb": 0
+            },
+            {
+              "key": "crash",
+              "layerStepDb": 0
+            },
+            {
+              "key": "hi-hat-pedal",
+              "layerStepDb": 0
+            },
+            {
+              "key": "low-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "mid-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "tambourine",
+              "layerStepDb": 0
+            }
+          ]
+        },
+        {
+          "velocity": "82 → 83",
+          "perKey": [
+            {
+              "key": "kick",
+              "layerStepDb": 3.05
+            },
+            {
+              "key": "snare",
+              "layerStepDb": 0
+            },
+            {
+              "key": "hi-hat-closed",
+              "layerStepDb": 0
+            },
+            {
+              "key": "hi-hat-open",
+              "layerStepDb": 0
+            },
+            {
+              "key": "crash",
+              "layerStepDb": 0
+            },
+            {
+              "key": "hi-hat-pedal",
+              "layerStepDb": 0
+            },
+            {
+              "key": "low-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "mid-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "tambourine",
+              "layerStepDb": 0
+            }
+          ]
+        }
+      ],
+      "velocityRangeDb": 20.77
+    },
+    {
+      "id": "dance",
+      "displayName": "Dance Kit",
+      "kind": "drum",
+      "family": "drums",
+      "keyRange": null,
+      "sampleCount": 6,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [],
+      "monoSamples": null,
+      "articulation": null,
+      "drumKeys": [
+        {
+          "key": "scratch-a",
+          "samples": 1,
+          "loudnessAtVelocity100": -22.27,
+          "peakDb": -10.97,
+          "onsetPeakDb": -10.97,
+          "crestDb": 13.61,
+          "decay20Ms": 190,
+          "activeSeconds": 0.24,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -39.78
+            },
+            {
+              "velocity": 40,
+              "loudness": -31.02
+            },
+            {
+              "velocity": 64,
+              "loudness": -26.53
+            },
+            {
+              "velocity": 90,
+              "loudness": -23.28
+            },
+            {
+              "velocity": 110,
+              "loudness": -21.36
+            },
+            {
+              "velocity": 127,
+              "loudness": -19.99
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "scratch-b",
+          "samples": 1,
+          "loudnessAtVelocity100": -20.08,
+          "peakDb": -11.14,
+          "onsetPeakDb": -11.14,
+          "crestDb": 12.26,
+          "decay20Ms": 280,
+          "activeSeconds": 0.34,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -37.59
+            },
+            {
+              "velocity": 40,
+              "loudness": -28.83
+            },
+            {
+              "velocity": 64,
+              "loudness": -24.34
+            },
+            {
+              "velocity": 90,
+              "loudness": -21.09
+            },
+            {
+              "velocity": 110,
+              "loudness": -19.17
+            },
+            {
+              "velocity": 127,
+              "loudness": -17.8
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "@vinyl",
+          "samples": 1,
+          "loudnessAtVelocity100": -39.16,
+          "peakDb": -19.72,
+          "onsetPeakDb": -28.94,
+          "crestDb": 26.15,
+          "decay20Ms": 560,
+          "activeSeconds": 1.05,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -56.66
+            },
+            {
+              "velocity": 40,
+              "loudness": -47.91
+            },
+            {
+              "velocity": 64,
+              "loudness": -43.42
+            },
+            {
+              "velocity": 90,
+              "loudness": -40.16
+            },
+            {
+              "velocity": 110,
+              "loudness": -38.24
+            },
+            {
+              "velocity": 127,
+              "loudness": -36.87
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "dance-snare",
+          "samples": 1,
+          "loudnessAtVelocity100": -23.18,
+          "peakDb": -7.56,
+          "onsetPeakDb": -7.56,
+          "crestDb": 18.27,
+          "decay20Ms": 100,
+          "activeSeconds": 0.25,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -40.68
+            },
+            {
+              "velocity": 40,
+              "loudness": -31.93
+            },
+            {
+              "velocity": 64,
+              "loudness": -27.44
+            },
+            {
+              "velocity": 90,
+              "loudness": -24.18
+            },
+            {
+              "velocity": 110,
+              "loudness": -22.26
+            },
+            {
+              "velocity": 127,
+              "loudness": -20.89
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "dance-closed",
+          "samples": 1,
+          "loudnessAtVelocity100": -28.03,
+          "peakDb": -10.97,
+          "onsetPeakDb": -10.97,
+          "crestDb": 22.13,
+          "decay20Ms": 70,
+          "activeSeconds": 0.11,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -45.54
+            },
+            {
+              "velocity": 40,
+              "loudness": -36.78
+            },
+            {
+              "velocity": 64,
+              "loudness": -32.29
+            },
+            {
+              "velocity": 90,
+              "loudness": -29.03
+            },
+            {
+              "velocity": 110,
+              "loudness": -27.12
+            },
+            {
+              "velocity": 127,
+              "loudness": -25.74
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "dance-open",
+          "samples": 1,
+          "loudnessAtVelocity100": -21.74,
+          "peakDb": -9.88,
+          "onsetPeakDb": -9.88,
+          "crestDb": 17,
+          "decay20Ms": 360,
+          "activeSeconds": 0.53,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -39.25
+            },
+            {
+              "velocity": 40,
+              "loudness": -30.5
+            },
+            {
+              "velocity": 64,
+              "loudness": -26
+            },
+            {
+              "velocity": 90,
+              "loudness": -22.75
+            },
+            {
+              "velocity": 110,
+              "loudness": -20.83
+            },
+            {
+              "velocity": 127,
+              "loudness": -19.46
+            }
+          ],
+          "takeSpreadDb": null
+        }
+      ],
+      "gaps": [],
+      "keySpreadDb": 19.08,
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -40.67,
+          "keys": 6
+        },
+        {
+          "velocity": 40,
+          "loudness": -31.92,
+          "keys": 6
+        },
+        {
+          "velocity": 64,
+          "loudness": -27.43,
+          "keys": 6
+        },
+        {
+          "velocity": 90,
+          "loudness": -24.17,
+          "keys": 6
+        },
+        {
+          "velocity": 110,
+          "loudness": -22.25,
+          "keys": 6
+        },
+        {
+          "velocity": 127,
+          "loudness": -20.88,
+          "keys": 6
+        }
+      ],
+      "referenceLoudness": -23.17,
+      "referencePeakDb": -7.56,
+      "layerSteps": [],
+      "velocityRangeDb": 19.79
+    },
+    {
+      "id": "nylon-guitar",
+      "displayName": "Nylon Guitar",
+      "kind": "pitched",
+      "family": "acoustic-guitar",
+      "keyRange": [
+        40,
+        76
+      ],
+      "sampleCount": 18,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        43,
+        58,
+        73
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -32.83,
+          "peakDb": -22.92
+        },
+        {
+          "velocity": 40,
+          "loudness": -24.08,
+          "peakDb": -14.16
+        },
+        {
+          "velocity": 64,
+          "loudness": -19.59,
+          "peakDb": -9.67
+        },
+        {
+          "velocity": 90,
+          "loudness": -16.33,
+          "peakDb": -6.41
+        },
+        {
+          "velocity": 110,
+          "loudness": -14.41,
+          "peakDb": -4.5
+        },
+        {
+          "velocity": 127,
+          "loudness": -13.04,
+          "peakDb": -3.12
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 43,
+          "loudness": -16.02,
+          "peakDb": -6.51
+        },
+        {
+          "midi": 58,
+          "loudness": -14.7,
+          "peakDb": -6.41
+        },
+        {
+          "midi": 73,
+          "loudness": -19.62,
+          "peakDb": -6.67
+        }
+      ],
+      "registerSpreadDb": 4.92,
+      "transient": {
+        "onsetPeakDb": -6.49,
+        "crestDb": 9.37,
+        "timeToPeakMs": 30
+      },
+      "sustain": {
+        "sustainDb": -15.17,
+        "releaseMs": 80,
+        "activeSeconds": 1.1
+      },
+      "referenceLoudness": -16.33,
+      "referencePeakDb": -6.41,
+      "layerSteps": [],
+      "velocityRangeDb": 19.79
+    },
+    {
+      "id": "viola-ensemble",
+      "displayName": "Viola Ensemble",
+      "kind": "pitched",
+      "family": "strings",
+      "keyRange": [
+        53,
+        78
+      ],
+      "sampleCount": 12,
+      "sampleGainDb": [
+        -4,
+        8
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        78
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        56,
+        66,
+        75
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -46.24,
+          "peakDb": -38.85
+        },
+        {
+          "velocity": 40,
+          "loudness": -37.49,
+          "peakDb": -30.09
+        },
+        {
+          "velocity": 64,
+          "loudness": -33,
+          "peakDb": -25.6
+        },
+        {
+          "velocity": 90,
+          "loudness": -21.67,
+          "peakDb": -13.07
+        },
+        {
+          "velocity": 110,
+          "loudness": -19.75,
+          "peakDb": -11.15
+        },
+        {
+          "velocity": 127,
+          "loudness": -18.38,
+          "peakDb": -9.78
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 56,
+          "loudness": -19.15,
+          "peakDb": -13.07
+        },
+        {
+          "midi": 66,
+          "loudness": -22.81,
+          "peakDb": -17.03
+        },
+        {
+          "midi": 75,
+          "loudness": -25.17,
+          "peakDb": -19.05
+        }
+      ],
+      "registerSpreadDb": 6.02,
+      "transient": {
+        "onsetPeakDb": -30.92,
+        "crestDb": 11.91,
+        "timeToPeakMs": 310
+      },
+      "sustain": {
+        "sustainDb": 6.82,
+        "releaseMs": 240,
+        "activeSeconds": 1.24
+      },
+      "referenceLoudness": -21.67,
+      "referencePeakDb": -13.07,
+      "layerSteps": [
+        {
+          "velocity": "77 → 78",
+          "measuredDb": 7.54,
+          "velocityCurveDb": 0.12,
+          "layerStepDb": 7.42
+        }
+      ],
+      "velocityRangeDb": 27.86
+    },
+    {
+      "id": "standard-percussion",
+      "displayName": "Standard Percussion",
+      "kind": "drum",
+      "family": "percussion",
+      "keyRange": null,
+      "sampleCount": 10,
+      "sampleGainDb": [
+        0,
+        2,
+        3,
+        9
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        73,
+        77
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "drumKeys": [
+        {
+          "key": "shaker",
+          "samples": 4,
+          "loudnessAtVelocity100": -40.81,
+          "peakDb": -22.52,
+          "onsetPeakDb": -36.55,
+          "crestDb": 22.38,
+          "decay20Ms": 100,
+          "activeSeconds": 0.18,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -59.16
+            },
+            {
+              "velocity": 40,
+              "loudness": -50.41
+            },
+            {
+              "velocity": 64,
+              "loudness": -45.92
+            },
+            {
+              "velocity": 90,
+              "loudness": -41.82
+            },
+            {
+              "velocity": 110,
+              "loudness": -39.9
+            },
+            {
+              "velocity": 127,
+              "loudness": -38.53
+            }
+          ],
+          "takeSpreadDb": 0.49
+        },
+        {
+          "key": "tambourine",
+          "samples": 2,
+          "loudnessAtVelocity100": -38.37,
+          "peakDb": -24.99,
+          "onsetPeakDb": -48.65,
+          "crestDb": 18.49,
+          "decay20Ms": 120,
+          "activeSeconds": 0.61,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -55.88
+            },
+            {
+              "velocity": 40,
+              "loudness": -47.13
+            },
+            {
+              "velocity": 64,
+              "loudness": -42.64
+            },
+            {
+              "velocity": 90,
+              "loudness": -39.38
+            },
+            {
+              "velocity": 110,
+              "loudness": -37.46
+            },
+            {
+              "velocity": 127,
+              "loudness": -36.09
+            }
+          ],
+          "takeSpreadDb": 0.9
+        },
+        {
+          "key": "cabasa",
+          "samples": 4,
+          "loudnessAtVelocity100": -36.48,
+          "peakDb": -23.03,
+          "onsetPeakDb": -26.54,
+          "crestDb": 18.56,
+          "decay20Ms": 100,
+          "activeSeconds": 0.63,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -67.2
+            },
+            {
+              "velocity": 40,
+              "loudness": -58.45
+            },
+            {
+              "velocity": 64,
+              "loudness": -53.96
+            },
+            {
+              "velocity": 90,
+              "loudness": -37.49
+            },
+            {
+              "velocity": 110,
+              "loudness": -35.57
+            },
+            {
+              "velocity": 127,
+              "loudness": -34.2
+            }
+          ],
+          "takeSpreadDb": 0.83
+        }
+      ],
+      "gaps": [],
+      "keySpreadDb": 4.33,
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -58.77,
+          "keys": 3
+        },
+        {
+          "velocity": 40,
+          "loudness": -50.02,
+          "keys": 3
+        },
+        {
+          "velocity": 64,
+          "loudness": -45.53,
+          "keys": 3
+        },
+        {
+          "velocity": 90,
+          "loudness": -39.22,
+          "keys": 3
+        },
+        {
+          "velocity": 110,
+          "loudness": -37.3,
+          "keys": 3
+        },
+        {
+          "velocity": 127,
+          "loudness": -35.93,
+          "keys": 3
+        }
+      ],
+      "referenceLoudness": -38.21,
+      "referencePeakDb": -22.52,
+      "layerSteps": [
+        {
+          "velocity": "72 → 73",
+          "perKey": [
+            {
+              "key": "shaker",
+              "layerStepDb": 0.85
+            },
+            {
+              "key": "tambourine",
+              "layerStepDb": 0
+            },
+            {
+              "key": "cabasa",
+              "layerStepDb": 0
+            }
+          ]
+        },
+        {
+          "velocity": "76 → 77",
+          "perKey": [
+            {
+              "key": "shaker",
+              "layerStepDb": 0
+            },
+            {
+              "key": "tambourine",
+              "layerStepDb": 0
+            },
+            {
+              "key": "cabasa",
+              "layerStepDb": 13.21
+            }
+          ]
+        }
+      ],
+      "velocityRangeDb": 22.84
+    },
+    {
+      "id": "rhodes",
+      "displayName": "Rhodes Mark I",
+      "kind": "pitched",
+      "family": "electric-piano",
+      "keyRange": [
+        28,
+        96
+      ],
+      "sampleCount": 42,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        57,
+        96
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        31,
+        62,
+        93
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -30.1,
+          "peakDb": -23.5
+        },
+        {
+          "velocity": 40,
+          "loudness": -21.34,
+          "peakDb": -14.75
+        },
+        {
+          "velocity": 64,
+          "loudness": -18.43,
+          "peakDb": -9.61
+        },
+        {
+          "velocity": 90,
+          "loudness": -15.17,
+          "peakDb": -6.36
+        },
+        {
+          "velocity": 110,
+          "loudness": -15.69,
+          "peakDb": -4.63
+        },
+        {
+          "velocity": 127,
+          "loudness": -14.31,
+          "peakDb": -3.26
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 31,
+          "loudness": -14.24,
+          "peakDb": -6.36
+        },
+        {
+          "midi": 62,
+          "loudness": -14.27,
+          "peakDb": -7.71
+        },
+        {
+          "midi": 93,
+          "loudness": -17.92,
+          "peakDb": -15.06
+        }
+      ],
+      "registerSpreadDb": 3.68,
+      "transient": {
+        "onsetPeakDb": -7.71,
+        "crestDb": 8.53,
+        "timeToPeakMs": 0
+      },
+      "sustain": {
+        "sustainDb": -3.49,
+        "releaseMs": 150,
+        "activeSeconds": 1.16
+      },
+      "referenceLoudness": -15.17,
+      "referencePeakDb": -6.36,
+      "layerSteps": [
+        {
+          "velocity": "56 → 57",
+          "measuredDb": -2.28,
+          "velocityCurveDb": 0.17,
+          "layerStepDb": -2.45
+        },
+        {
+          "velocity": "95 → 96",
+          "measuredDb": -0.31,
+          "velocityCurveDb": 0.1,
+          "layerStepDb": -0.41
+        }
+      ],
+      "velocityRangeDb": 15.79
+    },
+    {
+      "id": "steel-guitar",
+      "displayName": "Steel String Guitar",
+      "kind": "pitched",
+      "family": "acoustic-guitar",
+      "keyRange": [
+        40,
+        79
+      ],
+      "sampleCount": 33,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        59,
+        88
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        43,
+        60,
+        76
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -45.22,
+          "peakDb": -32.47
+        },
+        {
+          "velocity": 40,
+          "loudness": -36.47,
+          "peakDb": -23.72
+        },
+        {
+          "velocity": 64,
+          "loudness": -31.66,
+          "peakDb": -19.18
+        },
+        {
+          "velocity": 90,
+          "loudness": -25.09,
+          "peakDb": -13.36
+        },
+        {
+          "velocity": 110,
+          "loudness": -23.17,
+          "peakDb": -11.44
+        },
+        {
+          "velocity": 127,
+          "loudness": -21.8,
+          "peakDb": -10.07
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 43,
+          "loudness": -21.57,
+          "peakDb": -13.36
+        },
+        {
+          "midi": 60,
+          "loudness": -27.92,
+          "peakDb": -17.76
+        },
+        {
+          "midi": 76,
+          "loudness": -31.46,
+          "peakDb": -20.21
+        }
+      ],
+      "registerSpreadDb": 9.89,
+      "transient": {
+        "onsetPeakDb": -42.13,
+        "crestDb": 13.08,
+        "timeToPeakMs": 50
+      },
+      "sustain": {
+        "sustainDb": -9.88,
+        "releaseMs": 100,
+        "activeSeconds": 1.11
+      },
+      "referenceLoudness": -25.09,
+      "referencePeakDb": -13.36,
+      "layerSteps": [
+        {
+          "velocity": "58 → 59",
+          "measuredDb": -0.49,
+          "velocityCurveDb": 0.16,
+          "layerStepDb": -0.65
+        },
+        {
+          "velocity": "87 → 88",
+          "measuredDb": 4.45,
+          "velocityCurveDb": 0.11,
+          "layerStepDb": 4.34
+        }
+      ],
+      "velocityRangeDb": 23.42
+    },
+    {
+      "id": "electric-muted",
+      "displayName": "Muted Electric Guitar (staccato)",
+      "kind": "pitched",
+      "family": "electric-guitar",
+      "keyRange": [
+        50,
+        77
+      ],
+      "sampleCount": 14,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        53,
+        64,
+        74
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -48.61,
+          "peakDb": -27.89
+        },
+        {
+          "velocity": 40,
+          "loudness": -39.86,
+          "peakDb": -19.13
+        },
+        {
+          "velocity": 64,
+          "loudness": -35.36,
+          "peakDb": -14.64
+        },
+        {
+          "velocity": 90,
+          "loudness": -32.11,
+          "peakDb": -11.38
+        },
+        {
+          "velocity": 110,
+          "loudness": -30.19,
+          "peakDb": -9.47
+        },
+        {
+          "velocity": 127,
+          "loudness": -28.82,
+          "peakDb": -8.09
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 53,
+          "loudness": -28.55,
+          "peakDb": -11.38
+        },
+        {
+          "midi": 64,
+          "loudness": -35.84,
+          "peakDb": -15.53
+        },
+        {
+          "midi": 74,
+          "loudness": -37.18,
+          "peakDb": -17.52
+        }
+      ],
+      "registerSpreadDb": 8.63,
+      "transient": {
+        "onsetPeakDb": -15.53,
+        "crestDb": 23.1,
+        "timeToPeakMs": 20
+      },
+      "sustain": {
+        "sustainDb": -59.39,
+        "releaseMs": 0,
+        "activeSeconds": 0.52
+      },
+      "referenceLoudness": -32.11,
+      "referencePeakDb": -11.38,
+      "layerSteps": [],
+      "velocityRangeDb": 19.79
+    },
+    {
+      "id": "rock-kit",
+      "displayName": "Rock Kit",
+      "kind": "drum",
+      "family": "drums",
+      "keyRange": null,
+      "sampleCount": 34,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        56,
+        88
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "drumKeys": [
+        {
+          "key": "kick",
+          "samples": 6,
+          "loudnessAtVelocity100": -27.61,
+          "peakDb": -9.56,
+          "onsetPeakDb": -9.56,
+          "crestDb": 16.08,
+          "decay20Ms": 60,
+          "activeSeconds": 0.62,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -58.43
+            },
+            {
+              "velocity": 40,
+              "loudness": -49.68
+            },
+            {
+              "velocity": 64,
+              "loudness": -37.93
+            },
+            {
+              "velocity": 90,
+              "loudness": -28.62
+            },
+            {
+              "velocity": 110,
+              "loudness": -26.7
+            },
+            {
+              "velocity": 127,
+              "loudness": -25.33
+            }
+          ],
+          "takeSpreadDb": 0.23
+        },
+        {
+          "key": "snare",
+          "samples": 6,
+          "loudnessAtVelocity100": -34.77,
+          "peakDb": -14.62,
+          "onsetPeakDb": -14.62,
+          "crestDb": 21.01,
+          "decay20Ms": 70,
+          "activeSeconds": 0.54,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -65.38
+            },
+            {
+              "velocity": 40,
+              "loudness": -56.63
+            },
+            {
+              "velocity": 64,
+              "loudness": -43.74
+            },
+            {
+              "velocity": 90,
+              "loudness": -35.78
+            },
+            {
+              "velocity": 110,
+              "loudness": -33.86
+            },
+            {
+              "velocity": 127,
+              "loudness": -32.49
+            }
+          ],
+          "takeSpreadDb": 0.5
+        },
+        {
+          "key": "side-stick",
+          "samples": 6,
+          "loudnessAtVelocity100": -40.79,
+          "peakDb": -21.74,
+          "onsetPeakDb": -21.74,
+          "crestDb": 21,
+          "decay20Ms": 70,
+          "activeSeconds": 0.56,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -77.49
+            },
+            {
+              "velocity": 40,
+              "loudness": -68.73
+            },
+            {
+              "velocity": 64,
+              "loudness": -51.26
+            },
+            {
+              "velocity": 90,
+              "loudness": -41.8
+            },
+            {
+              "velocity": 110,
+              "loudness": -39.88
+            },
+            {
+              "velocity": 127,
+              "loudness": -38.51
+            }
+          ],
+          "takeSpreadDb": 2.62
+        },
+        {
+          "key": "hi-hat-closed",
+          "samples": 6,
+          "loudnessAtVelocity100": -35.7,
+          "peakDb": -17.66,
+          "onsetPeakDb": -17.66,
+          "crestDb": 22.62,
+          "decay20Ms": 160,
+          "activeSeconds": 0.56,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -70.85
+            },
+            {
+              "velocity": 40,
+              "loudness": -62.09
+            },
+            {
+              "velocity": 64,
+              "loudness": -48.2
+            },
+            {
+              "velocity": 90,
+              "loudness": -36.7
+            },
+            {
+              "velocity": 110,
+              "loudness": -34.79
+            },
+            {
+              "velocity": 127,
+              "loudness": -33.41
+            }
+          ],
+          "takeSpreadDb": 4.2
+        },
+        {
+          "key": "crash",
+          "samples": 1,
+          "loudnessAtVelocity100": -22.02,
+          "peakDb": -11.97,
+          "onsetPeakDb": -11.97,
+          "crestDb": 15.09,
+          "decay20Ms": 1190,
+          "activeSeconds": 3.37,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -39.53
+            },
+            {
+              "velocity": 40,
+              "loudness": -30.78
+            },
+            {
+              "velocity": 64,
+              "loudness": -26.29
+            },
+            {
+              "velocity": 90,
+              "loudness": -23.03
+            },
+            {
+              "velocity": 110,
+              "loudness": -21.11
+            },
+            {
+              "velocity": 127,
+              "loudness": -19.74
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "hi-hat-pedal",
+          "samples": 1,
+          "loudnessAtVelocity100": -44.29,
+          "peakDb": -26.82,
+          "onsetPeakDb": -26.82,
+          "crestDb": 21.23,
+          "decay20Ms": 80,
+          "activeSeconds": 0.13,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -61.8
+            },
+            {
+              "velocity": 40,
+              "loudness": -53.04
+            },
+            {
+              "velocity": 64,
+              "loudness": -48.55
+            },
+            {
+              "velocity": 90,
+              "loudness": -45.3
+            },
+            {
+              "velocity": 110,
+              "loudness": -43.38
+            },
+            {
+              "velocity": 127,
+              "loudness": -42.01
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "low-tom",
+          "samples": 1,
+          "loudnessAtVelocity100": -24.16,
+          "peakDb": -7.91,
+          "onsetPeakDb": -7.91,
+          "crestDb": 16.8,
+          "decay20Ms": 470,
+          "activeSeconds": 1.69,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -41.66
+            },
+            {
+              "velocity": 40,
+              "loudness": -32.91
+            },
+            {
+              "velocity": 64,
+              "loudness": -28.42
+            },
+            {
+              "velocity": 90,
+              "loudness": -25.16
+            },
+            {
+              "velocity": 110,
+              "loudness": -23.24
+            },
+            {
+              "velocity": 127,
+              "loudness": -21.87
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "mid-tom",
+          "samples": 1,
+          "loudnessAtVelocity100": -22.47,
+          "peakDb": -7.66,
+          "onsetPeakDb": -7.66,
+          "crestDb": 15.91,
+          "decay20Ms": 430,
+          "activeSeconds": 1.7,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -39.98
+            },
+            {
+              "velocity": 40,
+              "loudness": -31.23
+            },
+            {
+              "velocity": 64,
+              "loudness": -26.74
+            },
+            {
+              "velocity": 90,
+              "loudness": -23.48
+            },
+            {
+              "velocity": 110,
+              "loudness": -21.56
+            },
+            {
+              "velocity": 127,
+              "loudness": -20.19
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "tambourine",
+          "samples": 2,
+          "loudnessAtVelocity100": -40.37,
+          "peakDb": -26.99,
+          "onsetPeakDb": -50.65,
+          "crestDb": 18.49,
+          "decay20Ms": 120,
+          "activeSeconds": 0.61,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -57.88
+            },
+            {
+              "velocity": 40,
+              "loudness": -49.13
+            },
+            {
+              "velocity": 64,
+              "loudness": -44.64
+            },
+            {
+              "velocity": 90,
+              "loudness": -41.38
+            },
+            {
+              "velocity": 110,
+              "loudness": -39.46
+            },
+            {
+              "velocity": 127,
+              "loudness": -38.09
+            }
+          ],
+          "takeSpreadDb": 0.9
+        }
+      ],
+      "gaps": [
+        {
+          "key": "hi-hat-open",
+          "velocity": 90,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 110,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 127,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 100,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 100,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 100,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 100,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 100,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        },
+        {
+          "key": "hi-hat-open",
+          "velocity": 88,
+          "message": "Thiếu mẫu cho rock-kit: hi-hat-open."
+        }
+      ],
+      "keySpreadDb": 22.27,
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -45.01,
+          "keys": 9
+        },
+        {
+          "velocity": 40,
+          "loudness": -36.26,
+          "keys": 9
+        },
+        {
+          "velocity": 64,
+          "loudness": -31.63,
+          "keys": 9
+        },
+        {
+          "velocity": 90,
+          "loudness": -27.92,
+          "keys": 9
+        },
+        {
+          "velocity": 110,
+          "loudness": -26,
+          "keys": 9
+        },
+        {
+          "velocity": 127,
+          "loudness": -24.63,
+          "keys": 9
+        }
+      ],
+      "referenceLoudness": -26.91,
+      "referencePeakDb": -7.66,
+      "layerSteps": [
+        {
+          "velocity": "55 → 56",
+          "perKey": [
+            {
+              "key": "kick",
+              "layerStepDb": 7.25
+            },
+            {
+              "key": "snare",
+              "layerStepDb": 8.4
+            },
+            {
+              "key": "side-stick",
+              "layerStepDb": 12.98
+            },
+            {
+              "key": "hi-hat-closed",
+              "layerStepDb": 9.41
+            },
+            {
+              "key": "hi-hat-open",
+              "layerStepDb": 11.59
+            },
+            {
+              "key": "crash",
+              "layerStepDb": 0
+            },
+            {
+              "key": "hi-hat-pedal",
+              "layerStepDb": 0
+            },
+            {
+              "key": "low-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "mid-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "tambourine",
+              "layerStepDb": 0
+            }
+          ]
+        },
+        {
+          "velocity": "87 → 88",
+          "perKey": [
+            {
+              "key": "kick",
+              "layerStepDb": 6.06
+            },
+            {
+              "key": "snare",
+              "layerStepDb": 4.7
+            },
+            {
+              "key": "side-stick",
+              "layerStepDb": 6.2
+            },
+            {
+              "key": "hi-hat-closed",
+              "layerStepDb": 8.24
+            },
+            {
+              "key": "crash",
+              "layerStepDb": 0
+            },
+            {
+              "key": "hi-hat-pedal",
+              "layerStepDb": 0
+            },
+            {
+              "key": "low-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "mid-tom",
+              "layerStepDb": 0
+            },
+            {
+              "key": "tambourine",
+              "layerStepDb": 0
+            }
+          ]
+        }
+      ],
+      "velocityRangeDb": 20.38
+    },
+    {
+      "id": "latin-percussion",
+      "displayName": "Latin Percussion",
+      "kind": "drum",
+      "family": "percussion",
+      "keyRange": null,
+      "sampleCount": 14,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        77
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "drumKeys": [
+        {
+          "key": "bongo-high",
+          "samples": 2,
+          "loudnessAtVelocity100": -39.56,
+          "peakDb": -22.96,
+          "onsetPeakDb": -23.03,
+          "crestDb": 17.66,
+          "decay20Ms": 90,
+          "activeSeconds": 0.72,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -68.65
+            },
+            {
+              "velocity": 40,
+              "loudness": -59.89
+            },
+            {
+              "velocity": 64,
+              "loudness": -55.4
+            },
+            {
+              "velocity": 90,
+              "loudness": -40.56
+            },
+            {
+              "velocity": 110,
+              "loudness": -38.65
+            },
+            {
+              "velocity": 127,
+              "loudness": -37.27
+            }
+          ],
+          "takeSpreadDb": 0
+        },
+        {
+          "key": "bongo-low",
+          "samples": 2,
+          "loudnessAtVelocity100": -39.91,
+          "peakDb": -24.34,
+          "onsetPeakDb": -24.34,
+          "crestDb": 16.54,
+          "decay20Ms": 140,
+          "activeSeconds": 0.64,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -63.73
+            },
+            {
+              "velocity": 40,
+              "loudness": -54.97
+            },
+            {
+              "velocity": 64,
+              "loudness": -50.48
+            },
+            {
+              "velocity": 90,
+              "loudness": -40.92
+            },
+            {
+              "velocity": 110,
+              "loudness": -39
+            },
+            {
+              "velocity": 127,
+              "loudness": -37.63
+            }
+          ],
+          "takeSpreadDb": 0
+        },
+        {
+          "key": "conga-high",
+          "samples": 2,
+          "loudnessAtVelocity100": -37.24,
+          "peakDb": -25.41,
+          "onsetPeakDb": -28.05,
+          "crestDb": 12.69,
+          "decay20Ms": 250,
+          "activeSeconds": 0.69,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -61.91
+            },
+            {
+              "velocity": 40,
+              "loudness": -53.15
+            },
+            {
+              "velocity": 64,
+              "loudness": -48.66
+            },
+            {
+              "velocity": 90,
+              "loudness": -38.25
+            },
+            {
+              "velocity": 110,
+              "loudness": -36.33
+            },
+            {
+              "velocity": 127,
+              "loudness": -34.96
+            }
+          ],
+          "takeSpreadDb": 0
+        },
+        {
+          "key": "conga-low",
+          "samples": 2,
+          "loudnessAtVelocity100": -46.37,
+          "peakDb": -32.54,
+          "onsetPeakDb": -32.54,
+          "crestDb": 14.14,
+          "decay20Ms": 240,
+          "activeSeconds": 0.82,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -94.15
+            },
+            {
+              "velocity": 40,
+              "loudness": -85.39
+            },
+            {
+              "velocity": 64,
+              "loudness": -80.9
+            },
+            {
+              "velocity": 90,
+              "loudness": -47.38
+            },
+            {
+              "velocity": 110,
+              "loudness": -45.46
+            },
+            {
+              "velocity": 127,
+              "loudness": -44.09
+            }
+          ],
+          "takeSpreadDb": 0
+        },
+        {
+          "key": "conga-muted",
+          "samples": 2,
+          "loudnessAtVelocity100": -28.53,
+          "peakDb": -13.17,
+          "onsetPeakDb": -13.17,
+          "crestDb": 15.61,
+          "decay20Ms": 140,
+          "activeSeconds": 0.78,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -61.52
+            },
+            {
+              "velocity": 40,
+              "loudness": -52.76
+            },
+            {
+              "velocity": 64,
+              "loudness": -48.27
+            },
+            {
+              "velocity": 90,
+              "loudness": -29.54
+            },
+            {
+              "velocity": 110,
+              "loudness": -27.62
+            },
+            {
+              "velocity": 127,
+              "loudness": -26.25
+            }
+          ],
+          "takeSpreadDb": 0
+        },
+        {
+          "key": "claves",
+          "samples": 1,
+          "loudnessAtVelocity100": -44.63,
+          "peakDb": -26.54,
+          "onsetPeakDb": -26.54,
+          "crestDb": 22.42,
+          "decay20Ms": 120,
+          "activeSeconds": 0.76,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -62.14
+            },
+            {
+              "velocity": 40,
+              "loudness": -53.38
+            },
+            {
+              "velocity": 64,
+              "loudness": -48.89
+            },
+            {
+              "velocity": 90,
+              "loudness": -45.64
+            },
+            {
+              "velocity": 110,
+              "loudness": -43.72
+            },
+            {
+              "velocity": 127,
+              "loudness": -42.35
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "cowbell",
+          "samples": 1,
+          "loudnessAtVelocity100": -24.92,
+          "peakDb": -6.84,
+          "onsetPeakDb": -6.84,
+          "crestDb": 19.73,
+          "decay20Ms": 130,
+          "activeSeconds": 0.64,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -42.43
+            },
+            {
+              "velocity": 40,
+              "loudness": -33.67
+            },
+            {
+              "velocity": 64,
+              "loudness": -29.18
+            },
+            {
+              "velocity": 90,
+              "loudness": -25.92
+            },
+            {
+              "velocity": 110,
+              "loudness": -24.01
+            },
+            {
+              "velocity": 127,
+              "loudness": -22.63
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "guiro-short",
+          "samples": 1,
+          "loudnessAtVelocity100": -48.29,
+          "peakDb": -33.06,
+          "onsetPeakDb": -43.08,
+          "crestDb": 19.07,
+          "decay20Ms": 110,
+          "activeSeconds": 1.09,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -65.8
+            },
+            {
+              "velocity": 40,
+              "loudness": -57.04
+            },
+            {
+              "velocity": 64,
+              "loudness": -52.55
+            },
+            {
+              "velocity": 90,
+              "loudness": -49.29
+            },
+            {
+              "velocity": 110,
+              "loudness": -47.38
+            },
+            {
+              "velocity": 127,
+              "loudness": -46
+            }
+          ],
+          "takeSpreadDb": null
+        },
+        {
+          "key": "guiro-long",
+          "samples": 1,
+          "loudnessAtVelocity100": -51.94,
+          "peakDb": -40.46,
+          "onsetPeakDb": -52.13,
+          "crestDb": 19.3,
+          "decay20Ms": 190,
+          "activeSeconds": 1.23,
+          "byVelocity": [
+            {
+              "velocity": 16,
+              "loudness": -69.45
+            },
+            {
+              "velocity": 40,
+              "loudness": -60.7
+            },
+            {
+              "velocity": 64,
+              "loudness": -56.21
+            },
+            {
+              "velocity": 90,
+              "loudness": -52.95
+            },
+            {
+              "velocity": 110,
+              "loudness": -51.03
+            },
+            {
+              "velocity": 127,
+              "loudness": -49.66
+            }
+          ],
+          "takeSpreadDb": null
+        }
+      ],
+      "gaps": [],
+      "keySpreadDb": 27.02,
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -51.76,
+          "keys": 9
+        },
+        {
+          "velocity": 40,
+          "loudness": -43,
+          "keys": 9
+        },
+        {
+          "velocity": 64,
+          "loudness": -38.51,
+          "keys": 9
+        },
+        {
+          "velocity": 90,
+          "loudness": -33.47,
+          "keys": 9
+        },
+        {
+          "velocity": 110,
+          "loudness": -31.55,
+          "keys": 9
+        },
+        {
+          "velocity": 127,
+          "loudness": -30.18,
+          "keys": 9
+        }
+      ],
+      "referenceLoudness": -32.46,
+      "referencePeakDb": -6.84,
+      "layerSteps": [
+        {
+          "velocity": "76 → 77",
+          "perKey": [
+            {
+              "key": "bongo-high",
+              "layerStepDb": 11.58
+            },
+            {
+              "key": "bongo-low",
+              "layerStepDb": 6.31
+            },
+            {
+              "key": "conga-high",
+              "layerStepDb": 7.15
+            },
+            {
+              "key": "conga-low",
+              "layerStepDb": 30.26
+            },
+            {
+              "key": "conga-muted",
+              "layerStepDb": 15.47
+            },
+            {
+              "key": "claves",
+              "layerStepDb": 0
+            },
+            {
+              "key": "cowbell",
+              "layerStepDb": 0
+            },
+            {
+              "key": "guiro-short",
+              "layerStepDb": 0
+            },
+            {
+              "key": "guiro-long",
+              "layerStepDb": 0
+            }
+          ]
+        }
+      ],
+      "velocityRangeDb": 21.58
+    },
+    {
+      "id": "bright-piano",
+      "displayName": "Bright Piano (Kawai)",
+      "kind": "pitched",
+      "family": "piano",
+      "keyRange": [
+        33,
+        99
+      ],
+      "sampleCount": 18,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        80
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        36,
+        66,
+        96
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -31.86,
+          "peakDb": -21.61
+        },
+        {
+          "velocity": 40,
+          "loudness": -23.11,
+          "peakDb": -12.85
+        },
+        {
+          "velocity": 64,
+          "loudness": -18.62,
+          "peakDb": -8.36
+        },
+        {
+          "velocity": 90,
+          "loudness": -17.28,
+          "peakDb": -5.21
+        },
+        {
+          "velocity": 110,
+          "loudness": -15.36,
+          "peakDb": -3.3
+        },
+        {
+          "velocity": 127,
+          "loudness": -13.99,
+          "peakDb": -1.92
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 36,
+          "loudness": -15.09,
+          "peakDb": -5.58
+        },
+        {
+          "midi": 66,
+          "loudness": -17.67,
+          "peakDb": -5.21
+        },
+        {
+          "midi": 96,
+          "loudness": -20.94,
+          "peakDb": -5.37
+        }
+      ],
+      "registerSpreadDb": 5.85,
+      "transient": {
+        "onsetPeakDb": -7.57,
+        "crestDb": 13.83,
+        "timeToPeakMs": 50
+      },
+      "sustain": {
+        "sustainDb": -23.37,
+        "releaseMs": 110,
+        "activeSeconds": 1.14
+      },
+      "referenceLoudness": -17.28,
+      "referencePeakDb": -5.21,
+      "layerSteps": [
+        {
+          "velocity": "79 → 80",
+          "measuredDb": -1.08,
+          "velocityCurveDb": 0.12,
+          "layerStepDb": -1.21
+        }
+      ],
+      "velocityRangeDb": 17.87
+    },
+    {
+      "id": "flute",
+      "displayName": "Flute",
+      "kind": "pitched",
+      "family": "woodwind",
+      "keyRange": [
+        60,
+        93
+      ],
+      "sampleCount": 20,
+      "sampleGainDb": [
+        -3.8,
+        -1.4,
+        0.6,
+        0.9,
+        1.3,
+        1.5,
+        1.8,
+        2.4,
+        2.5,
+        2.7,
+        4.6,
+        9.1,
+        9.8,
+        10.2,
+        12.4,
+        12.7,
+        16.2,
+        21.3,
+        24.3,
+        24.4
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        76
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        63,
+        77,
+        90
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -40.88,
+          "peakDb": -35.72
+        },
+        {
+          "velocity": 40,
+          "loudness": -32.12,
+          "peakDb": -26.97
+        },
+        {
+          "velocity": 64,
+          "loudness": -27.63,
+          "peakDb": -22.48
+        },
+        {
+          "velocity": 90,
+          "loudness": -17.84,
+          "peakDb": -13.15
+        },
+        {
+          "velocity": 110,
+          "loudness": -15.92,
+          "peakDb": -11.23
+        },
+        {
+          "velocity": 127,
+          "loudness": -14.55,
+          "peakDb": -9.86
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 63,
+          "loudness": -18.51,
+          "peakDb": -13.15
+        },
+        {
+          "midi": 77,
+          "loudness": -18.46,
+          "peakDb": -13.55
+        },
+        {
+          "midi": 90,
+          "loudness": -16.77,
+          "peakDb": -15.75
+        }
+      ],
+      "registerSpreadDb": 1.74,
+      "transient": {
+        "onsetPeakDb": -37.52,
+        "crestDb": 8.8,
+        "timeToPeakMs": 130
+      },
+      "sustain": {
+        "sustainDb": 5.28,
+        "releaseMs": 140,
+        "activeSeconds": 1.14
+      },
+      "referenceLoudness": -17.84,
+      "referencePeakDb": -13.15,
+      "layerSteps": [
+        {
+          "velocity": "75 → 76",
+          "measuredDb": 7.2,
+          "velocityCurveDb": 0.13,
+          "layerStepDb": 7.08
+        }
+      ],
+      "velocityRangeDb": 26.33
+    },
+    {
+      "id": "trumpet",
+      "displayName": "Trumpet",
+      "kind": "pitched",
+      "family": "brass",
+      "keyRange": [
+        53,
+        84
+      ],
+      "sampleCount": 26,
+      "sampleGainDb": [
+        -5.7,
+        -5,
+        -4.2,
+        -3.6,
+        -3.2,
+        -2.7,
+        -2.2,
+        -0.7,
+        -0.5,
+        -0.3,
+        0.3,
+        1.1,
+        3,
+        3.1,
+        3.8,
+        4.3,
+        4.8,
+        8.3,
+        9.6,
+        9.7,
+        11.9,
+        12.2,
+        14,
+        16.7,
+        17,
+        23.8
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        76
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        56,
+        69,
+        81
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -40.57,
+          "peakDb": -30.91
+        },
+        {
+          "velocity": 40,
+          "loudness": -31.82,
+          "peakDb": -22.15
+        },
+        {
+          "velocity": 64,
+          "loudness": -27.33,
+          "peakDb": -17.66
+        },
+        {
+          "velocity": 90,
+          "loudness": -17.93,
+          "peakDb": -8.07
+        },
+        {
+          "velocity": 110,
+          "loudness": -16.01,
+          "peakDb": -6.15
+        },
+        {
+          "velocity": 127,
+          "loudness": -14.63,
+          "peakDb": -4.78
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 56,
+          "loudness": -20.11,
+          "peakDb": -8.07
+        },
+        {
+          "midi": 69,
+          "loudness": -17.11,
+          "peakDb": -9.79
+        },
+        {
+          "midi": 81,
+          "loudness": -17.17,
+          "peakDb": -11.99
+        }
+      ],
+      "registerSpreadDb": 3,
+      "transient": {
+        "onsetPeakDb": -12.4,
+        "crestDb": 12.94,
+        "timeToPeakMs": 420
+      },
+      "sustain": {
+        "sustainDb": 2.47,
+        "releaseMs": 110,
+        "activeSeconds": 1.11
+      },
+      "referenceLoudness": -17.93,
+      "referencePeakDb": -8.07,
+      "layerSteps": [
+        {
+          "velocity": "75 → 76",
+          "measuredDb": 7.66,
+          "velocityCurveDb": 0.13,
+          "layerStepDb": 7.54
+        }
+      ],
+      "velocityRangeDb": 25.94
+    },
+    {
+      "id": "tenor-sax",
+      "displayName": "Tenor Saxophone",
+      "kind": "pitched",
+      "family": "woodwind",
+      "keyRange": [
+        46,
+        84
+      ],
+      "sampleCount": 24,
+      "sampleGainDb": [
+        -2.6,
+        -0.5,
+        0.9,
+        2.9,
+        3.1,
+        4,
+        4.4,
+        4.5,
+        4.7,
+        5.3,
+        5.6,
+        6.2,
+        6.4,
+        6.6,
+        6.7,
+        7.7,
+        7.9,
+        8,
+        9,
+        9.3,
+        11.8
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        76
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        49,
+        65,
+        81
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -41.92,
+          "peakDb": -36.15
+        },
+        {
+          "velocity": 40,
+          "loudness": -33.16,
+          "peakDb": -27.4
+        },
+        {
+          "velocity": 64,
+          "loudness": -28.67,
+          "peakDb": -22.91
+        },
+        {
+          "velocity": 90,
+          "loudness": -17.58,
+          "peakDb": -11.35
+        },
+        {
+          "velocity": 110,
+          "loudness": -15.66,
+          "peakDb": -9.43
+        },
+        {
+          "velocity": 127,
+          "loudness": -14.29,
+          "peakDb": -8.06
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 49,
+          "loudness": -18.59,
+          "peakDb": -12.93
+        },
+        {
+          "midi": 65,
+          "loudness": -17.64,
+          "peakDb": -13.66
+        },
+        {
+          "midi": 81,
+          "loudness": -16.71,
+          "peakDb": -11.35
+        }
+      ],
+      "registerSpreadDb": 1.88,
+      "transient": {
+        "onsetPeakDb": -22.81,
+        "crestDb": 8.2,
+        "timeToPeakMs": 210
+      },
+      "sustain": {
+        "sustainDb": 2.63,
+        "releaseMs": 120,
+        "activeSeconds": 1.12
+      },
+      "referenceLoudness": -17.58,
+      "referencePeakDb": -11.35,
+      "layerSteps": [
+        {
+          "velocity": "75 → 76",
+          "measuredDb": 8.12,
+          "velocityCurveDb": 0.13,
+          "layerStepDb": 7.99
+        }
+      ],
+      "velocityRangeDb": 27.63
+    },
+    {
+      "id": "dx-electric-piano",
+      "displayName": "DX Electric Piano",
+      "kind": "pitched",
+      "family": "electric-piano",
+      "keyRange": [
+        36,
+        88
+      ],
+      "sampleCount": 14,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 0,
+      "velocityLayerBoundaries": [
+        77
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        39,
+        62,
+        85
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -30.19,
+          "peakDb": -26.99
+        },
+        {
+          "velocity": 40,
+          "loudness": -21.44,
+          "peakDb": -18.24
+        },
+        {
+          "velocity": 64,
+          "loudness": -16.95,
+          "peakDb": -13.75
+        },
+        {
+          "velocity": 90,
+          "loudness": -13.61,
+          "peakDb": -9.97
+        },
+        {
+          "velocity": 110,
+          "loudness": -11.7,
+          "peakDb": -8.06
+        },
+        {
+          "velocity": 127,
+          "loudness": -10.32,
+          "peakDb": -6.68
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 39,
+          "loudness": -14.94,
+          "peakDb": -10.43
+        },
+        {
+          "midi": 62,
+          "loudness": -14.35,
+          "peakDb": -10.09
+        },
+        {
+          "midi": 85,
+          "loudness": -12.09,
+          "peakDb": -9.97
+        }
+      ],
+      "registerSpreadDb": 2.85,
+      "transient": {
+        "onsetPeakDb": -10.25,
+        "crestDb": 6.57,
+        "timeToPeakMs": 40
+      },
+      "sustain": {
+        "sustainDb": -1.62,
+        "releaseMs": 190,
+        "activeSeconds": 1.19
+      },
+      "referenceLoudness": -13.61,
+      "referencePeakDb": -9.97,
+      "layerSteps": [
+        {
+          "velocity": "76 → 77",
+          "measuredDb": -0.4,
+          "velocityCurveDb": 0.12,
+          "layerStepDb": -0.53
+        }
+      ],
+      "velocityRangeDb": 19.87
+    },
+    {
+      "id": "rock-organ",
+      "displayName": "Rock Organ",
+      "kind": "pitched",
+      "family": "organ",
+      "keyRange": [
+        36,
+        88
+      ],
+      "sampleCount": 7,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 7,
+      "velocityLayerBoundaries": [],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        39,
+        62,
+        85
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -29.33,
+          "peakDb": -26.39
+        },
+        {
+          "velocity": 40,
+          "loudness": -20.57,
+          "peakDb": -17.64
+        },
+        {
+          "velocity": 64,
+          "loudness": -16.08,
+          "peakDb": -13.15
+        },
+        {
+          "velocity": 90,
+          "loudness": -12.83,
+          "peakDb": -9.89
+        },
+        {
+          "velocity": 110,
+          "loudness": -10.91,
+          "peakDb": -7.97
+        },
+        {
+          "velocity": 127,
+          "loudness": -9.54,
+          "peakDb": -6.6
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 39,
+          "loudness": -14.57,
+          "peakDb": -10.3
+        },
+        {
+          "midi": 62,
+          "loudness": -13.04,
+          "peakDb": -10.3
+        },
+        {
+          "midi": 85,
+          "loudness": -11.43,
+          "peakDb": -9.89
+        }
+      ],
+      "registerSpreadDb": 3.14,
+      "transient": {
+        "onsetPeakDb": -10.3,
+        "crestDb": 5.39,
+        "timeToPeakMs": 700
+      },
+      "sustain": {
+        "sustainDb": -0.1,
+        "releaseMs": 100,
+        "activeSeconds": 1.1
+      },
+      "referenceLoudness": -12.83,
+      "referencePeakDb": -9.89,
+      "layerSteps": [],
+      "velocityRangeDb": 19.79
+    },
+    {
+      "id": "synth-bass",
+      "displayName": "Synth Bass",
+      "kind": "pitched",
+      "family": "bass",
+      "keyRange": [
+        24,
+        64
+      ],
+      "sampleCount": 10,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 10,
+      "velocityLayerBoundaries": [
+        77
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        27,
+        44,
+        61
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -35.52,
+          "peakDb": -30.64
+        },
+        {
+          "velocity": 40,
+          "loudness": -26.77,
+          "peakDb": -21.88
+        },
+        {
+          "velocity": 64,
+          "loudness": -22.28,
+          "peakDb": -17.39
+        },
+        {
+          "velocity": 90,
+          "loudness": -17.62,
+          "peakDb": -12.9
+        },
+        {
+          "velocity": 110,
+          "loudness": -15.7,
+          "peakDb": -10.99
+        },
+        {
+          "velocity": 127,
+          "loudness": -14.33,
+          "peakDb": -9.61
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 27,
+          "loudness": -20.67,
+          "peakDb": -12.9
+        },
+        {
+          "midi": 44,
+          "loudness": -17.1,
+          "peakDb": -13.02
+        },
+        {
+          "midi": 61,
+          "loudness": -16.23,
+          "peakDb": -13.35
+        }
+      ],
+      "registerSpreadDb": 4.44,
+      "transient": {
+        "onsetPeakDb": -13.02,
+        "crestDb": 5.39,
+        "timeToPeakMs": 90
+      },
+      "sustain": {
+        "sustainDb": -0.13,
+        "releaseMs": 90,
+        "activeSeconds": 1.09
+      },
+      "referenceLoudness": -17.62,
+      "referencePeakDb": -12.9,
+      "layerSteps": [
+        {
+          "velocity": "76 → 77",
+          "measuredDb": 1.5,
+          "velocityCurveDb": 0.12,
+          "layerStepDb": 1.37
+        }
+      ],
+      "velocityRangeDb": 21.19
+    },
+    {
+      "id": "warm-pad",
+      "displayName": "Warm Pad",
+      "kind": "pitched",
+      "family": "synth",
+      "keyRange": [
+        36,
+        88
+      ],
+      "sampleCount": 14,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 14,
+      "velocityLayerBoundaries": [
+        77
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        39,
+        62,
+        85
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -29.86,
+          "peakDb": -24.43
+        },
+        {
+          "velocity": 40,
+          "loudness": -21.1,
+          "peakDb": -15.67
+        },
+        {
+          "velocity": 64,
+          "loudness": -16.61,
+          "peakDb": -11.18
+        },
+        {
+          "velocity": 90,
+          "loudness": -11.08,
+          "peakDb": -6.01
+        },
+        {
+          "velocity": 110,
+          "loudness": -9.17,
+          "peakDb": -4.1
+        },
+        {
+          "velocity": 127,
+          "loudness": -7.79,
+          "peakDb": -2.72
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 39,
+          "loudness": -11.1,
+          "peakDb": -6.1
+        },
+        {
+          "midi": 62,
+          "loudness": -12.16,
+          "peakDb": -6.67
+        },
+        {
+          "midi": 85,
+          "loudness": -10.21,
+          "peakDb": -6.01
+        }
+      ],
+      "registerSpreadDb": 1.95,
+      "transient": {
+        "onsetPeakDb": -52.25,
+        "crestDb": 19.07,
+        "timeToPeakMs": 860
+      },
+      "sustain": {
+        "sustainDb": 22.95,
+        "releaseMs": 580,
+        "activeSeconds": 1.58
+      },
+      "referenceLoudness": -11.08,
+      "referencePeakDb": -6.01,
+      "layerSteps": [
+        {
+          "velocity": "76 → 77",
+          "measuredDb": 2.76,
+          "velocityCurveDb": 0.12,
+          "layerStepDb": 2.63
+        }
+      ],
+      "velocityRangeDb": 22.07
+    },
+    {
+      "id": "synth-lead",
+      "displayName": "Synth Lead",
+      "kind": "pitched",
+      "family": "synth",
+      "keyRange": [
+        45,
+        96
+      ],
+      "sampleCount": 14,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 14,
+      "velocityLayerBoundaries": [
+        77
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        48,
+        71,
+        93
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -28.76,
+          "peakDb": -26.57
+        },
+        {
+          "velocity": 40,
+          "loudness": -20.01,
+          "peakDb": -17.82
+        },
+        {
+          "velocity": 64,
+          "loudness": -15.52,
+          "peakDb": -13.32
+        },
+        {
+          "velocity": 90,
+          "loudness": -12.22,
+          "peakDb": -10.01
+        },
+        {
+          "velocity": 110,
+          "loudness": -10.3,
+          "peakDb": -8.09
+        },
+        {
+          "velocity": 127,
+          "loudness": -8.93,
+          "peakDb": -6.72
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 48,
+          "loudness": -12.91,
+          "peakDb": -10.01
+        },
+        {
+          "midi": 71,
+          "loudness": -12.83,
+          "peakDb": -11.33
+        },
+        {
+          "midi": 93,
+          "loudness": -11.15,
+          "peakDb": -10.39
+        }
+      ],
+      "registerSpreadDb": 1.76,
+      "transient": {
+        "onsetPeakDb": -11.68,
+        "crestDb": 3.74,
+        "timeToPeakMs": 720
+      },
+      "sustain": {
+        "sustainDb": -0.73,
+        "releaseMs": 140,
+        "activeSeconds": 1.14
+      },
+      "referenceLoudness": -12.22,
+      "referencePeakDb": -10.01,
+      "layerSteps": [
+        {
+          "velocity": "76 → 77",
+          "measuredDb": 0.18,
+          "velocityCurveDb": 0.12,
+          "layerStepDb": 0.05
+        }
+      ],
+      "velocityRangeDb": 19.83
+    },
+    {
+      "id": "synth-brass",
+      "displayName": "Synth Brass",
+      "kind": "pitched",
+      "family": "synth",
+      "keyRange": [
+        36,
+        88
+      ],
+      "sampleCount": 14,
+      "sampleGainDb": [
+        0
+      ],
+      "loopedSamples": 14,
+      "velocityLayerBoundaries": [
+        77
+      ],
+      "monoSamples": null,
+      "articulation": null,
+      "pitches": [
+        39,
+        62,
+        85
+      ],
+      "byVelocity": [
+        {
+          "velocity": 16,
+          "loudness": -30.18,
+          "peakDb": -25.9
+        },
+        {
+          "velocity": 40,
+          "loudness": -21.43,
+          "peakDb": -17.14
+        },
+        {
+          "velocity": 64,
+          "loudness": -16.94,
+          "peakDb": -12.65
+        },
+        {
+          "velocity": 90,
+          "loudness": -13.56,
+          "peakDb": -9.18
+        },
+        {
+          "velocity": 110,
+          "loudness": -11.65,
+          "peakDb": -7.26
+        },
+        {
+          "velocity": 127,
+          "loudness": -10.27,
+          "peakDb": -5.89
+        }
+      ],
+      "byPitchAtVelocity90": [
+        {
+          "midi": 39,
+          "loudness": -14.87,
+          "peakDb": -10.04
+        },
+        {
+          "midi": 62,
+          "loudness": -13.1,
+          "peakDb": -9.18
+        },
+        {
+          "midi": 85,
+          "loudness": -12.96,
+          "peakDb": -9.3
+        }
+      ],
+      "registerSpreadDb": 1.91,
+      "transient": {
+        "onsetPeakDb": -12.03,
+        "crestDb": 8.3,
+        "timeToPeakMs": 830
+      },
+      "sustain": {
+        "sustainDb": -1.26,
+        "releaseMs": 140,
+        "activeSeconds": 1.14
+      },
+      "referenceLoudness": -13.56,
+      "referencePeakDb": -9.18,
+      "layerSteps": [
+        {
+          "velocity": "76 → 77",
+          "measuredDb": 0.25,
+          "velocityCurveDb": 0.12,
+          "layerStepDb": 0.13
+        }
+      ],
+      "velocityRangeDb": 19.91
+    }
+  ]
+}

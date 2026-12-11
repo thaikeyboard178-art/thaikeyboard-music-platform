@@ -1,4 +1,5 @@
 import type { CasmRegion, CasmRule } from "../casm";
+import type { MixerSettings } from "../model";
 import { createCoreSoundPack } from "../core-sound-library";
 import { compileSffStyle, type SffNote, type SffSource, type SffSourceSection, type SffSourceTrack } from "../sff-style";
 import { buildStyleDocument } from "./document";
@@ -40,6 +41,7 @@ export interface DocumentOptions {
   readonly tags?: readonly string[];
   readonly tempo?: number;
   readonly warnings?: readonly string[];
+  readonly mixer?: MixerSettings;
 }
 
 export function testDocument(options: DocumentOptions = {}): StyleDocument {
@@ -47,7 +49,7 @@ export function testDocument(options: DocumentOptions = {}): StyleDocument {
   const { style, warnings } = compileSffStyle(source, { sections: options.sections ?? { "main-a": "Main A", "main-b": "Main B" }, soundPack: testPack, title: options.name ?? "Test Style" });
   return buildStyleDocument({
     style, name: options.name ?? "Test Style", description: "Style kiểm thử", tags: options.tags ?? ["test"], defaultTempoBpm: options.tempo,
-    mixer: { masterGainDb: -9, tracks: {} }, chords: options.chords ?? "C | F", source: { kind: "yamaha-sff", format: source.format, sha256: source.sha256, fileName: "test.sty" },
+    mixer: options.mixer ?? { masterGainDb: -9, tracks: {} }, chords: options.chords ?? "C | F", source: { kind: "yamaha-sff", format: source.format, sha256: source.sha256, fileName: "test.sty" },
     rights: options.rights ?? confirmedRights, warnings: options.warnings ?? warnings, revisionOf: coreInstrumentRevision,
   });
 }
