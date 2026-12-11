@@ -19,6 +19,7 @@ import { readProgressionText } from "../progression-text";
 import { secondsPerTick } from "../schedule";
 import { describeSections, meterBarTicks, meterUnitTicks, sectionLabels, sectionOrder, type Playback } from "../style-library/document";
 import { neutralMix, persistentMixer } from "../style-library/mixer-state";
+import { readAudioTake, type ProjectAudioTake } from "./audio-take";
 import { readPerformance, type ProjectPerformance } from "./performance";
 
 export const projectFormat = "thaikeyboard-arranger-project";
@@ -84,6 +85,8 @@ export interface StudioProject {
   readonly countInBars: 0 | 1 | 2;
   /** The student's MIDI performance (R09): a separate track over the accompaniment. It never takes part in the harmony. */
   readonly performance?: ProjectPerformance;
+  /** The student's audio take (R10): its description only; the samples stay in this browser (take-storage.ts). */
+  readonly audioTake?: ProjectAudioTake;
 }
 
 /** Instruments the performance may use: the pitched instruments of the Core Sound Library. */
@@ -548,6 +551,7 @@ export function readProject(value: unknown): StudioProject {
   const countIn = value.countInBars === 1 || value.countInBars === 2 ? value.countInBars : 0;
   const mixer = readMix(value.mixer);
   const performance = readPerformance(value.performance, isPerformanceInstrument);
+  const audioTake = readAudioTake(value.audioTake);
   return {
     format: projectFormat, schemaVersion: projectSchemaVersion, id: value.id, title: value.title, createdAt: value.createdAt, updatedAt: value.updatedAt,
     style: { styleId: style.styleId, revision: style.revision, name: style.name, categoryName: style.categoryName,
@@ -558,6 +562,7 @@ export function readProject(value: unknown): StudioProject {
     loop: { mode: loop.mode as LoopMode, ...(loop.mode === "section" && isText(loop.sectionId, 80) && ids.has(loop.sectionId) ? { sectionId: loop.sectionId } : {}) },
     metronome: value.metronome === true, countInBars: countIn,
     ...(performance ? { performance } : {}),
+    ...(audioTake ? { audioTake } : {}),
   };
 }
 

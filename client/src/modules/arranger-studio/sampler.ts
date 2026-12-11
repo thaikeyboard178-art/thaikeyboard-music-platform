@@ -196,6 +196,34 @@ export class Sampler {
     return voice;
   }
 
+  /**
+   * Plays part of a recorded buffer (R10: the student's audio take) through the bus of `trackId`: from `offset` seconds into the
+   * buffer, for `duration` seconds, at `when`. Short fades avoid clicks at the cut points. It stops with `silence()` like any voice.
+   */
+  playClip(trackId: string, buffer: AudioBuffer, when: number, offset: number, duration: number): void {
+    const bus = this.buses.get(trackId);
+    if (!bus || duration <= 0.002 || offset >= buffer.duration) return;
+    const length = Math.min(duration, buffer.duration - offset);
+    const ends = when + length;
+    const source = this.context.createBufferSource();
+    const envelope = this.context.createGain();
+    source.buffer = buffer;
+    source.connect(envelope).connect(bus.gain);
+    const fade = Math.min(0.004, length / 4);
+    envelope.gain.setValueAtTime(0, when);
+    envelope.gain.linearRampToValueAtTime(1, when + fade);
+    envelope.gain.setValueAtTime(1, ends - fade);
+    envelope.gain.linearRampToValueAtTime(0, ends);
+    const voice: Voice = { source, envelope, started: when, ends, level: 1, trackId };
+    this.voices.add(voice);
+    source.onended = () => {
+      this.voices.delete(voice);
+      source.disconnect();
+      envelope.disconnect();
+    };
+    source.start(when, Math.max(0, offset), length);
+  }
+
   /** Ends a voice started by `schedule` (a key released on a MIDI keyboard while monitoring, R09). */
   releaseVoice(voice: Voice, time = this.context.currentTime): void {
     this.release(voice, time, 0.06);

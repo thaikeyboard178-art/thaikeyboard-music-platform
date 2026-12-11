@@ -35,6 +35,39 @@ function clipEvents(score: Arrangement, from: number, to: number): RegionEvent[]
   });
 }
 
+/** One piece of an audio clip (R10: the student's recorded take) to start during a playback run: at `elapsed` ticks of the run, from `offsetTicks` into the take, for `lengthTicks`. */
+export interface ClipPiece {
+  readonly elapsed: number;
+  readonly offsetTicks: number;
+  readonly lengthTicks: number;
+}
+
+/**
+ * The pieces of a clip (song ticks [takeStart, takeEnd)) that START in the elapsed window [fromElapsed, toElapsed) of a run that
+ * begins at `startTick` and plays `firstLength` ticks, then repeats `loop` (as PlaybackSchedule). A run that starts inside the
+ * take starts the take part-way through; each loop pass starts it again at the loop start.
+ */
+export function clipPieces(run: { readonly startTick: number; readonly firstLength: number; readonly loop?: { readonly startTick: number; readonly endTick: number } },
+  takeStart: number, takeEnd: number, fromElapsed: number, toElapsed: number): ClipPiece[] {
+  const pieces: ClipPiece[] = [];
+  if (toElapsed <= fromElapsed || takeEnd <= takeStart) return pieces;
+  const add = (songStart: number, songEnd: number, offset: number) => {
+    const start = Math.max(takeStart, songStart);
+    const end = Math.min(takeEnd, songEnd);
+    if (end <= start) return;
+    const elapsed = offset + start - songStart;
+    if (elapsed >= fromElapsed && elapsed < toElapsed) pieces.push({ elapsed, offsetTicks: start - takeStart, lengthTicks: end - start });
+  };
+  if (fromElapsed < run.firstLength) add(run.startTick, run.startTick + run.firstLength, 0);
+  const loop = run.loop;
+  if (!loop || loop.endTick <= loop.startTick) return pieces;
+  const length = loop.endTick - loop.startTick;
+  for (let pass = Math.max(0, Math.floor((fromElapsed - run.firstLength) / length)); run.firstLength + pass * length < toElapsed; pass++) {
+    add(loop.startTick, loop.endTick, run.firstLength + pass * length);
+  }
+  return pieces;
+}
+
 export function secondsPerTick(bpm: number): number {
   return 60 / (PPQ * bpm);
 }

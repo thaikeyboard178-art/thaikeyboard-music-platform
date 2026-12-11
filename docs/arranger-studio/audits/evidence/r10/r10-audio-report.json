@@ -1,0 +1,97 @@
+{
+ "origin": "http://127.0.0.1:4197",
+ "checks": [
+  {
+   "name": "integrated dev environment started (main client; Worker + D1 test bed in front, fresh D1)",
+   "detail": "http://127.0.0.1:4197"
+  },
+  {
+   "name": "Admin publishes the fixture Pop 4/4 Style (Dashboard -> Style Manager)",
+   "detail": ""
+  },
+  {
+   "name": "A browser that cannot capture says so and shows no record button; a refused microphone is reported, still no record button",
+   "detail": ""
+  },
+  {
+   "name": "Recording from bar 2: the take starts at bar 2 once the measured latency is subtracted, lasts the two recorded bars, its samples are in IndexedDB",
+   "detail": "startTick 3840.02, 5.36 s at 44100 Hz, compensation 45 ms"
+  },
+  {
+   "name": "The take is a mixer strip of its own (Bản thu · Micro / audio interface): silent in bar 1, heard from bar 2 through the same engine",
+   "detail": "bar 1 -60 dB, bar 2 -15.1 dB"
+  },
+  {
+   "name": "+10 ms moves the take 14.4 ticks at 90 BPM; at 100 BPM the take is not played or exported (audio does not stretch) and one click restores 90 BPM",
+   "detail": ""
+  },
+  {
+   "name": "After a reload the saved project opens with its take (samples read back from IndexedDB) and its mixer strip",
+   "detail": ""
+  },
+  {
+   "name": "Exports: accompaniment WAV unchanged, the full mix, the take alone — the take starts in the WAV exactly at its project position; MIDI has no take",
+   "detail": "take onset 2.6767 s (expected 2.6767 s), peak 0.063"
+  },
+  {
+   "name": "The project file opened in another browser keeps the take's description but says its audio is not on this device; no take export is offered",
+   "detail": ""
+  },
+  {
+   "name": "'Lưu bản sao' shares the take safely: clearing it in the copy keeps the samples for the original; deleting the original deletes them",
+   "detail": ""
+  },
+  {
+   "name": "Leaving the Studio closes the audio and releases the microphone",
+   "detail": "1 capture track(s) ended"
+  },
+  {
+   "name": "No console errors in any browser",
+   "detail": "0 network notes ignored"
+  }
+ ],
+ "consoleErrors": [],
+ "ignoredConsole": [],
+ "screenshots": [
+  "r10-recorded.png"
+ ],
+ "observations": {
+  "take": {
+   "id": "take-4fee0b0e7",
+   "startTick": 3840.019650612513,
+   "tempoBpm": 90,
+   "sampleRate": 44100,
+   "frames": 236275,
+   "mix": {
+    "gainDb": 0,
+    "pan": 0,
+    "mute": false
+   },
+   "deviceLabel": "Fake Default Audio Input",
+   "recordedAt": "2026-12-11T09:56:22.880Z",
+   "compensationMs": 45,
+   "takeSeconds": 5.357709750566894
+  },
+  "exports": {
+   "accompaniment": {
+    "rate": 44100,
+    "firstSeconds": 0.0046485260770975055,
+    "peak": 0.491058349609375,
+    "seconds": 39.63333333333333
+   },
+   "all": {
+    "rate": 44100,
+    "firstSeconds": 0.0046485260770975055,
+    "peak": 0.491058349609375,
+    "seconds": 39.63333333333333
+   },
+   "onlyTake": {
+    "rate": 44100,
+    "firstSeconds": 2.676689342403628,
+    "peak": 0.06268310546875,
+    "seconds": 39.63333333333333
+   },
+   "expectedStart": 2.6766803129253565
+  }
+ }
+}

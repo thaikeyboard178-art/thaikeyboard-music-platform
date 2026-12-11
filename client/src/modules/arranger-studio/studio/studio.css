@@ -327,3 +327,10 @@
 .arranger-studio .as-performance-connect { margin-bottom: 10px; }
 .arranger-studio .as-performance-sound { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--as-muted); }
 .arranger-studio .as-performance-sound select { color: var(--as-ink); max-width: 220px; }
+
+/* MT-05V2.R10 · audio take panel */
+.arranger-studio .as-input-level { display: grid; gap: 4px; font-size: 12.5px; color: var(--as-muted); }
+.arranger-studio .as-input-meter { height: 10px; margin-top: 8px; border-radius: 5px; background: #eee9e2; overflow: hidden; }
+.arranger-studio .as-input-meter i { display: block; height: 100%; background: var(--as-ok); transition: width 80ms linear; }
+.arranger-studio .as-input-meter i.is-hot { background: var(--as-clip); }
+.arranger-studio .as-audio-take .as-warn .as-ghost { margin-left: 6px; text-decoration: underline; }

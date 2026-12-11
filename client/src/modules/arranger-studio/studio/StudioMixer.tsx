@@ -41,7 +41,7 @@ export function StudioMixer(props: StudioMixerProps) {
         const silent = outside || mix.mute || (anySolo && !mix.solo);
         return <li key={track.id} data-track-id={track.id} data-gain-db={mix.gainDb} data-pan={mix.pan} data-out-of-range={outside || undefined} className={silent ? "is-silent" : ""}>
           <div className="as-strip-head">
-            <span><b>{name}</b><small>{instrumentLabels[track.instrumentId] ?? track.instrumentId}</small>
+            <span><b>{name}</b><small>{track.role === "audio" ? "Micro / audio interface" : instrumentLabels[track.instrumentId] ?? track.instrumentId}</small>
               {outside && <small className="as-range-badge" title="Nốt nhạc vượt âm vực của âm sắc — track tạm tắt">Ngoài âm vực · tạm tắt</small>}</span>
             <span className="as-ms">
               <button type="button" className="as-mute" aria-pressed={mix.mute} aria-label={`Tắt tiếng ${name}`} onClick={() => props.onTrack(track.id, { mute: !mix.mute })}>M</button>

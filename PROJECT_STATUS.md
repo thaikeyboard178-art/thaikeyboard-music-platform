@@ -195,6 +195,15 @@ Ghi phần biểu diễn MIDI trong Arranger Studio, tiếp tục từ checkpoin
 - **Kiểm thử** Arranger 378/378, full regression 1975/1975, Python 12/12, Sites smoke 5/5, các bài Chromium trước giữ nguyên kết quả, ghi MIDI R09 12/12. Tất cả đạt ngay lượt đầu trên mã cuối. [Audit](docs/arranger-studio/audits/MT-05V2-R09-AUDIT.md) · [Tài liệu](docs/arranger-studio/midi-performance-r09.md)
 - **Tiếp theo:** thu micro/audio interface (R10), xuất MP3 (R11), tích hợp tổng thể và bàn giao (R12).
 
+## Arranger Studio V2 — MT-05V2.R10
+
+Thu âm micro / audio interface trong Arranger Studio, tiếp tục từ checkpoint R09 `e7749191feaabebae9276e7a2625467dbe354e71`. **Chưa merge `main`, chưa deploy, không migration production, không PR.**
+
+- **Đã làm** bảng "Thu âm (micro / audio interface)": cho phép micro khi bấm, chọn thiết bị thu, thu cùng nhạc đệm thành track âm thanh riêng "Bản thu" (cùng engine, cùng scheduler kể cả vòng lặp), đồng hồ mức vào, bù trễ (đầu ra + đầu vào + thủ công), ±10 ms, dải mixer riêng, một bản thu mỗi dự án. Âm thanh lưu trong IndexedDB trên thiết bị (không lên máy chủ, không trong tệp dự án), tự dọn khi không còn dự án dùng. Bản thu chỉ phát ở tempo đã thu, báo rõ khi tempo đổi. Xuất thêm WAV toàn bộ và WAV chỉ bản thu; các nút xuất R07/R09 giữ nguyên. **Bản thu không đụng hòa âm.**
+- **File dùng chung:** không sửa. Không thêm dependency.
+- **Kiểm thử** Arranger 389/389, full regression 1986/1986, Python 12/12, Sites smoke 5/5, các bài Chromium trước giữ nguyên kết quả, thu âm micro R10 12/12. [Audit](docs/arranger-studio/audits/MT-05V2-R10-AUDIT.md) · [Tài liệu](docs/arranger-studio/audio-recording-r10.md)
+- **Tiếp theo:** xuất MP3 (R11), tích hợp tổng thể và bàn giao (R12).
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

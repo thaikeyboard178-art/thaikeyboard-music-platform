@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import type { Arrangement } from "../arrangement";
-import type { StudioSectionType } from "../model";
+import type { MixerSettings, StudioSectionType } from "../model";
 import type { Voice } from "../sampler";
 import { secondsPerTick } from "../schedule";
 import { describePlaybackRegister } from "../sff-style";
@@ -13,8 +13,14 @@ import type { PinnedStyle, UserCatalogStore } from "../style-library/store";
 import { describeError } from "../style-manager/catalog-instance";
 import { useLevels } from "../style-manager/use-levels";
 import { usePlayer } from "../style-manager/use-player";
+import {
+  audioTrack, audioTrackId, maxTakeSeconds, mixerOnlyTake, mixerWithTake, neutralTakeMix, peakOf, takeBlocked, takeEndTick, takeLatencyRangeMs, withTakeTrack,
+  type ProjectAudioTake,
+} from "./audio-take";
+import { AudioTakePanel } from "./AudioTakePanel";
+import { AudioCapture, trimCapture } from "./capture";
 import { ChordEditor } from "./ChordEditor";
-import { download, renderWav, safeFileBase } from "./exporters";
+import { download, renderWav, safeFileBase, type ExportClip } from "./exporters";
 import { exportMidi } from "./midi-export";
 import { PerformancePanel } from "./PerformancePanel";
 import {
@@ -27,9 +33,11 @@ import {
 } from "./project";
 import { DeviceProjectStore, projectFileName, projectFileText, readProjectFile, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
 import { StudioLibrary } from "./StudioLibrary";
+import { collectTakes, DeviceTakeStore, MemoryTakeStore, type TakeStore } from "./take-storage";
 import { StudioMixer } from "./StudioMixer";
 import { TimelineEditor } from "./TimelineEditor";
 import { TransportBar } from "./TransportBar";
+import { useAudioInput } from "./use-audio-input";
 import { useMidiInputs } from "./use-midi";
 import "./studio.css";
 
@@ -76,14 +84,17 @@ const keyOf = (project: StudioProject | undefined) => project ? JSON.stringify(s
 
 /** The MIDI latency adjustment belongs to the device (keyboard, interface, speakers), not to a project. */
 const latencyKey = "thaikeyboard.arranger-studio.midi-latency-ms.v1";
-function readLatency(): number {
+/** The same for the microphone / audio interface (R10): a correction on top of the latency the browser reports. */
+const audioLatencyKey = "thaikeyboard.arranger-studio.audio-latency-ms.v1";
+function readStoredMs(key: string, range: readonly [number, number]): number {
   try {
-    const value = Number(window.localStorage.getItem(latencyKey) ?? 0);
-    return Number.isInteger(value) && value >= latencyRangeMs[0] && value <= latencyRangeMs[1] ? value : 0;
+    const value = Number(window.localStorage.getItem(key) ?? 0);
+    return Number.isInteger(value) && value >= range[0] && value <= range[1] ? value : 0;
   } catch {
     return 0;
   }
 }
+const readLatency = () => readStoredMs(latencyKey, latencyRangeMs);
 
 interface ActiveTake {
   readonly recorder: PerformanceRecorder;
@@ -93,8 +104,31 @@ interface ActiveTake {
   started: boolean;
 }
 
-const exportSuffix: Record<PartChoice, string> = { accompaniment: "", both: "-kem-bieu-dien", performance: "-bieu-dien" };
-const exportName: Record<PartChoice, string> = { accompaniment: "nhạc đệm", both: "nhạc đệm kèm phần biểu diễn", performance: "phần biểu diễn" };
+interface ActiveAudioTake {
+  readonly capture: AudioCapture;
+  readonly fromTick: number;
+  readonly tempoBpm: number;
+  readonly manualMs: number;
+  readonly deviceLabel: string;
+  started: boolean;
+  ending: boolean;
+  timing?: { readonly anchor: number; readonly secondsPerTick: number; readonly fromTick: number };
+  compensationSeconds: number;
+}
+
+/** The take's samples on this device: loaded, or missing (another browser, cleared site data). */
+type TakeAudio = { readonly id: string; readonly samples: Float32Array; readonly sampleRate: number; readonly buffer?: AudioBuffer } | { readonly id: string; readonly missing: true };
+function bufferOf(samples: Float32Array, sampleRate: number): AudioBuffer | undefined {
+  if (typeof AudioBuffer !== "function" || !samples.length) return undefined;
+  const buffer = new AudioBuffer({ length: samples.length, numberOfChannels: 1, sampleRate });
+  buffer.getChannelData(0).set(samples);
+  return buffer;
+}
+
+/** WAV exports: the three of R09 plus, with an audio take (R10), everything heard and the take alone. */
+type WavPart = PartChoice | "all" | "take";
+const exportSuffix: Record<WavPart, string> = { accompaniment: "", both: "-kem-bieu-dien", performance: "-bieu-dien", all: "-toan-bo", take: "-ban-thu" };
+const exportName: Record<WavPart, string> = { accompaniment: "nhạc đệm", both: "nhạc đệm kèm phần biểu diễn", performance: "phần biểu diễn", all: "toàn bộ (như đang nghe)", take: "bản thu" };
 
 export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref }: ArrangerStudioProps) {
   const [projects] = useState<ProjectStore>(() => projectStore ?? new DeviceProjectStore(window.localStorage));
@@ -122,6 +156,12 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const [take, setTake] = useState<{ readonly fromTick: number; readonly notes: number }>();
   const recording = useRef<ActiveTake | undefined>(undefined);
   const [latencyMs, setLatencyMs] = useState(readLatency);
+  const audioInput = useAudioInput();
+  const [takeStore] = useState<TakeStore>(() => typeof indexedDB !== "undefined" ? new DeviceTakeStore() : new MemoryTakeStore());
+  const [takeAudio, setTakeAudio] = useState<TakeAudio>();
+  const audioRecording = useRef<ActiveAudioTake | undefined>(undefined);
+  const [audioRec, setAudioRec] = useState<{ readonly seconds: number; readonly level: number }>();
+  const [audioLatencyMs, setAudioLatencyMs] = useState(() => readStoredMs(audioLatencyKey, takeLatencyRangeMs));
 
   const document = styleState.status === "ready" ? styleState.document : undefined;
   const dirty = !!project && keyOf(project) !== savedKey;
@@ -207,23 +247,47 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const performance = project?.performance;
   const fullScore = useMemo(() => score && withPerformance(score, performance), [score, performance]);
   const fullPlayed = useMemo(() => played && mixerWithPerformance(played, performance, solo), [played, performance, solo]);
+  // The audio take (R10) is a clip on its own track. It is heard only at the tempo it was recorded at and when its samples are here.
+  // `heardScore`/`heardMixer` are what the player plays; MIDI exports never contain the take.
+  const audioTake = project?.audioTake;
+  const takeReady = takeAudio && "samples" in takeAudio && takeAudio.id === audioTake?.id ? takeAudio : undefined;
+  const tempoNote = project ? takeBlocked(audioTake, project.tempoBpm) : undefined;
+  const takePlayable = !!takeReady?.buffer && !tempoNote;
+  const heardScore = useMemo(() => fullScore && withTakeTrack(fullScore, takePlayable), [fullScore, takePlayable]);
+  const heardMixer = useMemo(() => fullPlayed && mixerWithTake(fullPlayed, audioTake, solo, takePlayable), [fullPlayed, audioTake, solo, takePlayable]);
+  const takeTicks = useMemo(() => audioTake && project ? { start: audioTake.startTick, end: takeEndTick(audioTake, secondsPerTick(project.tempoBpm)) } : undefined,
+    [audioTake, project?.tempoBpm]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    player.setClip(takePlayable && takeReady?.buffer && takeTicks ? { trackId: audioTrackId, buffer: takeReady.buffer, startTick: takeTicks.start, endTick: takeTicks.end } : undefined);
+  }, [player, takePlayable, takeReady, takeTicks]);
+  // The take's samples come from this browser's storage when the project (or its take) changes.
+  useEffect(() => {
+    const id = audioTake?.id;
+    if (!id) { setTakeAudio(undefined); return undefined; }
+    if (takeAudio?.id === id) return undefined;
+    let live = true;
+    takeStore.get(id).then(found => {
+      if (live) setTakeAudio(found ? { id, ...found, buffer: bufferOf(found.samples, found.sampleRate) } : { id, missing: true });
+    }, () => { if (live) setTakeAudio({ id, missing: true }); });
+    return () => { live = false; };
+  }, [audioTake?.id, takeStore]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- player follows the project ------------------------------------------------------------------------------------------
   useEffect(() => { player.setClick({ metronome: !!project?.metronome, countInBars: project?.countInBars ?? 0 }); }, [player, project?.metronome, project?.countInBars]);
-  useEffect(() => { if (fullPlayed && source.current === "project") player.setMix(fullPlayed); }, [player, fullPlayed]);
+  useEffect(() => { if (heardMixer && source.current === "project") player.setMix(heardMixer); }, [player, heardMixer]);
   useEffect(() => { if (project && source.current === "project") player.setTempo(project.tempoBpm); }, [player, project?.tempoBpm]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (source.current === "project" && !recording.current) player.setLoop(loop); }, [player, loop]);
+  useEffect(() => { if (source.current === "project" && !recording.current && !audioRecording.current) player.setLoop(loop); }, [player, loop]);
   // An edit while the music plays: the new score takes over at the same position, without a count-in.
   useEffect(() => {
-    if (source.current !== "project" || !playing.current || recording.current) return;
-    if (!fullScore) { player.stop(); playing.current = undefined; return; }
-    if (playing.current !== fullScore && (snapshot.phase === "playing" || snapshot.phase === "loading") && project && fullPlayed) {
-      playing.current = fullScore;
+    if (source.current !== "project" || !playing.current || recording.current || audioRecording.current) return;
+    if (!heardScore) { player.stop(); playing.current = undefined; return; }
+    if (playing.current !== heardScore && (snapshot.phase === "playing" || snapshot.phase === "loading") && project && heardMixer) {
+      playing.current = heardScore;
       player.pause();
-      void player.play(fullScore, project.tempoBpm, fullPlayed, loop, false);
+      void player.play(heardScore, project.tempoBpm, heardMixer, loop, false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fullScore]);
+  }, [heardScore]);
   useEffect(() => {
     if (snapshot.phase === "stopped" && source.current === "preview") setPreview(undefined);
   }, [snapshot.phase]);
@@ -268,21 +332,23 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
 
   // ---- transport -------------------------------------------------------------------------------------------------------------
   function play() {
-    if (!fullScore || !project || !fullPlayed || recording.current) return;
+    if (!heardScore || !project || !heardMixer || recording.current || audioRecording.current) return;
     if (source.current === "preview") {
       player.stop();
       setPreview(undefined);
     }
     source.current = "project";
-    playing.current = fullScore;
-    void player.play(fullScore, project.tempoBpm, fullPlayed, loop);
+    playing.current = heardScore;
+    void player.play(heardScore, project.tempoBpm, heardMixer, loop);
   }
   function pause() {
     if (recording.current) finishTake(player.currentTick);
+    if (audioRecording.current) void finishAudioTake(false);
     player.pause();
   }
   function stop() {
     if (recording.current) finishTake(player.currentTick);
+    if (audioRecording.current) void finishAudioTake(false);
     player.stop();
     playing.current = undefined;
     source.current = "project";
@@ -290,13 +356,13 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }
   function seek(fraction: number) {
     if (!score || source.current !== "project") return;
-    if (recording.current) pause();
+    if (recording.current || audioRecording.current) pause();
     player.seek(Math.floor(fraction * score.durationTicks / (score.beatTicks)) * score.beatTicks);
   }
   function seekSection(id: string) {
     const span = score?.sections.find(item => compiled?.owner.get(item.id) === id);
     if (!span) return;
-    if (recording.current) pause();
+    if (recording.current || audioRecording.current) pause();
     player.seek(span.startTick);
   }
 
@@ -305,7 +371,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const recordBlocked = reason ?? (!score ? "Chưa có nhạc đệm để ghi cùng." : undefined);
   /** Starts recording from the current position (after the count-in when it is on). Loop is off while recording. */
   function startTake() {
-    if (!score || !project || !played || recordBlocked || recording.current || midi.status !== "ready" || !midi.inputId) return;
+    if (!score || !project || !played || recordBlocked || recording.current || audioRecording.current || midi.status !== "ready" || !midi.inputId) return;
     if (source.current === "preview") {
       player.stop();
       setPreview(undefined);
@@ -400,6 +466,127 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     return () => midi.listen(undefined);
   }, [midi.listen]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---- audio take (R10) -----------------------------------------------------------------------------------------------------
+  /** Records the microphone / audio interface from the current position, over the accompaniment and the MIDI performance. */
+  async function startAudioTake() {
+    const stream = audioInput.stream;
+    if (!score || !project || !fullScore || !fullPlayed || recordBlocked || recording.current || audioRecording.current || !stream) return;
+    if (source.current === "preview") {
+      player.stop();
+      setPreview(undefined);
+    }
+    source.current = "project";
+    player.pause();
+    const fromTick = player.currentTick >= score.durationTicks ? 0 : player.currentTick;
+    if (fromTick !== player.currentTick) player.seek(fromTick);
+    let capture: AudioCapture;
+    try {
+      capture = await AudioCapture.start(await player.audioContext(), stream, maxTakeSeconds);
+    } catch (error) {
+      setNotice({ kind: "error", text: `Không bắt đầu thu được: ${(error as Error).message}` });
+      return;
+    }
+    audioRecording.current = { capture, fromTick, tempoBpm: project.tempoBpm, manualMs: audioLatencyMs, deviceLabel: audioInput.deviceName, started: false, ending: false, compensationSeconds: 0 };
+    setAudioRec({ seconds: 0, level: 0 });
+    // The take being replaced is not heard while its replacement is recorded.
+    playing.current = fullScore;
+    void player.play(fullScore, project.tempoBpm, fullPlayed, undefined);
+  }
+  /** Ends the recording. `atSongEnd`: the music reached the end of the song (the take ends where the song ends). */
+  async function finishAudioTake(atSongEnd: boolean) {
+    const active = audioRecording.current;
+    if (!active || active.ending) return;
+    active.ending = true;
+    const timing = active.timing;
+    const now = player.contextTime() ?? 0;
+    const endSeconds = atSongEnd && timing && score ? timing.anchor + (score.durationTicks - timing.fromTick) * timing.secondsPerTick + active.compensationSeconds : now;
+    audioRecording.current = undefined;
+    setAudioRec(undefined);
+    const captured = await active.capture.stop();
+    const trimmed = timing ? trimCapture(captured, timing, active.compensationSeconds, endSeconds) : undefined;
+    if (!trimmed) {
+      setNotice({ kind: "info", text: "Bản thu quá ngắn; không có gì thay đổi." });
+      return;
+    }
+    const id = newId("take");
+    try {
+      await takeStore.put(id, trimmed.samples, captured.sampleRate);
+    } catch (error) {
+      setNotice({ kind: "error", text: `Không lưu được bản thu vào trình duyệt: ${(error as Error).message}` });
+      return;
+    }
+    setTakeAudio({ id, samples: trimmed.samples, sampleRate: captured.sampleRate, buffer: bufferOf(trimmed.samples, captured.sampleRate) });
+    const compensationMs = Math.round(active.compensationSeconds * 1000);
+    edit(current => ({ ...current, audioTake: {
+      id, startTick: trimmed.startTick, tempoBpm: active.tempoBpm, sampleRate: captured.sampleRate, frames: trimmed.samples.length,
+      mix: current.audioTake?.mix ?? neutralTakeMix, ...(active.deviceLabel ? { deviceLabel: active.deviceLabel.slice(0, 120) } : {}), recordedAt: nowIso(), compensationMs,
+    } }));
+    const seconds = trimmed.samples.length / captured.sampleRate;
+    const silent = peakOf(trimmed.samples) < 0.0005;
+    const bar = Math.floor(Math.max(0, trimmed.startTick) / score!.barTicks) + 1;
+    setNotice({ kind: silent ? "error" : "ok", text: silent
+      ? `Bản thu ${formatTime(seconds)} gần như im lặng: kiểm tra micro, thiết bị thu và mức vào rồi thu lại.`
+      : `Đã thu ${formatTime(seconds)} từ ô ${bar} (đã bù trễ ${compensationMs} ms). Bấm Lưu để giữ bản thu trong dự án.` });
+  }
+  function toggleAudioRecord() {
+    if (audioRecording.current) pause();
+    else void startAudioTake();
+  }
+  // The recording ends with the music; while it runs the level and the length are shown, and it stops at the length limit.
+  useEffect(() => {
+    const active = audioRecording.current;
+    if (!active) return;
+    if (snapshot.phase === "playing" && !active.started) {
+      active.started = true;
+      const timing = player.runTiming();
+      active.timing = timing && { anchor: timing.anchor, secondsPerTick: timing.secondsPerTick, fromTick: timing.fromTick };
+      active.compensationSeconds = player.outputLatencySeconds() + audioInput.inputLatency() + active.manualMs / 1000;
+    } else if (snapshot.phase === "stopped" || snapshot.phase === "paused") {
+      if (active.started && !snapshot.error) void finishAudioTake(snapshot.phase === "stopped");
+      else {
+        audioRecording.current = undefined;
+        setAudioRec(undefined);
+        void active.capture.stop();
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snapshot.phase]);
+  useEffect(() => {
+    if (!audioRec) return undefined;
+    const meter = window.setInterval(() => {
+      const active = audioRecording.current;
+      if (!active) return;
+      setAudioRec({ seconds: active.capture.seconds, level: active.capture.takePeak() });
+      if (active.capture.seconds >= maxTakeSeconds) pause();
+    }, 100);
+    return () => window.clearInterval(meter);
+  }, [!!audioRec]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A tempo change would move the music under the recording: the take ends first.
+  useEffect(() => { if (audioRecording.current) pause(); }, [project?.tempoBpm]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function editAudioTake(change: (take: ProjectAudioTake) => ProjectAudioTake) {
+    edit(current => current.audioTake ? { ...current, audioTake: change(current.audioTake) } : current);
+  }
+  function nudgeAudio(ms: number) {
+    editAudioTake(take => ({ ...take, startTick: take.startTick + ms / 1000 / secondsPerTick(take.tempoBpm) }));
+  }
+  function clearAudioTake() {
+    if (!window.confirm("Xóa bản thu của dự án này? Nhạc đệm, hợp âm và phần biểu diễn MIDI không thay đổi.")) return;
+    edit(current => { const { audioTake: _dropped, ...rest } = current; return rest; });
+    setSolo(current => { if (!current.has(audioTrackId)) return current; const next = new Set(current); next.delete(audioTrackId); return next; });
+  }
+  function changeAudioLatency(ms: number) {
+    setAudioLatencyMs(ms);
+    try { window.localStorage.setItem(audioLatencyKey, String(ms)); } catch { /* the value still applies to this session */ }
+  }
+  /** Deletes the stored takes that no saved project uses any more (kept: the take of the project on screen). */
+  function tidyTakes(current: StudioProject | undefined) {
+    const referenced = projects.list().flatMap(summary => {
+      try { return [projects.load(summary.id).audioTake?.id ?? ""]; } catch { return []; }
+    }).filter(Boolean);
+    void collectTakes(takeStore, referenced, current?.audioTake ? [current.audioTake.id] : []).catch(() => undefined);
+  }
+
   function editPerformance(change: (performance: ProjectPerformance) => ProjectPerformance) {
     edit(current => ({ ...current, performance: change(current.performance ?? emptyPerformance()) }));
   }
@@ -487,6 +674,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       projects.save(next);
       setProject(next);
       setSavedKey(keyOf(next));
+      tidyTakes(next);
       setNotice({ kind: "ok", text: `${copy ? "Đã lưu bản sao" : "Đã lưu"} “${next.title}” trên thiết bị này (chưa lưu lên máy chủ).` });
     } catch (error) {
       setNotice({ kind: "error", text: (error as Error).message });
@@ -517,6 +705,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     if (!window.confirm(`Xóa dự án “${summary.title}” khỏi thiết bị này? Không thể hoàn tác.`)) return;
     projects.remove(summary.id);
     setList(projects.list());
+    tidyTakes(project);
     if (project?.id === summary.id) setSavedKey(undefined);
   }
   function newProject() {
@@ -551,12 +740,19 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   function partOf(part: PartChoice) {
     return part === "accompaniment" ? { target: score, mixer: played } : { target: fullScore, mixer: fullPlayed && mixerForPart(fullPlayed, part) };
   }
-  async function exportWav(part: PartChoice = "accompaniment") {
-    const { target, mixer } = partOf(part);
+  const takeClip: ExportClip | undefined = takePlayable && takeReady && audioTake && project
+    ? { samples: takeReady.samples, sampleRate: takeReady.sampleRate, startSeconds: audioTake.startTick * secondsPerTick(project.tempoBpm) } : undefined;
+  function wavPartOf(part: WavPart): { target?: Arrangement; mixer?: MixerSettings; clip?: ExportClip } {
+    if (part === "all") return { target: heardScore, mixer: heardMixer, clip: takeClip };
+    if (part === "take") return { target: heardScore, mixer: heardMixer && mixerOnlyTake(heardMixer), clip: takeClip };
+    return partOf(part);
+  }
+  async function exportWav(part: WavPart = "accompaniment") {
+    const { target, mixer, clip } = wavPartOf(part);
     if (!target || !project || !mixer) return;
     setBusy("Đang xuất WAV…");
     try {
-      const { blob, seconds } = await renderWav({ ...target, tempoBpm: project.tempoBpm }, mixer);
+      const { blob, seconds } = await renderWav({ ...target, tempoBpm: project.tempoBpm }, mixer, clip);
       download(blob, `${safeFileBase(project.title)}${exportSuffix[part]}.wav`);
       setNotice({ kind: "ok", text: `Đã xuất WAV ${exportName[part]} (${formatTime(seconds)}, 44.1 kHz, 16-bit stereo).` });
     } catch (error) {
@@ -618,11 +814,13 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
 
   const showPerformanceStrip = !!take || !!performance?.notes.length;
   const stripPerformance = performance ?? emptyPerformance();
-  const mixerPanel = project && document && heard ? <StudioMixer
-    tracks={showPerformanceStrip ? [...document.style.tracks, performanceTrack(stripPerformance.instrumentId)] : document.style.tracks}
-    mixer={showPerformanceStrip ? mixerWithPerformance(heard, stripPerformance, solo) : heard} outOfRange={outOfRange} customized={!!project.mixer} levels={levels}
+  const stripTracks = document ? [...document.style.tracks, ...(showPerformanceStrip ? [performanceTrack(stripPerformance.instrumentId)] : []), ...(audioTake ? [audioTrack] : [])] : [];
+  const stripMixer = heard ? mixerWithTake(showPerformanceStrip ? mixerWithPerformance(heard, stripPerformance, solo) : heard, audioTake, solo) : undefined;
+  const mixerPanel = project && document && stripMixer ? <StudioMixer
+    tracks={stripTracks} mixer={stripMixer} outOfRange={outOfRange} customized={!!project.mixer} levels={levels}
     onTrack={(trackId, change) => trackId === performanceTrackId
       ? editPerformance(current => ({ ...current, mix: { ...current.mix, ...change } }))
+      : trackId === audioTrackId ? editAudioTake(take => ({ ...take, mix: { ...take.mix, ...change } }))
       : edit(current => ({ ...current, mixer: changeTrackMix(document, current, trackId, change) }))}
     onSolo={trackId => setSolo(current => { const next = new Set(current); if (next.has(trackId)) next.delete(trackId); else next.add(trackId); return next; })}
     onMaster={gainDb => edit(current => ({ ...current, mixer: changeMasterGain(document, current, gainDb) }))}
@@ -630,9 +828,15 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     : <div className="as-mixer"><div className="as-panel-head"><h2>Mixer</h2></div><p className="as-empty">Chọn Style để thấy các track của Style.</p></div>;
 
   const performancePanel = project && document && <PerformancePanel midi={midi} performance={performance} barTicks={score?.barTicks ?? meterBarTicks(project.style.meter)}
-    instruments={performanceInstruments} recording={!!take} liveNotes={take?.notes ?? 0} blocked={recordBlocked}
+    instruments={performanceInstruments} recording={!!take} liveNotes={take?.notes ?? 0} blocked={recordBlocked ?? (audioRec ? "Đang thu âm." : undefined)}
     latencyMs={latencyMs} onLatency={changeLatency} onRecord={toggleRecord}
     onInstrument={instrumentId => editPerformance(current => ({ ...current, instrumentId }))} onNudge={nudge} onClear={clearPerformance} />;
+
+  const audioPanel = project && document && <AudioTakePanel input={audioInput} take={audioTake}
+    audio={!audioTake ? "none" : takeReady ? "ready" : takeAudio?.id === audioTake.id ? "missing" : "loading"} barTicks={score?.barTicks ?? meterBarTicks(project.style.meter)}
+    recording={!!audioRec} recordedSeconds={audioRec?.seconds ?? 0} level={audioRec?.level ?? 0} blocked={recordBlocked ?? (take ? "Đang ghi MIDI." : undefined)}
+    tempoNote={tempoNote} onResetTempo={() => audioTake && edit(current => ({ ...current, tempoBpm: audioTake.tempoBpm }))}
+    latencyMs={audioLatencyMs} onLatency={changeAudioLatency} onRecord={toggleAudioRecord} onNudge={nudgeAudio} onClear={clearAudioTake} />;
 
   const welcome = <div className="as-welcome" data-testid="studio-welcome">
     <h2>Bắt đầu một bài đệm</h2>
@@ -665,8 +869,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       Tạm tắt {[...new Set(outOfRange.map(id => document.style.tracks.find(track => track.id === id)?.label ?? id))].join(", ")}: với các hợp âm này, nốt nhạc vượt âm vực của âm sắc
       và Style chưa cho phép kéo giãn mẫu cho track đó. Phần còn lại vẫn phát bình thường; đổi hợp âm, nốt bass hoặc Dịch giọng để nghe lại track này.</p>}
     {document ? (layout === "narrow"
-      ? (pane === "harmony" ? <>{harmonyPanel}{performancePanel}</> : pane === "timeline" ? timelinePanel : null)
-      : <>{harmonyPanel}{timelinePanel}{performancePanel}</>)
+      ? (pane === "harmony" ? <>{harmonyPanel}{performancePanel}{audioPanel}</> : pane === "timeline" ? timelinePanel : null)
+      : <>{harmonyPanel}{timelinePanel}{performancePanel}{audioPanel}</>)
       : styleState.status === "loading" ? <p className="as-muted">Đang tải Style của dự án…</p>
         : styleState.status === "blocked" ? keptWork : null}
   </>;
@@ -726,7 +930,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
         {drawer === "library" ? libraryPanel : mixerPanel}
       </aside>}
     </div>
-    <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !take} reason={take ? "Đang ghi phần biểu diễn." : reason}
+    <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !take && !audioRec} reason={take ? "Đang ghi phần biểu diễn." : audioRec ? "Đang thu âm." : reason}
       onPlay={play} onPause={pause} onStop={stop}
       loop={project?.loop.mode ?? "off"} loopSectionLabel={loopEntry && project?.loop.mode === "section" ? loopEntry.label : selectedEntry?.label}
       onLoop={mode => edit(current => ({ ...current, loop: mode === "section" ? { mode, ...(selected ? { sectionId: selected } : current.loop.sectionId ? { sectionId: current.loop.sectionId } : {}) } : { mode } }))}
@@ -764,9 +968,14 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
             <button type="button" data-testid="export-midi-both" disabled={!fullScore} onClick={() => exportMid("both")}>MIDI nhạc đệm + biểu diễn</button>
             <button type="button" data-testid="export-midi-performance" disabled={!fullScore} onClick={() => exportMid("performance")}>MIDI chỉ phần biểu diễn</button>
           </> : null}
+          {audioTake && takeClip ? <>
+            <button type="button" data-testid="export-wav-all" disabled={!heardScore || !!busy} onClick={() => void exportWav("all")}>{busy || (performance?.notes.length ? "WAV toàn bộ (nhạc đệm + biểu diễn + bản thu)" : "WAV nhạc đệm + bản thu")}</button>
+            <button type="button" data-testid="export-wav-take" disabled={!heardScore || !!busy} onClick={() => void exportWav("take")}>{busy || "WAV chỉ bản thu"}</button>
+          </> : null}
           <button type="button" data-testid="export-project" onClick={exportProjectFile}>Tệp dự án (.tkarranger.json)</button>
         </div>
-        <p className="as-hint">MP3 và thu âm micro chưa có trong phiên bản này.</p>
+        {audioTake && !takeClip && <p className="as-warn" data-testid="export-take-note">Bản thu chưa xuất được: {tempoNote ?? (takeReady ? "" : "âm thanh của bản thu không có trên thiết bị này.")}</p>}
+        <p className="as-hint">MIDI không chứa bản thu âm thanh. MP3 chưa có trong phiên bản này.</p>
         {!score && <p className="as-error">Cần sửa lỗi hòa âm hoặc cấu trúc trước khi xuất âm thanh.</p>}
       </div>
     </div>}

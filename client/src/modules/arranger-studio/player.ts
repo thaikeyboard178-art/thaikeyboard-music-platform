@@ -2,7 +2,7 @@ import type { Arrangement } from "./arrangement";
 import { clicksBetween, noClicks, pulseTicks, type ClickOptions } from "./click";
 import { sameRef, type MixerSettings, type Ref, type Style, type TickRange } from "./model";
 import { Sampler, type MixLevels, type Voice } from "./sampler";
-import { PlaybackSchedule, secondsPerTick } from "./schedule";
+import { clipPieces, PlaybackSchedule, secondsPerTick } from "./schedule";
 import { DecodedSampleCache, loadSoundBank, requiredInstruments, type SoundBank, type SoundPackDefinition } from "./sound-bank";
 
 const horizonSeconds = 0.14;
@@ -21,6 +21,14 @@ export interface PlayerSnapshot {
   readonly error: string;
   /** True while the count-in clicks before the music (R07). */
   readonly countingIn?: boolean;
+}
+
+/** A recorded buffer that plays with the song (R10): song ticks [startTick, endTick) through the bus of `trackId`. */
+export interface PlayerClip {
+  readonly trackId: string;
+  readonly buffer: AudioBuffer;
+  readonly startTick: number;
+  readonly endTick: number;
 }
 
 interface Run {
@@ -54,6 +62,7 @@ export class ArrangerPlayer {
   private click: ClickOptions = noClicks;
   private readonly clickVoices = new Set<AudioScheduledSourceNode>();
   private readonly decodedCache?: DecodedSampleCache;
+  private clip?: PlayerClip;
 
   constructor(
     private readonly changed: () => void,
@@ -107,11 +116,7 @@ export class ArrangerPlayer {
     this.phase = "loading";
     this.changed();
     try {
-      if (!this.context) {
-        this.context = this.newContext();
-        this.context.addEventListener("statechange", this.handleContext);
-      }
-      const context = this.context;
+      const context = this.ensureContext();
       await context.resume();
       if (request !== this.epoch) return;
       const ref = score.style.soundPack;
@@ -138,6 +143,49 @@ export class ArrangerPlayer {
       this.startRun(countIn);
     } catch (error) {
       if (request === this.epoch) this.fail(error);
+    }
+  }
+
+  private ensureContext(): AudioContext {
+    if (!this.context || this.context.state === "closed") {
+      this.context = this.newContext();
+      this.context.addEventListener("statechange", this.handleContext);
+    }
+    return this.context;
+  }
+
+  /** The audio context of this player, running (R10 records the microphone in it, on the music's own clock). */
+  async audioContext(): Promise<AudioContext> {
+    const context = this.ensureContext();
+    await context.resume();
+    return context;
+  }
+
+  /** The current run: song tick `fromTick` plays at context time `anchor`. Undefined when nothing plays. */
+  runTiming(): { readonly anchor: number; readonly secondsPerTick: number; readonly fromTick: number; readonly loop: boolean } | undefined {
+    const run = this.run;
+    return run ? { anchor: run.anchor, secondsPerTick: run.secondsPerTick, fromTick: run.schedule.startTick, loop: !!run.schedule.loop } : undefined;
+  }
+
+  /** The audio clock now (seconds), or undefined before the first playback. */
+  contextTime(): number | undefined {
+    return this.context?.currentTime;
+  }
+
+  /** How far the speakers are behind the context clock now (seconds). */
+  outputLatencySeconds(): number {
+    const context = this.context;
+    if (!context) return 0;
+    return Math.max(0, Math.min(1, context.currentTime - this.heardContextTime(context, performance.now())));
+  }
+
+  /** The recorded clip that plays with the song (R10), or none. Takes effect at once while playing. */
+  setClip(clip: PlayerClip | undefined): void {
+    if (clip === this.clip) return;
+    this.clip = clip;
+    if (this.run) {
+      this.position = this.currentTick;
+      this.startRun();
     }
   }
 
@@ -193,6 +241,15 @@ export class ArrangerPlayer {
           ({ midi: change.midi, time: run.anchor + change.tick * run.secondsPerTick })));
         this.timingBins[Math.min(100, Math.ceil((when - planned) * 1000))]++;
         this.played++;
+      }
+      const clip = this.clip;
+      if (clip && this.score?.style.tracks.some(track => track.id === clip.trackId)) {
+        for (const piece of clipPieces(run.schedule, clip.startTick, clip.endTick, run.queued, through)) {
+          const planned = run.anchor + piece.elapsed * run.secondsPerTick;
+          const when = Math.max(planned, context.currentTime + 0.001);
+          const late = when - planned;
+          this.sampler!.playClip(clip.trackId, clip.buffer, when, piece.offsetTicks * run.secondsPerTick + late, piece.lengthTicks * run.secondsPerTick - late);
+        }
       }
       if (this.click.metronome) {
         for (const click of clicksBetween(run.schedule, run.queued, through, this.pulse(), this.score!.barTicks)) {
