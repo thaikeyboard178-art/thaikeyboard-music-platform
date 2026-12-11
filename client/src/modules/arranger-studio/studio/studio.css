@@ -64,6 +64,8 @@
   border-bottom: 1px solid var(--as-line); background: rgba(255, 255, 255, .96); backdrop-filter: blur(6px);
 }
 .arranger-studio .as-brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.arranger-studio .as-home { flex: none; padding: 4px 10px; border: 1px solid var(--as-line); border-radius: 8px; color: var(--as-ink); font-size: 13px; text-decoration: none; white-space: nowrap; }
+.arranger-studio .as-home:hover, .arranger-studio .as-home:focus-visible { border-color: #cfc7bd; background: #faf8f5; }
 .arranger-studio .as-brand b { display: block; font-size: 15px; line-height: 1.1; }
 .arranger-studio .as-brand small { display: block; color: var(--as-muted); font-size: 10.5px; letter-spacing: .12em; }
 .arranger-studio .as-logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--as-brand); color: #fff; font-weight: 700; }

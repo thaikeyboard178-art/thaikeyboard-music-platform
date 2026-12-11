@@ -77,6 +77,8 @@ Mọi file xuất là **nhạc đệm** của dự án, không phải bản thu 
 
 ## 5. Tích hợp vào ứng dụng chính — CẦN PHÊ DUYỆT RIÊNG (chưa sửa)
 
+> **Cập nhật R08:** mục 1, 2 và 4 đã làm (route `/arranger-studio`, banner Trang chủ, kiểm thử); mục 3 và 5 không làm. Chi tiết và lý do: [Tích hợp vào ứng dụng chính (R08)](main-app-integration-r08.md). Bảng dưới đây giữ nguyên như đề xuất của R07.
+
 R07 **không sửa** file dùng chung nào. Trang `studio/ArrangerStudioPage.tsx` (default export) đã sẵn sàng để nạp lười (lazy) từ route. Trong lúc chờ phê duyệt, Studio chạy trong môi trường dev tích hợp R06B tại `/dev/arranger-studio`.
 
 Đề xuất thay đổi (chờ chủ dự án chấp thuận):

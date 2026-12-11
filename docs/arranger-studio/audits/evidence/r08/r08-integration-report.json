@@ -1,0 +1,56 @@
+{
+ "origin": "http://127.0.0.1:4197",
+ "checks": [
+  {
+   "name": "Built site: the Worker answers /arranger-studio (and with a trailing slash) with the app page; the Studio is a lazy chunk, not in the Home entry",
+   "detail": "entry /assets/index-4c_Zw3E3.js · studio /assets/ArrangerStudioPage-B79itb6C.js"
+  },
+  {
+   "name": "integrated dev environment started (main client; Worker + D1 test bed in front, fresh D1)",
+   "detail": "http://127.0.0.1:4197"
+  },
+  {
+   "name": "Signed out: Home banner opens /arranger-studio in the app (Studio code loads only then); the page asks for the platform sign-in that returns to the Studio; 'Về trang chủ' returns",
+   "detail": ""
+  },
+  {
+   "name": "Admin (Dashboard -> Style Manager): fixture Pop 4/4 imported, mapped, saved and published",
+   "detail": ""
+  },
+  {
+   "name": "Member: Home banner -> Studio (in-app) -> published Style -> Play -> '← Trang chủ' (asks about unsaved changes) -> Home; every AudioContext closed, no voice afterwards",
+   "detail": "closed"
+  },
+  {
+   "name": "Member: declining the unsaved-changes question keeps the project open in the Studio",
+   "detail": ""
+  },
+  {
+   "name": "Member: a direct visit and a reload of /arranger-studio open the Studio with the server library",
+   "detail": ""
+  },
+  {
+   "name": "Teacher and Admin accounts open the Studio with the same published library",
+   "detail": ""
+  },
+  {
+   "name": "Home on a phone (390 px): the banner fits, no horizontal overflow",
+   "detail": ""
+  },
+  {
+   "name": "No console errors in any browser",
+   "detail": "1 network notes ignored (401 while signed out, dev socket)"
+  }
+ ],
+ "consoleErrors": [],
+ "ignoredConsole": [
+  "guest: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:4197/api/styles/session"
+ ],
+ "screenshots": [
+  "r08-home-desktop.png",
+  "r08-signed-out.png",
+  "r08-studio-playing.png",
+  "r08-studio-direct.png",
+  "r08-home-banner-phone.png"
+ ]
+}

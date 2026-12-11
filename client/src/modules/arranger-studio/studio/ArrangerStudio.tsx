@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "wouter";
 import type { Arrangement } from "../arrangement";
 import type { StudioSectionType } from "../model";
 import { describePlaybackRegister } from "../sff-style";
@@ -30,6 +31,8 @@ export interface ArrangerStudioProps {
   readonly projects?: ProjectStore;
   /** Signed-in person, for the header only. */
   readonly who?: string;
+  /** In the main app: where "Trang chủ" leads. Leaving asks first when the project has unsaved changes. */
+  readonly homeHref?: string;
 }
 
 type StyleState =
@@ -63,7 +66,7 @@ const nowIso = () => new Date().toISOString();
 const noTracks: readonly string[] = [];
 const keyOf = (project: StudioProject | undefined) => project ? JSON.stringify(storedProject(project)) : "";
 
-export function ArrangerStudio({ catalog, projects: projectStore, who }: ArrangerStudioProps) {
+export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref }: ArrangerStudioProps) {
   const [projects] = useState<ProjectStore>(() => projectStore ?? new DeviceProjectStore(window.localStorage));
   const { setRoot, layout } = useLayout();
   const [project, setProject] = useState<StudioProject>();
@@ -492,6 +495,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who }: Arrange
 
   return <div className={`arranger-studio as-${layout}`} ref={setRoot} data-layout={layout} data-testid="arranger-studio">
     <header className="as-toolbar">
+      {homeHref && <Link href={homeHref} className="as-home" data-testid="studio-home" title="Về trang chủ THAIKEYBOARD"
+        onClick={event => { if (!confirmLeave()) event.preventDefault(); }}>← Trang chủ</Link>}
       <div className="as-brand"><span className="as-logo" aria-hidden="true">♪</span><span><b>Arranger Studio</b><small>THAIKEYBOARD</small></span></div>
       {project ? <input className="as-title" aria-label="Tên dự án" data-testid="project-title" value={project.title} maxLength={120}
         onChange={event => edit(current => ({ ...current, title: event.target.value }))} /> : <span className="as-title as-muted">Chưa có dự án</span>}

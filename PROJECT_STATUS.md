@@ -176,6 +176,16 @@ User Arranger Studio (màn hình học viên) trên `mt-05v2-arranger-studio`, t
 - **Kiểm thử** Arranger 360/360, Python 12/12, full regression 1957/1957, Sites smoke 5/5, Chromium config-restore 12/12, Style Manager 32/32, 24 preset 24/24, Audition Lab 7/7, R05A PASS, workflow R06 26/26, Worker + D1 23/23, khôi phục 14/14, cô lập IndexedDB PASS, Dashboard R06B 27/27, User Studio 30/30. Tất cả đạt ngay lượt đầu trên mã cuối. Commit mã nguồn `a3010a75782aad719e6a01d6e825ac3fef2be9f0`. [Audit](docs/arranger-studio/audits/MT-05V2-R07-AUDIT.md) · [Tài liệu Studio](docs/arranger-studio/user-studio-r07.md)
 - **Điểm dừng:** chờ chủ dự án nghiệm thu giao diện và chức năng, phê duyệt các file dùng chung để gắn route, và quyết định về hosting, chính sách âm vực và phạm vi ghi âm. Chưa bắt đầu R08.
 
+## Arranger Studio V2 — MT-05V2.R08
+
+Tích hợp Arranger Studio vào ứng dụng chính, tiếp tục từ checkpoint R07 `0e2d0752de8a920aedeb4fa9b9870f8ee4a1f076`. Bản xem thử (Preview) theo yêu cầu trước đã được rút lại theo chỉ đạo mới; commit Preview chưa từng được push. **Chưa merge `main`, chưa deploy, không migration production, không PR.**
+
+- **Đã làm** route `/arranger-studio` (nạp lười, chunk riêng) và banner "Arranger Studio — Đệm theo Style" trên Trang chủ (ngoài danh mục module, không XP/Level/Scoring). Chưa đăng nhập: thông báo và link đăng nhập nền tảng trả về Studio. Máy chủ không trả lời: báo rõ, có Thử lại. Nút "← Trang chủ" hỏi khi còn thay đổi chưa lưu; rời trang thì mọi âm thanh dừng. Deep link chạy trên bản dựng mà không cần `manus-routes.json`.
+- **File dùng chung đã sửa:** `client/src/App.tsx` (+3 dòng), `client/src/pages/Home.tsx` (+2 dòng). Không sửa `TrainingShell.tsx`, `manus-routes.json`, test cũ.
+- **Kiểm thử** Arranger 364/364, full regression 1961/1961, Python 12/12, Sites smoke 5/5, các bài Chromium trước đều giữ nguyên kết quả, tích hợp R08 10/10. Tất cả đạt ngay lượt đầu trên mã cuối. [Audit](docs/arranger-studio/audits/MT-05V2-R08-AUDIT.md) · [Tài liệu](docs/arranger-studio/main-app-integration-r08.md)
+- **Trước khi merge `main`** cần quyết định hosting Style API và mẫu âm 03D cho production.
+- **Tiếp theo** (không dừng chờ nghiệm thu từng bước, theo chỉ đạo): thu MIDI biểu diễn, thu micro/audio interface, xuất MP3 (đã được phép dùng lamejs), rồi tích hợp tổng thể và bàn giao.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

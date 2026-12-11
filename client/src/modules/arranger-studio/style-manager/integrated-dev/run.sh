@@ -7,6 +7,7 @@
 #
 # Then open http://127.0.0.1:4197/admin/styles after choosing a test account (see the page it prints).
 # MT-05V2.R07: the student's Arranger Studio is at http://127.0.0.1:4197/dev/arranger-studio (Member account).
+# MT-05V2.R08: the main app routes it too: http://127.0.0.1:4197/arranger-studio (Home banner "Mở Arranger Studio").
 # Needs: pnpm install done; python3 (the SFF parser); a built Worker (this script runs `pnpm build:sites` if dist/server/index.js is missing).
 # miniflare is not a dependency of the repository: `mkdir -p ~/arranger-tools && cd ~/arranger-tools && npm i miniflare`.
 set -euo pipefail
@@ -40,7 +41,8 @@ Integrated development environment is running (test accounts only; nothing here 
   Choose an account:   http://127.0.0.1:$bed_port/dev/accounts
   Admin Dashboard:     http://127.0.0.1:$bed_port/admin        -> "Style Manager"
   Member's library:    http://127.0.0.1:$bed_port/dev/member-style-library
-  Arranger Studio:     http://127.0.0.1:$bed_port/dev/arranger-studio   (choose "Thành viên B" first)
+  Arranger Studio:     http://127.0.0.1:$bed_port/arranger-studio       (main app route; Home has a banner)
+  Studio (dev page):   http://127.0.0.1:$bed_port/dev/arranger-studio   (choose "Thành viên B" first)
 Data persists in: $persist   (delete it, or pass --fresh, to start empty)
 Press Ctrl+C to stop.
 TEXT

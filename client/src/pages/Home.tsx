@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowRight, Medal, Trophy } from "lucide-react";
 import { Link } from "wouter";
 import { AcademyIntroduction, AcademyBanner } from "@/modules/piano-academy/platform-entry";
+import { ArrangerStudioBanner } from "@/modules/arranger-studio/platform/StudioEntry";
 import { getTrainingModules } from "@/app/moduleRegistry";
 import { TrainingHeader, TrainingFooter } from "@/app/TrainingShell";
 import { loginUrl, useAccount } from "@/features/member/account";
@@ -168,6 +169,7 @@ export default function Home() {
         </section>
 
         <AcademyBanner />
+        <ArrangerStudioBanner />
         <TrainingFooter />
       </main>
     </div>

@@ -21,5 +21,7 @@
 | [Style Library Architecture](style-library-architecture.md) | Kiến trúc lưu trữ Worker + D1 (R03 đề xuất, §14 là điều R04 đã làm) |
 | [Style Library API](style-library-api.md) | Đặc tả HTTP, mã lỗi, đồng thời, giới hạn đã đo, sao lưu/khôi phục, cách chạy kiểm thử |
 | [Sound Library Delivery](sound-library-delivery.md) | Vị trí 401 mẫu, phục dựng, giới hạn Sites và đề xuất R2 (riêng) |
+| [User Arranger Studio (R07)](user-studio-r07.md) | Studio của học viên: thư viện Style, hợp âm, cấu trúc bài, mixer, dự án, xuất WAV/MIDI |
+| [Tích hợp ứng dụng chính (R08)](main-app-integration-r08.md) | Route `/arranger-studio`, banner Trang chủ, đăng nhập, deep link, kiểm thử Chromium |
 
 Khi tiếp quản, lấy nhánh phát triển và đối chiếu `git rev-parse HEAD` với commit đã bàn giao. [Checkpoint và trạng thái](../../PROJECT_STATUS.md)
