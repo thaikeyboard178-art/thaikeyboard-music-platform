@@ -1,0 +1,112 @@
+/* R06 · Admin workbench: sources and mapping on the left, listening and mixing always in view on the right.
+   Loaded after styles.css and manager.css. THAIKEYBOARD accent #FF583B; clean and flat. */
+:root {
+  --brand: #ff583b;
+  --brand-ink: #c8381c;
+  --brand-soft: #ffece6;
+  --meter-ok: #4f9a68;
+  --meter-hot: #e5a024;
+  --meter-clip: #d4321a;
+}
+
+.primary { background: var(--brand); border-color: var(--brand); color: #1c1411; }
+.primary:hover:enabled { background: #ff6f55; border-color: #ff6f55; color: #1c1411; }
+.lab-heading .brand, .brand { color: var(--brand-ink); }
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
+.mix-toggles button[aria-pressed="true"], .compare button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand); }
+
+@media (min-width: 1181px) {
+  .lab { max-width: 1560px; }
+  .lab-heading { display: flex; align-items: baseline; gap: 18px; padding-bottom: 0; }
+  .lab-heading h1 { font-size: 1.7rem; margin: 0; letter-spacing: -.03em; }
+  .lab-heading .brand { font-size: .72rem; }
+}
+
+.workbench { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; }
+.wb-main { display: grid; gap: 14px; min-width: 0; }
+.wb-studio { display: grid; gap: 12px; min-width: 0; position: sticky; top: 8px; max-height: calc(100vh - 78px); overflow-y: auto; padding: 0 3px 8px 0; scrollbar-gutter: stable; }
+@media (max-width: 1180px) {
+  .workbench { grid-template-columns: 1fr; }
+  .wb-studio { position: static; max-height: none; overflow: visible; }
+}
+
+/* Transport inside the studio column */
+.wb-studio .transport { padding: 13px 15px; }
+.wb-studio .play-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.wb-studio .play-grid button { min-height: 36px; padding: 4px 6px; font-size: .82rem; }
+.wb-studio .progress { margin-block: 8px; }
+.wb-studio .chord-input { margin-top: 8px; }
+.wb-studio .transport-foot { gap: 8px 16px; flex-wrap: wrap; }
+.master-meter-row { display: flex; align-items: center; gap: 8px; min-width: 120px; flex: 1 1 140px; }
+.master-meter-row .level-meter { flex: 1; height: 12px; background: #3a4a46; }
+.clear-clip { min-height: 28px; padding: 2px 9px; font-size: .74rem; background: var(--meter-clip); border-color: var(--meter-clip); color: #fff; }
+
+/* Level meter */
+.level-meter { position: relative; display: block; height: 10px; min-width: 56px; border-radius: 5px; background: #e9e1d4; overflow: hidden; }
+.level-meter i { position: absolute; inset: 0 auto 0 0; background: var(--meter-ok); transition: width 60ms linear; }
+.level-meter[data-state="hot"] i { background: var(--meter-hot); }
+.level-meter[data-state="clip"] i { background: var(--meter-clip); }
+.clip-flag { position: absolute; right: 0; top: 0; bottom: 0; display: grid; place-items: center; padding: 0 5px; font-size: .58rem; line-height: 1; letter-spacing: .04em; color: #fff; background: var(--meter-clip); }
+.track-meter { display: grid; gap: 3px; align-content: center; min-width: 0; }
+.track-meter .track-warning { color: var(--meter-clip); font-size: .72rem; }
+
+/* Mixer rows in the studio column: name · sound · solo/mute on top, fader · meter · pan below */
+.wb-studio .mixer-panel { padding: 12px 14px 8px; }
+.wb-studio .mixer-table-heading { display: none; }
+@media (min-width: 1181px) {
+.wb-studio .mixer-row { grid-template-columns: minmax(120px, 1.05fr) minmax(130px, 1.2fr) auto; gap: 6px 14px; padding: 8px 0; }
+.wb-studio .mixer-row > :nth-child(1) { grid-area: 1 / 1; }
+.wb-studio .mixer-row > :nth-child(2) { grid-area: 1 / 2; }
+.wb-studio .mixer-row > :nth-child(6) { grid-area: 1 / 3; justify-self: end; }
+.wb-studio .mixer-row > :nth-child(3) { grid-area: 2 / 1; }
+.wb-studio .mixer-row > :nth-child(4) { grid-area: 2 / 2; }
+.wb-studio .mixer-row > :nth-child(5) { grid-area: 2 / 3; min-width: 150px; }
+}
+.wb-studio .mixer-row-detail { grid-column: 1 / -1; grid-area: auto; }
+.wb-studio .track-instrument-cell { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.wb-studio .track-instrument-select { flex: 1 1 130px; min-width: 0; }
+.wb-studio .track-instrument-cell button { min-height: 30px; padding: 2px 8px; font-size: .74rem; }
+.wb-studio .track-instrument-cell select { min-height: 36px; padding-block: 4px; }
+.wb-studio .mix-toggles button { min-height: 32px; width: 48px; }
+.role-badge { display: inline-block; margin-left: 7px; padding: 1px 7px; border-radius: 9px; background: var(--brand-soft); color: var(--brand-ink); font-size: .68rem; font-weight: 700; vertical-align: middle; }
+.casm-alternate { color: #7a5a3a; }
+.mixer-notes { font-size: .82rem; color: #7a4a1a; background: #fff6e8; }
+.mixer-notes p + p { margin-top: 4px; }
+
+/* Basic Mix */
+.basic-mix { padding: 13px 15px; display: grid; gap: 9px; }
+.basic-mix .panel-heading p { font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
+.basic-mix-controls { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.2fr); gap: 10px 16px; align-items: end; }
+.basic-mix-controls label { display: grid; gap: 4px; font-size: .78rem; color: var(--ink-soft); }
+.basic-mix-controls output { color: inherit; font-weight: 700; margin-left: 6px; }
+.basic-mix-actions { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.basic-mix-actions button { min-height: 36px; padding-block: 4px; font-size: .82rem; }
+.basic-mix-actions.secondary { border-top: 1px solid var(--line); padding-top: 8px; }
+.basic-mix-status { color: var(--ink-soft); font-size: .78rem; flex: 1 1 180px; }
+.basic-mix-preview { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fffdf9; display: grid; gap: 6px; }
+.basic-mix-preview table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.basic-mix-preview caption { text-align: left; font-weight: 700; padding-bottom: 5px; font-size: .78rem; }
+.basic-mix-preview th, .basic-mix-preview td { padding: 3px 6px; text-align: left; border-top: 1px solid #eee5da; font-variant-numeric: tabular-nums; }
+.basic-mix-preview th { color: var(--ink-soft); font-size: .72rem; border-top: 0; }
+.basic-mix-preview td.up { color: #1f6d3a; } .basic-mix-preview td.down { color: var(--brand-ink); }
+.basic-mix-preview select { min-height: 30px; font-size: .78rem; padding: 2px 6px; }
+.basic-mix-preview small { color: var(--ink-soft); }
+.compare { display: inline-flex; gap: 4px; margin-left: auto; }
+.compare-banner { font-size: .8rem; color: var(--brand-ink); background: var(--brand-soft); border-radius: 6px; padding: 5px 9px; }
+
+/* Saved Style editor (Draft / Revision) uses the same workbench */
+@media (min-width: 1181px) { .saved-editor { max-width: 1560px; } }
+@media (min-width: 1181px) {
+.saved-editor .wb-studio .saved-track { grid-template-columns: minmax(120px, 1.05fr) minmax(130px, 1.2fr) auto; gap: 6px 14px; padding: 8px 0; }
+.saved-editor .wb-studio .saved-track > :nth-child(1) { grid-area: 1 / 1; }
+.saved-editor .wb-studio .saved-track > :nth-child(2) { grid-area: 1 / 2; }
+.saved-editor .wb-studio .saved-track > .mix-toggles { grid-area: 1 / 3; justify-self: end; }
+.saved-editor .wb-studio .saved-track > .track-volume:not(.track-pan) { grid-area: 2 / 1; }
+.saved-editor .wb-studio .saved-track > .track-meter { grid-area: 2 / 2; }
+.saved-editor .wb-studio .saved-track > .track-pan { grid-area: 2 / 3; min-width: 150px; }
+}
+.saved-editor .wb-studio .track-instrument-cell { display: flex; gap: 5px; align-items: center; }
+.saved-editor .wb-studio .track-instrument-cell select { flex: 1 1 120px; min-height: 34px; }
+.saved-editor .wb-studio .track-instrument-cell button { min-height: 30px; padding: 2px 8px; font-size: .74rem; }
+.saved-editor .wb-studio .mix-toggles button { min-height: 32px; width: 48px; }
+.saved-editor .wb-studio .saved-mixer .panel-heading { flex-wrap: wrap; gap: 8px 16px; }

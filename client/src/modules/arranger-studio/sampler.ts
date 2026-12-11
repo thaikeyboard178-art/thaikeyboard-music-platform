@@ -6,7 +6,30 @@ interface TrackBus {
   track: StyleTrack;
   gain: GainNode;
   pan: StereoPannerNode;
+  /** Listening tap only. Nothing is routed through it, so the output stays bit-identical with or without meters. */
+  meter?: MeterTap;
 }
+
+/** Sample peak and short-term RMS of one point in the signal path, read on demand. */
+export interface MeterTap {
+  readonly analyser: AnalyserNode;
+  readonly buffer: Float32Array<ArrayBuffer>;
+}
+
+/** Levels in dBFS (-Infinity for silence). `clipped` is sticky until `resetClipping`. */
+export interface LevelReading {
+  readonly peakDb: number;
+  readonly rmsDb: number;
+  readonly clipped: boolean;
+}
+
+export interface MixLevels {
+  readonly tracks: Readonly<Record<string, LevelReading>>;
+  readonly master: LevelReading;
+}
+
+/** A sample at or above this level counts as clipping (-0.1 dBFS). */
+export const clipThreshold = 10 ** (-0.1 / 20);
 
 interface Voice {
   readonly source: AudioBufferSourceNode;
@@ -29,18 +52,62 @@ export class Sampler {
   private readonly master: GainNode;
   private readonly buses = new Map<string, TrackBus>();
   private readonly voices = new Set<Voice>();
+  private masterMeter?: MeterTap;
+  private readonly clipped = new Set<string>();
   peakVoices = 0;
 
   constructor(private readonly context: BaseAudioContext, private readonly bank: SoundBank, tracks: readonly StyleTrack[], settings: MixerSettings) {
     this.master = context.createGain();
     this.master.connect(context.destination);
+    this.masterMeter = this.tap(this.master);
     for (const track of tracks) {
       const gain = context.createGain();
       const pan = context.createStereoPanner();
       gain.connect(pan).connect(this.master);
-      this.buses.set(track.id, { gain, pan, track });
+      this.buses.set(track.id, { gain, pan, track, meter: this.tap(pan) });
     }
     this.setMix(settings, true);
+  }
+
+  /** A meter is optional: a context without analysers (some test doubles) simply reports no levels. */
+  private tap(source: AudioNode): MeterTap | undefined {
+    if (typeof this.context.createAnalyser !== "function") return undefined;
+    const analyser = this.context.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0;
+    source.connect(analyser);
+    return { analyser, buffer: new Float32Array(new ArrayBuffer(analyser.fftSize * 4)) };
+  }
+
+  private read(tap: MeterTap | undefined, key: string): LevelReading | undefined {
+    if (!tap) return undefined;
+    tap.analyser.getFloatTimeDomainData(tap.buffer);
+    let peak = 0;
+    let sum = 0;
+    for (const value of tap.buffer) {
+      const magnitude = Math.abs(value);
+      if (magnitude > peak) peak = magnitude;
+      sum += value * value;
+    }
+    if (peak >= clipThreshold) this.clipped.add(key);
+    const db = (amplitude: number) => amplitude > 0 ? 20 * Math.log10(amplitude) : -Infinity;
+    return { peakDb: db(peak), rmsDb: db(Math.sqrt(sum / tap.buffer.length)), clipped: this.clipped.has(key) };
+  }
+
+  /** Current levels after each track's gain and pan, and after the master. Reading never changes the sound. */
+  levels(): MixLevels | undefined {
+    const master = this.read(this.masterMeter, "@master");
+    if (!master) return undefined;
+    const tracks: Record<string, LevelReading> = {};
+    for (const [id, bus] of this.buses) {
+      const reading = this.read(bus.meter, id);
+      if (reading) tracks[id] = reading;
+    }
+    return { tracks, master };
+  }
+
+  resetClipping(): void {
+    this.clipped.clear();
   }
 
   setMix(settings: MixerSettings, immediately = false): void {
@@ -154,9 +221,11 @@ export class Sampler {
   dispose(): void {
     this.silence();
     this.master.disconnect();
-    for (const { gain, pan } of this.buses.values()) {
+    this.masterMeter?.analyser.disconnect();
+    for (const { gain, pan, meter } of this.buses.values()) {
       gain.disconnect();
       pan.disconnect();
+      meter?.analyser.disconnect();
     }
   }
 }

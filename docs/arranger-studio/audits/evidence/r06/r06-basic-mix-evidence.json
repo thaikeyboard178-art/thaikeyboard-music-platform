@@ -1,0 +1,340 @@
+{
+ "genres": {
+  "pop": {
+   "genre": "Pop",
+   "caption": "Xem trước (dựa trên số đo) · độ lớn tổng giữ nguyên, hạ chung -2.7 dB để chừa headroom",
+   "preview": [
+    {
+     "id": "0:2",
+     "track": "ElectricBass Cool! 0:2",
+     "role": "Bass",
+     "before": "-3.2 dB",
+     "after": "+4.0 dB",
+     "delta": "+7.2"
+    },
+    {
+     "id": "0:9",
+     "track": "Dance Kit 0:9",
+     "role": "Bộ gõ phụ",
+     "before": "-3.2 dB",
+     "after": "+6.0 dB",
+     "delta": "+9.2"
+    },
+    {
+     "id": "0:10",
+     "track": "Standard Kit 1 0:10",
+     "role": "Trống/nhịp chính",
+     "before": "-2.7 dB",
+     "after": "+3.0 dB",
+     "delta": "+5.7"
+    },
+    {
+     "id": "0:11",
+     "track": "ElectricBass Cool! 0:11",
+     "role": "Bass",
+     "before": "-3.2 dB",
+     "after": "+4.1 dB",
+     "delta": "+7.3"
+    },
+    {
+     "id": "0:12",
+     "track": "SlideSolid Cool! 0:12",
+     "role": "Hòa âm 1",
+     "before": "-2.7 dB",
+     "after": "-13.0 dB",
+     "delta": "-10.3"
+    },
+    {
+     "id": "0:13",
+     "track": "GrandPiano Live! 0:13",
+     "role": "Hòa âm 2",
+     "before": "-3.2 dB",
+     "after": "-2.7 dB",
+     "delta": "+0.5"
+    },
+    {
+     "id": "0:14",
+     "track": "CurvedBars Cool! 0:14",
+     "role": "Nền (pad)",
+     "before": "-4.1 dB",
+     "after": "-8.9 dB",
+     "delta": "-4.8"
+    },
+    {
+     "id": "0:15",
+     "track": "SlideSolid Cool! 0:15",
+     "role": "Giai điệu/phrase",
+     "before": "-3.2 dB",
+     "after": "-10.0 dB",
+     "delta": "-6.8"
+    }
+   ],
+   "sourceMix": {
+    "tracks": {
+     "0:2": {
+      "gainDb": -3.2,
+      "mute": false,
+      "solo": false
+     },
+     "0:9": {
+      "gainDb": -3.2,
+      "mute": false,
+      "solo": false
+     },
+     "0:10": {
+      "gainDb": -2.7,
+      "mute": false,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": -3.2,
+      "mute": false,
+      "solo": false
+     },
+     "0:12": {
+      "gainDb": -2.7,
+      "mute": false,
+      "solo": false
+     },
+     "0:13": {
+      "gainDb": -3.2,
+      "mute": false,
+      "solo": false
+     },
+     "0:14": {
+      "gainDb": -4.1,
+      "mute": false,
+      "solo": false
+     },
+     "0:15": {
+      "gainDb": -3.2,
+      "mute": false,
+      "solo": false
+     }
+    },
+    "masterGainDb": -9
+   },
+   "appliedMix": {
+    "tracks": {
+     "0:2": {
+      "gainDb": 4,
+      "mute": false,
+      "solo": false
+     },
+     "0:9": {
+      "gainDb": 6,
+      "mute": false,
+      "solo": false
+     },
+     "0:10": {
+      "gainDb": 3,
+      "mute": false,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": 4.1,
+      "mute": false,
+      "solo": false
+     },
+     "0:12": {
+      "gainDb": -13,
+      "mute": false,
+      "solo": false
+     },
+     "0:13": {
+      "gainDb": -2.7,
+      "mute": false,
+      "solo": false
+     },
+     "0:14": {
+      "gainDb": -8.9,
+      "mute": false,
+      "solo": false
+     },
+     "0:15": {
+      "gainDb": -10,
+      "mute": false,
+      "solo": false
+     }
+    },
+    "masterGainDb": -9
+   }
+  },
+  "waltz": {
+   "genre": "Waltz",
+   "caption": "Xem trước (dựa trên số đo) · độ lớn tổng giữ nguyên, hạ chung -0.5 dB để chừa headroom",
+   "preview": [
+    {
+     "id": "0:3",
+     "track": "GrandPiano Live! 0:3",
+     "role": "Hòa âm 1",
+     "before": "-3.2 dB",
+     "after": "-0.6 dB",
+     "delta": "+2.6"
+    },
+    {
+     "id": "0:5",
+     "track": "Cloud 0:5",
+     "role": "Nền (pad)",
+     "before": "-4.4 dB",
+     "after": "-13.4 dB",
+     "delta": "-9.0"
+    },
+    {
+     "id": "0:8",
+     "track": "Flute 0:8",
+     "role": "Giai điệu/phrase",
+     "before": "-4.0 dB",
+     "after": "-4.1 dB",
+     "delta": "-0.1"
+    },
+    {
+     "id": "0:10",
+     "track": "Standard Kit 1 0:10",
+     "role": "Trống/nhịp chính",
+     "before": "-3.3 dB",
+     "after": "+6.0 dB",
+     "delta": "+9.3"
+    },
+    {
+     "id": "0:11",
+     "track": "ElectricBass Cool! 0:11",
+     "role": "Bass",
+     "before": "-2.7 dB",
+     "after": "+0.3 dB",
+     "delta": "+3.0"
+    }
+   ],
+   "sourceMix": {
+    "tracks": {
+     "0:3": {
+      "gainDb": -3.2,
+      "mute": false,
+      "solo": false
+     },
+     "0:5": {
+      "gainDb": -4.4,
+      "mute": false,
+      "solo": false
+     },
+     "0:8": {
+      "gainDb": -4,
+      "mute": false,
+      "solo": false
+     },
+     "0:10": {
+      "gainDb": -3.3,
+      "mute": false,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": -2.7,
+      "mute": false,
+      "solo": false
+     }
+    },
+    "masterGainDb": -9
+   },
+   "appliedMix": {
+    "tracks": {
+     "0:3": {
+      "gainDb": -0.6,
+      "mute": false,
+      "solo": false
+     },
+     "0:5": {
+      "gainDb": -13.4,
+      "mute": false,
+      "solo": false
+     },
+     "0:8": {
+      "gainDb": -4.1,
+      "mute": false,
+      "solo": false
+     },
+     "0:10": {
+      "gainDb": 6,
+      "mute": false,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": 0.3,
+      "mute": false,
+      "solo": false
+     }
+    },
+    "masterGainDb": -9
+   }
+  },
+  "jazz": {
+   "genre": "Jazz",
+   "caption": "Xem trước (dựa trên số đo) · độ lớn tổng giữ nguyên",
+   "preview": [
+    {
+     "id": "0:3",
+     "track": "GrandPiano Live! 0:3",
+     "role": "Hòa âm 1",
+     "before": "-2.4 dB",
+     "after": "-2.6 dB",
+     "delta": "-0.2"
+    },
+    {
+     "id": "0:10",
+     "track": "Standard Kit 1 0:10",
+     "role": "Trống/nhịp chính",
+     "before": "-2.4 dB",
+     "after": "-3.3 dB",
+     "delta": "-0.9"
+    },
+    {
+     "id": "0:11",
+     "track": "ElectricBass Cool! 0:11",
+     "role": "Bass",
+     "before": "-2.4 dB",
+     "after": "-1.4 dB",
+     "delta": "+1.0"
+    }
+   ],
+   "sourceMix": {
+    "tracks": {
+     "0:3": {
+      "gainDb": -2.4,
+      "mute": false,
+      "solo": false
+     },
+     "0:10": {
+      "gainDb": -2.4,
+      "mute": false,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": -2.4,
+      "mute": false,
+      "solo": false
+     }
+    },
+    "masterGainDb": -9
+   },
+   "appliedMix": {
+    "tracks": {
+     "0:3": {
+      "gainDb": -2.6,
+      "mute": false,
+      "solo": false
+     },
+     "0:10": {
+      "gainDb": -3.3,
+      "mute": false,
+      "solo": false
+     },
+     "0:11": {
+      "gainDb": -1.4,
+      "mute": false,
+      "solo": false
+     }
+    },
+    "masterGainDb": -9
+   }
+  }
+ }
+}

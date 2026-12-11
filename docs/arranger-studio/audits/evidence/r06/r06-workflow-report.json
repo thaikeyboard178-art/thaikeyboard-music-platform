@@ -1,0 +1,128 @@
+{
+ "origin": "http://127.0.0.1:4196",
+ "checks": [
+  {
+   "name": "test bed started on workerd with a fresh D1",
+   "detail": "http://127.0.0.1:4196"
+  },
+  {
+   "name": "Pop: imported Fixture Pop R06; section and voice mapping done",
+   "detail": "8 tracks"
+  },
+  {
+   "name": "Pop: Basic Mix measured the stems, previewed and applied",
+   "detail": "Xem trước (dựa trên số đo) · độ lớn tổng giữ nguyên, hạ chung -2.7 dB để chừa headroom · 8/8 tracks moved"
+  },
+  {
+   "name": "Pop: Before/After compare toggles without touching the editor state",
+   "detail": ""
+  },
+  {
+   "name": "Pop: sequence plays; 2 track meters and the master meter move; a live Volume change keeps the position",
+   "detail": "master peak -10.2 dBFS; C · Ô 1 · Vị trí 1 -> C · Ô 1 · Vị trí 1"
+  },
+  {
+   "name": "Pop: Draft saved on the server with the Admin Style Mix; Solo was NOT stored",
+   "detail": "sty_7f6a15b791e3 · master -9 dB"
+  },
+  {
+   "name": "Pop: closed, reopened from the library: Volume, Mute, Master restored exactly; Solo off",
+   "detail": ""
+  },
+  {
+   "name": "Pop: the reopened Style plays in the continuous audition with live meters",
+   "detail": "3 track meters, master -13.3 dBFS"
+  },
+  {
+   "name": "Pop: Member B (other browser) lists and plays it; the Style carries the Admin Style Mix exactly",
+   "detail": "Fixture Pop R06 Pop · 95 BPM · 4/4 ▶ Nghe thử Chọn"
+  },
+  {
+   "name": "Waltz: imported Fixture Waltz R06; section and voice mapping done",
+   "detail": "5 tracks"
+  },
+  {
+   "name": "Waltz: Basic Mix measured the stems, previewed and applied",
+   "detail": "Xem trước (dựa trên số đo) · độ lớn tổng giữ nguyên, hạ chung -0.5 dB để chừa headroom · 5/5 tracks moved"
+  },
+  {
+   "name": "Waltz: Before/After compare toggles without touching the editor state",
+   "detail": ""
+  },
+  {
+   "name": "Waltz: sequence plays; 3 track meters and the master meter move; a live Volume change keeps the position",
+   "detail": "master peak -20.6 dBFS; C · Ô 1 · Vị trí 1 -> C · Ô 1 · Vị trí 1"
+  },
+  {
+   "name": "Waltz: Draft saved on the server with the Admin Style Mix; Solo was NOT stored",
+   "detail": "sty_948e92d4b059 · master -9 dB"
+  },
+  {
+   "name": "Waltz: closed, reopened from the library: Volume, Mute, Master restored exactly; Solo off",
+   "detail": ""
+  },
+  {
+   "name": "Waltz: the reopened Style plays in the continuous audition with live meters",
+   "detail": "2 track meters, master -13.3 dBFS"
+  },
+  {
+   "name": "Waltz: Member B (other browser) lists and plays it; the Style carries the Admin Style Mix exactly",
+   "detail": "Fixture Waltz R06 Waltz · 112 BPM · 3/4 ▶ Nghe thử Chọn"
+  },
+  {
+   "name": "Jazz: imported Fixture Jazz R06; section and voice mapping done",
+   "detail": "3 tracks"
+  },
+  {
+   "name": "Jazz: Basic Mix measured the stems, previewed and applied",
+   "detail": "Xem trước (dựa trên số đo) · độ lớn tổng giữ nguyên · 3/3 tracks moved"
+  },
+  {
+   "name": "Jazz: Before/After compare toggles without touching the editor state",
+   "detail": ""
+  },
+  {
+   "name": "Jazz: sequence plays; 3 track meters and the master meter move; a live Volume change keeps the position",
+   "detail": "master peak -18.7 dBFS; C · Ô 1 · Vị trí 1 -> C · Ô 1 · Vị trí 2"
+  },
+  {
+   "name": "Jazz: Draft saved on the server with the Admin Style Mix; Solo was NOT stored",
+   "detail": "sty_cebbc0701d2d · master -9 dB"
+  },
+  {
+   "name": "Jazz: closed, reopened from the library: Volume, Mute, Master restored exactly; Solo off",
+   "detail": ""
+  },
+  {
+   "name": "Jazz: the reopened Style plays in the continuous audition with live meters",
+   "detail": "3 track meters, master -19.3 dBFS"
+  },
+  {
+   "name": "Jazz: Member B (other browser) lists and plays it; the Style carries the Admin Style Mix exactly",
+   "detail": "Fixture Jazz R06 Jazz · 96 BPM · 6/8 ▶ Nghe thử Chọn"
+  },
+  {
+   "name": "Waltz: Admin edited a NEW Revision (Draft 2); published Revision 1 and its mixer are unchanged for the Member",
+   "detail": "track 0:3: rev1 -2.6 dB, draft 2 -20 dB"
+  }
+ ],
+ "consoleErrors": [],
+ "screenshots": [
+  "r06-pop-01-basic-mix-preview.png",
+  "r06-pop-02-playing-meters.png",
+  "r06-pop-03-saved-editor-playing.png",
+  "r06-pop-04-member-plays.png",
+  "r06-waltz-01-basic-mix-preview.png",
+  "r06-waltz-02-playing-meters.png",
+  "r06-waltz-03-saved-editor-playing.png",
+  "r06-waltz-04-member-plays.png",
+  "r06-jazz-01-basic-mix-preview.png",
+  "r06-jazz-02-playing-meters.png",
+  "r06-jazz-03-saved-editor-playing.png",
+  "r06-jazz-04-member-plays.png",
+  "r06-05-admin-revision-2-draft.png"
+ ],
+ "ignoredConsole": [],
+ "finished": "2026-12-11T04:31:51.120Z",
+ "failure": null
+}

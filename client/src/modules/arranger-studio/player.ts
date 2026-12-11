@@ -1,6 +1,6 @@
 import type { Arrangement } from "./arrangement";
 import { sameRef, type MixerSettings, type Ref, type Style, type TickRange } from "./model";
-import { Sampler } from "./sampler";
+import { Sampler, type MixLevels } from "./sampler";
 import { PlaybackSchedule, secondsPerTick } from "./schedule";
 import { DecodedSampleCache, loadSoundBank, requiredInstruments, type SoundBank, type SoundPackDefinition } from "./sound-bank";
 
@@ -222,6 +222,15 @@ export class ArrangerPlayer {
     this.position = this.currentTick;
     this.loop = loop;
     if (this.run) this.startRun();
+  }
+
+  /** Levels while playing (and for the tail after stopping); undefined before the first note or without analysers. */
+  levels(): MixLevels | undefined {
+    return this.sampler?.levels();
+  }
+
+  resetClipping(): void {
+    this.sampler?.resetClipping();
   }
 
   setMix(mix: MixerSettings): void {

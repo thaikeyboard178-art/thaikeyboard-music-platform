@@ -23,6 +23,13 @@ import { SaveStyleDialog, type SavedResult, type SaveForm } from "../style-manag
 import { TransportDock } from "../style-manager/TransportDock";
 import { planAudition, type AuditionSectionType } from "./audition-scenarios";
 import { ContinuousAudition, type ContinuousRequest } from "./ContinuousAudition";
+import { BasicMixPanel, type MixListening } from "../style-manager/BasicMixPanel";
+import { LevelMeter } from "../style-manager/LevelMeter";
+import { infoFromRows } from "../style-manager/mix-input";
+import { measureStems, stemSampleCache } from "../style-manager/measure-stems";
+import { useLevels } from "../style-manager/use-levels";
+import { classifyRoles, genreGroupFor, type BasicMixResult, type GenreGroup } from "../style-library/basic-mix";
+import { mixerNotes, persistentTrackMixes } from "../style-library/mixer-state";
 
 const sections = [
   { id: "intro", label: "Intro" }, { id: "main-a", label: "Main A" }, { id: "main-b", label: "Main B" },
@@ -97,6 +104,11 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
   const [kitEdits, setKitEdits] = useState<Record<string, Record<string, Record<string, string | null>>>>({});
   const [configurationStatus, setConfigurationStatus] = useState<{ message: string; error?: boolean }>({ message: "" });
   const [masterGainDb, setMasterGainDb] = useState(-9);
+  const [genre, setGenre] = useState<GenreGroup>(() => genreGroupFor(undefined));
+  const [beforeMix, setBeforeMix] = useState<MixerSettings>();
+  const [listening, setListening] = useState<MixListening>("after");
+  /** Master volume the Style had when it was opened or restored: "Reset về mixer trước khi chỉnh" returns here. */
+  const baselineMaster = useRef(-9);
   const [repeat, setRepeat] = useState(false);
   const [probe, setProbe] = useState<{ request: AuditionRequest; mix: MixerSettings }>();
   const [chords, setChords] = useState(defaultChords);
@@ -196,7 +208,10 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
     describeSffWarnings(source, Object.values(mapping).some(Boolean) ? mapping : undefined, { soundPack: labSoundPack, tracks: settings }),
     [source, mapping, settings, mappingError]);
   const mix = useMemo(() => describeMix(rows, settings, mixEdits, masterGainDb, active?.score), [rows, settings, mixEdits, masterGainDb, active]);
-  useEffect(() => { player.setMix(probe ? { ...probe.mix, masterGainDb } : mix); }, [player, mix, probe, masterGainDb]);
+  /** While the administrator listens to the "before" side of a Basic Mix comparison, the engine plays that mixer. The edited mixer is untouched. */
+  const audible = (value: MixerSettings): MixerSettings => listening === "before" && beforeMix ? { masterGainDb: beforeMix.masterGainDb, tracks: { ...value.tracks, ...beforeMix.tracks } } : value;
+  useEffect(() => { player.setMix(probe ? { ...probe.mix, masterGainDb } : audible(mix)); }, [player, mix, probe, masterGainDb, listening, beforeMix]);
+  const { levels, clear: clearClipping } = useLevels(player, snapshot.phase === "playing");
 
   const now = active && snapshot.phase !== "stopped" ? positionAt(active.score, snapshot.tick) : undefined;
   const sourceSections = source?.sections ?? [];
@@ -211,7 +226,8 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
     ? selection.fixture === "lantern-waltz" ? "Lantern Waltz · fixture 3/4" : `Fixture nguyên bản ${selection.fixture.toUpperCase()}`
     : selection.file.name;
   const ready = !loading && !sourceError && !mappingError && source?.playbackAuthorized === true && ("fixture" in selection || selection.authorized);
-  const signature = JSON.stringify([mapping, trackEdits, mixEdits, kitEdits, chords, styleName, tempoEdit, masterGainDb]);
+  // Solo is a listening aid and is never stored, so it does not make the Style "changed".
+  const signature = JSON.stringify([mapping, trackEdits, Object.fromEntries(Object.entries(mixEdits).map(([id, edit]) => [id, { ...edit, solo: undefined }])), kitEdits, chords, styleName, tempoEdit, masterGainDb]);
   const meterText = mappedSource ? mappedSource.meter.join("/") : undefined;
 
   useEffect(() => { setStyleName(sourceName.replace(/\.(sty|prs|sst|bcs|mid|sff2?)$/i, "")); }, [sourceName]);
@@ -255,6 +271,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
   }
 
   function setTrackMix(id: string, edit: Partial<TrackMix>) {
+    setListening("after");
     setMixEdits(previous => ({ ...previous, [id]: { ...previous[id], ...edit } }));
   }
 
@@ -299,7 +316,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
   function configuration() {
     if (!source) throw new Error("Chọn Style trước khi xuất cấu hình.");
     return { schemaVersion: 2 as const, sourceSha256: source.sha256, sections: Object.fromEntries(Object.entries(mapping).filter(([, marker]) => !!marker)),
-      tracks: Object.fromEntries(rows.map(row => [row.id, { ...settings[row.id], mix: mix.tracks[row.id] }])),
+      tracks: Object.fromEntries(rows.map(row => [row.id, { ...settings[row.id], mix: { ...mix.tracks[row.id], solo: false } }])),
       masterGainDb, ...(chords.trim() ? { chords } : {}) };
   }
 
@@ -315,6 +332,9 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
     setKitEdits(Object.fromEntries(Object.entries(saved.tracks).flatMap(([id, setting]) =>
       setting.instrumentId && setting.drumMap ? [[id, { [setting.instrumentId]: { ...setting.drumMap } }]] : [])));
     setMasterGainDb(saved.masterGainDb);
+    baselineMaster.current = saved.masterGainDb;
+    setBeforeMix(undefined);
+    setListening("after");
     if (plan.chords !== undefined) setChords(plan.chords);
     setConfigurationStatus({ message: plan.migrated ? "Đã khôi phục cấu hình. Vị trí hợp âm @n của cấu hình cũ đã đổi sang đơn vị của số chỉ nhịp." : "Đã khôi phục cấu hình của Style." });
   }
@@ -364,7 +384,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       if (check.blockedTrackIds.length) throw new Error(blockingMessage(check));
       if (!score.events.length) throw new Error("Không có nốt phát cho section và hợp âm đã chọn. Kiểm tra điều kiện CASM.");
       setActive({ id, score });
-      void player.play(score, score.tempoBpm, sectionMix, repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
+      void player.play(score, score.tempoBpm, audible(sectionMix), repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
     } catch (error) {
       setPlayError(error instanceof Error ? error.message : "Không phát được section.");
     }
@@ -389,11 +409,43 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       if (check.blockedTrackIds.length) throw new Error(blockingMessage(check));
       if (!score.events.length) throw new Error("Không có nốt phát cho chuỗi và hợp âm đã chọn. Kiểm tra điều kiện CASM.");
       setActive({ id: "sequence", score });
-      void player.play(score, score.tempoBpm, sequenceMix, repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
+      void player.play(score, score.tempoBpm, audible(sequenceMix), repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
     } catch (error) {
       setPlayError(error instanceof Error ? error.message : "Không phát được chuỗi section.");
     }
   }
+
+  const mixInfos = useMemo(() => infoFromRows(rows, id => settings[id]?.instrumentId ?? ""), [rows, settings]);
+  const roles = useMemo(() => classifyRoles(mixInfos.map(info => info.evidence)), [mixInfos]);
+  const sourceMixer = useMemo((): MixerSettings => ({ masterGainDb, tracks: Object.fromEntries(rows.map(row => [row.id, { ...row.mix, solo: false }])) }), [rows, masterGainDb]);
+  const baselineMixer = useMemo((): MixerSettings => describeMix(rows, settings, {}, baselineMaster.current), [rows, settings]);
+
+  function applyBasicMix(gains: Readonly<Record<string, number>>, _result: BasicMixResult) {
+    setBeforeMix(mix);
+    setListening("after");
+    setMixEdits(previous => ({ ...previous, ...Object.fromEntries(Object.entries(gains).map(([id, gainDb]) => [id, { ...previous[id], gainDb }])) }));
+  }
+  function keepSourceMix() {
+    setBeforeMix(undefined);
+    setListening("after");
+    setMixEdits(Object.fromEntries(rows.map(row => [row.id, { ...row.mix }])));
+  }
+  function resetMix() {
+    setBeforeMix(undefined);
+    setListening("after");
+    setMixEdits({});
+    setMasterGainDb(baselineMaster.current);
+  }
+  /** Renders every track alone, through the same engine and the same sections the administrator hears, and measures it. */
+  async function measureTracks(onProgress: (done: number, total: number) => void, signal: AbortSignal) {
+    if (!source || !ready) throw new Error("Mở Style và xác nhận quyền phát trước khi đo.");
+    const kinds = (["main-a", "fill-a", "main-b", "fill-b"] as const).filter(id => mapping[id]);
+    if (!kinds.length) throw new Error("Gán ít nhất một section Main hoặc Fill trước khi đo.");
+    const { style } = compileSffStyle(source, { sections: Object.fromEntries(kinds.map(id => [id, mapping[id]])), tracks: settings, soundPack: labSoundPack, title: sourceName });
+    const { score } = planAudition(style, { sequence: kinds, harmony: "global", progressionText: chords, tempoBpm: tempoEdit ?? style.defaultTempoBpm, mixer: mix });
+    return measureStems(score, labSoundPack, mix, { cache: stemSampleCache(), onProgress, signal });
+  }
+  const mixNotes = mixerNotes(mix, id => rows.find(row => row.id === id)?.sourceVoice ?? id);
 
   /** Compile every assigned section into one self-contained Style. A section that cannot be compiled is reported, never dropped silently. */
   function buildDocument(form: SaveForm): StyleDocument {
@@ -415,7 +467,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
     const tracks = Object.fromEntries(style.tracks.map(track => [track.id, { ...mixForTrack({ masterGainDb, tracks: {} }, track), ...settings[track.id]?.mix, ...mixEdits[track.id] }]));
     return buildStyleDocument({
       style, name: form.name.trim(), description: form.description, tags: form.tags, defaultTempoBpm: form.tempoBpm ?? tempoEdit ?? style.defaultTempoBpm,
-      mixer: { masterGainDb, tracks }, chords, rights: form.rights, warnings: [...new Set([...compileWarnings, ...notes])], revisionOf: coreInstrumentRevision,
+      mixer: { masterGainDb, tracks: persistentTrackMixes(tracks) }, chords, rights: form.rights, warnings: [...new Set([...compileWarnings, ...notes])], revisionOf: coreInstrumentRevision,
       source: { kind: "yamaha-sff", format: source.format, fileName: file?.name ?? sourceName, sha256: source.sha256, importedAt: new Date().toISOString() },
       authoring: { sourceSha256: source.sha256, sections: usable, tracks: settings },
     });
@@ -457,8 +509,9 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       {sourceError && <p role="alert" className="error">{sourceError}</p>}
     </section>
 
-    <div className="audition-grid">
-      <section className="panel sections-panel" aria-labelledby="sections-heading">
+    <div className="workbench">
+      <div className="wb-main">
+        <section className="panel sections-panel" aria-labelledby="sections-heading">
         <header className="panel-heading"><div><h2 id="sections-heading">Ánh xạ section</h2><p>{sourceSections.length > 0 ? `Đã phát hiện ${sourceSections.length} section nguồn` : "Mở file style để đọc các section."}</p></div></header>
         <div className="section-options" data-testid="section-mapping">
           {sections.map(({ id, label }) => <label className="section-choice" key={id}>
@@ -474,6 +527,26 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
         </div>
       </section>
 
+        <details id="advanced-settings" className="panel advanced-settings" open={advancedOpen} onToggle={event => setAdvancedOpen(event.currentTarget.open)}>
+          <summary>Thiết lập nâng cao <small>kho âm sắc · cấu hình file nguồn · mapping mặc định</small></summary>
+        <SoundAuditionPanel play={audition} sounding={probe && snapshot.phase !== "stopped" ? probe.request : undefined} stop={resetPlay}
+          error={probe ? (playError || snapshot.error) : undefined} />
+
+        <MappingControls registry={registry} hasStyle={!!source} disabled={loading || locked || !!mappingError} status={configurationStatus}
+          saveStyle={() => { const data = configuration(); registryAction(withStyleDefaults(registry, data.sourceSha256, data.tracks), "Đã lưu mapping riêng của Style."); }}
+          exportRegistry={() => downloadConfiguration("thaikeyboard-voice-registry.json", registry)}
+          importRegistry={value => registryAction(parseMappingRegistry(value), "Đã nhập registry. Mapping của Style hiện tại được giữ nguyên.")}
+          exportStyle={() => downloadConfiguration(`${sourceName.replace(/[^a-zA-Z0-9_.-]/g, "-")}-config.json`, configuration())}
+          importStyle={restoreStyle} reset={resetMapping} updateVoice={updateVoice} reportError={message => setConfigurationStatus({ message, error: true })} />
+        </details>
+
+        {notes.length > 0 && <details className="panel warnings">
+          <summary>Cảnh báo tương thích <span>{notes.length}</span></summary>
+          <ul>{notes.map(note => <li key={note}>{note}</li>)}</ul>
+        </details>}
+
+      </div>
+      <aside className="wb-studio" aria-label="Nghe thử và mixer">
       <section className="transport" aria-labelledby="audition-heading">
         <header className="transport-heading"><div><h2 id="audition-heading">Nghe thử</h2><p>{tempo ? `${tempo} BPM · ` : ""}{now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : "Chọn section để phát"}</p></div>
           <button type="button" className="stop" disabled={snapshot.phase === "stopped"} onClick={resetPlay}>Dừng</button>
@@ -493,35 +566,24 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
             setRepeat(event.target.checked);
             if (active) player.setLoop(event.target.checked ? { startTick: 0, endTick: active.score.durationTicks } : undefined);
           }} /> Lặp section</label>
-          <label className="master-volume"><span>Master</span><input type="range" min="-32" max="0" step="1" value={masterGainDb} aria-label="Master volume" onChange={event => setMasterGainDb(Number(event.target.value))}/><output>{masterGainDb} dB</output></label></div>
+          <label className="master-volume"><span>Master</span><input type="range" min="-32" max="0" step="1" value={masterGainDb} aria-label="Master volume" onChange={event => { setListening("after"); setMasterGainDb(Number(event.target.value)); }}/><output>{masterGainDb} dB</output></label>
+          <div className="master-meter-row"><LevelMeter master reading={levels?.master} label="Mức Master" />
+            {levels?.master.clipped && <button type="button" className="clear-clip" onClick={clearClipping}>Clip! Xóa cảnh báo</button>}</div></div>
         {problem && <p className="error" role="alert">{problem}</p>}
       </section>
-    </div>
-
     <ContinuousAudition mapped={autoSections.filter(id => mapping[id]) as AuditionSectionType[]} ready={ready} playing={locked && active?.id === "sequence"}
       onPlay={playSequence} onStop={resetPlay} position={active?.id === "sequence" && now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />
 
+        <BasicMixPanel tracks={mixInfos} mixer={mix} baseline={baselineMixer} sourceMixer={sourceMixer} genre={genre} onGenre={setGenre}
+          measure={ready && !mappingError ? measureTracks : undefined} unavailable={ready ? undefined : "Mở Style và xác nhận quyền phát để đo."} locked={locked || loading}
+          before={beforeMix} listening={listening} onListening={setListening} onApply={applyBasicMix} onKeepSource={keepSourceMix} onReset={resetMix} />
     <TrackMixer rows={rows} source={source} mapping={mappingError ? undefined : mapping} settings={settings} mix={mix} locked={locked || loading || !!mappingError}
       setInstrument={chooseInstrument} setTrackMix={setTrackMix} setOptions={setOptions} setDrum={setDrum} saveDrum={saveDrum}
-      saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} />
+      saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} levels={levels} roles={roles} />
 
-    <details id="advanced-settings" className="panel advanced-settings" open={advancedOpen} onToggle={event => setAdvancedOpen(event.currentTarget.open)}>
-      <summary>Thiết lập nâng cao <small>kho âm sắc · cấu hình file nguồn · mapping mặc định</small></summary>
-    <SoundAuditionPanel play={audition} sounding={probe && snapshot.phase !== "stopped" ? probe.request : undefined} stop={resetPlay}
-      error={probe ? (playError || snapshot.error) : undefined} />
-
-    <MappingControls registry={registry} hasStyle={!!source} disabled={loading || locked || !!mappingError} status={configurationStatus}
-      saveStyle={() => { const data = configuration(); registryAction(withStyleDefaults(registry, data.sourceSha256, data.tracks), "Đã lưu mapping riêng của Style."); }}
-      exportRegistry={() => downloadConfiguration("thaikeyboard-voice-registry.json", registry)}
-      importRegistry={value => registryAction(parseMappingRegistry(value), "Đã nhập registry. Mapping của Style hiện tại được giữ nguyên.")}
-      exportStyle={() => downloadConfiguration(`${sourceName.replace(/[^a-zA-Z0-9_.-]/g, "-")}-config.json`, configuration())}
-      importStyle={restoreStyle} reset={resetMapping} updateVoice={updateVoice} reportError={message => setConfigurationStatus({ message, error: true })} />
-    </details>
-
-    {notes.length > 0 && <details className="panel warnings">
-      <summary>Cảnh báo tương thích <span>{notes.length}</span></summary>
-      <ul>{notes.map(note => <li key={note}>{note}</li>)}</ul>
-    </details>}
+        {mixNotes.length > 0 && <div className="panel pad mixer-notes" role="note">{mixNotes.map(note => <p key={note}>{note}</p>)}</div>}
+      </aside>
+    </div>
 
     {visible && <TransportDock phase={snapshot.phase} sectionLabel={dockSection ? sectionLabel(dockSection) : undefined} canPlay={ready && !!(dockSection ?? firstMapped)}
       onPlay={() => { const id = dockSection ?? firstMapped; if (id) play(id); }} onStop={resetPlay}

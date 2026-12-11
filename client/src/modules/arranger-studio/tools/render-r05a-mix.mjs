@@ -30,7 +30,9 @@ const profileFiles = Object.fromEntries((option("--profiles") ?? "").split(",").
 assert(Object.keys(profileFiles).length, "Pass --profiles A=<json>,B=<json>.");
 const anchorName = option("--anchor") ?? Object.keys(profileFiles)[0];
 assert(profileFiles[anchorName], "The anchor profile is not in --profiles.");
-const names = { A: "A — Original R05 Mix", B: "B — Balanced Mix", C: "C — Groove-focused Mix" };
+// R06: --labels "A=Source Mix,B=Basic Mix" names the profiles of another comparison (default: the three R05A profiles).
+const names = { A: "A — Original R05 Mix", B: "B — Balanced Mix", C: "C — Groove-focused Mix",
+  ...Object.fromEntries((option("--labels") ?? "").split(",").filter(Boolean).map(pair => { const i = pair.indexOf("="); return [pair.slice(0, i), `${pair.slice(0, i)} — ${pair.slice(i + 1)}`]; })) };
 const pageOnly = args.includes("--page-only");
 const analyzeOnly = args.includes("--analyze-only");
 const matchOnly = args.includes("--match-only");
@@ -49,15 +51,19 @@ for (const [name, profile] of Object.entries(profiles)) assert(profile.sourceSha
 
 const progressions = { A: "C | G | Am | F", C: "Cmaj7 | G/B | Am7 | F/A" };
 const fourSections = ["main-a", "fill-a", "main-b", "fill-b"];
-const scenarios = [
+const allScenarios = [
+  { id: "main-ab", file: "main-a_main-b", title: "Main A → Main B · Full Mix · vòng A (Style chỉ có hai section Main)", sequence: ["main-a", "main-b"], text: progressions.A },
   { id: "main-a", file: "main-a", title: "Main A · Full Mix · vòng A", sequence: ["main-a"], text: progressions.A },
   { id: "main-b", file: "main-b", title: "Main B · Full Mix · vòng A", sequence: ["main-b"], text: progressions.A },
   { id: "sequence", file: "sequence-main-a_fill-a_main-b_fill-b_main-a", title: "Chuỗi Main A → Fill A → Main B → Fill B → Main A · vòng A", sequence: [...fourSections, "main-a"], text: progressions.A },
   { id: "progression-a", file: "progression-A", title: "Vòng hòa âm A · C | G | Am | F · Main A → Fill A → Main B → Fill B", sequence: fourSections, text: progressions.A },
   { id: "progression-c", file: "progression-C", title: "Vòng hòa âm C · Cmaj7 | G/B | Am7 | F/A · Main A → Fill A → Main B → Fill B", sequence: fourSections, text: progressions.C },
 ];
-const matchOn = scenarios.find(scenario => scenario.id === "progression-a");
-const stemScenarios = new Set(["progression-a", "progression-c"]);
+// R06: a Style that maps fewer than four sections (for example a 6/8 Style with Main A and Main B only) gets only the scenarios it can play.
+const mappedSections = mapping ? new Set(Object.keys(mapping)) : new Set(fourSections);
+const scenarios = allScenarios.filter(scenario => scenario.sequence.every(id => mappedSections.has(id)) && (scenario.id !== "main-ab" || mappedSections.size < 4));
+const matchOn = scenarios.find(scenario => scenario.id === "progression-a") ?? scenarios.find(scenario => scenario.id === "main-ab");
+const stemScenarios = new Set([matchOn.id, "progression-c"]);
 const round = (value, digits = 2) => Number.isFinite(value) ? Math.round(value * 10 ** digits) / 10 ** digits : null;
 
 if (pageOnly) {
@@ -211,22 +217,22 @@ function esc(text) { return String(text).replace(/[&<>"]/g, ch => ({ "&": "&amp;
 
 function pageHtml(report) {
   const profileNames = Object.keys(report.profiles);
-  const first = report.profiles[profileNames[0]].renders["progression-a"];
+  const first = report.profiles[profileNames[0]].renders[matchOn.id];
   const trackIds = Object.keys(first.mixer.tracks);
   const rowLabel = id => { const row = report.importerRows.find(item => item.id === id); return `${id} · ${row?.role ?? ""}`; };
   const cc7 = db => db <= 0 ? Math.round(127 * 10 ** (db / 20)) : "—";
   const mixerTable = `<table><tr><th>Track</th><th>Âm sắc Core</th>${profileNames.map(name => `<th colspan="3">${esc(names[name] ?? name)}</th>`).join("")}</tr>
 <tr><th></th><th></th>${profileNames.map(() => "<th>dB</th><th>Volume</th><th>CC7*</th>").join("")}</tr>
 ${trackIds.map(id => `<tr><td>${esc(rowLabel(id))}</td><td>${esc(first.mixer.tracks[id].instrument)}</td>${profileNames.map(name => {
-    const mix = report.profiles[name].renders["progression-a"].mixer.tracks[id];
+    const mix = report.profiles[name].renders[matchOn.id].mixer.tracks[id];
     return `<td>${mix.gainDb.toFixed(1)}</td><td>${(10 ** (mix.gainDb / 20) * 100).toFixed(0)}%</td><td>${cc7(mix.gainDb)}</td>`;
   }).join("")}</tr>`).join("")}
 <tr><td><strong>Master</strong></td><td></td>${profileNames.map(name => { const master = report.profiles[name].master; return `<td>${master.applied.toFixed(1)}</td><td>${(10 ** (master.applied / 20) * 100).toFixed(0)}%</td><td></td>`; }).join("")}</tr></table>
 <p class="small">*CC7 tương đương nếu CC11 = 127 (chỉ có nghĩa khi ≤ 0 dB). Pan không đổi giữa ba phương án.</p>`;
-  const stems = report.profiles[profileNames[0]].renders["progression-a"].stems;
+  const stems = report.profiles[profileNames[0]].renders[matchOn.id].stems;
   const stemTable = `<table><tr><th>Track</th>${profileNames.map(name => `<th>${esc(names[name] ?? name)}<br>stem LUFS · so với Standard Kit</th>`).join("")}</tr>
 ${stems.map(stem => `<tr><td>${esc(rowLabel(stem.track))}</td>${profileNames.map(name => {
-    const list = report.profiles[name].renders["progression-a"].stems;
+    const list = report.profiles[name].renders[matchOn.id].stems;
     const kit = list.find(item => item.track === "0:10")?.integratedLufs;
     const item = list.find(row => row.track === stem.track);
     return item.integratedLufs === null ? "<td>không phát</td>" : `<td>${item.integratedLufs.toFixed(1)} · ${(item.integratedLufs - kit >= 0 ? "+" : "")}${(item.integratedLufs - kit).toFixed(1)} dB</td>`;

@@ -1,5 +1,8 @@
 import { useMemo } from "react";
 import type { MixerSettings, TrackMix } from "../model";
+import type { MixLevels } from "../sampler";
+import { LevelMeter } from "../style-manager/LevelMeter";
+import { roleLabels, type MixRole } from "../style-library/basic-mix";
 import { describeDrumKeys, describeDrumSounds, type SectionMapping, type SffLabTrack, type SffSource, type SffTrackSettings } from "../sff-style";
 import { familyName, type AuditionRequest } from "./SoundAuditionPanel";
 import { labInstrumentCatalog, labSoundPack } from "./sound-pack";
@@ -94,7 +97,7 @@ function InstrumentFallbacks({ row, instrumentId, settings, setOptions, blockedR
   </div>;
 }
 
-export function TrackMixer({ rows, source, mapping, settings, mix, locked, setInstrument, setTrackMix, setOptions, setDrum, saveDrum, saveVoice, audition, rangeBlocked = [], savedVoices }: {
+export function TrackMixer({ rows, source, mapping, settings, mix, locked, setInstrument, setTrackMix, setOptions, setDrum, saveDrum, saveVoice, audition, rangeBlocked = [], savedVoices, levels, roles = {} }: {
   rows: readonly SffLabTrack[];
   source?: SffSource;
   mapping?: SectionMapping;
@@ -110,12 +113,17 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
   audition: (request: AuditionRequest) => void;
   rangeBlocked?: readonly string[];
   savedVoices: Readonly<Record<string, string>>;
+  /** Live meter readings while the Style plays. */
+  levels?: MixLevels;
+  /** Musical role of each track (Basic Mix classification), shown beside the track name. */
+  roles?: Readonly<Record<string, MixRole>>;
 }) {
+  const alternates = (row: SffLabTrack) => rows.filter(other => other.id !== row.id && other.destinationChannels.some(channel => row.destinationChannels.includes(channel)));
   const soloActive = rows.some(row => mix.tracks[row.id]?.solo && !mix.tracks[row.id]?.mute);
   return <section className="panel mixer-panel" aria-labelledby="mixer-heading">
     <header className="panel-heading"><div><h2 id="mixer-heading">Track và âm sắc</h2></div><span>{rows.length} track</span></header>
     {rows.length === 0 ? <p className="section-empty">Chọn một section nguồn để xem các track.</p> : <div className="mixer-table" role="table" aria-label="Mixer từng track">
-      <div className="mixer-row mixer-table-heading" role="row"><span role="columnheader">Voice nguồn</span><span role="columnheader">Âm sắc phát</span><span role="columnheader">Volume</span><span role="columnheader">Pan</span><span role="columnheader">Solo / Mute</span></div>
+      <div className="mixer-row mixer-table-heading" role="row"><span role="columnheader">Voice nguồn</span><span role="columnheader">Âm sắc phát</span><span role="columnheader">Volume</span><span role="columnheader">Mức</span><span role="columnheader">Pan</span><span role="columnheader">Solo / Mute</span></div>
       {rows.map(row => {
         const state = mix.tracks[row.id] ?? row.mix;
         const choice = settings[row.id] ?? {};
@@ -128,7 +136,8 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
           options.set(item.family, items);
         }
         return <div className={`mixer-row${state.mute || (soloActive && !state.solo) ? " muted" : ""}`} role="row" key={row.id} data-track-id={row.id}>
-          <div role="cell" className="track-identity"><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}</strong>
+          <div role="cell" className="track-identity"><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}{roles[row.id] && <span className="role-badge" data-role={roles[row.id]}>{roleLabels[roles[row.id]]}</span>}</strong>
+            {alternates(row).length > 0 && <small className="casm-alternate" title="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
             <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""}{row.sourcePrograms.length ? ` · ${row.sourcePrograms.join(", ")}` : ""}</small>
             {source && <SourceDetails row={row} source={source} />}
           </div>
@@ -149,6 +158,8 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
           </div>
           <label role="cell" className="track-volume"><span className="mobile-mixer-label">Volume</span><input type="range" min="-60" max="6" step="0.1" aria-label={`Volume kênh ${row.sourceChannel}`} value={state.gainDb}
             onChange={event => setTrackMix(row.id, { gainDb: Number(event.target.value) })} /><output>{Number(state.gainDb.toFixed(1))} dB</output></label>
+          <div role="cell" className="track-meter"><LevelMeter reading={levels?.tracks[row.id]} label={`Mức kênh ${row.sourceChannel}`} />
+            {levels?.tracks[row.id]?.clipped && <small className="track-warning" role="status">Clip ở kênh {row.sourceChannel}: hạ Volume.</small>}</div>
           <label role="cell" className="track-volume track-pan"><span className="mobile-mixer-label">Pan</span><input type="range" min="-1" max="1" step="0.01" aria-label={`Pan kênh ${row.sourceChannel}`} value={state.pan}
             onChange={event => setTrackMix(row.id, { pan: Number(event.target.value) })} /><output>{panDisplay(state.pan)}</output></label>
           <div role="cell" className="mix-toggles"><button type="button" className="toggle" aria-label={`Solo kênh ${row.sourceChannel}`} aria-pressed={state.solo} onClick={() => setTrackMix(row.id, { solo: !state.solo })}>Solo</button>

@@ -2,18 +2,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { positionAt } from "../arrangement";
 import type { MixerSettings, StudioSectionType, TrackMix } from "../model";
 import { describePlaybackRegister } from "../sff-style";
+import { planAudition, type AuditionSectionType } from "../style-import-lab/audition-scenarios";
+import { ContinuousAudition, type ContinuousRequest } from "../style-import-lab/ContinuousAudition";
 import { instrumentAudition } from "../style-import-lab/instrument-audition";
 import { familyName } from "../style-import-lab/SoundAuditionPanel";
 import { labInstrumentCatalog, labSoundPack } from "../style-import-lab/sound-pack";
+import { classifyRoles, genreGroupFor, roleLabels, type BasicMixResult, type GenreGroup } from "../style-library/basic-mix";
+import { mixerNotes, neutralMix, persistentMixer, sameStoredMixer } from "../style-library/mixer-state";
 import { compileDocumentSection, describeSections, describeSoundRefs, meterLabel, type Playable } from "../style-library/document";
 import { compatibleInstrumentIds, withTrackInstrument } from "../style-library/instrument-options";
 import type { StyleDocument, StyleRevision } from "../style-library/model";
 import type { StyleCatalogStore, StyleDetail } from "../style-library/store";
 import { coreInstrumentRevision } from "../style-library/sound-view";
+import { BasicMixPanel, type MixListening } from "./BasicMixPanel";
 import { ChordTimeline } from "./ChordTimeline";
 import { EditorToolbar } from "./EditorToolbar";
+import { LevelMeter } from "./LevelMeter";
+import { infoFromStyle } from "./mix-input";
+import { measureStems, stemSampleCache } from "./measure-stems";
 import { SaveStyleDialog, type SavedResult, type SaveForm } from "./SaveStyleDialog";
 import { TransportDock } from "./TransportDock";
+import { useLevels } from "./use-levels";
 import { usePlayer } from "./use-player";
 import { stateText } from "./labels";
 
@@ -55,9 +64,15 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
   const [repeat, setRepeat] = useState(false);
   const [playError, setPlayError] = useState("");
   const [warnings, setWarnings] = useState<readonly string[]>([]);
-  const [current, setCurrent] = useState<{ id: StudioSectionType; playable: Playable }>();
+  const [current, setCurrent] = useState<{ id: StudioSectionType | "sequence"; playable: Playable }>();
+  const [lastSequence, setLastSequence] = useState<ContinuousRequest>();
+  const [genre, setGenre] = useState<GenreGroup>("generic");
+  /** Mixer from before the latest Basic Mix was applied, so the administrator can hear Before / After. */
+  const [beforeMix, setBeforeMix] = useState<MixerSettings>();
+  const [listening, setListening] = useState<MixListening>("after");
   const [lastSection, setLastSection] = useState<StudioSectionType>();
   const { player, snapshot } = usePlayer();
+  const baseline = useRef<MixerSettings>({ masterGainDb: -9, tracks: {} });
 
   const load = useCallback(() => {
     setLoadError("");
@@ -70,8 +85,15 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
       setTempo(document.meta.defaultTempoBpm);
       setChords(document.defaultChords);
       setInstruments(Object.fromEntries(document.style.tracks.map(track => [track.id, track.instrumentId])));
-      setMixer({ masterGainDb: document.mixer.masterGainDb, tracks: document.mixer.tracks });
+      // Solo is never stored; a document written before R06 may still carry one, and it must not come back.
+      const restored = persistentMixer({ masterGainDb: document.mixer.masterGainDb, tracks: document.mixer.tracks });
+      baseline.current = restored;
+      setMixer(restored);
+      setBeforeMix(undefined);
+      setListening("after");
+      setLastSequence(undefined);
       setTouched(false);
+      void catalog.listCategories({ includeArchived: true }).then(categories => setGenre(genreGroupFor(categories.find(item => item.id === revision.categoryId)?.name ?? "")), () => undefined);
       setLastSection(describeSections(document.style).find(section => !section.empty && section.id.startsWith("main"))?.id);
     }, error => setLoadError(error instanceof Error ? error.message : "Không mở được Style."));
   }, [catalog, target.styleId, target.revision]);
@@ -102,7 +124,9 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
     return { ...document, meta: { ...document.meta, name, defaultTempoBpm: tempo ?? document.meta.defaultTempoBpm }, style, mixer: { masterGainDb: mixer.masterGainDb, tracks: mixer.tracks }, defaultChords: chords };
   }, [document, instruments, mixer, name, tempo, chords]);
 
-  useEffect(() => { player.setMix(mixer); }, [player, mixer]);
+  /** While the administrator compares, the player hears the mixer from before the Basic Mix; the editor state is never swapped. */
+  const audible = useCallback((value: MixerSettings) => listening === "before" && beforeMix ? beforeMix : value, [listening, beforeMix]);
+  useEffect(() => { player.setMix(audible(mixer)); }, [player, mixer, audible]);
   useEffect(() => { if (tempo && current) player.setTempo(tempo); }, [player, tempo, current]);
 
   const options = useMemo(() => document ? Object.fromEntries(document.style.tracks.map(track => [track.id, compatibleInstrumentIds(document.style, track.id, labSoundPack)])) : {}, [document]);
@@ -123,17 +147,56 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
       if (!playable.score.events.length) throw new Error("Không có nốt phát cho section và hợp âm đã chọn.");
       setCurrent({ id, playable });
       setLastSection(id);
-      void player.play(playable.score, playable.score.tempoBpm, mixer, repeat ? { startTick: 0, endTick: playable.score.durationTicks } : undefined);
+      void player.play(playable.score, playable.score.tempoBpm, audible(mixer), repeat ? { startTick: 0, endTick: playable.score.durationTicks } : undefined);
     } catch (error) {
       setPlayError(error instanceof Error ? error.message : "Không phát được section.");
     }
   }
 
+  /** R05 continuous audition on a stored Style: the same planner and engine as the import lab, fed by the stored sections. */
+  function playSequence(request: ContinuousRequest) {
+    if (!working) return;
+    stop();
+    setLastSequence(request);
+    try {
+      const { score } = planAudition(working.style, { ...request, tempoBpm: tempo ?? working.meta.defaultTempoBpm, mixer });
+      const check = describePlaybackRegister(score, labSoundPack, working.authoring?.tracks ?? {});
+      setWarnings(check.warnings);
+      if (check.blockedTrackIds.length) throw new Error(check.warnings[0]);
+      if (!score.events.length) throw new Error("Không có nốt phát cho chuỗi và hợp âm đã chọn.");
+      setCurrent({ id: "sequence", playable: { score, mixer, style: working.style } });
+      void player.play(score, score.tempoBpm, audible(mixer), repeat ? { startTick: 0, endTick: score.durationTicks } : undefined);
+    } catch (error) {
+      setPlayError(error instanceof Error ? error.message : "Không phát được chuỗi section.");
+    }
+  }
+
   function edit<T>(setter: (value: T) => void) { return (value: T) => { setter(value); setTouched(true); }; }
   function setTrackMix(trackId: string, change: Partial<TrackMix>) {
-    setMixer(previous => ({ ...previous, tracks: { ...previous.tracks, [trackId]: { ...(previous.tracks[trackId] ?? { gainDb: 0, pan: 0, mute: false, solo: false }), ...change } } }));
+    setMixer(previous => ({ ...previous, tracks: { ...previous.tracks, [trackId]: { ...(previous.tracks[trackId] ?? neutralMix), ...change } } }));
+    // Solo is only a listening aid: switching it never counts as an unsaved edit and is never stored.
+    if (Object.keys(change).some(key => key !== "solo")) { setTouched(true); setListening("after"); }
+  }
+  const infos = useMemo(() => document ? infoFromStyle(document.style.tracks, baseline.current.tracks, id => instruments[id] ?? document.style.tracks.find(track => track.id === id)?.instrumentId ?? "") : [], [document, instruments]);
+  const roles = useMemo(() => classifyRoles(infos.map(info => info.evidence)), [infos]);
+  const sourceMixer = baseline.current;
+  function applyBasicMix(gains: Readonly<Record<string, number>>, _result: BasicMixResult) {
+    setBeforeMix(mixer);
+    setListening("after");
+    setMixer(previous => ({ ...previous, tracks: { ...previous.tracks, ...Object.fromEntries(Object.entries(gains).map(([id, gainDb]) => [id, { ...(previous.tracks[id] ?? neutralMix), gainDb }])) } }));
     setTouched(true);
   }
+  function keepSourceMix() { setBeforeMix(undefined); setListening("after"); setMixer(sourceMixer); setTouched(!sameStoredMixer(sourceMixer, baseline.current)); }
+  function resetMix() { setBeforeMix(undefined); setListening("after"); setMixer(baseline.current); setTouched(false); }
+  /** Renders every track alone through the real engine, with the stored Style's main sections, and measures it. */
+  async function measureTracks(onProgress: (done: number, total: number) => void, signal: AbortSignal) {
+    if (!working) throw new Error("Style chưa được nạp.");
+    const kinds = (["main-a", "fill-a", "main-b", "fill-b"] as const).filter(id => sections.find(section => section.id === id && !section.empty)) as AuditionSectionType[];
+    if (!kinds.length) throw new Error("Style không có section Main hoặc Fill để đo.");
+    const { score } = planAudition(working.style, { sequence: kinds, harmony: "global", progressionText: chords, tempoBpm: tempo ?? working.meta.defaultTempoBpm, mixer });
+    return measureStems(score, labSoundPack, mixer, { cache: stemSampleCache(), onProgress, signal });
+  }
+  const { levels, clear: clearClip } = useLevels(player, snapshot.phase === "playing");
   function auditionInstrument(instrumentId: string) {
     stop();
     try {
@@ -147,12 +210,14 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
   function buildDocument(form: SaveForm): StyleDocument {
     if (!working) throw new Error("Style chưa được nạp.");
     const title = form.name.trim();
+    const stored = persistentMixer(working.mixer);
     return { ...working, meta: { ...working.meta, name: title, description: form.description, tags: form.tags, defaultTempoBpm: form.tempoBpm ?? working.meta.defaultTempoBpm },
-      style: { ...working.style, title }, soundRefs: describeSoundRefs(working.style, coreInstrumentRevision), rights: form.rights };
+      mixer: stored, style: { ...working.style, title, tracks: working.style.tracks.map(track => ({ ...track, defaultMix: stored.tracks[track.id] ?? track.defaultMix })) }, soundRefs: describeSoundRefs(working.style, coreInstrumentRevision), rights: form.rights };
   }
 
   if (loadError) return <p className="error" role="alert">{loadError}</p>;
   if (!stored || !working || !document) return <p className="panel pad" role="status">Đang mở Style…</p>;
+  const mixerNotesList = mixerNotes(mixer, id => document.style.tracks.find(track => track.id === id)?.label ?? id);
   const soloActive = Object.values(mixer.tracks).some(item => item.solo && !item.mute);
   const library = new Map<string, typeof labInstrumentCatalog[number][]>();
   for (const item of labInstrumentCatalog) library.set(item.family, [...library.get(item.family) ?? [], item]);
@@ -164,6 +229,7 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
       advancedOpen={advanced} onAdvanced={() => setAdvanced(value => !value)} />
     <p className="panel pad source-free" role="note">Đang mở từ kho Style, không cần file Yamaha. Nguồn gốc: {document.source.fileName ?? document.source.kind}.</p>
 
+    <div className="workbench"><div className="wb-main">
     <section className="panel section-strip" aria-labelledby="saved-sections-heading">
       <header className="panel-heading"><div><h2 id="saved-sections-heading">Section</h2><p>Section trống được đánh dấu và không phát được.</p></div></header>
       <div className="section-cards">
@@ -182,37 +248,6 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
       <p className="now-chord" role="status" data-testid="current-chord">{now ? `Đang phát: ${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : "Chưa phát"}</p>
     </section>
 
-    <section className="panel pad saved-mixer" aria-labelledby="saved-mixer-heading">
-      <header className="panel-heading"><div><h2 id="saved-mixer-heading">Track và âm sắc</h2></div>
-        <label className="master-field"><span>Master</span><input type="range" min="-32" max="0" step="1" aria-label="Master volume của Style" value={mixer.masterGainDb}
-          onChange={event => { setMixer(previous => ({ ...previous, masterGainDb: Number(event.target.value) })); setTouched(true); }} /><output>{mixer.masterGainDb} dB</output></label></header>
-      <div className="saved-tracks">
-        {document.style.tracks.map(track => {
-          const state = mixer.tracks[track.id] ?? { gainDb: 0, pan: 0, mute: false, solo: false };
-          const chosen = instruments[track.id] ?? track.instrumentId;
-          const allowed = new Set(options[track.id] ?? []);
-          return <div key={track.id} className={`saved-track${state.mute || soloActive && !state.solo ? " muted" : ""}`} data-track-id={track.id}>
-            <div className="track-identity"><strong>{track.label ?? track.id}</strong><small>{track.role} · {track.id}</small></div>
-            <div className="track-instrument-cell"><select aria-label={`Âm sắc của track ${track.label ?? track.id}`} value={chosen} disabled={busy}
-              onChange={event => { setInstruments(previous => ({ ...previous, [track.id]: event.target.value })); setTouched(true); stop(); }}>
-              {Array.from(library, ([family, items]) => {
-                const shown = items.filter(item => allowed.has(item.id) || item.id === chosen);
-                return shown.length ? <optgroup key={family} label={familyName(family)}>{shown.map(item => <option key={item.id} value={item.id}>{item.displayName}</option>)}</optgroup> : null;
-              })}
-            </select>
-              <button type="button" className="audition-track" aria-label={`Nghe thử âm sắc track ${track.label ?? track.id}`} onClick={() => auditionInstrument(chosen)}>Nghe thử</button></div>
-            <label className="track-volume"><span className="mobile-mixer-label">Volume</span><input type="range" min="-60" max="6" step="0.1" aria-label={`Volume track ${track.label ?? track.id}`} value={state.gainDb}
-              onChange={event => setTrackMix(track.id, { gainDb: Number(event.target.value) })} /><output>{Number(state.gainDb.toFixed(1))} dB</output></label>
-            <label className="track-volume track-pan"><span className="mobile-mixer-label">Pan</span><input type="range" min="-1" max="1" step="0.01" aria-label={`Pan track ${track.label ?? track.id}`} value={state.pan}
-              onChange={event => setTrackMix(track.id, { pan: Number(event.target.value) })} /><output>{panDisplay(state.pan)}</output></label>
-            <div className="mix-toggles"><button type="button" className="toggle" aria-pressed={state.solo} aria-label={`Solo track ${track.label ?? track.id}`} onClick={() => setTrackMix(track.id, { solo: !state.solo })}>Solo</button>
-              <button type="button" className="toggle" aria-pressed={state.mute} aria-label={`Mute track ${track.label ?? track.id}`} onClick={() => setTrackMix(track.id, { mute: !state.mute })}>Mute</button></div>
-          </div>;
-        })}
-      </div>
-      <p className="hint">Chỉ hiện âm sắc tương thích với dữ liệu đã lưu của track (trống: cùng bộ tiếng; nhạc cụ giai điệu: đủ articulation). Đổi ánh xạ phím trống cần mở file nguồn.</p>
-    </section>
-
     {advanced && <section className="panel pad advanced-data" aria-labelledby="saved-advanced-heading" data-testid="saved-advanced">
       <h2 id="saved-advanced-heading">Thiết lập nâng cao</h2>
       <dl>
@@ -227,12 +262,56 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
       {document.warnings.length > 0 && <details open><summary>{document.warnings.length} cảnh báo được lưu cùng Style</summary><ul>{document.warnings.map(item => <li key={item}>{item}</li>)}</ul></details>}
       <p className="hint">CASM, Bank Select, Program Change, kênh nguồn/đích, ánh xạ phím trống và articulation chỉ xem được khi mở file nguồn trong Style Import Lab. Style đã lưu chứa kết quả đã chuẩn hóa của chúng.</p>
     </section>}
+    </div>
+    <aside className="wb-studio" aria-label="Nghe thử và mixer">
+    <ContinuousAudition mapped={sections.filter(section => !section.empty).map(section => section.id).filter((id): id is AuditionSectionType => ["main-a", "main-b", "fill-a", "fill-b"].includes(id))}
+      ready={!busy || current?.id === "sequence"} playing={current?.id === "sequence" && snapshot.phase !== "stopped"} onPlay={playSequence} onStop={stop}
+      position={current?.id === "sequence" && now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />
+    <BasicMixPanel tracks={infos} mixer={mixer} baseline={baseline.current} sourceMixer={sourceMixer} genre={genre} onGenre={setGenre} measure={measureTracks}
+      locked={busy} before={beforeMix} listening={listening} onListening={setListening} onApply={applyBasicMix} onKeepSource={keepSourceMix} onReset={resetMix} />
+    <section className="panel pad saved-mixer" aria-labelledby="saved-mixer-heading">
+      <header className="panel-heading"><div><h2 id="saved-mixer-heading">Track và âm sắc</h2></div>
+        <label className="master-field"><span>Master</span><input type="range" min="-32" max="0" step="1" aria-label="Master volume của Style" value={mixer.masterGainDb}
+          onChange={event => { setMixer(previous => ({ ...previous, masterGainDb: Number(event.target.value) })); setTouched(true); }} /><output>{mixer.masterGainDb} dB</output></label>
+        <div className="master-meter-row"><LevelMeter master reading={levels?.master} label="Mức Master của Style" />
+          {levels?.master.clipped && <button type="button" className="clear-clip" onClick={clearClip}>Clip! Xóa cảnh báo</button>}</div></header>
+      <div className="saved-tracks">
+        {document.style.tracks.map(track => {
+          const state = mixer.tracks[track.id] ?? { gainDb: 0, pan: 0, mute: false, solo: false };
+          const chosen = instruments[track.id] ?? track.instrumentId;
+          const allowed = new Set(options[track.id] ?? []);
+          return <div key={track.id} className={`saved-track${state.mute || soloActive && !state.solo ? " muted" : ""}`} data-track-id={track.id}>
+            <div className="track-identity"><strong>{track.label ?? track.id}</strong>{roles[track.id] && <span className="role-badge" data-role={roles[track.id]}>{roleLabels[roles[track.id]]}</span>}<small>{track.role} · {track.id}</small></div>
+            <div className="track-instrument-cell"><select aria-label={`Âm sắc của track ${track.label ?? track.id}`} value={chosen} disabled={busy}
+              onChange={event => { setInstruments(previous => ({ ...previous, [track.id]: event.target.value })); setTouched(true); stop(); }}>
+              {Array.from(library, ([family, items]) => {
+                const shown = items.filter(item => allowed.has(item.id) || item.id === chosen);
+                return shown.length ? <optgroup key={family} label={familyName(family)}>{shown.map(item => <option key={item.id} value={item.id}>{item.displayName}</option>)}</optgroup> : null;
+              })}
+            </select>
+              <button type="button" className="audition-track" aria-label={`Nghe thử âm sắc track ${track.label ?? track.id}`} onClick={() => auditionInstrument(chosen)}>Nghe thử</button></div>
+            <label className="track-volume"><span className="mobile-mixer-label">Volume</span><input type="range" min="-60" max="6" step="0.1" aria-label={`Volume track ${track.label ?? track.id}`} value={state.gainDb}
+              onChange={event => setTrackMix(track.id, { gainDb: Number(event.target.value) })} /><output>{Number(state.gainDb.toFixed(1))} dB</output></label>
+            <div className="track-meter"><LevelMeter reading={levels?.tracks[track.id]} label={`Mức track ${track.label ?? track.id}`} />
+              {levels?.tracks[track.id]?.clipped && <small className="track-warning" role="status">Clip ở {track.label ?? track.id}: hạ Volume.</small>}</div>
+            <label className="track-volume track-pan"><span className="mobile-mixer-label">Pan</span><input type="range" min="-1" max="1" step="0.01" aria-label={`Pan track ${track.label ?? track.id}`} value={state.pan}
+              onChange={event => setTrackMix(track.id, { pan: Number(event.target.value) })} /><output>{panDisplay(state.pan)}</output></label>
+            <div className="mix-toggles"><button type="button" className="toggle" aria-pressed={state.solo} aria-label={`Solo track ${track.label ?? track.id}`} onClick={() => setTrackMix(track.id, { solo: !state.solo })}>Solo</button>
+              <button type="button" className="toggle" aria-pressed={state.mute} aria-label={`Mute track ${track.label ?? track.id}`} onClick={() => setTrackMix(track.id, { mute: !state.mute })}>Mute</button></div>
+          </div>;
+        })}
+      </div>
+      <p className="hint">Chỉ hiện âm sắc tương thích với dữ liệu đã lưu của track (trống: cùng bộ tiếng; nhạc cụ giai điệu: đủ articulation). Đổi ánh xạ phím trống cần mở file nguồn.</p>
+    </section>
+
+    {mixerNotesList.length > 0 && <div className="panel pad mixer-notes" role="note">{mixerNotesList.map(note => <p key={note}>{note}</p>)}</div>}
+    </aside></div>
 
     {(playError || snapshot.error) && <p className="error" role="alert">{playError || snapshot.error}</p>}
     {warnings.length > 0 && <details className="panel warnings"><summary>Cảnh báo phát <span>{warnings.length}</span></summary><ul>{warnings.map(item => <li key={item}>{item}</li>)}</ul></details>}
 
     <TransportDock phase={snapshot.phase} sectionLabel={lastSection ? sections.find(section => section.id === lastSection)?.label : undefined}
-      canPlay={!!lastSection} onPlay={() => lastSection && play(lastSection)} onStop={stop} onRestart={() => { const id = current?.id ?? lastSection; if (id) play(id); }}
+      canPlay={!!lastSection} onPlay={() => lastSection && play(lastSection)} onStop={stop} onRestart={() => { const id = current?.id ?? lastSection; if (id === "sequence") { if (lastSequence) playSequence(lastSequence); } else if (id) play(id); }}
       repeat={repeat} onRepeat={value => { setRepeat(value); if (current) player.setLoop(value ? { startTick: 0, endTick: current.playable.score.durationTicks } : undefined); }}
       tempo={tempo} onTempo={edit(setTempo)} progress={current ? snapshot.tick / current.playable.score.durationTicks : 0}
       position={now ? `${now.chord?.symbol ?? "—"} · Ô ${now.bar} · Vị trí ${now.beat}` : undefined} />

@@ -1,0 +1,128 @@
+{
+ "pop": {
+  "styleId": "sty_7f6a15b791e3",
+  "mixer": {
+   "masterGainDb": -9,
+   "tracks": {
+    "0:10": {
+     "gainDb": 3,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:11": {
+     "gainDb": 4.1,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:12": {
+     "gainDb": -13,
+     "mute": false,
+     "pan": -0.265625,
+     "solo": false
+    },
+    "0:13": {
+     "gainDb": -2.7,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:14": {
+     "gainDb": -8.9,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:15": {
+     "gainDb": -10,
+     "mute": false,
+     "pan": 0.30158730158730157,
+     "solo": false
+    },
+    "0:2": {
+     "gainDb": 2,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:9": {
+     "gainDb": 6,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    }
+   }
+  },
+  "name": "Fixture Pop R06",
+  "category": "Pop"
+ },
+ "waltz": {
+  "styleId": "sty_948e92d4b059",
+  "mixer": {
+   "masterGainDb": -9,
+   "tracks": {
+    "0:10": {
+     "gainDb": 6,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:11": {
+     "gainDb": 0.3,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:3": {
+     "gainDb": -2.6,
+     "mute": false,
+     "pan": -0.34375,
+     "solo": false
+    },
+    "0:5": {
+     "gainDb": -13.4,
+     "mute": false,
+     "pan": 0.19047619047619047,
+     "solo": false
+    },
+    "0:8": {
+     "gainDb": -4.1,
+     "mute": false,
+     "pan": 0.4126984126984127,
+     "solo": false
+    }
+   }
+  },
+  "name": "Fixture Waltz R06",
+  "category": "Waltz"
+ },
+ "jazz": {
+  "styleId": "sty_cebbc0701d2d",
+  "mixer": {
+   "masterGainDb": -9,
+   "tracks": {
+    "0:10": {
+     "gainDb": -3.3,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:11": {
+     "gainDb": -1.4,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    },
+    "0:3": {
+     "gainDb": -4.6,
+     "mute": false,
+     "pan": 0,
+     "solo": false
+    }
+   }
+  },
+  "name": "Fixture Jazz R06",
+  "category": "Jazz"
+ }
+}

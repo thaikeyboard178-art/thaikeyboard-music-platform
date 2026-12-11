@@ -1,0 +1,273 @@
+{
+ "pop": {
+  "A": {
+   "main-a": {
+    "lufs": -22.702720813915242,
+    "peakDb": -7.926162930093579,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-b": {
+    "lufs": -22.67923243854429,
+    "peakDb": -7.92664390610181,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "sequence": {
+    "lufs": -22.53328746595087,
+    "peakDb": -7.926163574815709,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-a": {
+    "lufs": -22.601664186279745,
+    "peakDb": -7.926163574815709,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-c": {
+    "lufs": -22.721827478754587,
+    "peakDb": -5.845341709158804,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "master": {
+    "declared": -9,
+    "applied": -9,
+    "offsetDb": 0,
+    "matchedLufs": -22.6,
+    "limitedByMaximum": false
+   }
+  },
+  "B": {
+   "main-a": {
+    "lufs": -22.79539207745321,
+    "peakDb": -5.827634019081884,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-b": {
+    "lufs": -22.663984604017767,
+    "peakDb": -5.827840610103923,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "sequence": {
+    "lufs": -22.587041336608248,
+    "peakDb": -5.827634019081884,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-a": {
+    "lufs": -22.574132947841267,
+    "peakDb": -5.827635031770989,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-c": {
+    "lufs": -22.590477793155245,
+    "peakDb": -5.827635031770989,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "master": {
+    "declared": -9,
+    "applied": -6.1,
+    "offsetDb": 2.9,
+    "measuredBeforeLufs": -25.47,
+    "matchedLufs": -22.57,
+    "limitedByMaximum": false
+   }
+  }
+ },
+ "waltz": {
+  "A": {
+   "main-a": {
+    "lufs": -27.295127683061178,
+    "peakDb": -14.81747407992687,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-b": {
+    "lufs": -27.277458148572762,
+    "peakDb": -14.822721866082597,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "sequence": {
+    "lufs": -27.213538160825028,
+    "peakDb": -14.816023139359924,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-a": {
+    "lufs": -27.175732720473825,
+    "peakDb": -14.816023139359924,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-c": {
+    "lufs": -27.00107442232471,
+    "peakDb": -15.087282725515776,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "master": {
+    "declared": -9,
+    "applied": -9,
+    "offsetDb": 0,
+    "matchedLufs": -27.18,
+    "limitedByMaximum": false
+   }
+  },
+  "B": {
+   "main-a": {
+    "lufs": -28.246229629777513,
+    "peakDb": -12.622037291356303,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-b": {
+    "lufs": -27.96767466401586,
+    "peakDb": -12.61857071024817,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "sequence": {
+    "lufs": -27.316041814667155,
+    "peakDb": -9.536247793167824,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-a": {
+    "lufs": -27.21465220209846,
+    "peakDb": -9.583142195469271,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "progression-c": {
+    "lufs": -27.108107943725265,
+    "peakDb": -9.567880308027526,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "master": {
+    "declared": -9,
+    "applied": -8.3,
+    "offsetDb": 0.7,
+    "measuredBeforeLufs": -27.91,
+    "matchedLufs": -27.21,
+    "limitedByMaximum": false
+   }
+  }
+ },
+ "jazz": {
+  "A": {
+   "main-ab": {
+    "lufs": -33.344293135845405,
+    "peakDb": -15.719916761391588,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-a": {
+    "lufs": -33.54312755985981,
+    "peakDb": -16.475295568465413,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-b": {
+    "lufs": -33.6063989161621,
+    "peakDb": -16.152356018078137,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "master": {
+    "declared": -9,
+    "applied": -9,
+    "offsetDb": 0,
+    "matchedLufs": -33.34,
+    "limitedByMaximum": false
+   }
+  },
+  "B": {
+   "main-ab": {
+    "lufs": -33.35103853069104,
+    "peakDb": -15.851744538651054,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-a": {
+    "lufs": -33.52972811227034,
+    "peakDb": -16.938994445939603,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "main-b": {
+    "lufs": -33.57946571837413,
+    "peakDb": -16.393285170807676,
+    "voices": [
+     null,
+     null
+    ]
+   },
+   "master": {
+    "declared": -9,
+    "applied": -9.2,
+    "offsetDb": -0.2,
+    "measuredBeforeLufs": -33.15,
+    "matchedLufs": -33.35,
+    "limitedByMaximum": false
+   }
+  }
+ }
+}
