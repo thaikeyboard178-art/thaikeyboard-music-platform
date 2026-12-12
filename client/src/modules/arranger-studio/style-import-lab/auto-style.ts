@@ -2,7 +2,7 @@ import { compileArrangement } from "../arrangement";
 import { PPQ, type StudioSectionType, type TrackMix } from "../model";
 import { readProgressionText } from "../progression-text";
 import { hitWeight } from "../drum-key-map";
-import { compileSffStyle, describeSffTracks, describeTrackCoverage, suggestSectionMapping, type PackForImport, type TrackCoverage, type SectionMapping, type SffLabTrack, type SffSource, type SffTrackSettings } from "../sff-style";
+import { compileSffStyle, describeSffTracks, functionScore, withDerivedSections, describeTrackCoverage, suggestSectionMapping, type PackForImport, type TrackCoverage, type SectionMapping, type SffLabTrack, type SffSource, type SffTrackSettings } from "../sff-style";
 import { classifyRoles, computeBasicMix, defaultSourceWeight, genreGroupFor, type GenreGroup } from "../style-library/basic-mix";
 import { infoFromRows, toBasicTracks } from "../style-manager/mix-input";
 import { resolveTrackSettings, type MappingRegistry } from "./mapping-registry";
@@ -30,6 +30,8 @@ export interface SectionAvailability {
 }
 
 export interface AutoStyle {
+  /** The opened file with its derived one-bar Intro/Outro sections (R16B). Use it for every later compile. */
+  readonly source: SffSource;
   readonly mapping: SectionMapping;
   /** Explicit decisions only (a replaced timbre). Defaults are applied by {@link withAutoDefaults}. */
   readonly trackEdits: Readonly<Record<string, SffTrackSettings>>;
@@ -106,15 +108,20 @@ export function decideRegisters(rows: readonly SffLabTrack[], registers: Readonl
     if (shift === 0) continue;
     let best: { id: string; shift: number; sameFamily: boolean } | undefined;
     if (shift > largeShiftSemitones) {
+      const program = Number(row.sourcePrograms?.[0]?.split("/")[2]);
+      const sourceProgram = Number.isFinite(program) ? program : null;
+      const family = (row.sourceFamily ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const baseline = functionScore(chosen, chosenId, sourceProgram, family);
       for (const id of row.compatibleInstruments) {
         const candidate = pack.instruments?.[id];
         if (!candidate || id === chosenId) continue;
+        // R16B · The timbre never leaves its group, and never gets worse in musical function: a wider key range is no reason to
+        // turn a guitar, a sax or a pad into a piano. The sampler shifts the nearest sample instead.
+        const sameGroup = !!candidate.group && candidate.group === chosen.group;
+        if (!sameGroup && (chosen.group || !chosen.family || candidate.family !== chosen.family || functionScore(candidate, id, sourceProgram, family) < baseline)) continue;
         const candidateShift = shiftNeeded(register, candidate.keyRange);
-        const sameFamily = !!candidate.family && candidate.family === chosen.family;
-        // A different family must be clearly better (at most the threshold); the same family only has to be better by a few semitones.
-        const acceptable = sameFamily ? candidateShift + 3 <= shift : candidateShift <= largeShiftSemitones && candidateShift + 6 <= shift;
-        if (!acceptable) continue;
-        if (!best || candidateShift < best.shift || candidateShift === best.shift && sameFamily && !best.sameFamily) best = { id, shift: candidateShift, sameFamily };
+        if (candidateShift + 3 > shift) continue;
+        if (!best || candidateShift < best.shift) best = { id, shift: candidateShift, sameFamily: true };
       }
     }
     const label = row.sourceVoice || `Kênh ${row.sourceChannel}`;
@@ -163,10 +170,12 @@ export function decideCoverage(source: SffSource, mapping: SectionMapping | unde
     const label = row.sourceVoice || `Kênh ${row.sourceChannel}`;
     const current = settings[row.id];
     if (row.kind === "pitched" && !current?.instrumentId) {
+      // R16B · No timbre of the right kind exists. The track is reported as a LIMITATION (never silently given a piano); the placeholder
+      // instrument only keeps the Style valid while the track is muted.
       const fallback = row.compatibleInstruments[0];
       if (!fallback) continue;
       edits[row.id] = { instrumentId: fallback, mix: { mute: true } };
-      notices.push(`${label}: thiếu mẫu cho họ ${row.sourceFamily ?? "chưa rõ"} trong Sound Library; track được tắt tiếng. Chọn âm sắc khác trong Thiết lập nâng cao để nghe.`);
+      notices.push(`${label}: Sound Library chưa có âm sắc đúng loại cho voice này (program ${row.sourcePrograms?.[0] ?? "?"}, họ ${row.sourceFamily ?? "chưa rõ"}); track được tắt tiếng thay vì dùng âm sắc sai. Chọn âm sắc trong Thiết lập nâng cao nếu muốn nghe.`);
       continue;
     }
     if (row.kind !== "drum" || !current?.instrumentId) continue;
@@ -219,8 +228,9 @@ export function autoMixEdits(rows: readonly SffLabTrack[], settings: Readonly<Re
 }
 
 /** Automatic section mapping, track settings, register decisions and Basic Mix for one opened file. Pure: same input, same output. */
-export function autoProcess(source: SffSource, pack: PackForImport, registry: MappingRegistry, styleName = ""): AutoStyle {
+export function autoProcess(original: SffSource, pack: PackForImport, registry: MappingRegistry, styleName = ""): AutoStyle {
   const notices: string[] = [];
+  const source = withDerivedSections(original);
   const suggestions = suggestSectionMapping(source);
   const wanted = Object.fromEntries(sectionOrder.flatMap(id => suggestions[id] ? [[id, suggestions[id]!]] : [])) as SectionMapping;
   const settingsFor = (rows: readonly SffLabTrack[], edits: Readonly<Record<string, SffTrackSettings>> = {}) =>
@@ -269,6 +279,8 @@ export function autoProcess(source: SffSource, pack: PackForImport, registry: Ma
   const genre = genreGroupFor(styleName);
   const mixEdits = autoMixEdits(rows, settings, genre);
 
-  return { mapping, trackEdits, mixEdits, genre, availability, notices,
+  const derived = Object.values(mapping).filter(name => source.sections.some(section => section.name === name && !original.sections.includes(section)));
+  if (derived.length) notices.push(`Section một ô nhịp lấy trọn ô nhịp phù hợp của file: ${derived.join(", ")}.`);
+  return { source, mapping, trackEdits, mixEdits, genre, availability, notices,
     ...(base ? { tempoBpm: base.bpm, meter: base.meter as readonly [number, number] } : {}) };
 }

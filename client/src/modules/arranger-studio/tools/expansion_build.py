@@ -431,7 +431,9 @@ class Builder:
                                      'transforms': {'seconds': spec['seconds'], 'fade': spec['fade'], 'start': spec['start'], 'gainDb': round(gain, 2),
                                                     'channels': channels},
                                      'codec': CODEC, **({'mixInputs': inputs} if inputs else {})}
-            sample = {'id': f"r15-{instrument_id}-{sanitize(label)}", 'file': file, 'lowVelocity': spec['low'], 'highVelocity': spec['high']}
+            # R16B: the loudest layer always reaches velocity 127 (and the softest starts at 1), so no velocity falls outside every layer.
+            top = max(item['high'] for item in specs if item.get('hit') == spec.get('hit')) if drum else max(item['high'] for item in specs)
+            sample = {'id': f"r15-{instrument_id}-{sanitize(label)}", 'file': file, 'lowVelocity': spec['low'], 'highVelocity': 127 if spec['high'] == top else spec['high']}
             if drum:
                 sample['hit'] = spec['hit']
             else:

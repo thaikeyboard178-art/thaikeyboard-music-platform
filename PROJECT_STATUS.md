@@ -229,6 +229,16 @@ Tiếp tục từ checkpoint R12/handoff `050e855`. **Chưa merge `main`, chưa 
 - Quy trình Tải Style → tự xử lý → nghe thử → Lưu/Xuất bản chạy cho SFF1 và SFF2 mà không mở "Nâng cao". Ba vùng (thông tin, nghe thử, Nhạc cụ & Mixer); mọi thông số kỹ thuật vào vùng Nâng cao đóng sẵn; fixture chỉ ở dev. Nốt ngoài âm vực phát bằng nội suy mẫu, giữ quãng tám.
 - Không xóa chức năng nào. Kiểm thử: Arranger 401/401, full 1998/1998, Python 12, Chromium r13-simple 17/17; `check-style-manager` lượt đầu lỗi móc UI, thử lại 32/32. Xem [Audit R13](docs/arranger-studio/audits/MT-05V2-R13-AUDIT.md).
 
+## Arranger Studio V2 — MT-05V2.R16B (sửa chất lượng âm nhạc)
+
+Tiếp tục từ R16 `e21ac66` (chủ dự án **không chấp nhận R15 và R16** trên staging). **Chưa merge `main`, chưa deploy, không PR.** Production vẫn V42. Không có commit Codex nào trên nhánh khi fetch.
+
+- **Auto Voice Mapping:** nguyên nhân "nhiều track Piano" là `decideRegisters` đổi chéo họ sang preset có âm vực rộng nhất (mô phỏng: 69/118 lần đổi sang Piano). Nay **không rời nhóm âm sắc**, điểm chức năng theo chương trình GM + nhóm; Distortion→distortion-guitar, Acoustic Bass→bass đôi; không dùng Piano làm fallback. Giới hạn thật: chương trình 47 và 120–127 chưa có âm sắc (báo, tắt tiếng có thông báo).
+- **Sample Mapping:** `chooseSample` dùng lớp velocity gần nhất + dời cao độ cho mọi preset (cả runtime lẫn lúc dựng); Knight Upright lớp duy nhất 1–127; test 126 preset × velocity 1–127 × phím/hit.
+- **Intro/Outro:** ưu tiên section một ô nhịp của file; Intro/Ending dài lấy trọn ô nhịp có nhạc cuối làm section dẫn xuất (không cắt tùy tiện). Funk Pop Rock phát đủ 6 section.
+- **Bộ sinh Style:** viết lại theo câu nhạc và vai nhạc cụ (trống/bass/guitar quét/stab/pad), kiểm tra bằng `musicalChecks`; vẫn là bộ luật, **không phải AI**, biến thể khiêm tốn (Funk Pop Rock 0,03/0,07/0,09). Đề xuất LLM/thư viện mô-típ ở Audit R16B mục 5, **chưa làm, chờ phê duyệt**.
+- Kiểm thử lượt đầu, không retry: Arranger 510 (+3 bỏ qua), toàn bộ 2107 (+3 bỏ qua), mọi Chromium đạt (r16-ai 10). **Chưa nghe bằng tai.** Test cũ mã hóa thiết kế cũ được nêu ở mục 7 của [Audit R16B](docs/arranger-studio/audits/MT-05V2-R16B-AUDIT.md).
+
 ## Arranger Studio V2 — MT-05V2.R16 (AI Style Generator)
 
 Tiếp tục từ R15 `916a29b`. **Chưa merge `main`, chưa deploy, không PR.** Production vẫn V42.

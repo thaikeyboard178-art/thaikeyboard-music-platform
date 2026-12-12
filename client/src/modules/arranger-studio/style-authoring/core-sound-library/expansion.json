@@ -5919,7 +5919,7 @@
      "id": "r15-knight-upright-9-1",
      "file": "r15-knight-upright-9-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 9,
      "detune": 7
     },
@@ -5927,14 +5927,14 @@
      "id": "r15-knight-upright-13-1",
      "file": "r15-knight-upright-13-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 13
     },
     {
      "id": "r15-knight-upright-17-1",
      "file": "r15-knight-upright-17-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 17,
      "detune": 7
     },
@@ -5942,14 +5942,14 @@
      "id": "r15-knight-upright-21-1",
      "file": "r15-knight-upright-21-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 21
     },
     {
      "id": "r15-knight-upright-25-1",
      "file": "r15-knight-upright-25-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 25,
      "detune": -10
     },
@@ -5957,14 +5957,14 @@
      "id": "r15-knight-upright-29-1",
      "file": "r15-knight-upright-29-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 29
     },
     {
      "id": "r15-knight-upright-33-1",
      "file": "r15-knight-upright-33-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 33,
      "detune": -6
     },
@@ -5972,70 +5972,70 @@
      "id": "r15-knight-upright-37-1",
      "file": "r15-knight-upright-37-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 37
     },
     {
      "id": "r15-knight-upright-41-1",
      "file": "r15-knight-upright-41-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 41
     },
     {
      "id": "r15-knight-upright-45-1",
      "file": "r15-knight-upright-45-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 45
     },
     {
      "id": "r15-knight-upright-49-1",
      "file": "r15-knight-upright-49-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 49
     },
     {
      "id": "r15-knight-upright-53-1",
      "file": "r15-knight-upright-53-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 53
     },
     {
      "id": "r15-knight-upright-57-1",
      "file": "r15-knight-upright-57-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 57
     },
     {
      "id": "r15-knight-upright-61-1",
      "file": "r15-knight-upright-61-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 61
     },
     {
      "id": "r15-knight-upright-65-1",
      "file": "r15-knight-upright-65-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 65
     },
     {
      "id": "r15-knight-upright-69-1",
      "file": "r15-knight-upright-69-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 69
     },
     {
      "id": "r15-knight-upright-73-1",
      "file": "r15-knight-upright-73-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 73,
      "detune": 11
     },
@@ -6043,7 +6043,7 @@
      "id": "r15-knight-upright-77-1",
      "file": "r15-knight-upright-77-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 77,
      "detune": 12
     },
@@ -6051,7 +6051,7 @@
      "id": "r15-knight-upright-81-1",
      "file": "r15-knight-upright-81-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 81,
      "detune": 15
     },
@@ -6059,7 +6059,7 @@
      "id": "r15-knight-upright-85-1",
      "file": "r15-knight-upright-85-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 85,
      "detune": 13
     },
@@ -6067,7 +6067,7 @@
      "id": "r15-knight-upright-89-1",
      "file": "r15-knight-upright-89-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 89,
      "detune": 39
     },
@@ -6075,7 +6075,7 @@
      "id": "r15-knight-upright-93-1",
      "file": "r15-knight-upright-93-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 93,
      "detune": 51
     },
@@ -6083,7 +6083,7 @@
      "id": "r15-knight-upright-96-1",
      "file": "r15-knight-upright-96-1.mp3",
      "lowVelocity": 1,
-     "highVelocity": 70,
+     "highVelocity": 127,
      "rootMidi": 96
     }
    ],
@@ -10783,8 +10783,7 @@
    "kind": "pitched",
    "revision": "r15-1",
    "gmPrograms": [
-    60,
-    69
+    60
    ],
    "character": "warm round horn",
    "role": "pad",

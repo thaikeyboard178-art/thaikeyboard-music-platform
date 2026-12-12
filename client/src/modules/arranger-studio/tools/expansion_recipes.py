@@ -416,7 +416,7 @@ def cyborg_zinc(ctx):
 # --- Brass -----------------------------------------------------------------------------------------------------------------------------
 B = 'Brass/'
 for _id, _name, _gm, _chr, _folder, _kw in (
-    ('french-horn-sus', 'French Horn — Sustained', [60, 69], 'warm round horn', B + 'F Horn/sus/', dict(layers=[r'_v1_', r'_v3_'])),
+    ('french-horn-sus', 'French Horn — Sustained', [60], 'warm round horn', B + 'F Horn/sus/', dict(layers=[r'_v1_', r'_v3_'])),
     ('french-horn-muted', 'French Horn — Muted', [60], 'stopped, distant horn', B + 'F Horn/mute/', dict(layers=[r'_v1_', r'_v2_'])),
     ('tenor-trombone-sus', 'Tenor Trombone — Sustained', [57], 'smooth tenor trombone', B + 'Tenor Trombone/sus/', dict(layers=[r'_v1_', r'_v2_'])),
     ('tenor-trombone-vib', 'Tenor Trombone — Vibrato', [57], 'soloistic trombone with vibrato', B + 'Tenor Trombone/vib/', dict()),

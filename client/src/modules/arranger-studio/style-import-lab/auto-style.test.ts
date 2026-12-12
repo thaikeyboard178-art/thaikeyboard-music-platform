@@ -77,19 +77,36 @@ describe("R13 automatic Style processing", () => {
   it("keeps the first choice when no other timbre does clearly better", () => {
     const rows = [{ id: "t", kind: "pitched", sourceVoice: "Lead", sourceChannel: 1, compatibleInstruments: ["flute", "piano"] }] as never;
     const decisions = decideRegisters(rows, new Map([["t", { low: 40, high: 70 }]]), { t: { instrumentId: "flute" } }, pack);
-    // Piano covers the register, a different family, so it is chosen; with only the flute available the flute stays.
-    expect(decisions[0]).toMatchObject({ instrumentId: "piano", replacedFrom: "flute", shiftSemitones: 0 });
+    // R16B: Piano covers the register but is a different family. A flute is never turned into a piano; the sampler shifts the flute.
+    expect(decisions[0]).toMatchObject({ instrumentId: "flute", shiftSemitones: 20 });
+    expect(decisions[0]?.replacedFrom).toBeUndefined();
     const alone = decideRegisters([{ ...(rows as never as object[])[0], compatibleInstruments: ["flute"] }] as never, new Map([["t", { low: 40, high: 70 }]]), { t: { instrumentId: "flute" } }, pack);
     expect(alone[0]).toMatchObject({ instrumentId: "flute", shiftSemitones: 20 });
     expect(alone[0]?.replacedFrom).toBeUndefined();
   });
 
-  it("reports a section the engine cannot build instead of dropping it silently", () => {
+  it("R16B: a two-bar Intro is played from its own closing bar, not dropped and not cut arbitrarily", () => {
     const result = autoProcess(source(section("Main A", [track(14, [0, 121, 16])], [note(14, 64, 0)]),
-      section("Intro", [track(14, [0, 121, 16])], [note(14, 64, 0)], 2)), pack, withFlute);
+      section("Intro", [track(14, [0, 121, 16]), track(9, [127, 0, 0])], [note(14, 64, 0), note(14, 67, 7680 + 960), note(9, 38, 100), note(9, 38, 7680 + 960)], 2)), pack, withFlute);
+    expect(result.mapping).toEqual({ "main-a": "Main A", intro: "Intro · ô cuối" });
+    expect(result.availability.intro.ok).toBe(true);
+    expect(result.source.sections.find(item => item.name === "Intro")?.bars).toBe(2);
+    expect(result.source.sections.find(item => item.name === "Intro · ô cuối")).toMatchObject({ bars: 1, startTick: 7680, endTick: 15360 });
+    expect(result.notices.join(" ")).toMatch(/Intro · ô cuối/);
+  });
+
+  it("R16B: a file's own one-bar Intro is preferred to a derived one", () => {
+    const result = autoProcess(source(section("Main A", [track(14, [0, 121, 16])], [note(14, 64, 0)]),
+      section("Intro B", [track(9, [127, 0, 0])], [note(9, 38, 100)], 4), section("Intro A", [track(9, [127, 0, 0])], [note(9, 38, 100)])), pack, withFlute);
+    expect(result.mapping.intro).toBe("Intro A");
+    expect(result.source.sections.map(item => item.name)).not.toContain("Intro B · ô cuối");
+  });
+
+  it("reports a section the engine cannot build instead of dropping it silently", () => {
+    const broken = { ...section("Intro", [track(14, [0, 121, 16])], [note(14, 64, 0)]), timingChanges: [{ tick: 0, field: "bpm", value: 90 }] };
+    const result = autoProcess(source(section("Main A", [track(14, [0, 121, 16])], [note(14, 64, 0)]), broken), pack, withFlute);
     expect(result.mapping).toEqual({ "main-a": "Main A" });
     expect(result.availability.intro.ok).toBe(false);
-    expect(result.availability.intro.reason).toMatch(/một ô nhịp/);
     expect(result.notices.join(" ")).toMatch(/Intro/);
   });
 
@@ -139,6 +156,6 @@ describe("R14 coverage decisions in automatic processing", () => {
     expect(result.trackEdits["0:7"]?.mix?.mute).toBe(true);
     expect(result.trackEdits["0:3"]?.mix?.mute).toBe(true);
     expect(result.trackEdits["0:10"]).toBeUndefined();
-    expect(result.notices.join(" ")).toMatch(/thiếu mẫu cho họ Sound FX/);
+    expect(result.notices.join(" ")).toMatch(/chưa có âm sắc đúng loại/);
   });
 });

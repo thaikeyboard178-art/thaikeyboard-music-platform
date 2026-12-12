@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createCoreSoundPack } from "../core-sound-library";
-import { compileSffStyle, suggestSectionMapping, type SffSource } from "../sff-style";
+import { compileSffStyle, suggestSectionMapping, withDerivedSections, type SffSource } from "../sff-style";
 import type { Playback } from "../style-library/document";
 import { testDocument, testPack } from "../style-library/test-support";
 import { toPlaybackDocument } from "../style-library/model";
@@ -12,6 +12,8 @@ import { compileProject, createProject, textToBars, type StudioProject } from ".
 import { validateStyle } from "../style";
 import { creativityLevels } from "./proposal";
 import { generateVariantSync } from "./variant";
+import { analyzeStyle } from "./analysis";
+import { musicalChecks } from "./musical-checks";
 
 const now = "2026-12-12T00:00:00.000Z";
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,11 +48,13 @@ describe.skipIf(!dir)("R16 · local real style files", () => {
   it("generates, validates and compiles a variant of every file in R16_STYLE_DIR", () => {
     const pack = createCoreSoundPack(file => file, () => 0);
     const rows = readdirSync(dir!).filter(name => /\.(sty|prs|bcs)$/i.test(name)).sort().map(name => {
-      const source = parse(join(dir!, name));
+      const source = withDerivedSections(parse(join(dir!, name)));
       const { style } = compileSffStyle(source, { sections: suggestSectionMapping(source), soundPack: pack, title: name });
       const row: Record<string, unknown> = { file: name, tracks: style.tracks.length };
       for (const level of creativityLevels) {
         const made = generateVariantSync(style, { level, seed: 5 });
+        const failed = musicalChecks(analyzeStyle(style), made.proposal).filter(check => !check.ok);
+        expect(failed, `${name} ${level}: ${failed.map(check => `${check.id}: ${check.detail}`).join(" | ")}`).toEqual([]);
         row[level] = { difference: +made.report.difference.toFixed(3), backbeat: +made.report.backbeatKept.toFixed(3), density: +made.report.densityRatio.toFixed(3), lock: +made.report.bassKickLock.toFixed(3), origLock: +made.report.originalBassKickLock.toFixed(3) };
       }
       return row;

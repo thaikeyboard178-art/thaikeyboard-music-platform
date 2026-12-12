@@ -5,7 +5,7 @@ import { ArrangerPlayer } from "../player";
 import { readProgressionText } from "../progression-text";
 import { planStyleRestore } from "./configuration-restore";
 import { CoverageReport } from "./CoverageReport";
-import { compileSffStyle, describePlaybackRegister, describeSffTracks, describeSffWarnings, suggestSectionMapping, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
+import { compileSffStyle, describePlaybackRegister, describeSffTracks, describeSffWarnings, suggestSectionMapping, withDerivedSections, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
 import { labApi, labSoundPack, resolveLabSoundPack } from "./sound-pack";
 import { instrumentAudition } from "./instrument-audition";
 import { MappingControls, downloadConfiguration } from "./MappingControls";
@@ -169,8 +169,9 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       setSavedSignature("");
       setDockSection(undefined);
     }
-    void loadSource(selection, abort.signal).then(result => {
+    void loadSource(selection, abort.signal).then(loaded => {
       if (abort.signal.aborted) return;
+      const result = withDerivedSections(loaded);
       rememberedSource.current = prior;
       setSource(result);
       // R13: opening a file IS the configuration. Sections, timbres, registers and the starting mix are decided here, once per file

@@ -117,6 +117,9 @@ interface ImportInstrument {
   readonly keyRange?: readonly [number, number];
   /** R15 · General MIDI programs the preset is meant to stand for. Absent in older packs. */
   readonly gmPrograms?: readonly number[];
+  /** R16B · Timbre group of the preset (bass, nylon-guitar, organ, ...). A mapping never leaves it for a wider-range preset. */
+  readonly group?: string;
+  readonly role?: string;
   readonly samples: readonly ImportSample[];
 }
 
@@ -159,23 +162,69 @@ const voiceNames: Readonly<Record<string, string>> = referencePlan.voiceCatalog;
 const stageVoices: Readonly<Record<string, string>> = referencePlan.voiceMap.byBank;
 const byName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+const introPattern = /^intro\b/;
+const endingPattern = /^(ending|outro)\b/;
+
+/** Intro and Ending candidates of a file, one bar first (the engine plays them as one bar), then the shortest. */
+function oneBarFirst(source: SffSource, pattern: RegExp, preferred: readonly string[]): string | undefined {
+  const candidates = source.sections.filter(section => pattern.test(byName(section.name)));
+  const order = (section: SffSourceSection) => [section.bars === 1 ? 0 : 1, section.bars, preferred.indexOf(byName(section.name)) < 0 ? 99 : preferred.indexOf(byName(section.name))];
+  return [...candidates].sort((x, y) => { const [a, b] = [order(x), order(y)]; return a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]!; })[0]?.name;
+}
+
 /** Suggestions can be edited per file. The approved reference mapping is selected by checksum. */
 export function suggestSectionMapping(source: SffSource): SectionMapping {
-  if (source.sha256 === referencePlan.sourceSha256) return { ...referencePlan.sectionMap };
   const sections = source.sections.map(section => ({ section, key: byName(section.name) }));
+  // R16B · Intro/Outro: the engine plays them as ONE bar, so a file's own one-bar Intro/Ending is used when it has one; otherwise the
+  // closing/opening bar prepared by withDerivedSections (a real bar of the file, never an arbitrary cut) is chosen.
+  const intro = oneBarFirst(source, introPattern, ["intro", "intro a"]);
+  const outro = oneBarFirst(source, endingPattern, ["ending", "ending a", "outro"]);
+  if (source.sha256 === referencePlan.sourceSha256) return { ...referencePlan.sectionMap, ...(intro ? { intro } : {}), ...(outro ? { outro } : {}) };
   const first = (...labels: string[]) => sections.find(({ key }) => labels.includes(key))?.section.name;
   const mains = sections.filter(({ key }) => /^main\b/.test(key)).map(({ section }) => section.name);
   const fills = sections.filter(({ key }) => /^fill\b/.test(key)).map(({ section }) => section.name);
   const firstMain = first("main a", "verse", "verse a", "verse 1") ?? mains[0];
   const firstFill = first("fill a", "fill in aa", "turn a") ?? fills[0];
   return {
-    intro: first("intro", "intro a"),
+    intro,
     "main-a": firstMain,
     "main-b": first("chorus", "verse b", "verse 2") ?? mains.find(name => name !== firstMain),
     "fill-a": firstFill,
     "fill-b": first("turn b") ?? fills.find(name => name !== firstFill),
-    outro: first("outro", "ending", "ending a"),
+    outro,
   };
+}
+
+/**
+ * R16B · An Intro or Ending longer than one bar cannot be played as the engine's one-bar Intro/Outro, and cutting it anywhere would
+ * break the music. The bar that carries the section's FUNCTION is taken whole instead: the LAST sounding bar of an Ending (the closing
+ * cadence and the final hit) and the LAST sounding bar of an Intro (the lead-in that lands on the Main downbeat). Every note that starts in
+ * that bar is kept with its own timing and velocity; a note that sounds into it from the bar before is not retimed (it is counted in
+ * `carryIn` and reported). The derived section is added next to the original, named after it; the file's own sections stay untouched.
+ * A section that already has a one-bar sibling is left alone, and the function is idempotent.
+ */
+export function withDerivedSections(source: SffSource): SffSource {
+  const added: SffSourceSection[] = [];
+  for (const pattern of [introPattern, endingPattern]) {
+    const family = source.sections.filter(section => pattern.test(byName(section.name)));
+    if (!family.length || family.some(section => section.bars === 1)) continue;
+    const base = [...family].sort((x, y) => x.bars - y.bars)[0]!;
+    if (base.notes === undefined || base.timingChanges?.length || (base.endTick - base.startTick) % base.bars) continue;
+    const barTicks = (base.endTick - base.startTick) / base.bars;
+    // The last bar that actually sounds: an Ending that rings out silently should still give its closing music, not an empty bar.
+    let bar = base.bars - 1;
+    while (bar > 0 && !base.notes.some(note => note.start >= base.startTick + bar * barTicks && note.start < base.startTick + (bar + 1) * barTicks)) bar -= 1;
+    const startTick = base.startTick + bar * barTicks;
+    const endTick = startTick + barTicks;
+    const name = `${base.name} · ô cuối`;
+    if (source.sections.some(section => section.name === name)) continue;
+    const notes = base.notes.filter(note => note.start >= startTick && note.start < endTick);
+    const carried = base.notes.filter(note => note.start < startTick && note.end > startTick).length;
+    added.push({ ...base, name, startTick, endTick, bars: 1, notes,
+      controls: base.controls?.filter(control => control.tick >= startTick && control.tick < endTick),
+      carryIn: carried || undefined });
+  }
+  return added.length ? { ...source, sections: [...source.sections, ...added] } : source;
 }
 
 function mappedSections(source: SffSource, mapping: SectionMapping) {
@@ -421,10 +470,52 @@ function sourceProgram(choice: TrackChoice): number | null {
  */
 export function functionScore(instrument: ImportInstrument, id: string, program: number | null, family: string): number {
   let score = 0;
-  if (program !== null && instrument.gmPrograms?.includes(program)) score += 1000;
+  if (program !== null && instrument.gmPrograms?.includes(program)) score += 1000 + (instrument.gmPrograms[0] === program ? 50 : 0);
+  // A guitar program asks for a rhythm/comping guitar, not an oscillator lead that merely lists the same program.
+  if (program !== null && program >= 24 && program < 32 && instrument.role === "lead") score -= 30;
+  // R16B · the timbre GROUP of the program (bass, nylon guitar, organ, saxophone, ...) comes before the coarse family.
+  if (program !== null && instrument.group && timbreGroupsOfProgram(program).includes(instrument.group)) score += 400;
   if (family && instrument.gmPrograms?.some(candidate => byName(gmFamilyOfProgram(candidate) ?? "") === family)) score += 200;
   if (family && byName(instrument.family ?? familyByInstrument[id] ?? "") === family) score += 100;
   return score;
+}
+
+/**
+ * R16B · The Sound Library groups that can honestly stand for a General MIDI program. A preset outside these groups is never chosen
+ * for the program, however wide its key range: a timbre of the wrong kind is worse than a shifted sample of the right kind.
+ * An empty list means the library has no such timbre (sound effects), which is reported, not covered with a piano.
+ */
+export function timbreGroupsOfProgram(pc: number): readonly string[] {
+  if (pc < 0 || pc > 127) return [];
+  if (pc < 4) return pc === 2 ? ["acoustic-piano", "electric-piano"] : ["acoustic-piano"];
+  if (pc < 8) return ["electric-piano"];
+  if (pc < 16) return ["chromatic-percussion"];
+  if (pc === 21) return ["accordion"];
+  if (pc === 22) return ["organ"];
+  if (pc < 24) return ["organ", "accordion"];
+  if (pc === 24) return ["nylon-guitar"];
+  if (pc === 25) return ["steel-guitar"];
+  if (pc < 29) return ["electric-guitar-clean"];
+  if (pc < 32) return ["overdrive-lead"];
+  if (pc < 40) return ["bass"];
+  if (pc === 46) return ["plucked-strings", "strings"];
+  if (pc === 47) return [];
+  if (pc < 52) return pc >= 50 ? ["strings", "synth-pad"] : ["strings"];
+  if (pc < 55) return ["synth-pad"];
+  if (pc === 55) return ["brass"];
+  if (pc < 64) return ["brass"];
+  if (pc < 68) return ["saxophone"];
+  if (pc < 80) return ["woodwind"];
+  if (pc < 88) return pc === 84 || pc === 85 ? ["overdrive-lead", "synth-lead"] : ["synth-lead"];
+  if (pc < 96) return ["synth-pad"];
+  if (pc < 104) return ["synth-pad", "synth-lead"];
+  if (pc < 107) return ["steel-guitar", "plucked-strings"];
+  if (pc === 107) return ["plucked-strings"];
+  if (pc === 108) return ["chromatic-percussion"];
+  if (pc === 109 || pc === 111) return ["woodwind"];
+  if (pc === 110) return ["strings"];
+  if (pc < 120) return ["chromatic-percussion", "percussion"];
+  return [];
 }
 
 function defaultInstrument(choice: TrackChoice, pack: PackForImport) {
@@ -441,7 +532,9 @@ function defaultInstrument(choice: TrackChoice, pack: PackForImport) {
     const score = functionScore(instrument, id, program, family);
     if (score > bestScore) { best = id; bestScore = score; }
   }
-  return best;
+  // R16B · a program the library has no timbre group for gets NO instrument (reported by the caller), not whatever matched a coarse name.
+  const grouped = Object.values(pack.instruments ?? {}).some(instrument => instrument.group);
+  return grouped && program !== null && bestScore < 400 ? null : best;
 }
 
 export function describeSffTracks(source: SffSource, mapping?: SectionMapping, pack: PackForImport = voiceCheckPack): SffLabTrack[] {
@@ -473,7 +566,8 @@ type SoundChoice = { sound?: UsableSound; error?: string; warnings: readonly str
 function noteSound(note: SffNote, choice: TrackChoice, config: SffTrackSettings, instrumentId: string, pack: PackForImport,
   available: readonly DrumSound[]): SoundChoice {
   const instrument = getInstrument(pack, instrumentId);
-  const atVelocity = (sample: ImportSample) => sample.lowVelocity <= note.velocity && sample.highVelocity >= note.velocity;
+  // R16B · A velocity with no layer of its own uses the nearest layer (as the sound bank does), so no note is dropped or rejected for it.
+  const atVelocity = (_sample: ImportSample) => true;
   const warnings: string[] = [];
   if (choice.kind === "drum") {
     const resolution = resolveKey(choice, note.pitch, available, config.drumMap);
@@ -730,6 +824,12 @@ function compileSection(kind: StudioSectionType, section: SffSourceSection, plan
     const context = choice.entries.find(entry => entry.section === section);
     if (!context) continue;
     const selector = context.track.selector;
+    // R16B · The engine plays Intro on drums only (schema 2). The melodic tracks of the source bar are left out of that
+    // section, and the report says so; the Style stays valid instead of the whole Intro/Outro being refused.
+    if (kind === "intro" && choice.kind !== "drum") {
+      if (context.notes.length) warnings.add(`${section.name} · ${selector}: Intro chỉ phát tiếng trống; ${context.notes.length} nốt giai điệu của track không đưa vào Intro.`);
+      continue;
+    }
     const ruleCount = section.casm.rules.filter(rule => rule.source === context.track.sourceChannel).length;
     if (context.track.bankAndProgram0.length > 1) throw new Error(`${section.name} · ${selector}: thay đổi chương trình trong section chưa được phát.`);
     if (ruleCount > 1) throw new Error(`${section.name} · ${selector}: có nhiều luật CASM cho một source channel.`);

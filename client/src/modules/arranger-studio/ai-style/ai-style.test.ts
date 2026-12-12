@@ -7,6 +7,7 @@ import { compileProject, createProject, readProject, storedProject, switchStyle,
 import { resolveVariant, withStyle } from "./apply";
 import { analyzeStyle } from "./analysis";
 import { composeVariant } from "./composer";
+import { musicalChecks } from "./musical-checks";
 import { acceptanceFixtures, funkPopRockFixture } from "./fixtures";
 import { applyProposal, checkProposal, creativityLevels, type Creativity, type StyleVariantProposal } from "./proposal";
 import { buildVariant, generateVariant, generateVariantSync, localProvider, measureVariant, type VariantProvider } from "./variant";
@@ -56,24 +57,28 @@ describe.each(acceptanceFixtures)("R16 · $group", ({ style }) => {
     expect(keyOf(style)).toBe(before);
   });
 
-  it("is musically different, more so with the level, and keeps the band's character", () => {
-    const report = (level: Creativity) => {
-      const seeds = [1, 2, 3, 4];
-      const rows = seeds.map(seed => generateVariantSync(style, { level, seed }).report);
-      const mean = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((s, r) => s + pick(r), 0) / rows.length;
-      return { difference: mean(r => r.difference), backbeat: mean(r => r.backbeatKept), density: rows.map(r => r.densityRatio), lock: mean(r => r.bassKickLock), originalLock: rows[0]!.originalBassKickLock };
-    };
-    const light = report("light"), medium = report("medium"), high = report("high");
-    expect(light.difference).toBeGreaterThan(0.02);
-    expect(medium.difference).toBeGreaterThan(light.difference);
-    expect(high.difference).toBeGreaterThan(medium.difference);
-    expect(medium.difference).toBeGreaterThanOrEqual(0.25);
-    for (const r of [light, medium, high]) for (const ratio of r.density) { expect(ratio).toBeGreaterThan(0.6); expect(ratio).toBeLessThan(1.6); }
-    expect(light.backbeat).toBeGreaterThanOrEqual(0.8);
-    expect(medium.backbeat).toBeGreaterThanOrEqual(0.8);
-    // the bass is composed against the new kick: it stays close to the original's own kick-bass relationship
-    expect(medium.lock).toBeGreaterThanOrEqual(0.6);
-    expect(medium.lock).toBeGreaterThanOrEqual(medium.originalLock - 0.35);
+  it("R16B · is arranged, not shuffled: the variant differs, more so with the level, and every musical check holds", () => {
+    const analysis = analyzeStyle(style);
+    const rows = (["light", "medium", "high"] as const).map(level => {
+      const made = [1, 2, 3, 4].map(seed => generateVariantSync(style, { level, seed }));
+      for (const item of made) {
+        const failed = musicalChecks(analysis, item.proposal).filter(check => !check.ok);
+        expect(failed, `${level}/${item.proposal.seed}: ${failed.map(check => `${check.id}: ${check.detail}`).join(" | ")}`).toEqual([]);
+      }
+      return made.reduce((sum, item) => sum + item.report.difference, 0) / made.length;
+    });
+    // the ratio is only a sanity bound (the groove loops, so a musical variant is a modest change); the checks above are the evidence
+    expect(rows[0]).toBeGreaterThan(0.005);
+    expect(rows[1]).toBeGreaterThan(rows[0]!);
+    expect(rows[2]).toBeGreaterThanOrEqual(rows[1]! - 0.01);
+    expect(rows[2]).toBeLessThan(0.6);
+  });
+
+  it("R16B · every operator the arranger applied is written in the summary", () => {
+    const made = generateVariantSync(style, { level: "medium", seed: 2 });
+    expect(made.proposal.summary.length).toBeGreaterThan(1);
+    expect(made.proposal.summary.join(" ")).toMatch(/kick|snare|stab|bass|ghi-ta|fill|hi-hat/);
+    expect(made.proposal.generator.name).toBe("local-arranger");
   });
 
   it("plays on the current engine with different chord progressions, transpose, tempo, in Global and Section Mode", () => {

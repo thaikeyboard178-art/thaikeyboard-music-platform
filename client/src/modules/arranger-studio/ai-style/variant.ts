@@ -70,7 +70,9 @@ export function measureVariant(analysis: StyleAnalysis, proposal: StyleVariantPr
       const original = drum.sections[info.type]!;
       const nextNotes = (section?.[drum.trackId] ?? original.notes.map(n => [n.tick, n.duration, n.velocity, n.v] as const));
       const snaresOld = new Map<number, number>();
-      for (const n of original.notes) if (hitClassOf(drum.trackId, n.v) === "snare") { const s = step(n.tick) % analysis.grid.stepsPerBar; snaresOld.set(s, (snaresOld.get(s) ?? 0) + 1); }
+      // R16B · the backbeat is the ACCENTED snare (at least three quarters of the loudest snare); ghost notes are not part of it
+      const loudest = Math.max(1, ...original.notes.filter(n => hitClassOf(drum.trackId, n.v) === "snare").map(n => n.velocity));
+      for (const n of original.notes) if (hitClassOf(drum.trackId, n.v) === "snare" && n.velocity >= 0.75 * loudest) { const s = step(n.tick) % analysis.grid.stepsPerBar; snaresOld.set(s, (snaresOld.get(s) ?? 0) + 1); }
       const back = [...snaresOld.entries()].filter(([, c]) => c >= 0.6 * original.bars).map(([s]) => s);
       const nowSnare = new Set<number>();
       for (const n of nextNotes) { if (hitClassOf(drum.trackId, n[3]) === "snare") nowSnare.add(step(n[0])); if (hitClassOf(drum.trackId, n[3]) === "kick") newKicks.add(step(n[0])); }

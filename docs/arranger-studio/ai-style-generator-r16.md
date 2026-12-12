@@ -63,3 +63,7 @@ R16_STYLE_DIR=/duong/dan/ngoai/repo R16_REPORT_OUT=/tmp/r16.json pnpm exec vites
 ```
 
 Chromium: `tools/check-r16-ai.mjs` (cần môi trường tích hợp như `check-r09-midi.mjs`).
+
+## R16B — bộ soạn phiên bản 2 (`local-arranger`)
+
+Bộ soạn ngẫu nhiên của R16 đã được thay bằng bộ soạn theo câu nhạc và vai nhạc cụ (xem mục 5 của [Audit R16B](audits/MT-05V2-R16B-AUDIT.md)). Giao diện, định dạng đề xuất (`thaikeyboard-style-variant` v1), `checkProposal` và `VariantProvider` **không đổi**; chỉ `generator.name` thành `local-arranger` (phiên bản 2) và `summary` liệt kê từng toán tử đã áp dụng. `ai-style/musical-checks.ts` là cổng chất lượng âm nhạc cho mọi nhà cung cấp (kể cả mô hình ngôn ngữ về sau).

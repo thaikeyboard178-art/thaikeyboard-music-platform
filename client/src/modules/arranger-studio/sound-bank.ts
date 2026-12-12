@@ -42,6 +42,30 @@ interface Sample extends Omit<SampleDefinition, "url"> {
   readonly releaseSeconds: number;
 }
 
+/** Distance from a velocity to a sample's velocity layer; 0 inside the layer. */
+const velocityGap = (sample: Pick<SampleDefinition, "lowVelocity" | "highVelocity">, velocity: number) =>
+  velocity < sample.lowVelocity ? sample.lowVelocity - velocity : velocity > sample.highVelocity ? velocity - sample.highVelocity : 0;
+
+/**
+ * R16B · Picks the sample for one note. The velocity layer containing the velocity wins; when the preset has no layer there (a
+ * partial layer set, e.g. 1–70 only) the NEAREST layer is used instead of failing, so no note is ever dropped for velocity. The pitch
+ * is then matched by the closest root and the sampler shifts it. Articulation is never relaxed here.
+ */
+export function chooseSample<S extends Omit<SampleDefinition, "url">>(all: readonly S[], event: ScoreEvent, cycle: number, roundRobin: boolean): { sample: S; rate: number } | undefined {
+  const sameArticulation = all.filter(sample => sample.articulation === event.articulation &&
+    (event.kind === "hit" ? sample.hit === event.hit : sample.rootMidi !== undefined));
+  if (!sameArticulation.length) return undefined;
+  const gap = Math.min(...sameArticulation.map(sample => velocityGap(sample, event.velocity)));
+  const candidates = sameArticulation.filter(sample => velocityGap(sample, event.velocity) === gap);
+  if (event.kind === "hit") return { sample: candidates[(event.id + cycle) % candidates.length]!, rate: 1 };
+  let closest = candidates[0]!;
+  for (const sample of candidates) if (Math.abs(sample.rootMidi! - event.midi) < Math.abs(closest.rootMidi! - event.midi)) closest = sample;
+  const root = closest.rootMidi!;
+  const takes = roundRobin ? candidates.filter(sample => sample.rootMidi === root) : [];
+  const sample = takes.length ? takes[(event.id + cycle) % takes.length]! : closest;
+  return { sample, rate: 2 ** ((event.midi - root - (sample.detune ?? 0) / 100) / 12) };
+}
+
 export interface SoundBank extends Ref {
   readonly stats: { sampleCount: number; downloadBytes: number; decodedBytes: number; loadMs: number };
   select(instrumentId: string, event: ScoreEvent, cycle: number): { sample: Sample; rate: number };
@@ -164,27 +188,8 @@ export async function loadSoundBank(
     id: pack.id, revision: pack.revision,
     stats: { sampleCount: definitions.length, downloadBytes, decodedBytes, loadMs: performance.now() - started },
     select(instrumentId, event, cycle) {
-      const candidates = (samples.get(instrumentId) ?? []).filter(sample =>
-        sample.articulation === event.articulation &&
-        sample.lowVelocity <= event.velocity && sample.highVelocity >= event.velocity);
-      if (event.kind === "hit") {
-        const takes = candidates.filter(sample => sample.hit === event.hit);
-        const sample = takes[(event.id + cycle) % takes.length];
-        if (sample) return { sample, rate: 1 };
-      } else {
-        let closest: Sample | undefined;
-        for (const sample of candidates) {
-          if (sample.rootMidi !== undefined && (!closest || Math.abs(sample.rootMidi - event.midi) < Math.abs(closest.rootMidi! - event.midi))) {
-            closest = sample;
-          }
-        }
-        if (closest) {
-          const root = closest.rootMidi!;
-          const takes = pack.instruments[instrumentId].roundRobin ? candidates.filter(sample => sample.rootMidi === root) : [];
-          const sample = takes.length ? takes[(event.id + cycle) % takes.length] : closest;
-          return { sample, rate: 2 ** ((event.midi - root - (sample.detune ?? 0) / 100) / 12) };
-        }
-      }
+      const chosen = chooseSample(samples.get(instrumentId) ?? [], event, cycle, pack.instruments[instrumentId].roundRobin === true);
+      if (chosen) return chosen;
       const sound = event.kind === "hit" ? event.hit : `MIDI ${event.midi}`;
       const articulation = event.articulation ? ` (${event.articulation})` : "";
       throw new Error(`Thiếu mẫu cho ${instrumentId}: ${sound}${articulation}.`);
