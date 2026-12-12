@@ -1,0 +1,20 @@
+{
+  "drums": {
+    "drumTracks": 15,
+    "drumTracksWithMapping": 7,
+    "drumNotes": 6256,
+    "drumNotesMappable": 1955,
+    "voiceSets": 0,
+    "voiceSetsWithFamily": 0,
+    "voiceSetsWithInstrument": 0
+  },
+  "voices": {
+    "drumTracks": 0,
+    "drumTracksWithMapping": 0,
+    "drumNotes": 0,
+    "drumNotesMappable": 0,
+    "voiceSets": 93,
+    "voiceSetsWithFamily": 8,
+    "voiceSetsWithInstrument": 8
+  }
+}

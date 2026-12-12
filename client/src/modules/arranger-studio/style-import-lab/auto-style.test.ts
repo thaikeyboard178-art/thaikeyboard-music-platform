@@ -3,6 +3,11 @@ import type { CasmRegion, CasmRule } from "../casm";
 import { compileSffStyle, type PackForImport, type SffNote, type SffSource, type SffSourceSection, type SffSourceTrack } from "../sff-style";
 import { autoProcess, decideRegisters, shiftNeeded, usedRegisters, withAutoDefaults } from "./auto-style";
 import { emptyMappingRegistry } from "./mapping-registry";
+import { createCoreSoundPack } from "../core-sound-library";
+import { drumStyle, makeSource, sectionTicks, casmRule } from "../style-coverage-fixtures";
+import { describeStyleCoverage } from "../sff-style";
+import { resolveTrackSettings } from "./mapping-registry";
+import { describeSffTracks } from "../sff-style";
 
 const region: CasmRegion = { ntr: 0, ntt: 0, bass: false, highKey: 11, noteLimit: [0, 127], rtr: 3 };
 const rule = (source: number): CasmRule => ({ source, destination: source, sourceRoot: 0, sourceChordType: 2, centralBounds: [0, 127],
@@ -91,5 +96,49 @@ describe("R13 automatic Style processing", () => {
   it("applies defaults but lets an explicit decision win", () => {
     expect(withAutoDefaults({})).toMatchObject({ allowOutOfRange: true, allowArticulationFallback: true });
     expect(withAutoDefaults({ allowOutOfRange: false })).toMatchObject({ allowOutOfRange: false });
+  });
+});
+
+
+describe("R14 coverage decisions in automatic processing", () => {
+  const corePack = createCoreSoundPack(file => file, () => 0);
+  const settingsOf = (styleSource: SffSource, edits: Readonly<Record<string, import("../sff-style").SffTrackSettings>>) =>
+    Object.fromEntries(describeSffTracks(styleSource, undefined, corePack).map(row => [row.id, withAutoDefaults(resolveTrackSettings(row, emptyMappingRegistry(), styleSource.sha256, edits[row.id]))]));
+
+  it("a Style with fifteen drum tracks of unknown kits becomes playable with no decision from the administrator", () => {
+    const styleSource = drumStyle();
+    const result = autoProcess(styleSource, corePack, emptyMappingRegistry(), "Pop Rock");
+    expect(result.availability["main-a"].ok).toBe(true);
+    const coverage = describeStyleCoverage(styleSource, result.mapping, { soundPack: corePack, tracks: settingsOf(styleSource, result.trackEdits) });
+    expect(coverage.tracks.every(track => !track.blocked)).toBe(true);
+    // A track that cannot sound at all is muted AND explained; one that sounds part of its notes plays that part and is flagged.
+    for (const track of coverage.tracks.filter(item => item.muted)) expect(result.notices.join(" ")).toContain(track.voice);
+    const partial = coverage.tracks.filter(track => track.belowThreshold && !track.muted);
+    expect(partial.length).toBeGreaterThan(0);
+    for (const track of partial) expect(track.messages.join(" ")).toMatch(/dưới ngưỡng 70%/);
+  });
+
+  it("a Latin percussion track moves to the percussion set that sounds it, with a notice", () => {
+    const latin = drumStyle([{ program: 0, keys: [60, 61, 62, 63, 64, 73, 74, 75, 56], notesPerKey: 12 }]);
+    const result = autoProcess(latin, corePack, emptyMappingRegistry(), "Bossa Nova");
+    expect(result.trackEdits["0:1"]?.instrumentId).toBe("latin-percussion");
+    expect(result.notices.join(" ")).toMatch(/latin-percussion thay cho standard/);
+    expect(result.availability["main-a"].ok).toBe(true);
+  });
+
+  it("an SFX track and a voice family the library lacks are muted with a notice and do not stop the Style", () => {
+    const sfx = { selector: "0:7", sourceChannel: 7, bankAndProgram0: [[126, 0, 0]] } as SffSourceTrack;
+    const choir = { selector: "0:3", sourceChannel: 3, bankAndProgram0: [[0, 118, 52]] } as SffSourceTrack;
+    const kick = { selector: "0:10", sourceChannel: 10, bankAndProgram0: [[127, 0, 0]] } as SffSourceTrack;
+    const notes = [{ track: 0, channel: 7, pitch: 40, start: 0, end: 100, velocity: 70 }, { track: 0, channel: 3, pitch: 60, start: 0, end: 200, velocity: 70 },
+      { track: 0, channel: 10, pitch: 36, start: 0, end: 100, velocity: 90 }];
+    const styleSource = makeSource([{ name: "Main A", startTick: 0, endTick: sectionTicks, bars: 1, meter: [4, 4], bpm: 100, tracks: [sfx, choir, kick], notes,
+      casm: { rules: [casmRule(7), casmRule(3), casmRule(10)], unsupportedRules: [] } }]);
+    const result = autoProcess(styleSource, corePack, emptyMappingRegistry(), "Ballad");
+    expect(result.availability["main-a"].ok).toBe(true);
+    expect(result.trackEdits["0:7"]?.mix?.mute).toBe(true);
+    expect(result.trackEdits["0:3"]?.mix?.mute).toBe(true);
+    expect(result.trackEdits["0:10"]).toBeUndefined();
+    expect(result.notices.join(" ")).toMatch(/thiếu mẫu cho họ Choir/);
   });
 });

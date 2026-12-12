@@ -6,6 +6,7 @@
 | --- | --- |
 | **[Bàn giao Module 5 để nghiệm thu (R12)](module5-handover-r12.md)** | Module 5 có gì, cách tự chạy và thử, bằng chứng kiểm thử, giới hạn, quyết định cần trước khi merge / lên production |
 | [Admin Style Manager đơn giản hóa (R13)](admin-style-manager-r13.md) | Quy trình tự xử lý, ba vùng giao diện, vùng Nâng cao, xử lý âm vực, fixture chỉ ở dev |
+| [Audit R14 — độ phủ Style (kit, phím trống, voice)](audits/MT-05V2-R14-AUDIT.md) | Sửa tận gốc lỗi thiếu drum mapping: nhận diện kit, bảng phím GM chung, thay thế cùng họ, preflight gộp, họ nhạc cụ theo chương trình; 4 quyết định chờ owner |
 | [Product Specification](product-specification.md) | Hai chế độ hòa âm, sáu section, Master Style Acoustic Pop 4/4 và định hướng workspace |
 | [System Architecture](technical-architecture.md) | Các thành phần, luồng biên dịch, đồng hồ audio, playback, mixer, lưu, thu và xuất |
 | [Style & Project Data Format](data-formats.md) | Hợp đồng JSON, ví dụ Global và Section Mode, cú pháp hợp âm và vector timeline |

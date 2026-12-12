@@ -4,6 +4,7 @@ import { PPQ, mixForTrack, type MixerSettings, type StudioSectionType, type Trac
 import { ArrangerPlayer } from "../player";
 import { readProgressionText } from "../progression-text";
 import { planStyleRestore } from "./configuration-restore";
+import { CoverageReport } from "./CoverageReport";
 import { compileSffStyle, describePlaybackRegister, describeSffTracks, describeSffWarnings, suggestSectionMapping, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
 import { labApi, labSoundPack, resolveLabSoundPack } from "./sound-pack";
 import { instrumentAudition } from "./instrument-audition";
@@ -639,6 +640,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
         <section className="adv-block compat-report" id="compat-report" aria-labelledby="compat-heading">
           <h3 id="compat-heading">Báo cáo tương thích chi tiết <span className="count">{report.length + mixNotes.length}</span></h3>
           {report.length + mixNotes.length === 0 ? <p className="hint">Không có lưu ý.</p> : <ul>{[...report, ...mixNotes].map(note => <li key={note}>{note}</li>)}</ul>}
+          {source && <CoverageReport source={source} mapping={Object.values(mapping).some(Boolean) ? mapping : undefined} settings={settings} pack={labSoundPack} />}
         </section>
       </div>
     </details>

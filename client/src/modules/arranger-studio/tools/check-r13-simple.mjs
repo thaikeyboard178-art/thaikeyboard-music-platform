@@ -221,6 +221,9 @@ try {
   assert.equal(await advanced(page).evaluate(element => element.open), false, "Advanced still closed");
   // the warnings belong to the playing take: read the report while it plays
   await advanced(page).locator(":scope > summary").click();
+  // R14: one coverage table for the whole Style inside the compatibility report: every track, its kit/layout and the share of notes that sound.
+  const coverageText = await page.getByTestId("coverage-report").innerText();
+  assert(/Độ phủ theo track/.test(coverageText) && /\d+%/.test(coverageText), coverageText);
   const report2 = await page.locator("#compat-report").innerText();
   report.observations.compatibilityReport = report2;
   const rangeNotes = report2.split("\n").filter(line => /âm vực|bán cung/.test(line));

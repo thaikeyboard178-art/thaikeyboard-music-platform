@@ -229,6 +229,15 @@ Tiếp tục từ checkpoint R12/handoff `050e855`. **Chưa merge `main`, chưa 
 - Quy trình Tải Style → tự xử lý → nghe thử → Lưu/Xuất bản chạy cho SFF1 và SFF2 mà không mở "Nâng cao". Ba vùng (thông tin, nghe thử, Nhạc cụ & Mixer); mọi thông số kỹ thuật vào vùng Nâng cao đóng sẵn; fixture chỉ ở dev. Nốt ngoài âm vực phát bằng nội suy mẫu, giữ quãng tám.
 - Không xóa chức năng nào. Kiểm thử: Arranger 401/401, full 1998/1998, Python 12, Chromium r13-simple 17/17; `check-style-manager` lượt đầu lỗi móc UI, thử lại 32/32. Xem [Audit R13](docs/arranger-studio/audits/MT-05V2-R13-AUDIT.md).
 
+## Arranger Studio V2 — MT-05V2.R14 (độ phủ Style: kit, phím trống, voice)
+
+Tiếp tục từ R13 `dd25687`. **Chưa merge `main`, chưa deploy, không PR.** Production vẫn V42.
+
+- Sửa tận gốc họ lỗi `MIDI N chưa có drum mapping`: nhận diện kit theo MSB 127/126, một bảng phím GM + extra (`drum-key-map.ts`) với alias sang thư viện, thay thế cùng họ có kiểm soát, chính sách lỗi theo cả track (ngưỡng 70%, phát một phần có cảnh báo), báo cáo preflight gộp, họ nhạc cụ theo chương trình với mọi LSB.
+- Đo trên Style tổng hợp (không phải dữ liệu owner): track trống map được 7/15 → 15/15, nốt phát được 31% → 87%, voice-set có họ 8/93 → 93/93. File thật nội bộ: 89,1% → 99,9%. **8 file của owner chưa được đo** (không có trong môi trường); lệnh chạy local nằm trong Audit.
+- Kiểm thử: Arranger 432 (+1 bỏ qua), toàn bộ 2029 (+1 bỏ qua), mọi bài Chromium đạt, không sửa test cũ. Xem [Audit R14](docs/arranger-studio/audits/MT-05V2-R14-AUDIT.md).
+- **Chờ chủ dự án:** 4 quyết định ở mục 7 của Audit R14 (ngưỡng chặn, phím extra, bảng thay thế/ride, kit lạ) và chạy công cụ đo trên 8 file thật.
+
 ## Điểm khôi phục
 
 GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e247475`. Bản sao Git trước hợp nhất có cả hai lịch sử, bản production V41 và các mốc staging của Piano Academy. [Bản sao và hướng dẫn khôi phục trên Drive riêng](https://drive.google.com/drive/folders/1gciaj1ZJP80Ut6culGei4k8wF4o9KA-4)

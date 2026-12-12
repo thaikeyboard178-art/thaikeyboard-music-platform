@@ -4,6 +4,7 @@ import { PPQ, sectionTypes, type PatternEvent, type Ref, type StudioSectionType,
 import referencePlan from "./style-authoring/import-plans/funk-pop-rock-reference.json";
 import voiceCheckPack from "./style-authoring/voice-check/sample-pack.json";
 import { validateStyle } from "./style";
+import { drumKeyEntry, resolveDrumKey, type DrumKeyResolution, type DrumKeyStatus, type KeyConfidence, type KeyLayout } from "./drum-key-map";
 
 type VoiceTriple = readonly (number | null)[];
 
@@ -74,6 +75,11 @@ export interface SffTrackSettings {
   readonly drumMap?: DrumKeyMapping;
   readonly allowArticulationFallback?: boolean;
   readonly allowOutOfRange?: boolean;
+  /**
+   * R14: play a drum track that falls below {@link drumPlayableThreshold} with the share of notes that DO sound, and warn. Without it such a
+   * track is blocked. Automatic processing sets it (true); a strict caller leaves it off. A track with no sounding note at all stays blocked.
+   */
+  readonly allowPartialDrums?: boolean;
 }
 
 export interface SffLabTrack {
@@ -135,7 +141,12 @@ interface TrackChoice {
   readonly entries: readonly TrackChoiceContext[];
   readonly voice: string;
   readonly bank: string;
-  readonly kit?: "dance" | "standard";
+  /** How MIDI keys are named. Every drum track has one (R14): an unrecognised kit program still gets the General MIDI table. */
+  readonly layout?: KeyLayout;
+  /** The source is a General MIDI drum channel without a bank (not a Yamaha 127 bank). */
+  readonly gmKit?: boolean;
+  /** Why the kit is only approximately known, for the report. */
+  readonly kitNote?: string;
   readonly kind: SffLabTrack["kind"];
   readonly mix: TrackMix;
   readonly midiKeys: readonly number[];
@@ -144,23 +155,6 @@ interface TrackChoice {
 
 const voiceNames: Readonly<Record<string, string>> = referencePlan.voiceCatalog;
 const stageVoices: Readonly<Record<string, string>> = referencePlan.voiceMap.byBank;
-const drumKeys = {
-  "standard": { 36: "kick", 38: "snare", 40: "snare", 42: "hi-hat-closed", 44: "hi-hat-pedal", 45: "low-tom", 46: "hi-hat-open", 47: "mid-tom", 49: "crash", 54: "tambourine" },
-  "dance": { 17: "scratch-a", 18: "scratch-b", 26: "vinyl", 32: "snare", 42: "hi-hat-closed", 46: "hi-hat-open" },
-} as const;
-const gmStandardKeys: Readonly<Record<number, string>> = {
-  35: "kick", 36: "kick", 37: "side-stick", 38: "snare", 39: "hand-clap", 40: "snare", 41: "low-tom", 42: "hi-hat-closed",
-  43: "low-tom", 44: "hi-hat-pedal", 45: "low-tom", 46: "hi-hat-open", 47: "mid-tom", 48: "mid-tom", 49: "crash",
-  50: "high-tom", 51: "ride", 52: "china", 53: "ride-bell", 54: "tambourine", 55: "splash", 56: "cowbell", 57: "crash",
-  58: "vibraslap", 59: "ride", 60: "high-bongo", 61: "low-bongo", 62: "muted-high-conga", 63: "high-conga", 64: "low-conga",
-  65: "high-timbale", 66: "low-timbale", 67: "high-agogo", 68: "low-agogo", 69: "cabasa", 70: "maracas", 71: "short-whistle",
-  72: "long-whistle", 73: "short-guiro", 74: "long-guiro", 75: "claves", 76: "high-woodblock", 77: "low-woodblock",
-  78: "mute-cuica", 79: "open-cuica", 80: "mute-triangle", 81: "open-triangle",
-};
-const sampleAliases: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  dance: { snare: "dance-snare", "hi-hat-closed": "dance-closed", "hi-hat-open": "dance-open" },
-};
-
 const byName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 /** Suggestions can be edited per file. The approved reference mapping is selected by checksum. */
@@ -276,9 +270,15 @@ function trackChoices(source: SffSource, sections: readonly SffSourceSection[], 
     const bank = voiceKey(track);
     const [msb, lsb, program] = track.bankAndProgram0[0] ?? [];
     const gmKit = track.sourceChannel === 10 && (msb == null || msb === 0) && (lsb == null || lsb === 0) && (program == null || program === 0);
-    const kit = bank === "127/0/27" ? "dance" : bank === "127/0/0" || gmKit ? "standard" : undefined;
     const rhythmLabel = track.roleLabels?.some(label => /^(rhy(?:thm)?|drums?|perc)/i.test(label));
-    const kind = kit || msb === 127 || msb === 126 || rhythmLabel ? "drum" : "pitched";
+    const kind = gmKit || msb === 127 || msb === 126 || rhythmLabel ? "drum" : "pitched";
+    // R14: MSB 127 is a drum kit and MSB 126 is SFX, whatever the program. Only 127/0/27 has a layout of its own; a kit program the
+    // project does not know still gets the General MIDI table and a warning, never "no mapping at all".
+    const layout: KeyLayout | undefined = kind !== "drum" ? undefined : msb === 126 ? "sfx" : bank === "127/0/27" ? "dance" : "gm";
+    const knownKit = bank === "127/0/0" || bank === "127/0/27" || gmKit;
+    const kitNote = kind !== "drum" ? undefined : msb === 126 ? `bank ${bank} là hiệu ứng (SFX), không phải kit trống.`
+      : msb === 127 && !knownKit ? `kit ${bank} chưa có trong danh mục kit đã biết; dùng bố cục phím GM mở rộng.`
+      : msb !== 127 && !gmKit ? `track nhịp điệu dùng voice ${bank}, không phải kit trống; dùng bố cục phím GM mở rộng.` : undefined;
     const voice = voiceNames[bank] || track.voices?.filter(Boolean).join(", ") || (gmKit ? "GM Standard Kit" : track.sourceName || "Voice chưa định danh");
     const mix = staticMix(entries[0]!, warnings);
     for (const entry of entries.slice(1)) {
@@ -291,18 +291,12 @@ function trackChoices(source: SffSource, sections: readonly SffSourceSection[], 
     const metadataKeys = entries.flatMap(entry => entry.track.midiRange ?? []);
     const range = midiKeys.length ? midiKeys : metadataKeys;
     const midiRange = range.length ? [Math.min(...range), Math.max(...range)] as const : undefined;
-    return { id, entries, voice, bank, kind, kit, mix, midiKeys, midiRange };
+    return { id, entries, voice, bank, kind, layout, gmKit, kitNote, mix, midiKeys, midiRange };
   });
 }
 
 function sourceDrumSound(choice: TrackChoice, pitch: number): string | undefined {
-  const lookup: Readonly<Record<number, string>> | undefined = choice.kit === undefined ? undefined
-    : choice.kit === "standard" && choice.bank !== "127/0/0" ? gmStandardKeys : drumKeys[choice.kit];
-  return lookup?.[pitch];
-}
-
-function replacementHit(instrumentId: string, sound: string) {
-  return sampleAliases[instrumentId]?.[sound] ?? sound;
+  return choice.layout ? drumKeyEntry(choice.layout, pitch)?.id : undefined;
 }
 
 export interface DrumSound {
@@ -346,16 +340,17 @@ export function describeDrumSounds(pack: PackForImport, instrumentId: string): r
 }
 
 function sourceKitKey(choice: TrackChoice, sourceSha256: string): string {
-  if (choice.kit === "standard" && choice.bank !== "127/0/0") return "gm-standard";
+  if (choice.gmKit) return "gm-standard";
   return choice.bank === "-/-/-" ? `unknown-${sourceSha256}-${choice.id}` : choice.bank;
 }
 
-function destinationDrumKey(choice: TrackChoice, midi: number, instrument: string, available: readonly DrumSound[], map?: DrumKeyMapping) {
-  if (map && Object.hasOwn(map, midi)) return map[midi];
-  const declared = sourceDrumSound(choice, midi);
-  if (!declared) return undefined;
-  const expected = declared === "vinyl" ? "@vinyl" : replacementHit(instrument, declared);
-  return available.some(sound => sound.key === expected) ? expected : undefined;
+/** `null` is the administrator's explicit "skip this key"; `undefined` is a key nothing could be found for. */
+function keyTarget(resolution: DrumKeyResolution): string | null | undefined {
+  return resolution.manual && resolution.status === "skipped" ? null : resolution.target;
+}
+
+function resolveKey(choice: TrackChoice, midi: number, available: readonly DrumSound[], map?: DrumKeyMapping): DrumKeyResolution {
+  return resolveDrumKey(choice.layout ?? "gm", midi, available, map);
 }
 
 export function describeDrumKeys(source: SffSource, mapping: SectionMapping | undefined, trackId: string,
@@ -365,31 +360,46 @@ export function describeDrumKeys(source: SffSource, mapping: SectionMapping | un
   if (!choice || choice.kind !== "drum") return [];
   const available = describeDrumSounds(pack, instrumentId);
   return choice.midiKeys.map(midi => ({ midi, sourceLabel: sourceDrumSound(choice, midi)?.replaceAll("-", " ") ?? "Chưa định danh",
-    targetKey: destinationDrumKey(choice, midi, instrumentId, available, drumMap) }));
+    targetKey: keyTarget(resolveKey(choice, midi, available, drumMap)) }));
 }
 
 const familyByInstrument: Readonly<Record<string, string>> = {
   piano: "Piano", organ: "Organ", guitar: "Electric Guitar", bass: "Bass", standard: "Drums", dance: "Drums",
 };
 
+/** The General MIDI family of a melodic program (0–127). The family is a property of the PROGRAM, not of the bank variant. */
+export function gmFamilyOfProgram(pc: number): string | null {
+  if (pc < 0 || pc > 127) return null;
+  if (pc < 4) return "Piano";
+  if (pc < 8) return "Electric Piano";
+  if (pc < 16) return "Chromatic Percussion";
+  if (pc < 24) return "Organ";
+  if (pc < 26) return "Acoustic Guitar";
+  if (pc < 32) return "Electric Guitar";
+  if (pc < 40) return "Bass";
+  if (pc < 52) return "Strings";
+  if (pc < 55) return "Choir";
+  if (pc < 56) return null;
+  if (pc < 64) return "Brass";
+  if (pc < 80) return "Woodwind";
+  if (pc < 104) return "Synth";
+  if (pc < 112) return "Ethnic";
+  if (pc < 120) return "Percussive";
+  return "Sound FX";
+}
+
+/**
+ * Instrument family of a track (R14). Drums are `Drums`. A melodic voice takes the family of its program number for ANY LSB: Yamaha
+ * styles almost always select a variant voice (LSB 107–123), which is still the same instrument family. `byBank` is only an exact
+ * override of that rule (a bank the project has approved a specific timbre for), never a global table of the whole library.
+ */
 function sourceFamily(choice: TrackChoice): string | null {
   if (choice.kind === "drum") return "Drums";
   const exact = familyByInstrument[stageVoices[choice.bank]];
   if (exact) return exact;
-  const [msb, lsb, pc] = choice.entries[0]!.track.bankAndProgram0[0] ?? [];
-  // The GM program family applies only to GM-compatible bank selection.
-  if (pc == null || (msb != null && msb !== 0) || (lsb != null && lsb !== 0)) return null;
-  if (pc < 4) return "Piano";
-  if (pc < 8) return "Electric Piano";
-  if (pc >= 16 && pc < 24) return "Organ";
-  if (pc >= 24 && pc < 26) return "Acoustic Guitar";
-  if (pc >= 26 && pc < 32) return "Electric Guitar";
-  if (pc >= 32 && pc < 40) return "Bass";
-  if (pc >= 40 && pc < 52) return "Strings";
-  if (pc >= 56 && pc < 64) return "Brass";
-  if (pc >= 64 && pc < 80) return "Woodwind";
-  if (pc >= 80 && pc < 104) return "Synth";
-  return null;
+  const [msb, , pc] = choice.entries[0]!.track.bankAndProgram0[0] ?? [];
+  if (pc == null || msb === 127 || msb === 126) return null;
+  return gmFamilyOfProgram(pc);
 }
 
 function compatibleInstruments(choice: TrackChoice, pack: PackForImport): string[] {
@@ -397,7 +407,8 @@ function compatibleInstruments(choice: TrackChoice, pack: PackForImport): string
 }
 
 function defaultInstrument(choice: TrackChoice, pack: PackForImport) {
-  const exact = stageVoices[choice.bank] ?? choice.kit;
+  const exact = choice.kind === "drum" ? stageVoices[choice.bank] ?? (choice.layout === "dance" ? "dance" : choice.layout === "gm" ? "standard" : undefined)
+    : stageVoices[choice.bank];
   if (exact && (!pack.instruments || getInstrument(pack, exact))) return exact;
   const family = byName(sourceFamily(choice) ?? "");
   if (!family) return null;
@@ -423,13 +434,13 @@ export function describeSffTracks(source: SffSource, mapping?: SectionMapping, p
       role: roles || (kind === "drum" ? "RHY" : "COMPO"), sourceBank: choice.bank, sourceFamily: sourceFamily(choice), sourceKitKey: sourceKitKey(choice, source.sha256),
       midiKeys, midiRange: choice.midiRange, mix,
       articulations: [...new Set(entries.flatMap(entry => entry.notes.flatMap(note => note.articulation ? [note.articulation] : []))
-        .concat(choice.kit === "dance" && (midiKeys.includes(26) || !midiKeys.length) ? ["vinyl"] : []))],
+        .concat(choice.layout === "dance" && (midiKeys.includes(26) || !midiKeys.length) ? ["vinyl"] : []))],
       suggestedInstrumentId: defaultInstrument(choice, pack), compatibleInstruments: compatibleInstruments(choice, pack) };
   });
 }
 
 type UsableSound = { kind: "hit"; hit: string; articulation?: string } | { kind: "note"; midi: number; fixedMidi?: true; articulation?: string };
-type SoundChoice = { sound?: UsableSound; error?: string; warnings: readonly string[] };
+type SoundChoice = { sound?: UsableSound; error?: string; warnings: readonly string[]; velocityScale?: number };
 
 function noteSound(note: SffNote, choice: TrackChoice, config: SffTrackSettings, instrumentId: string, pack: PackForImport,
   available: readonly DrumSound[]): SoundChoice {
@@ -437,16 +448,19 @@ function noteSound(note: SffNote, choice: TrackChoice, config: SffTrackSettings,
   const atVelocity = (sample: ImportSample) => sample.lowVelocity <= note.velocity && sample.highVelocity >= note.velocity;
   const warnings: string[] = [];
   if (choice.kind === "drum") {
-    const output = destinationDrumKey(choice, note.pitch, instrumentId, available, config.drumMap);
-    if (output === null) return { warnings: [`Bỏ qua MIDI ${note.pitch} theo drum mapping.`] };
-    if (output === undefined) return { error: `MIDI ${note.pitch} chưa có drum mapping cho ${instrumentId}. Chọn tiếng hoặc bỏ qua key này.`, warnings };
+    const resolution = resolveKey(choice, note.pitch, available, config.drumMap);
+    if (resolution.manual && resolution.status === "skipped") return { warnings: [`Bỏ qua MIDI ${note.pitch} theo drum mapping.`] };
+    // A key nothing can play is reported once per track by the coverage report, not once per note, and never stops the others.
+    if (resolution.status === "skipped" || resolution.target === undefined) return { warnings: [] };
+    const output = resolution.target;
     const target = available.find(sound => sound.key === output);
     if (!target || !instrument?.samples.some(sample => drumKey(sample) === output && atVelocity(sample))) {
-      return { error: `Drum mapping MIDI ${note.pitch} → ${output} không có mẫu ở velocity ${note.velocity} trong ${instrumentId}.`, warnings };
+      if (resolution.manual) return { error: `Drum mapping MIDI ${note.pitch} → ${output} không có mẫu ở velocity ${note.velocity} trong ${instrumentId}.`, warnings };
+      return { warnings: [`${instrumentId}: MIDI ${note.pitch} → ${output} không có lớp mẫu ở velocity ${note.velocity}; bỏ qua nốt này.`] };
     }
     const sound: UsableSound = target.hit !== undefined ? { kind: "hit", hit: target.hit, articulation: target.articulation }
       : { kind: "note", midi: target.rootMidi!, articulation: target.articulation, fixedMidi: true };
-    return { sound, warnings };
+    return { sound, warnings, ...(resolution.velocityScale === undefined ? {} : { velocityScale: resolution.velocityScale }) };
   }
 
   const range = instrument?.keyRange;
@@ -468,6 +482,142 @@ function noteSound(note: SffNote, choice: TrackChoice, config: SffTrackSettings,
   return { sound: { kind: "note", midi: note.pitch, articulation }, warnings };
 }
 
+/** A drum track whose playable share of notes falls below this is blocked (R14 owner decision 1: proposed default 70%). */
+export const drumPlayableThreshold = 0.7;
+
+export interface DrumKeyCoverage {
+  readonly midi: number;
+  /** Canonical hit name of the source key, or "Chưa định danh" outside the layout. */
+  readonly label: string;
+  readonly confidence?: KeyConfidence;
+  readonly status: DrumKeyStatus;
+  readonly target?: string;
+  readonly via?: string;
+  readonly notes: number;
+  readonly manual?: boolean;
+}
+
+export interface TrackCoverage {
+  readonly trackId: string;
+  readonly voice: string;
+  readonly kind: "pitched" | "drum";
+  readonly instrumentId?: string;
+  readonly family: string | null;
+  readonly layout?: KeyLayout;
+  readonly kitNote?: string;
+  readonly notes: number;
+  /** Notes that sound (exact, alias, substitute, or pitched with an instrument). Notes the administrator skipped on purpose are excluded. */
+  readonly playable: number;
+  readonly fraction: number;
+  readonly blocked: boolean;
+  /** Below the threshold: blocked, or playing partially because the administrator (or automatic processing) allowed it. */
+  readonly belowThreshold: boolean;
+  readonly muted: boolean;
+  readonly keys: readonly DrumKeyCoverage[];
+  /** What was decided or is missing, in plain language. Empty when everything maps exactly. */
+  readonly messages: readonly string[];
+  /** The text of the error that stops a compile, when `blocked` or no instrument can be chosen. */
+  readonly error?: string;
+}
+
+function noteCounts(choice: TrackChoice): Map<number, number> {
+  const counts = new Map<number, number>();
+  for (const entry of choice.entries) for (const note of entry.notes) counts.set(note.pitch, (counts.get(note.pitch) ?? 0) + 1);
+  return counts;
+}
+
+const percent = (fraction: number) => `${Math.round(fraction * 100)}%`;
+const plural = (count: number) => `${count} nốt`;
+
+function drumCoverage(choice: TrackChoice, instrumentId: string, pack: PackForImport, config: SffTrackSettings): TrackCoverage {
+  const available = describeDrumSounds(pack, instrumentId);
+  const counts = noteCounts(choice);
+  const keys: DrumKeyCoverage[] = [...counts].sort((a, b) => a[0] - b[0]).map(([midi, notes]) => {
+    const resolution = resolveKey(choice, midi, available, config.drumMap);
+    const entry = choice.layout ? drumKeyEntry(choice.layout, midi) : undefined;
+    return { midi, label: entry?.id ?? "Chưa định danh", status: resolution.status, notes,
+      ...(resolution.confidence ? { confidence: resolution.confidence } : {}), ...(resolution.target !== undefined ? { target: resolution.target } : {}),
+      ...(resolution.via ? { via: resolution.via } : {}), ...(resolution.manual ? { manual: true } : {}) };
+  });
+  const counted = keys.filter(key => !(key.manual && key.status === "skipped"));
+  const notes = counted.reduce((sum, key) => sum + key.notes, 0);
+  const playable = counted.filter(key => key.status !== "skipped").reduce((sum, key) => sum + key.notes, 0);
+  const fraction = notes ? playable / notes : 1;
+  const muted = config.mix?.mute ?? choice.mix.mute;
+  const belowThreshold = !muted && fraction < drumPlayableThreshold;
+  const blocked = belowThreshold && !(config.allowPartialDrums && playable > 0);
+  const messages: string[] = [];
+  if (choice.kitNote) messages.push(choice.kitNote);
+  const substituted = keys.filter(key => key.status === "substituted");
+  if (substituted.length) messages.push(`thay thế cùng họ trong ${instrumentId}: ${substituted.map(key => `${key.midi} ${key.label} → ${key.via} (${plural(key.notes)})`).join("; ")}.`);
+  const skipped = keys.filter(key => key.status === "skipped" && !key.manual);
+  if (skipped.length) {
+    messages.push(`bỏ qua ${plural(skipped.reduce((sum, key) => sum + key.notes, 0))} ở ${skipped.length} phím không có mẫu trong ${instrumentId}: ${skipped.map(key =>
+      `${key.midi} ${key.label}${key.confidence === "convention" ? " (quy ước GM2/XG, xác nhận bằng Data List)" : ""} · ${plural(key.notes)}`).join("; ")}.`);
+  }
+  if (belowThreshold && !blocked) messages.push(`chỉ phát được ${playable}/${notes} nốt (${percent(fraction)}, dưới ngưỡng ${percent(drumPlayableThreshold)}): phần còn lại bị bỏ qua. Chọn bộ khác hoặc gán phím trong Thiết lập nâng cao để đủ tiếng.`);
+  const first = skipped[0];
+  const error = blocked && first ? `MIDI ${first.midi} chưa có drum mapping cho ${instrumentId}. Chọn tiếng hoặc bỏ qua key này. Track chỉ phát được ${playable}/${notes} nốt `
+    + `(${percent(fraction)}, ngưỡng ${percent(drumPlayableThreshold)}). Key chưa phát được: ${skipped.map(key => `${key.midi} ${key.label} (${plural(key.notes)})`).join(", ")}.` : undefined;
+  return { trackId: choice.id, voice: choice.voice, kind: "drum", instrumentId, family: "Drums", layout: choice.layout, kitNote: choice.kitNote,
+    notes, playable, fraction, blocked, belowThreshold, muted, keys, messages, ...(error ? { error } : {}) };
+}
+
+function pitchedCoverage(choice: TrackChoice, instrumentId: string | undefined, pack: PackForImport, config: SffTrackSettings): TrackCoverage {
+  const notes = [...noteCounts(choice).values()].reduce((sum, count) => sum + count, 0);
+  const family = sourceFamily(choice);
+  const muted = config.mix?.mute ?? choice.mix.mute;
+  const messages: string[] = [];
+  if (!instrumentId) {
+    const wanted = family ?? choice.voice;
+    messages.push(`thiếu mẫu cho họ ${wanted}: Sound Library chưa có âm sắc cùng họ. Chọn âm sắc thay thế hoặc tắt tiếng track.`);
+    return { trackId: choice.id, voice: choice.voice, kind: "pitched", family, notes, playable: 0, fraction: notes ? 0 : 1, blocked: !muted && notes > 0, belowThreshold: !muted && notes > 0, muted, keys: [], messages,
+      ...(!muted && notes > 0 ? { error: `Chọn instrument thay thế cho ${choice.voice}.` } : {}) };
+  }
+  const [msb] = choice.entries[0]!.track.bankAndProgram0[0] ?? [];
+  if (family && msb != null && msb !== 0 && msb !== 121 && !stageVoices[choice.bank]) {
+    messages.push(`họ nhạc cụ ${family} ước lượng theo số chương trình (bank MSB ${msb}).`);
+  }
+  void pack;
+  return { trackId: choice.id, voice: choice.voice, kind: "pitched", instrumentId, family, notes, playable: notes, fraction: 1, blocked: false, belowThreshold: false, muted, keys: [], messages };
+}
+
+/** Coverage of ONE track by ONE instrument, with every key listed. Used to choose a kit and to explain the choice. */
+export function describeTrackCoverage(source: SffSource, mapping: SectionMapping | undefined, trackId: string, instrumentId: string,
+  pack: PackForImport, config: SffTrackSettings = {}): TrackCoverage | undefined {
+  const selected = mapping ? mappedSections(source, mapping).map(({ section }) => section) : source.sections;
+  const choice = trackChoices(source, selected, new Set()).find(row => row.id === trackId);
+  if (!choice) return undefined;
+  const instrument = getInstrument(pack, instrumentId);
+  if (!instrument || instrumentKind(instrument) !== choice.kind) return undefined;
+  return choice.kind === "drum" ? drumCoverage(choice, instrumentId, pack, config) : pitchedCoverage(choice, instrumentId, pack, config);
+}
+
+export interface StyleCoverage {
+  readonly tracks: readonly TrackCoverage[];
+  readonly notes: number;
+  readonly playable: number;
+  readonly fraction: number;
+  /** Every problem of the whole Style in one list, prefixed by track. Never just the first. */
+  readonly messages: readonly string[];
+}
+
+/** One scan of the whole Style (R14 preflight): per track kit, layout, key → status, share of playable notes; per voice family and instrument. */
+export function describeStyleCoverage(source: SffSource, mapping: SectionMapping | undefined, options?: Pick<SffCompilePlan, "soundPack" | "tracks">): StyleCoverage {
+  const selected = mapping ? mappedSections(source, mapping).map(({ section }) => section) : source.sections;
+  const pack = options?.soundPack ?? voiceCheckPack;
+  const tracks = trackChoices(source, selected, new Set()).map(choice => {
+    const config = options?.tracks?.[choice.id] ?? {};
+    const planned = planInstrument(choice, options?.tracks, pack);
+    return choice.kind === "drum" && planned.id ? drumCoverage(choice, planned.id, pack, config)
+      : pitchedCoverage(choice, planned.id && instrumentKind(getInstrument(pack, planned.id) ?? { samples: [] }) === choice.kind ? planned.id : undefined, pack, config);
+  });
+  const notes = tracks.reduce((sum, track) => sum + track.notes, 0);
+  const playable = tracks.reduce((sum, track) => sum + track.playable, 0);
+  const messages = tracks.flatMap(track => track.messages.map(message => `${track.trackId} · ${track.voice}: ${message}`));
+  return { tracks, notes, playable, fraction: notes ? playable / notes : 1, messages };
+}
+
 function planInstrument(choice: TrackChoice, trackSettings: Readonly<Record<string, SffTrackSettings>> | undefined, pack: PackForImport) {
   const config = trackSettings?.[choice.id] ?? {};
   const id = config.instrumentId ?? defaultInstrument(choice, pack);
@@ -476,6 +626,11 @@ function planInstrument(choice: TrackChoice, trackSettings: Readonly<Record<stri
   if (pack.instruments && !instrument) return { config, error: `Sound Library thiếu instrument “${id}”.` };
   if (instrument && choice.kind !== instrumentKind(instrument)) return { config, error: `Instrument “${id}” không phù hợp loại track ${choice.kind}.` };
   return { config, id };
+}
+
+/** The one place that turns the coverage of a drum track into compile warnings (shared by the report and the compiler). */
+function drumCoverageWarnings(choice: TrackChoice, coverage: TrackCoverage): string[] {
+  return coverage.messages.map(message => `${choice.id} · ${choice.voice}: ${message}`);
 }
 
 export function describeSffWarnings(source: SffSource, mapping?: SectionMapping, options?: Pick<SffCompilePlan, "soundPack" | "tracks">): readonly string[] {
@@ -501,6 +656,11 @@ export function describeSffWarnings(source: SffSource, mapping?: SectionMapping,
         }
       }
       if (instrument?.error) warnings.add(`${prefix}${instrument.error}`);
+      if (instrument?.id && choice.kind === "drum" && entryIsFirst(choice, section)) {
+        const coverage = drumCoverage(choice, instrument.id, pack, instrument.config);
+        for (const warning of drumCoverageWarnings(choice, coverage)) warnings.add(warning);
+        if (coverage.error) warnings.add(`${prefix}${coverage.error}`);
+      }
       if (instrument?.id) for (const note of notes) {
         const decision = noteSound(note, choice, instrument.config, instrument.id, pack, drumSounds);
         for (const warning of decision.warnings) warnings.add(`${prefix}${warning}`);
@@ -509,6 +669,10 @@ export function describeSffWarnings(source: SffSource, mapping?: SectionMapping,
     }
   }
   return [...warnings];
+}
+
+function entryIsFirst(choice: TrackChoice, section: SffSourceSection) {
+  return choice.entries[0]?.section === section;
 }
 
 function conversion(note: SffNote, section: SffSourceSection, ppq: number, warnings: Set<string>) {
@@ -556,7 +720,8 @@ function compileSection(kind: StudioSectionType, section: SffSourceSection, plan
       for (const warning of decision.warnings) warnings.add(`${section.name} · ${selector}: ${warning}`);
       if (!decision.sound) continue;
       const { sound } = decision;
-      const common = { trackId: choice.id, durationTicks: endTick - tick, velocity: note.velocity, tick, rule: context.rule, articulation: sound.articulation };
+      const velocity = decision.velocityScale === undefined ? note.velocity : Math.max(1, Math.min(127, Math.round(note.velocity * decision.velocityScale)));
+      const common = { trackId: choice.id, durationTicks: endTick - tick, velocity, tick, rule: context.rule, articulation: sound.articulation };
       if (sound.kind === "hit") events.push({ ...common, kind: "hit", hit: sound.hit });
       else events.push({ ...common, kind: "casm-note", sourceMidi: sound.midi, ...(sound.fixedMidi ? { fixedMidi: true } : {}) });
     }
@@ -582,6 +747,16 @@ export function compileSffStyle(source: SffSource, plan: SffCompilePlan): { styl
   const pack = plan.soundPack ?? voiceCheckPack;
   const choices = trackChoices(source, selected.map(({ section }) => section), warnings);
   const sections = Object.fromEntries(sectionTypes.map(kind => [kind, { patternBars: 1, events: [] }])) as unknown as Record<StudioSectionType, StyleSection>;
+  // R14: judge each drum track as a whole before building. One unmappable key is a warning; a track that can no longer sound
+  // (below the threshold) is the only blocking case, and it names every key at once.
+  for (const choice of choices) {
+    if (choice.kind !== "drum") continue;
+    const { id: instrumentId, config } = planInstrument(choice, plan.tracks, pack);
+    if (!instrumentId) continue;
+    const coverage = drumCoverage(choice, instrumentId, pack, config);
+    for (const warning of drumCoverageWarnings(choice, coverage)) warnings.add(warning);
+    if (coverage.error) throw new Error(`${choice.entries[0]!.section.name} · ${choice.entries[0]!.track.selector}: ${coverage.error}`);
+  }
   for (const { kind, section } of selected) {
     sections[kind] = compileSection(kind, section, plan, choices, pack, source.ppq, warnings);
   }

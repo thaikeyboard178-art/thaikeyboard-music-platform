@@ -1,0 +1,53 @@
+[
+  {
+    "file": "FunkPopRock.T108.prs",
+    "format": "SFF GE",
+    "tempoFromHeader": 95,
+    "meter": [
+      4,
+      4
+    ],
+    "sections": 15,
+    "drumTracks": 2,
+    "drumTracksWithMapping": 2,
+    "drumNotes": 1798,
+    "drumNotesMappable": 1603,
+    "voiceSets": 10,
+    "voiceSetsWithFamily": 10,
+    "voiceSetsWithInstrument": 10
+  },
+  {
+    "file": "lab-original-sff1.sty",
+    "format": "SFF",
+    "tempoFromHeader": 95,
+    "meter": [
+      4,
+      4
+    ],
+    "sections": 4,
+    "drumTracks": 2,
+    "drumTracksWithMapping": 2,
+    "drumNotes": 119,
+    "drumNotesMappable": 119,
+    "voiceSets": 6,
+    "voiceSetsWithFamily": 6,
+    "voiceSetsWithInstrument": 6
+  },
+  {
+    "file": "lab-original-sff2.sty",
+    "format": "SFF GE",
+    "tempoFromHeader": 95,
+    "meter": [
+      4,
+      4
+    ],
+    "sections": 4,
+    "drumTracks": 2,
+    "drumTracksWithMapping": 2,
+    "drumNotes": 119,
+    "drumNotesMappable": 119,
+    "voiceSets": 6,
+    "voiceSetsWithFamily": 6,
+    "voiceSetsWithInstrument": 6
+  }
+]

@@ -1,7 +1,7 @@
 import { compileArrangement } from "../arrangement";
 import { PPQ, type StudioSectionType, type TrackMix } from "../model";
 import { readProgressionText } from "../progression-text";
-import { compileSffStyle, describeSffTracks, suggestSectionMapping, type PackForImport, type SectionMapping, type SffLabTrack, type SffSource, type SffTrackSettings } from "../sff-style";
+import { compileSffStyle, describeSffTracks, describeTrackCoverage, suggestSectionMapping, type PackForImport, type SectionMapping, type SffLabTrack, type SffSource, type SffTrackSettings } from "../sff-style";
 import { classifyRoles, computeBasicMix, defaultSourceWeight, genreGroupFor, type GenreGroup } from "../style-library/basic-mix";
 import { infoFromRows, toBasicTracks } from "../style-manager/mix-input";
 import { resolveTrackSettings, type MappingRegistry } from "./mapping-registry";
@@ -43,7 +43,8 @@ export interface AutoStyle {
 
 /** Defaults that make a valid Style playable without any decision. A value the administrator set explicitly (true or false) wins. */
 export function withAutoDefaults(settings: SffTrackSettings): SffTrackSettings {
-  return { ...settings, allowOutOfRange: settings.allowOutOfRange ?? true, allowArticulationFallback: settings.allowArticulationFallback ?? true };
+  return { ...settings, allowOutOfRange: settings.allowOutOfRange ?? true, allowArticulationFallback: settings.allowArticulationFallback ?? true,
+    allowPartialDrums: settings.allowPartialDrums ?? true };
 }
 
 /** The six buttons the administrator sees: a section is playable only when the file really has data for it. */
@@ -129,6 +130,56 @@ export function decideRegisters(rows: readonly SffLabTrack[], registers: Readonl
   return decisions;
 }
 
+/** A better kit must beat the current one by more than this share of notes, so a tie never swaps a voice the file asked for. */
+const kitGainMinimum = 0.02;
+
+/**
+ * R14 · Coverage decisions, made once per opened file (pure):
+ *  - a drum track is played by the compatible kit that sounds the largest share of its notes (the file's own kit is kept on a tie);
+ *  - a drum track that still sounds only part of its notes PLAYS that part with a warning (partial drums are allowed by default);
+ *  - a track that cannot sound at all, or has no instrument family in the Sound Library, is MUTED with a notice,
+ *    so one missing sample set never stops the whole Style. Nothing is deleted: the administrator can choose another timbre or key mapping.
+ * A timbre the administrator saved before (registry) is respected and not replaced.
+ */
+export function decideCoverage(source: SffSource, mapping: SectionMapping | undefined, rows: readonly SffLabTrack[],
+  settings: Readonly<Record<string, SffTrackSettings>>, pack: PackForImport): { edits: Record<string, SffTrackSettings>; notices: string[] } {
+  const edits: Record<string, SffTrackSettings> = {};
+  const notices: string[] = [];
+  for (const row of rows) {
+    const label = row.sourceVoice || `Kênh ${row.sourceChannel}`;
+    const current = settings[row.id];
+    if (row.kind === "pitched" && !current?.instrumentId) {
+      const fallback = row.compatibleInstruments[0];
+      if (!fallback) continue;
+      edits[row.id] = { instrumentId: fallback, mix: { mute: true } };
+      notices.push(`${label}: thiếu mẫu cho họ ${row.sourceFamily ?? "chưa rõ"} trong Sound Library; track được tắt tiếng. Chọn âm sắc khác trong Thiết lập nâng cao để nghe.`);
+      continue;
+    }
+    if (row.kind !== "drum" || !current?.instrumentId) continue;
+    const chosenByFile = current.instrumentId === row.suggestedInstrumentId;
+    let best = describeTrackCoverage(source, mapping, row.id, current.instrumentId, pack, current);
+    if (!best) continue;
+    let bestId = current.instrumentId;
+    if (chosenByFile && best.fraction < 1) {
+      for (const id of row.compatibleInstruments) {
+        if (id === current.instrumentId) continue;
+        const candidate = describeTrackCoverage(source, mapping, row.id, id, pack, current);
+        if (candidate && candidate.fraction > best.fraction + kitGainMinimum) { best = candidate; bestId = id; }
+      }
+      if (bestId !== current.instrumentId) {
+        const before = describeTrackCoverage(source, mapping, row.id, current.instrumentId, pack, current)?.fraction ?? 0;
+        edits[row.id] = { instrumentId: bestId };
+        notices.push(`${label}: dùng bộ ${bestId} thay cho ${current.instrumentId}, phát được ${Math.round(best.fraction * 100)}% nốt trống thay vì ${Math.round(before * 100)}%.`);
+      }
+    }
+    if (chosenByFile && best.blocked) {
+      edits[row.id] = { ...edits[row.id], mix: { mute: true } };
+      notices.push(`${label}: không có nốt trống nào phát được với ${bestId}; track được tắt tiếng. Chọn bộ khác hoặc gán phím trong Thiết lập nâng cao.`);
+    }
+  }
+  return { edits, notices };
+}
+
 /** Can this source section be built by the engine with these track settings? The reason is plain language. */
 export function sectionAvailability(source: SffSource, id: SectionId, name: string, tracks: Readonly<Record<string, SffTrackSettings>>, pack: PackForImport): SectionAvailability {
   try {
@@ -162,7 +213,9 @@ export function autoProcess(source: SffSource, pack: PackForImport, registry: Ma
   // 1. Sections: only those the file really holds AND the engine can build. Nothing is invented for the rest.
   let candidateRows: SffLabTrack[] = [];
   try { candidateRows = describeSffTracks(source, Object.keys(wanted).length ? wanted : undefined, pack); } catch { candidateRows = describeSffTracks(source, undefined, pack); }
-  const candidateSettings = settingsFor(candidateRows);
+  const coverageDecision = decideCoverage(source, Object.keys(wanted).length ? wanted : undefined, candidateRows, settingsFor(candidateRows), pack);
+  notices.push(...coverageDecision.notices);
+  const candidateSettings = settingsFor(candidateRows, coverageDecision.edits);
   const availability = {} as Record<SectionId, SectionAvailability>;
   const mapping: Partial<Record<SectionId, string>> = {};
   for (const id of sectionOrder) {
@@ -177,8 +230,8 @@ export function autoProcess(source: SffSource, pack: PackForImport, registry: Ma
   const rows = describeSffTracks(source, first ? mapping : undefined, pack);
 
   // 2. Registers: decide timbres from the notes that really sound (after CASM), with the default chord loop.
-  let settings = settingsFor(rows);
-  const trackEdits: Record<string, SffTrackSettings> = {};
+  let settings = settingsFor(rows, coverageDecision.edits);
+  const trackEdits: Record<string, SffTrackSettings> = { ...coverageDecision.edits };
   if (first && source.playbackAuthorized) {
     try {
       const { style } = compileSffStyle(source, { sections: mapping, tracks: settings, soundPack: pack, title: "auto" });
@@ -188,7 +241,7 @@ export function autoProcess(source: SffSource, pack: PackForImport, registry: Ma
         mixer: { masterGainDb: 0, tracks: {} } });
       for (const decision of decideRegisters(rows, usedRegisters(score.events as never), settings, pack)) {
         notices.push(decision.message);
-        if (decision.replacedFrom) trackEdits[decision.trackId] = { instrumentId: decision.instrumentId };
+        if (decision.replacedFrom) trackEdits[decision.trackId] = { ...trackEdits[decision.trackId], instrumentId: decision.instrumentId };
       }
       if (Object.keys(trackEdits).length) settings = settingsFor(rows, trackEdits);
     } catch (error) {
