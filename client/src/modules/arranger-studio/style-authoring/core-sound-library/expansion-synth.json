@@ -1,0 +1,3233 @@
+{
+ "instruments": {
+  "supersaw-lead": {
+   "displayName": "Super Saw Lead",
+   "family": "synth",
+   "group": "synth-lead",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    80,
+    81
+   ],
+   "character": "wide trance lead",
+   "role": "lead",
+   "keyRange": [
+    45,
+    96
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Seven detuned band-limited saws, delayed vibrato",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.14,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-supersaw-lead-40-1",
+     "file": "r15-supersaw-lead-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86203125
+    },
+    {
+     "id": "r15-supersaw-lead-40-77",
+     "file": "r15-supersaw-lead-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86203125
+    },
+    {
+     "id": "r15-supersaw-lead-48-1",
+     "file": "r15-supersaw-lead-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86134375
+    },
+    {
+     "id": "r15-supersaw-lead-48-77",
+     "file": "r15-supersaw-lead-48-77.flac",
+     "rootMidi": 48,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86134375
+    },
+    {
+     "id": "r15-supersaw-lead-56-1",
+     "file": "r15-supersaw-lead-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86171875
+    },
+    {
+     "id": "r15-supersaw-lead-56-77",
+     "file": "r15-supersaw-lead-56-77.flac",
+     "rootMidi": 56,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86171875
+    },
+    {
+     "id": "r15-supersaw-lead-64-1",
+     "file": "r15-supersaw-lead-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.859
+    },
+    {
+     "id": "r15-supersaw-lead-64-77",
+     "file": "r15-supersaw-lead-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.859
+    },
+    {
+     "id": "r15-supersaw-lead-72-1",
+     "file": "r15-supersaw-lead-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8594375
+    },
+    {
+     "id": "r15-supersaw-lead-72-77",
+     "file": "r15-supersaw-lead-72-77.flac",
+     "rootMidi": 72,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8594375
+    },
+    {
+     "id": "r15-supersaw-lead-80-1",
+     "file": "r15-supersaw-lead-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86053125
+    },
+    {
+     "id": "r15-supersaw-lead-80-77",
+     "file": "r15-supersaw-lead-80-77.flac",
+     "rootMidi": 80,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86053125
+    },
+    {
+     "id": "r15-supersaw-lead-86-1",
+     "file": "r15-supersaw-lead-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8599375
+    },
+    {
+     "id": "r15-supersaw-lead-86-77",
+     "file": "r15-supersaw-lead-86-77.flac",
+     "rootMidi": 86,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8599375
+    }
+   ],
+   "downloadBytes": 864469,
+   "decodedBytesAt44100": 4644256,
+   "loading": "on-demand"
+  },
+  "chip-lead": {
+   "displayName": "Pulse Chip Lead",
+   "family": "synth",
+   "group": "synth-lead",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    80
+   ],
+   "character": "thin 8-bit pulse lead",
+   "role": "lead",
+   "keyRange": [
+    45,
+    100
+   ],
+   "velocityLayers": [
+    "1\u2013127"
+   ],
+   "articulations": [],
+   "model": "Narrow PWM pulse with light vibrato",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.08,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-chip-lead-40-1",
+     "file": "r15-chip-lead-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.60428125
+    },
+    {
+     "id": "r15-chip-lead-48-1",
+     "file": "r15-chip-lead-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6008125
+    },
+    {
+     "id": "r15-chip-lead-56-1",
+     "file": "r15-chip-lead-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.598
+    },
+    {
+     "id": "r15-chip-lead-64-1",
+     "file": "r15-chip-lead-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.60125
+    },
+    {
+     "id": "r15-chip-lead-72-1",
+     "file": "r15-chip-lead-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6008125
+    },
+    {
+     "id": "r15-chip-lead-80-1",
+     "file": "r15-chip-lead-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.60040625
+    },
+    {
+     "id": "r15-chip-lead-86-1",
+     "file": "r15-chip-lead-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.59990625
+    }
+   ],
+   "downloadBytes": 440207,
+   "decodedBytesAt44100": 2001344,
+   "loading": "on-demand"
+  },
+  "fm-bell-lead": {
+   "displayName": "FM Bell Lead",
+   "family": "synth",
+   "group": "synth-lead",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    98,
+    14
+   ],
+   "character": "glassy FM bell/pluck lead",
+   "role": "lead",
+   "keyRange": [
+    48,
+    100
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Two-operator FM with decaying index and inharmonic ratio",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.45,
+   "sustain": "decaying",
+   "samples": [
+    {
+     "id": "r15-fm-bell-lead-40-1",
+     "file": "r15-fm-bell-lead-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bell-lead-40-77",
+     "file": "r15-fm-bell-lead-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bell-lead-48-1",
+     "file": "r15-fm-bell-lead-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bell-lead-48-77",
+     "file": "r15-fm-bell-lead-48-77.flac",
+     "rootMidi": 48,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bell-lead-56-1",
+     "file": "r15-fm-bell-lead-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bell-lead-56-77",
+     "file": "r15-fm-bell-lead-56-77.flac",
+     "rootMidi": 56,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bell-lead-64-1",
+     "file": "r15-fm-bell-lead-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bell-lead-64-77",
+     "file": "r15-fm-bell-lead-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bell-lead-72-1",
+     "file": "r15-fm-bell-lead-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bell-lead-72-77",
+     "file": "r15-fm-bell-lead-72-77.flac",
+     "rootMidi": 72,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bell-lead-80-1",
+     "file": "r15-fm-bell-lead-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bell-lead-80-77",
+     "file": "r15-fm-bell-lead-80-77.flac",
+     "rootMidi": 80,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bell-lead-86-1",
+     "file": "r15-fm-bell-lead-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bell-lead-86-77",
+     "file": "r15-fm-bell-lead-86-77.flac",
+     "rootMidi": 86,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    }
+   ],
+   "downloadBytes": 1106300,
+   "decodedBytesAt44100": 8396640,
+   "loading": "on-demand"
+  },
+  "fifths-lead": {
+   "displayName": "Fifths Lead",
+   "family": "synth",
+   "group": "synth-lead",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    86
+   ],
+   "character": "two-voice fifths lead",
+   "role": "lead",
+   "keyRange": [
+    45,
+    96
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Saw plus a saw a perfect fifth above",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.14,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-fifths-lead-40-1",
+     "file": "r15-fifths-lead-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86203125
+    },
+    {
+     "id": "r15-fifths-lead-40-77",
+     "file": "r15-fifths-lead-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86203125
+    },
+    {
+     "id": "r15-fifths-lead-48-1",
+     "file": "r15-fifths-lead-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86134375
+    },
+    {
+     "id": "r15-fifths-lead-48-77",
+     "file": "r15-fifths-lead-48-77.flac",
+     "rootMidi": 48,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86134375
+    },
+    {
+     "id": "r15-fifths-lead-56-1",
+     "file": "r15-fifths-lead-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86171875
+    },
+    {
+     "id": "r15-fifths-lead-56-77",
+     "file": "r15-fifths-lead-56-77.flac",
+     "rootMidi": 56,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86171875
+    },
+    {
+     "id": "r15-fifths-lead-64-1",
+     "file": "r15-fifths-lead-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.859
+    },
+    {
+     "id": "r15-fifths-lead-64-77",
+     "file": "r15-fifths-lead-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.859
+    },
+    {
+     "id": "r15-fifths-lead-72-1",
+     "file": "r15-fifths-lead-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8594375
+    },
+    {
+     "id": "r15-fifths-lead-72-77",
+     "file": "r15-fifths-lead-72-77.flac",
+     "rootMidi": 72,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8594375
+    },
+    {
+     "id": "r15-fifths-lead-80-1",
+     "file": "r15-fifths-lead-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86053125
+    },
+    {
+     "id": "r15-fifths-lead-80-77",
+     "file": "r15-fifths-lead-80-77.flac",
+     "rootMidi": 80,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86053125
+    },
+    {
+     "id": "r15-fifths-lead-86-1",
+     "file": "r15-fifths-lead-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8599375
+    },
+    {
+     "id": "r15-fifths-lead-86-77",
+     "file": "r15-fifths-lead-86-77.flac",
+     "rootMidi": 86,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8599375
+    }
+   ],
+   "downloadBytes": 898772,
+   "decodedBytesAt44100": 4644256,
+   "loading": "on-demand"
+  },
+  "glass-pad": {
+   "displayName": "Glass Pad",
+   "family": "synth",
+   "group": "synth-pad",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    88,
+    92
+   ],
+   "character": "bright shimmering bell pad",
+   "role": "pad",
+   "keyRange": [
+    36,
+    88
+   ],
+   "velocityLayers": [
+    "1\u2013127"
+   ],
+   "articulations": [],
+   "model": "Additive partials with slow independent flutter, stereo",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.7,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-glass-pad-40-1",
+     "file": "r15-glass-pad-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.1,
+     "loopEndSeconds": 2.798875
+    },
+    {
+     "id": "r15-glass-pad-48-1",
+     "file": "r15-glass-pad-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.1,
+     "loopEndSeconds": 2.79709375
+    },
+    {
+     "id": "r15-glass-pad-56-1",
+     "file": "r15-glass-pad-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.1,
+     "loopEndSeconds": 2.79996875
+    },
+    {
+     "id": "r15-glass-pad-64-1",
+     "file": "r15-glass-pad-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.1,
+     "loopEndSeconds": 2.798875
+    },
+    {
+     "id": "r15-glass-pad-72-1",
+     "file": "r15-glass-pad-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.1,
+     "loopEndSeconds": 2.80090625
+    },
+    {
+     "id": "r15-glass-pad-80-1",
+     "file": "r15-glass-pad-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.1,
+     "loopEndSeconds": 2.79996875
+    },
+    {
+     "id": "r15-glass-pad-86-1",
+     "file": "r15-glass-pad-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.1,
+     "loopEndSeconds": 2.8000625
+    }
+   ],
+   "downloadBytes": 837957,
+   "decodedBytesAt44100": 6962776,
+   "loading": "on-demand"
+  },
+  "choir-pad": {
+   "displayName": "Choir Pad",
+   "family": "synth",
+   "group": "synth-pad",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    52,
+    53,
+    54
+   ],
+   "character": "synthetic choir aah",
+   "role": "pad",
+   "keyRange": [
+    36,
+    84
+   ],
+   "velocityLayers": [
+    "1\u2013127"
+   ],
+   "articulations": [],
+   "model": "Saw source through three formant peaks (open vowel), stereo detune",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.6,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-choir-pad-40-1",
+     "file": "r15-choir-pad-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.0,
+     "loopEndSeconds": 2.698875
+    },
+    {
+     "id": "r15-choir-pad-48-1",
+     "file": "r15-choir-pad-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.0,
+     "loopEndSeconds": 2.69709375
+    },
+    {
+     "id": "r15-choir-pad-56-1",
+     "file": "r15-choir-pad-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.0,
+     "loopEndSeconds": 2.69996875
+    },
+    {
+     "id": "r15-choir-pad-64-1",
+     "file": "r15-choir-pad-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.0,
+     "loopEndSeconds": 2.698875
+    },
+    {
+     "id": "r15-choir-pad-72-1",
+     "file": "r15-choir-pad-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.0,
+     "loopEndSeconds": 2.70090625
+    },
+    {
+     "id": "r15-choir-pad-80-1",
+     "file": "r15-choir-pad-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.0,
+     "loopEndSeconds": 2.69996875
+    },
+    {
+     "id": "r15-choir-pad-86-1",
+     "file": "r15-choir-pad-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 1.0,
+     "loopEndSeconds": 2.7000625
+    }
+   ],
+   "downloadBytes": 864619,
+   "decodedBytesAt44100": 6715816,
+   "loading": "on-demand"
+  },
+  "analog-string-pad": {
+   "displayName": "Analog String Pad",
+   "family": "synth",
+   "group": "synth-pad",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    50,
+    51
+   ],
+   "character": "ensemble strings, 70s style",
+   "role": "pad",
+   "keyRange": [
+    36,
+    88
+   ],
+   "velocityLayers": [
+    "1\u2013127"
+   ],
+   "articulations": [],
+   "model": "Three-voice saw ensemble per side with slow attack",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.5,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-analog-string-pad-40-1",
+     "file": "r15-analog-string-pad-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.9,
+     "loopEndSeconds": 2.40471875
+    },
+    {
+     "id": "r15-analog-string-pad-48-1",
+     "file": "r15-analog-string-pad-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.9,
+     "loopEndSeconds": 2.3983125
+    },
+    {
+     "id": "r15-analog-string-pad-56-1",
+     "file": "r15-analog-string-pad-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.9,
+     "loopEndSeconds": 2.3976875
+    },
+    {
+     "id": "r15-analog-string-pad-64-1",
+     "file": "r15-analog-string-pad-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.9,
+     "loopEndSeconds": 2.39865625
+    },
+    {
+     "id": "r15-analog-string-pad-72-1",
+     "file": "r15-analog-string-pad-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.9,
+     "loopEndSeconds": 2.40025
+    },
+    {
+     "id": "r15-analog-string-pad-80-1",
+     "file": "r15-analog-string-pad-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.9,
+     "loopEndSeconds": 2.40009375
+    },
+    {
+     "id": "r15-analog-string-pad-86-1",
+     "file": "r15-analog-string-pad-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.9,
+     "loopEndSeconds": 2.4
+    }
+   ],
+   "downloadBytes": 849348,
+   "decodedBytesAt44100": 5976336,
+   "loading": "on-demand"
+  },
+  "sweep-pad": {
+   "displayName": "Sweep Pad",
+   "family": "synth",
+   "group": "synth-pad",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    95
+   ],
+   "character": "evolving filter sweep",
+   "role": "pad",
+   "keyRange": [
+    36,
+    88
+   ],
+   "velocityLayers": [
+    "1\u2013127"
+   ],
+   "articulations": [],
+   "model": "Detuned saws with a looped slow filter sweep",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.7,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-sweep-pad-40-1",
+     "file": "r15-sweep-pad-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.8,
+     "loopEndSeconds": 4.80453125
+    },
+    {
+     "id": "r15-sweep-pad-48-1",
+     "file": "r15-sweep-pad-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.8,
+     "loopEndSeconds": 4.79809375
+    },
+    {
+     "id": "r15-sweep-pad-56-1",
+     "file": "r15-sweep-pad-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.8,
+     "loopEndSeconds": 4.801875
+    },
+    {
+     "id": "r15-sweep-pad-64-1",
+     "file": "r15-sweep-pad-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.8,
+     "loopEndSeconds": 4.8015
+    },
+    {
+     "id": "r15-sweep-pad-72-1",
+     "file": "r15-sweep-pad-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.8,
+     "loopEndSeconds": 4.8
+    },
+    {
+     "id": "r15-sweep-pad-80-1",
+     "file": "r15-sweep-pad-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.8,
+     "loopEndSeconds": 4.79946875
+    },
+    {
+     "id": "r15-sweep-pad-86-1",
+     "file": "r15-sweep-pad-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.8,
+     "loopEndSeconds": 4.8003125
+    }
+   ],
+   "downloadBytes": 1503169,
+   "decodedBytesAt44100": 11905520,
+   "loading": "on-demand"
+  },
+  "overdrive-guitar": {
+   "displayName": "Overdrive Guitar",
+   "family": "electric-guitar",
+   "group": "overdrive-lead",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    29
+   ],
+   "character": "crunchy blues-rock guitar",
+   "role": "comping",
+   "keyRange": [
+    40,
+    84
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Karplus-Strong plucked string through soft clipping",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.18,
+   "sustain": "decaying",
+   "samples": [
+    {
+     "id": "r15-overdrive-guitar-40-1",
+     "file": "r15-overdrive-guitar-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-40-77",
+     "file": "r15-overdrive-guitar-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-overdrive-guitar-46-1",
+     "file": "r15-overdrive-guitar-46-1.flac",
+     "rootMidi": 46,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-46-77",
+     "file": "r15-overdrive-guitar-46-77.flac",
+     "rootMidi": 46,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-overdrive-guitar-52-1",
+     "file": "r15-overdrive-guitar-52-1.flac",
+     "rootMidi": 52,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-52-77",
+     "file": "r15-overdrive-guitar-52-77.flac",
+     "rootMidi": 52,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-overdrive-guitar-58-1",
+     "file": "r15-overdrive-guitar-58-1.flac",
+     "rootMidi": 58,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-58-77",
+     "file": "r15-overdrive-guitar-58-77.flac",
+     "rootMidi": 58,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-overdrive-guitar-64-1",
+     "file": "r15-overdrive-guitar-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-64-77",
+     "file": "r15-overdrive-guitar-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-overdrive-guitar-70-1",
+     "file": "r15-overdrive-guitar-70-1.flac",
+     "rootMidi": 70,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-70-77",
+     "file": "r15-overdrive-guitar-70-77.flac",
+     "rootMidi": 70,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-overdrive-guitar-76-1",
+     "file": "r15-overdrive-guitar-76-1.flac",
+     "rootMidi": 76,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-76-77",
+     "file": "r15-overdrive-guitar-76-77.flac",
+     "rootMidi": 76,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-overdrive-guitar-82-1",
+     "file": "r15-overdrive-guitar-82-1.flac",
+     "rootMidi": 82,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-overdrive-guitar-82-77",
+     "file": "r15-overdrive-guitar-82-77.flac",
+     "rootMidi": 82,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    }
+   ],
+   "downloadBytes": 704942,
+   "decodedBytesAt44100": 6773760,
+   "loading": "on-demand"
+  },
+  "distortion-guitar": {
+   "displayName": "Distortion Guitar",
+   "family": "electric-guitar",
+   "group": "overdrive-lead",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    30
+   ],
+   "character": "high-gain sustaining rhythm guitar",
+   "role": "comping",
+   "keyRange": [
+    40,
+    84
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Hard-clipped harmonic stack with cabinet low-pass, sustained",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.12,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-distortion-guitar-40-1",
+     "file": "r15-distortion-guitar-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70134375
+    },
+    {
+     "id": "r15-distortion-guitar-40-77",
+     "file": "r15-distortion-guitar-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70134375
+    },
+    {
+     "id": "r15-distortion-guitar-46-1",
+     "file": "r15-distortion-guitar-46-1.flac",
+     "rootMidi": 46,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70128125
+    },
+    {
+     "id": "r15-distortion-guitar-46-77",
+     "file": "r15-distortion-guitar-46-77.flac",
+     "rootMidi": 46,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70128125
+    },
+    {
+     "id": "r15-distortion-guitar-52-1",
+     "file": "r15-distortion-guitar-52-1.flac",
+     "rootMidi": 52,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70134375
+    },
+    {
+     "id": "r15-distortion-guitar-52-77",
+     "file": "r15-distortion-guitar-52-77.flac",
+     "rootMidi": 52,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70134375
+    },
+    {
+     "id": "r15-distortion-guitar-58-1",
+     "file": "r15-distortion-guitar-58-1.flac",
+     "rootMidi": 58,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70128125
+    },
+    {
+     "id": "r15-distortion-guitar-58-77",
+     "file": "r15-distortion-guitar-58-77.flac",
+     "rootMidi": 58,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70128125
+    },
+    {
+     "id": "r15-distortion-guitar-64-1",
+     "file": "r15-distortion-guitar-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70134375
+    },
+    {
+     "id": "r15-distortion-guitar-64-77",
+     "file": "r15-distortion-guitar-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70134375
+    },
+    {
+     "id": "r15-distortion-guitar-70-1",
+     "file": "r15-distortion-guitar-70-1.flac",
+     "rootMidi": 70,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.69915625
+    },
+    {
+     "id": "r15-distortion-guitar-70-77",
+     "file": "r15-distortion-guitar-70-77.flac",
+     "rootMidi": 70,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.69915625
+    },
+    {
+     "id": "r15-distortion-guitar-76-1",
+     "file": "r15-distortion-guitar-76-1.flac",
+     "rootMidi": 76,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.69984375
+    },
+    {
+     "id": "r15-distortion-guitar-76-77",
+     "file": "r15-distortion-guitar-76-77.flac",
+     "rootMidi": 76,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.69984375
+    },
+    {
+     "id": "r15-distortion-guitar-82-1",
+     "file": "r15-distortion-guitar-82-1.flac",
+     "rootMidi": 82,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70021875
+    },
+    {
+     "id": "r15-distortion-guitar-82-77",
+     "file": "r15-distortion-guitar-82-77.flac",
+     "rootMidi": 82,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.70021875
+    }
+   ],
+   "downloadBytes": 1461378,
+   "decodedBytesAt44100": 4856584,
+   "loading": "on-demand"
+  },
+  "power-lead": {
+   "displayName": "Power Lead",
+   "family": "synth",
+   "group": "overdrive-lead",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    84,
+    29
+   ],
+   "character": "driven rock lead",
+   "role": "lead",
+   "keyRange": [
+    45,
+    96
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Square, saw and fifth, driven hard",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.14,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-power-lead-40-1",
+     "file": "r15-power-lead-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86203125
+    },
+    {
+     "id": "r15-power-lead-40-77",
+     "file": "r15-power-lead-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86203125
+    },
+    {
+     "id": "r15-power-lead-48-1",
+     "file": "r15-power-lead-48-1.flac",
+     "rootMidi": 48,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86134375
+    },
+    {
+     "id": "r15-power-lead-48-77",
+     "file": "r15-power-lead-48-77.flac",
+     "rootMidi": 48,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86134375
+    },
+    {
+     "id": "r15-power-lead-56-1",
+     "file": "r15-power-lead-56-1.flac",
+     "rootMidi": 56,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86171875
+    },
+    {
+     "id": "r15-power-lead-56-77",
+     "file": "r15-power-lead-56-77.flac",
+     "rootMidi": 56,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86171875
+    },
+    {
+     "id": "r15-power-lead-64-1",
+     "file": "r15-power-lead-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.859
+    },
+    {
+     "id": "r15-power-lead-64-77",
+     "file": "r15-power-lead-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.859
+    },
+    {
+     "id": "r15-power-lead-72-1",
+     "file": "r15-power-lead-72-1.flac",
+     "rootMidi": 72,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8594375
+    },
+    {
+     "id": "r15-power-lead-72-77",
+     "file": "r15-power-lead-72-77.flac",
+     "rootMidi": 72,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8594375
+    },
+    {
+     "id": "r15-power-lead-80-1",
+     "file": "r15-power-lead-80-1.flac",
+     "rootMidi": 80,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86053125
+    },
+    {
+     "id": "r15-power-lead-80-77",
+     "file": "r15-power-lead-80-77.flac",
+     "rootMidi": 80,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.86053125
+    },
+    {
+     "id": "r15-power-lead-86-1",
+     "file": "r15-power-lead-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 76,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8599375
+    },
+    {
+     "id": "r15-power-lead-86-77",
+     "file": "r15-power-lead-86-77.flac",
+     "rootMidi": 86,
+     "lowVelocity": 77,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.6,
+     "loopEndSeconds": 1.8599375
+    }
+   ],
+   "downloadBytes": 1364982,
+   "decodedBytesAt44100": 4644256,
+   "loading": "on-demand"
+  },
+  "accordion": {
+   "displayName": "Accordion",
+   "family": "organ",
+   "group": "accordion",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    21
+   ],
+   "character": "classic accordion, single reed",
+   "role": "comping",
+   "keyRange": [
+    41,
+    88
+   ],
+   "velocityLayers": [
+    "1\u2013127"
+   ],
+   "articulations": [],
+   "model": "Two free-reed banks, nasal harmonic emphasis, bellows tremor",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.09,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-accordion-36-1",
+     "file": "r15-accordion-36-1.flac",
+     "rootMidi": 36,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6466875
+    },
+    {
+     "id": "r15-accordion-43-1",
+     "file": "r15-accordion-43-1.flac",
+     "rootMidi": 43,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6530625
+    },
+    {
+     "id": "r15-accordion-50-1",
+     "file": "r15-accordion-50-1.flac",
+     "rootMidi": 50,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.65096875
+    },
+    {
+     "id": "r15-accordion-57-1",
+     "file": "r15-accordion-57-1.flac",
+     "rootMidi": 57,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.65
+    },
+    {
+     "id": "r15-accordion-64-1",
+     "file": "r15-accordion-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.64978125
+    },
+    {
+     "id": "r15-accordion-71-1",
+     "file": "r15-accordion-71-1.flac",
+     "rootMidi": 71,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6500625
+    },
+    {
+     "id": "r15-accordion-78-1",
+     "file": "r15-accordion-78-1.flac",
+     "rootMidi": 78,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.65003125
+    },
+    {
+     "id": "r15-accordion-86-1",
+     "file": "r15-accordion-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.650125
+    }
+   ],
+   "downloadBytes": 399738,
+   "decodedBytesAt44100": 2356832,
+   "loading": "on-demand"
+  },
+  "musette-accordion": {
+   "displayName": "Musette Accordion",
+   "family": "organ",
+   "group": "accordion",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    21
+   ],
+   "character": "wet French musette accordion",
+   "role": "comping",
+   "keyRange": [
+    41,
+    88
+   ],
+   "velocityLayers": [
+    "1\u2013127"
+   ],
+   "articulations": [],
+   "model": "Three detuned reed banks, French musette beating",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.09,
+   "sustain": "looped",
+   "samples": [
+    {
+     "id": "r15-musette-accordion-36-1",
+     "file": "r15-musette-accordion-36-1.flac",
+     "rootMidi": 36,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6466875
+    },
+    {
+     "id": "r15-musette-accordion-43-1",
+     "file": "r15-musette-accordion-43-1.flac",
+     "rootMidi": 43,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6530625
+    },
+    {
+     "id": "r15-musette-accordion-50-1",
+     "file": "r15-musette-accordion-50-1.flac",
+     "rootMidi": 50,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.65096875
+    },
+    {
+     "id": "r15-musette-accordion-57-1",
+     "file": "r15-musette-accordion-57-1.flac",
+     "rootMidi": 57,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.65
+    },
+    {
+     "id": "r15-musette-accordion-64-1",
+     "file": "r15-musette-accordion-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.64978125
+    },
+    {
+     "id": "r15-musette-accordion-71-1",
+     "file": "r15-musette-accordion-71-1.flac",
+     "rootMidi": 71,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.6500625
+    },
+    {
+     "id": "r15-musette-accordion-78-1",
+     "file": "r15-musette-accordion-78-1.flac",
+     "rootMidi": 78,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.65003125
+    },
+    {
+     "id": "r15-musette-accordion-86-1",
+     "file": "r15-musette-accordion-86-1.flac",
+     "rootMidi": 86,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "loopStartSeconds": 0.5,
+     "loopEndSeconds": 1.650125
+    }
+   ],
+   "downloadBytes": 395886,
+   "decodedBytesAt44100": 2356832,
+   "loading": "on-demand"
+  },
+  "fm-bass": {
+   "displayName": "FM Bass",
+   "family": "bass",
+   "group": "bass",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    38
+   ],
+   "character": "round FM bass",
+   "role": "bass-line",
+   "keyRange": [
+    24,
+    64
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Single-operator pair with decaying index",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.12,
+   "sustain": "decaying",
+   "samples": [
+    {
+     "id": "r15-fm-bass-28-1",
+     "file": "r15-fm-bass-28-1.flac",
+     "rootMidi": 28,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bass-28-77",
+     "file": "r15-fm-bass-28-77.flac",
+     "rootMidi": 28,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bass-34-1",
+     "file": "r15-fm-bass-34-1.flac",
+     "rootMidi": 34,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bass-34-77",
+     "file": "r15-fm-bass-34-77.flac",
+     "rootMidi": 34,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bass-40-1",
+     "file": "r15-fm-bass-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bass-40-77",
+     "file": "r15-fm-bass-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bass-46-1",
+     "file": "r15-fm-bass-46-1.flac",
+     "rootMidi": 46,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bass-46-77",
+     "file": "r15-fm-bass-46-77.flac",
+     "rootMidi": 46,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bass-52-1",
+     "file": "r15-fm-bass-52-1.flac",
+     "rootMidi": 52,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bass-52-77",
+     "file": "r15-fm-bass-52-77.flac",
+     "rootMidi": 52,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bass-58-1",
+     "file": "r15-fm-bass-58-1.flac",
+     "rootMidi": 58,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bass-58-77",
+     "file": "r15-fm-bass-58-77.flac",
+     "rootMidi": 58,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-fm-bass-64-1",
+     "file": "r15-fm-bass-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-fm-bass-64-77",
+     "file": "r15-fm-bass-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    }
+   ],
+   "downloadBytes": 340825,
+   "decodedBytesAt44100": 3951360,
+   "loading": "on-demand"
+  },
+  "acid-bass": {
+   "displayName": "Acid Bass",
+   "family": "bass",
+   "group": "bass",
+   "kind": "pitched",
+   "revision": "thk-synth-models-r15-1",
+   "gmPrograms": [
+    38,
+    39
+   ],
+   "character": "squelchy acid bass",
+   "role": "bass-line",
+   "keyRange": [
+    24,
+    64
+   ],
+   "velocityLayers": [
+    "1\u201376",
+    "77\u2013127"
+   ],
+   "articulations": [],
+   "model": "Resonant saw with fast filter decay, driven",
+   "sources": [
+    "thaikeyboard-synth-models-r15"
+   ],
+   "attackSeconds": 0.002,
+   "releaseSeconds": 0.1,
+   "sustain": "decaying",
+   "samples": [
+    {
+     "id": "r15-acid-bass-28-1",
+     "file": "r15-acid-bass-28-1.flac",
+     "rootMidi": 28,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-acid-bass-28-77",
+     "file": "r15-acid-bass-28-77.flac",
+     "rootMidi": 28,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-acid-bass-34-1",
+     "file": "r15-acid-bass-34-1.flac",
+     "rootMidi": 34,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-acid-bass-34-77",
+     "file": "r15-acid-bass-34-77.flac",
+     "rootMidi": 34,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-acid-bass-40-1",
+     "file": "r15-acid-bass-40-1.flac",
+     "rootMidi": 40,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-acid-bass-40-77",
+     "file": "r15-acid-bass-40-77.flac",
+     "rootMidi": 40,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-acid-bass-46-1",
+     "file": "r15-acid-bass-46-1.flac",
+     "rootMidi": 46,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-acid-bass-46-77",
+     "file": "r15-acid-bass-46-77.flac",
+     "rootMidi": 46,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-acid-bass-52-1",
+     "file": "r15-acid-bass-52-1.flac",
+     "rootMidi": 52,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-acid-bass-52-77",
+     "file": "r15-acid-bass-52-77.flac",
+     "rootMidi": 52,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-acid-bass-58-1",
+     "file": "r15-acid-bass-58-1.flac",
+     "rootMidi": 58,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-acid-bass-58-77",
+     "file": "r15-acid-bass-58-77.flac",
+     "rootMidi": 58,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    },
+    {
+     "id": "r15-acid-bass-64-1",
+     "file": "r15-acid-bass-64-1.flac",
+     "rootMidi": 64,
+     "lowVelocity": 1,
+     "highVelocity": 76
+    },
+    {
+     "id": "r15-acid-bass-64-77",
+     "file": "r15-acid-bass-64-77.flac",
+     "rootMidi": 64,
+     "lowVelocity": 77,
+     "highVelocity": 127
+    }
+   ],
+   "downloadBytes": 536040,
+   "decodedBytesAt44100": 3210480,
+   "loading": "on-demand"
+  }
+ },
+ "provenance": {
+  "r15-supersaw-lead-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "36f098d820fd992ac6f4d8b4f039d50074a27727ebceb2967c7b28c82ae50fab",
+   "bytes": 32703,
+   "frames": 60225,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "e576337ba7008ccf94ee883c375ed38f808f24b89b542aa94f5ffc09edf90ebf",
+   "bytes": 33718,
+   "frames": 60225,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d7f7c66d389cb7df26d94c83ae9aee9b6d07be47cecfa40d614ecdab2095184a",
+   "bytes": 36386,
+   "frames": 60203,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-48-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "086ebd93e880c6af4838d93d1950ec633787abd5b76f4d1e2f3fec1d606a77d7",
+   "bytes": 37971,
+   "frames": 60203,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d2499d66ca3e03d8e94d858c858d2e8cfb51c5f4d959e12e4419bc1ad2d5f5e2",
+   "bytes": 43751,
+   "frames": 60215,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-56-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d408da9f80f6548735ac7e9db5325b0e200d8ec7cc924d8964e206578412e8b6",
+   "bytes": 45573,
+   "frames": 60215,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "c901a3144123e4d4a93e37fa2146db522968b6047ed4baf18f4ba5bd8807180e",
+   "bytes": 54123,
+   "frames": 60128,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "62c73ed223b36bdf05b60a62c91c557dd29c03aef0a3706095d0ea695ae6befa",
+   "bytes": 57803,
+   "frames": 60128,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "278dace9a31d57efbbaf7618f1bd5c236c12f3d5289112c91f462ea41deab3a6",
+   "bytes": 71998,
+   "frames": 60142,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-72-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "92ddd1add01c2aa990fc1a8c31afcc6e861074c06e590a429c173a187e910a81",
+   "bytes": 77760,
+   "frames": 60142,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "466319bea93027343cf6b835d00eec2c949674940dad5b9d87fe29a6600c9d30",
+   "bytes": 87997,
+   "frames": 60177,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-80-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "476564291775345cf0c9dd324d85b57f00afbf31fdd0412d4b9bc1f95079011e",
+   "bytes": 93970,
+   "frames": 60177,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d7bf24b2c8729ddc0c210ec5a680a53a2856f5893d05518cc15ed6c839727bc0",
+   "bytes": 92605,
+   "frames": 60158,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-supersaw-lead-86-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "4c233d29a11c18712c95602688c818c93275f193a24027d9a7baf4211750aa0e",
+   "bytes": 98111,
+   "frames": 60158,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-chip-lead-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "1b8ee423cea3065ff7788419e33b8797380b9d680ad285f6d30d79fbf020e438",
+   "bytes": 32011,
+   "frames": 51977,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-chip-lead-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "4479f3e2f5dc5df86dfe6f6c53a07717dd85e787807d754cb53c366565c1ec7c",
+   "bytes": 35791,
+   "frames": 51866,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-chip-lead-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "aefbb5cb071b7684318b16d606fa1f4397ef1460b415bdd45fa8c06643cfd931",
+   "bytes": 45013,
+   "frames": 51776,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-chip-lead-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "fe36b5e76b2b4e832d10c510614937feb7038c3b2aab76404d0a62f51015a7fa",
+   "bytes": 59664,
+   "frames": 51880,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-chip-lead-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "ab43ba0d098bdaff257678a0a1bb36d351756d8814233338672ba4ab973efa4a",
+   "bytes": 84599,
+   "frames": 51866,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-chip-lead-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "a611dc1568e6d48a60ac68de65868a9a7651f6021875924446e5e02d4ff3788f",
+   "bytes": 91350,
+   "frames": 51853,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-chip-lead-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "609756c625d4e762bb1d164ae90449f1a787029305a217d91253ae9656712bad",
+   "bytes": 91779,
+   "frames": 51837,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "2a03f6cc0af5ef47dd1f1f249a99a7e2f0c156b4d652f6ced8cc37fa2a2fe37e",
+   "bytes": 43045,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "4643faf15c419ade3c329b23493285b9d75ec6c03c368debddd4fa484a21d359",
+   "bytes": 45467,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b6b6752753b438b8591bfe1b18cafcd6abf2875e647764e368ae303b448d5d41",
+   "bytes": 46477,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-48-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "561c01ae1d91b1f69fec6f3f4402b47deeec02db647c53c20ebca837993a17f0",
+   "bytes": 50181,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "39b6d1538a30d8f6808a3b4bb5fb70d0efe136b5967fdf2fa62e8e18e6d309b6",
+   "bytes": 52716,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-56-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "c9d0408ea855145aeadb60815c6b69edf3fa280db93f5b5831d461a9ac4dd26b",
+   "bytes": 59000,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "72f99866fa321626c3cc4b0f247f7b309dc25507938c694970d77e21f2bcf7b4",
+   "bytes": 63979,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "87e31cdb7835be2937da997370c49d73be8d74a2c9b2bfd2ed76f82f8dbe1517",
+   "bytes": 73843,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f4570489353b6e373c3db6c85a81f76d2ebd30b0fa8296262e44cf88f33927b4",
+   "bytes": 83640,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-72-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "ae469061a8b4a64bd9ee8b1504a846426aec1b18d1284e514d6bb8bb84589e21",
+   "bytes": 98345,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "00c06d60c10f2eb9f9c0564fcc2bdd6292ba355c449a029af490386fc1fa14c8",
+   "bytes": 107266,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-80-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "75b74b40dc3025d2272f87f0884d2a935313eb79f96844b89f0e60fced727d78",
+   "bytes": 125574,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "198af04661e5d26d8b95fb54a9488ce773b0d9c585ad1d16db06e456b010dede",
+   "bytes": 119396,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bell-lead-86-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3c975e8d074140b57a19a7598f5ef867db6461e82ad5908515905de430c7b044",
+   "bytes": 137371,
+   "frames": 108800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "05d843ab487faad87c36cfc9825f6cce569d11116940e5772cdad72847df613c",
+   "bytes": 35612,
+   "frames": 60225,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "9cdb5ac77f15d94e80bdb331895966802bdb64afa70d5e9d73e4fd8ab9465f69",
+   "bytes": 36530,
+   "frames": 60225,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "a7d1c00bd559f95e8d51bf96ea7422b79106ff6830b1bf867e99d5a25c0f8422",
+   "bytes": 40528,
+   "frames": 60203,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-48-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "e53d911a27c7aa1a18f7d67e77ac98f62e01ec6b5a18218d2c4e7a7e69a41220",
+   "bytes": 42069,
+   "frames": 60203,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "38211f7f7286c13a21a00e3a9244f5e8625a7f22f1f93c0b4323f1ce3cac4c6e",
+   "bytes": 48906,
+   "frames": 60215,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-56-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "84d10f3edcde1e1d6f6ef890eef3a18cf6c2ef9b2fc860aaa311fd5f3e60ee11",
+   "bytes": 51037,
+   "frames": 60215,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "a152abda891fb1074b8eb0f4665ab7d17a4bee3af9ac98933903a4d53ed9d00d",
+   "bytes": 60296,
+   "frames": 60128,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "dc13bf34e6bc6baccf1826fb3ea42dc321648e607829e7ac0e55f7d06b758991",
+   "bytes": 62678,
+   "frames": 60128,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "33511e462b2df9682601a68552806ae2448dd98ed397a9f92df66d1a37942c50",
+   "bytes": 74381,
+   "frames": 60142,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-72-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3d28491bf26bb1ecef76f4c99daab51740cbae134811c0cd54c337e373c493f5",
+   "bytes": 77174,
+   "frames": 60142,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "0b08c1d166ef067506e31bd38fab501ff0600fcab3a2e88dcde29bd792b921fa",
+   "bytes": 87065,
+   "frames": 60177,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-80-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "ef6d0a16526a432dee96cb5eca91fc3f013eba0523fac5411ccfc13277e96481",
+   "bytes": 90325,
+   "frames": 60177,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "35aa3e33731870dd9addf8197f9cbbab6b7ae5700d8069f0fbed9f9f0b9dd2dc",
+   "bytes": 94449,
+   "frames": 60158,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fifths-lead-86-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d718cbb76cd8ff315d3d2db3cc8f6aecd2cf59c0f8d71c43db1eea6eea7f2897",
+   "bytes": 97722,
+   "frames": 60158,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-glass-pad-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "e783dd2eacfe0ad0d0b08ada2611bdeaab593138a2c6ae3f4b8ce8f8632056a0",
+   "bytes": 70115,
+   "frames": 90204,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-glass-pad-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5848f2c3ba3f4d20401e52e59f17fc961febb2d2acf31dc9c9972a2b3274a605",
+   "bytes": 77851,
+   "frames": 90147,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-glass-pad-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f88165914fd4df5fe439223a51affb7a4eaee72c8e33c4f42216f0b79b7f2ba0",
+   "bytes": 89445,
+   "frames": 90239,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-glass-pad-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "6f337160eae5496a07c175982ea3316ce56a0181a13e081b5cb8f5530bfcd74d",
+   "bytes": 105337,
+   "frames": 90204,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-glass-pad-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "7d46b8e1d94a87ad8a44717dd384cf3a99f11c2c045893bb637202b4195e45ce",
+   "bytes": 128376,
+   "frames": 90269,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-glass-pad-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3370cee10567e189139cf28a31173690ff648fef860d61d88d124019b290e060",
+   "bytes": 164593,
+   "frames": 90239,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-glass-pad-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "6484d312c2d387f59115932afcae7baa705be8d5ffffee01d34be9540efb6b92",
+   "bytes": 202240,
+   "frames": 90242,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-choir-pad-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "4caef70525d59db47d1195142b9d937dac793916ec500271938f669dc8a04abe",
+   "bytes": 83802,
+   "frames": 87004,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-choir-pad-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "298c703b7d121b15616e667a85037fa1980baa5a787ce5d6ebcd7f93b36eb9d8",
+   "bytes": 98812,
+   "frames": 86947,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-choir-pad-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "0833c20258944093b0e0c4cf74252f10e072c02c6e7f3c96a105f7bfcb4140b2",
+   "bytes": 112477,
+   "frames": 87039,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-choir-pad-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "621fc00a193b001a3a2f919c2d7a26d374bdf2f4c9bbe7083df41649867775e6",
+   "bytes": 126543,
+   "frames": 87004,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-choir-pad-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "230b85a50954543efd26be72ee40d32634068097ccc9353a4f02209b6eb33210",
+   "bytes": 158893,
+   "frames": 87069,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-choir-pad-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "6c4f9203b732bfa8be6354e45c2e74503fe877f072d89f88c39a047fcfa64121",
+   "bytes": 150693,
+   "frames": 87039,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-choir-pad-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5cd541f753ef2af448cb4ebfb89929c60fa26eaa07efc525b5f90982a6abfa35",
+   "bytes": 133399,
+   "frames": 87042,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-analog-string-pad-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f3b0d44510c4c986693eb11b153cd7ef1019545dc1658ec738bd0286cfce3891",
+   "bytes": 75352,
+   "frames": 77591,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-analog-string-pad-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "101cd0783d9cfaa0f620a7185399780ee92a5f3e4323d04906feafdf4e5f1935",
+   "bytes": 77092,
+   "frames": 77386,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-analog-string-pad-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f98ddf7ce72244b7e7aba34ce51fc64a12b90e92b9c9b219b84d569b61844e93",
+   "bytes": 88906,
+   "frames": 77366,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-analog-string-pad-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f5f5e5dd1b90e718aa1ba7cbf60beebc40557e514fbfb7f518879b7e1a9ad697",
+   "bytes": 109620,
+   "frames": 77397,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-analog-string-pad-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "0620ec60632f1e283f7e0cd7e6a85a4d7098eaa2932955f073b7cdf554624417",
+   "bytes": 136851,
+   "frames": 77448,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-analog-string-pad-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "7e65261c2a0ea5d011f56a315967257ced6f5fbeeb5b041efa37605cde3e46db",
+   "bytes": 170333,
+   "frames": 77443,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-analog-string-pad-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b7bea3e9720b921d9c0ef630bdbcdb1dd814a8881e903ebccfeeb5c4353493b1",
+   "bytes": 191194,
+   "frames": 77440,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-sweep-pad-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "433eefa24551a5562fc567bf7ec71220b0728475f38a939e4972e2189ebfdf2c",
+   "bytes": 132109,
+   "frames": 154385,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-sweep-pad-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b41077f5429e8302c5eb68dce2cba255489700bd5c597a981074be5f42dd572d",
+   "bytes": 150514,
+   "frames": 154179,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-sweep-pad-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5d9c5b325df9c34b7441c8834ec67563b43cedeaad626d36d0cb9d59f2ae0e46",
+   "bytes": 171708,
+   "frames": 154300,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-sweep-pad-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "fa4bef78b3476596fa0015576e943cf0eb03ae613b25a702cedb7dfcc86d072c",
+   "bytes": 205629,
+   "frames": 154288,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-sweep-pad-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d02e7a91224609ee887a996f6bed494bd75a5c2431383595d0659fe467297c83",
+   "bytes": 248506,
+   "frames": 154240,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-sweep-pad-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "c6cdc9bc09483d6cd330c2b877695b043c051502f2994d0a8b60f77b77d33161",
+   "bytes": 288366,
+   "frames": 154223,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-sweep-pad-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "6e377de4e6437ec7d639ead1c08ff835ee2dafd40979268a7630b22acf7fca55",
+   "bytes": 306337,
+   "frames": 154250,
+   "channels": 2,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "58a6a4eeeea99225b6f9e1f81a06ce3ee223d1187f8d25426bd79a1b4562e75c",
+   "bytes": 60427,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "20dbf5c238608d60a1d8eb7da81357aba3514d5149c4a65420b6a52085ce2481",
+   "bytes": 66369,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-46-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b7ec62d5ecdb85e524bdd2531b2f3b60ca80b0043554331b0157bad6b8e8c9ab",
+   "bytes": 53871,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-46-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "ca9119c7d13f9ebf4a48a846ddf105485722c2975eecb7abff493f016a9777c5",
+   "bytes": 58676,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-52-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "cbc237e0c3597cb7be9896972a1644ec08e99fa72cf672f1a6aa547fa5213e22",
+   "bytes": 48420,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-52-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "0f11f30dab83f92b26e447a255cf60621e50301818f2aaaebff3885c28783b96",
+   "bytes": 52224,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-58-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "c1a519816d7f8a06a0694700a34540180ee15be9b8be577d3092ceaaf4a100d1",
+   "bytes": 42363,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-58-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3b5d6162b72fda971817dd442d1e9007444603bbaa926dbe352d05bf90459aa6",
+   "bytes": 45170,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "8e4dd9c4e96ff220dfb8fd7c89d2e1432a52dcec5ebcc79bfcd6a18c2ac8ebe9",
+   "bytes": 39664,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3a855b401480f2a9e7ceaa9b552421f7e3aab9e47248041695b6abc62f8ac2ac",
+   "bytes": 41649,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-70-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "6e2cad93043b18fdedf69e10602681fdf2560d218f8bf324d4b64cc113407913",
+   "bytes": 36453,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-70-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "124249359f16e5ce0ef3b5b9455318b62c8241599d4f1362b40baad2d8bf6c59",
+   "bytes": 38135,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-76-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "04099016b1310d6b1aa2f51609fc01de8b2a00e507308c207dac05a00ba394b9",
+   "bytes": 33755,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-76-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d8302b5aba931d8484beb5009c88074fa60157691c0ecf435ee444a37865340e",
+   "bytes": 34829,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-82-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "96866433555182345cf1f4aa2a904bd2f5a3c94348923ea04c8fb29ba88f6d47",
+   "bytes": 25623,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-overdrive-guitar-82-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "fb80f2b38d78019492a9afb170fe417cea604579600efb496c0a78e77ff6c3da",
+   "bytes": 27314,
+   "frames": 76800,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "0254d61e10e63356f960932f24fcc7973e95d48e84177a291fa9759279b6f09d",
+   "bytes": 73531,
+   "frames": 55083,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5191bd2bf6615fd60f53ffa6de061aa95abf3ed2d9e63e1f9c5c7d1979969008",
+   "bytes": 78181,
+   "frames": 55083,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-46-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "e6a926c3b06f76eced46ccc77bf5a94230131c6851cfb85bdd3137b98ee687c1",
+   "bytes": 78993,
+   "frames": 55081,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-46-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "a4a3488d6934fdda0270c47973024e2cd56d137fa51624c78e43822a106eb0b8",
+   "bytes": 84044,
+   "frames": 55081,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-52-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "51b657072e74aa12e6231270d7989ea997a74b5aeab0cc862168fb442648798c",
+   "bytes": 83964,
+   "frames": 55083,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-52-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "4972fa091c0c78a0770d450e637626793ecb110a105edbaa8516b049de522617",
+   "bytes": 86794,
+   "frames": 55083,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-58-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "e9aecc593e7aa94a2c8c09473c4fec5e66f0f46223d6396f5fba91517b949802",
+   "bytes": 87754,
+   "frames": 55081,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-58-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f34b7221340609b5925765a24e5a6e9af512288d375532ca8f8421472604e19c",
+   "bytes": 92777,
+   "frames": 55081,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f1d66671789df91ba18508ea4fc31bd532586240e19fb1b37b57d1d3d01333ff",
+   "bytes": 92274,
+   "frames": 55083,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "fff52ddad02cd77b444e7caa50f7ce8078b12c315f1a22cc947d3495d855f998",
+   "bytes": 96286,
+   "frames": 55083,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-70-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "9c8749821da76a05b38388378f4b48d7c3f4491c12e6f991d8711f85c854194d",
+   "bytes": 96352,
+   "frames": 55013,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-70-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "7c5fdd680f340c765d49e8620ce01052566466830f81811dc8217395a2cadc2c",
+   "bytes": 99094,
+   "frames": 55013,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-76-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "1b152c29c815073cd8f063ecef750a816e5403137e9902dd0ac05e8529779a65",
+   "bytes": 98524,
+   "frames": 55035,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-76-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "288e69faef996dd065faff3f5436115b08a4ccf25265c407df36dbf3c796a1a8",
+   "bytes": 102925,
+   "frames": 55035,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-82-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5df2a7ac969127e7469d57f5689f9bdae5d803592dfb828dd2a197eec910e5f9",
+   "bytes": 102786,
+   "frames": 55047,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-distortion-guitar-82-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "c771a3f18cdbb1804b45540276b19ce6e2303393d2e63cfb280e0313bdd31435",
+   "bytes": 107099,
+   "frames": 55047,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "6acc4099ac6c759f491df58bfbec45740bcd499e5680500212116111d154ee57",
+   "bytes": 71479,
+   "frames": 60225,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "c61c667b4ee0f36b7c2d6c34fbc92fd885e5e125706c25ceb1843c5c6e2ebec8",
+   "bytes": 74677,
+   "frames": 60225,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-48-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5c2ecdff53d1a6d47339fcbb8900c625fa19c988d5f3915db1cbeb6950a71c98",
+   "bytes": 82877,
+   "frames": 60203,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-48-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "02549a0aa35df3fb266ff7a83bbc33128af8f51d19a3f28fe19aa1bec5704669",
+   "bytes": 86652,
+   "frames": 60203,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-56-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b80ef94ff61755f5840bb27238128c1eebb272586c0fc33c097d8576d0101d5a",
+   "bytes": 90943,
+   "frames": 60215,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-56-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b5c10776e1a1f8b1aa66ec0d556f9e7b872e16e9bc68dd7990f2a951180d3d55",
+   "bytes": 94369,
+   "frames": 60215,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "608a6a3f64e8759642bfc92dfae67a933d9ac53e7be65985f956ec2a03d6c997",
+   "bytes": 97893,
+   "frames": 60128,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "8aac6842c4aca5a97b3fbd13479d51d62482d8faa1df9d38a492cc5ef9b91afa",
+   "bytes": 101205,
+   "frames": 60128,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-72-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "bd1a2e3474da8e0cf2268dfff9acb696ab2328cadc7e135513af4869d77a6e5a",
+   "bytes": 103496,
+   "frames": 60142,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-72-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "088e0ed4204bcbe7ee17a63ef270b574ecbf58cfd23e7731e7f21f272890d72e",
+   "bytes": 107197,
+   "frames": 60142,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-80-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "642d9238584fe899a67808cae779c4fba91650abd27dc713ec86345e5a9b80a1",
+   "bytes": 110159,
+   "frames": 60177,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-80-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3b25057a17f4aa1585f5551bc2a72a6d5f16843b32f415693231a983381ad8db",
+   "bytes": 113052,
+   "frames": 60177,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "320dcf792b0ecb1252f1324bf009f0b4ee38618d9190d6d2570c858b802ec115",
+   "bytes": 113754,
+   "frames": 60158,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-power-lead-86-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f0a071de7700ec813ef990d692d064b1359af9a792fb11a9618973674a625501",
+   "bytes": 117229,
+   "frames": 60158,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-36-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "693135cc9f51d2439a8db9d38b50c7d74269ea4e3c8483936cc226a0041d73b1",
+   "bytes": 26713,
+   "frames": 53334,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-43-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5a13dc01df73194bfd39bde7c65e8bad2c153248e25b46f140cfbabc7a9f851a",
+   "bytes": 29589,
+   "frames": 53538,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-50-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "680e5a414bef9abd98d1c759d032b5a941c810aa81da9745de9179f28d8d0d58",
+   "bytes": 32278,
+   "frames": 53471,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-57-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "1a7cf39fe88f66fef6c631b710ad1dbf91da5949fb6b90cf87b70d1d65779559",
+   "bytes": 36849,
+   "frames": 53440,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "7b84891d69559f481c3f46a149d2d443ee550b31d803ae34a1fb4f45802d197d",
+   "bytes": 44738,
+   "frames": 53433,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-71-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "54f55aec971be1279bdea2cbfc03135e1c860a05b74cee2a62b2672d57e5c15f",
+   "bytes": 57393,
+   "frames": 53442,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-78-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "7a9bb6c6a0f25cd69eac2bcf8844296339d82c16cda5cd791aaf36bc66a85082",
+   "bytes": 77207,
+   "frames": 53441,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-accordion-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "35091d5a0f50133c26499e23726800fead7c56b33469d9bc308509e92a1424ee",
+   "bytes": 94971,
+   "frames": 53444,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-36-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "bcd7330db284fca07d805672996dbf03fc1f3d555848a6f1bd8929cfb768026c",
+   "bytes": 26552,
+   "frames": 53334,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-43-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "a6e5eeaf0b5a8608d33591367fd565185398240c821dc9e3738ce7e49de7f3dc",
+   "bytes": 29537,
+   "frames": 53538,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-50-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "e93c030e286dec424acd5ffd5869c0e571e12676c62c88110e05db08525368dc",
+   "bytes": 32345,
+   "frames": 53471,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-57-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "9bb9222156bf23c4f3ee016f924554007c976319588291fa61655d45102d5dd9",
+   "bytes": 36888,
+   "frames": 53440,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d7528378e4085bdcb48fefe64414086a118b19c06cd6ba07f6b2c1677c21c577",
+   "bytes": 44401,
+   "frames": 53433,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-71-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "81439fc838a48ead6b651ae758c6fceacdc6cc8050868992fdfba44492c316a2",
+   "bytes": 56462,
+   "frames": 53442,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-78-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "75b596a46da64f9ae9eec7e149c0ba6c120394f5fec8a3262b8ede639b7ebe9d",
+   "bytes": 75393,
+   "frames": 53441,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-musette-accordion-86-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "9f4d057a7562050c68f1f80e1b33de7d3a765bf296a19da4d69ba9b9112b7d80",
+   "bytes": 94308,
+   "frames": 53444,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-28-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3738b36f1165403e924f3afb53017b479c023f4e7c90882af778bc8a6059009b",
+   "bytes": 22786,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-28-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "55e72f171bfc7ef41b33a8a02f19d07e7a59239c9c5e4a6fbbe6f130f3cdd750",
+   "bytes": 23339,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-34-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "4d02008f78012f5fd16e29e6556c81581ee7b1bca4996b447d30c46e2168cd48",
+   "bytes": 23178,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-34-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "c490d98a82766927dbc06561c1806fc80788b47ea6d2b6cdc061bcf4ef6a6969",
+   "bytes": 23755,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "3fdec8a7f566c4399b0908b769a139ab22d6954f3feaae7f75570d771bc7c853",
+   "bytes": 23488,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5d15c3031b74855c5272b43d8448ba0c6180aeb623ac293a9c56685b4c41e702",
+   "bytes": 24088,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-46-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5a325e99a7adc09def639b43714e8871b1f93d21d000d8782be3c39b3fc8374f",
+   "bytes": 23592,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-46-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "9dfcdd48991262c6f7b3336c3b15d23ef62ac4786f53b165641611a023444d7c",
+   "bytes": 24569,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-52-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "77b259bcdc42544dbae119dfc7c9ec7d6c5ba2ab69141907910f4c517e2626f9",
+   "bytes": 24046,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-52-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "608bf7ed4900d89bf4e3f51ce0fb5489d1cc615ee40fe4d7ce57fde49f793264",
+   "bytes": 25004,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-58-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "fa6a24973df0b63ba36e8bf6650292cf3b10d95800be5ecca36ba1be2eb553d5",
+   "bytes": 24779,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-58-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "e01c42c6aaa448ebad5adb6cfc88df8cc582bac7c5e38af75d03203e74df2d31",
+   "bytes": 25791,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "310c1c8cc0bf2bd7314a3b348e90c55f69b9f4504128d90a1bbc2c2f96ffbbd6",
+   "bytes": 25625,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-fm-bass-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "f30c49cdf9e1be1022b8f511f8c9d46ba523690369f13165b44b6c4ddc95f00a",
+   "bytes": 26785,
+   "frames": 51200,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-28-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d29430368bf93aa907fb6d995073e20af3b403a09e87948454885a39c819a6fa",
+   "bytes": 28702,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-28-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "80b7135bdb8c421d2fb1fe300d08cc647a2d9d6ec2e97590851ec98565ac6911",
+   "bytes": 29501,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-34-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "bf4e1a95296c43b29ead39d496bbad1d29ce84494cfd58e985841508267f0490",
+   "bytes": 30289,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-34-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "d4c0cb5a3734f88c8f26b5c5d488fabf70112dafebc19489cc1c615b0d6b0b87",
+   "bytes": 31443,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-40-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "dd92814e7de293cff6f8e88b44906852bd3fb5d3130dca9d420b3d196872eee7",
+   "bytes": 32279,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-40-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "401b311b25f32e3dce1472b606b81ff698ae730f27d324bd85c7dc34a1e116f5",
+   "bytes": 34877,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-46-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "caac44f89c87a84bb6eb7961e7733385bd9e796068b29e78698f4c4830575514",
+   "bytes": 35252,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-46-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "667927b066b1eee230b4854c3fdf1c997be3db04fefc9f63843a8b758c6e8f95",
+   "bytes": 38389,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-52-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "7232b061f163d05c2af0e8c093f9469786aebfc40ecb7088ad873b67833d714f",
+   "bytes": 39285,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-52-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5e8cc4018ff5b0b2a3b16a9320ea9718a425b3984a4784023062c26aeb850448",
+   "bytes": 42899,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-58-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5fbd9918556965a5dcfc2b9b0fd7b25007c5dcf67e621c784b708433bd095442",
+   "bytes": 43348,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-58-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b53afe838967ea8b2ae45d232473ef837c17725fa7e371a9f1d11d448b5ca277",
+   "bytes": 46978,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-64-1.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "5391b3d1a55f03ccf91724bd57a2a77ac96700a5ed2145a719cdbb106d85fcd9",
+   "bytes": 49407,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  },
+  "r15-acid-bass-64-77.flac": {
+   "source": "thaikeyboard-synth-models-r15",
+   "sha256": "b560c748c5f37fdbc462200fb09807e1f1d60cef6677b612074a021e7a34e06b",
+   "bytes": 53391,
+   "frames": 41600,
+   "channels": 1,
+   "sampleRate": 32000
+  }
+ },
+ "sources": {
+  "thaikeyboard-synth-models-r15": {
+   "url": "tools/prepare-expansion-synth.py",
+   "revision": "thk-synth-models-r15-1",
+   "license": "Project-generated",
+   "credit": "THAIKEYBOARD original synthesis models (R15)"
+  }
+ }
+}

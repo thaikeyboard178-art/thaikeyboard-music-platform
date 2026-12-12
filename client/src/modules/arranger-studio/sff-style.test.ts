@@ -53,7 +53,8 @@ describe("SFF normalized adapter", () => {
     const source = makeSource([makeSection("Turn A", 0, [track(9, [127, 0, 27]), track(10, [127, 0, 0])],
       [rule(9), rule(10)], [note(9, 26, 0), note(9, 42, 202), note(10, 40, 604), note(10, 127, 1000)])]);
     const sections = suggestSectionMapping(source);
-    expect(() => compileSffStyle(source, { sections })).toThrow("MIDI 127 chưa có drum mapping");
+    // R15 (owner decision 1): a key nothing can play no longer stops the Style; it is reported as a warning and the other notes sound.
+    expect(compileSffStyle(source, { sections }).warnings.join(" ")).toMatch(/127/);
     const result = compileSffStyle(source, { sections, tracks: { "0:10": { drumMap: { 127: null } } } });
     expect(result.style.sections["fill-a"].events).toEqual([
       expect.objectContaining({ trackId: "0:9", kind: "casm-note", sourceMidi: 26, fixedMidi: true, articulation: "vinyl" }),

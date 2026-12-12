@@ -229,6 +229,12 @@ Tiếp tục từ checkpoint R12/handoff `050e855`. **Chưa merge `main`, chưa 
 - Quy trình Tải Style → tự xử lý → nghe thử → Lưu/Xuất bản chạy cho SFF1 và SFF2 mà không mở "Nâng cao". Ba vùng (thông tin, nghe thử, Nhạc cụ & Mixer); mọi thông số kỹ thuật vào vùng Nâng cao đóng sẵn; fixture chỉ ở dev. Nốt ngoài âm vực phát bằng nội suy mẫu, giữ quãng tám.
 - Không xóa chức năng nào. Kiểm thử: Arranger 401/401, full 1998/1998, Python 12, Chromium r13-simple 17/17; `check-style-manager` lượt đầu lỗi móc UI, thử lại 32/32. Xem [Audit R13](docs/arranger-studio/audits/MT-05V2-R13-AUDIT.md).
 
+## Arranger Studio V2 — MT-05V2.R15 (mở rộng Core Sound Library)
+
+- Core Sound Library 24 → 126 preset (87 thu âm thật CC0/CC-BY/Unlicense + 15 tổng hợp của dự án); 24 preset 03D và 401 mẫu không đổi. Metadata đầy đủ (nhóm, chương trình GM, vai trò, đặc tính, nguồn, giấy phép); auto mapping chọn theo chức năng; bỏ thay thế khác chức năng (Ride không rơi về Hi-hat); ngưỡng 70% chỉ cảnh báo.
+- Kiểm thử: Arranger 445 (+1 bỏ qua), toàn bộ 2042 (+1 bỏ qua), mọi bài Chromium đạt ở lần chạy đầu; Core Sound check và live24 chạy cả 126 preset. Một số test R14 mã hóa chính sách cũ đã đổi và nêu rõ trong [Audit R15](docs/arranger-studio/audits/MT-05V2-R15-AUDIT.md).
+- **Chưa nghe bằng tai.** Accordion và overdrive là tổng hợp; guitar nylon mới chỉ có 2 preset; sample ngoài Git trong gói giao hàng 57 MB. Cần owner quyết định 4 mục ở mục 12 của Audit.
+
 ## Arranger Studio V2 — MT-05V2.R14 (độ phủ Style: kit, phím trống, voice)
 
 Tiếp tục từ R13 `dd25687`. **Chưa merge `main`, chưa deploy, không PR.** Production vẫn V42.

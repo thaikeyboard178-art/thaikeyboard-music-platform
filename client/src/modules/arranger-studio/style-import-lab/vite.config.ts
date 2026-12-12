@@ -13,7 +13,7 @@ const arranger = fileURLToPath(new URL("../", import.meta.url));
 const dependencies = realpathSync(new URL("../../../../../node_modules", import.meta.url));
 const analyzer = resolve(arranger, "tools/sff-lab-import.py");
 const voiceCatalog = resolve(arranger, "style-authoring/import-plans/funk-pop-rock-reference.json");
-const manifests = ["sampled", "synthesized"].map(name => JSON.parse(readFileSync(resolve(arranger,
+const manifests = ["sampled", "synthesized", "expansion", "expansion-synth"].map(name => JSON.parse(readFileSync(resolve(arranger,
   `style-authoring/core-sound-library/${name}.json`), "utf8")) as { provenance: Record<string, { sha256: string }> });
 const provenance = Object.assign({}, ...manifests.map(manifest => manifest.provenance)) as Record<string, { sha256: string }>;
 const assetRoot = process.env.ARRANGER_CORE_SOUND_ASSETS;

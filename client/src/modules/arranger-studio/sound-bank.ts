@@ -25,6 +25,11 @@ export interface InstrumentDefinition {
   readonly family?: string;
   readonly keyRange?: readonly [number, number];
   readonly roundRobin?: boolean;
+  /** R15 · What the preset is for. Optional so every earlier pack stays valid; the Core library fills them all. */
+  readonly gmPrograms?: readonly number[];
+  readonly group?: string;
+  readonly role?: string;
+  readonly character?: string;
 }
 
 export interface SoundPackDefinition extends Ref {

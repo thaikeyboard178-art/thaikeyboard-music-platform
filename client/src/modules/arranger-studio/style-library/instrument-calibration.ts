@@ -1,3 +1,5 @@
+import { expansionCalibration } from "./instrument-calibration-r15";
+
 /**
  * Instrument Calibration (R06, tier 1 of the mixing architecture).
  *
@@ -49,7 +51,8 @@ export const instrumentCalibration: readonly InstrumentCalibration[] = [
   { id: "synth-brass", family: "synth", kind: "pitched", referenceLufs: -13.56, referencePeakDb: -9.18, velocityRangeDb: 19.91, registerSpreadDb: 1.91 },
 ];
 
-const byId = new Map(instrumentCalibration.map(row => [row.id, row]));
+/** The 24 measured rows first, then the R15 estimates. An id never appears in both (a test pins it). */
+const byId = new Map([...instrumentCalibration, ...expansionCalibration].map(row => [row.id, row]));
 export const calibrationOf = (instrumentId: string): InstrumentCalibration | undefined => byId.get(instrumentId);
 
 /**

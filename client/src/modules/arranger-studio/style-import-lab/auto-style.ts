@@ -1,7 +1,8 @@
 import { compileArrangement } from "../arrangement";
 import { PPQ, type StudioSectionType, type TrackMix } from "../model";
 import { readProgressionText } from "../progression-text";
-import { compileSffStyle, describeSffTracks, describeTrackCoverage, suggestSectionMapping, type PackForImport, type SectionMapping, type SffLabTrack, type SffSource, type SffTrackSettings } from "../sff-style";
+import { hitWeight } from "../drum-key-map";
+import { compileSffStyle, describeSffTracks, describeTrackCoverage, suggestSectionMapping, type PackForImport, type TrackCoverage, type SectionMapping, type SffLabTrack, type SffSource, type SffTrackSettings } from "../sff-style";
 import { classifyRoles, computeBasicMix, defaultSourceWeight, genreGroupFor, type GenreGroup } from "../style-library/basic-mix";
 import { infoFromRows, toBasicTracks } from "../style-manager/mix-input";
 import { resolveTrackSettings, type MappingRegistry } from "./mapping-registry";
@@ -133,9 +134,22 @@ export function decideRegisters(rows: readonly SffLabTrack[], registers: Readonl
 /** A better kit must beat the current one by more than this share of notes, so a tie never swaps a voice the file asked for. */
 const kitGainMinimum = 0.02;
 
+/** R15 · Share of the groove a kit carries, weighing each hit by its musical function (a substitute of the same function counts less than the real hit). */
+export function functionalCoverage(coverage: TrackCoverage): number {
+  let total = 0;
+  let carried = 0;
+  for (const key of coverage.keys) {
+    if (key.manual && key.status === "skipped") continue;
+    const weight = key.notes * hitWeight(key.label.replaceAll(" ", "-"));
+    total += weight;
+    carried += key.status === "exact" || key.status === "alias" ? weight : key.status === "substituted" ? weight * 0.7 : 0;
+  }
+  return total ? carried / total : 1;
+}
+
 /**
  * R14 · Coverage decisions, made once per opened file (pure):
- *  - a drum track is played by the compatible kit that sounds the largest share of its notes (the file's own kit is kept on a tie);
+ *  - a drum track is played by the compatible kit that carries the most of the groove, weighed by musical function (R15) (the file's own kit is kept on a tie);
  *  - a drum track that still sounds only part of its notes PLAYS that part with a warning (partial drums are allowed by default);
  *  - a track that cannot sound at all, or has no instrument family in the Sound Library, is MUTED with a notice,
  *    so one missing sample set never stops the whole Style. Nothing is deleted: the administrator can choose another timbre or key mapping.
@@ -160,16 +174,18 @@ export function decideCoverage(source: SffSource, mapping: SectionMapping | unde
     let best = describeTrackCoverage(source, mapping, row.id, current.instrumentId, pack, current);
     if (!best) continue;
     let bestId = current.instrumentId;
-    if (chosenByFile && best.fraction < 1) {
+    let bestScore = functionalCoverage(best);
+    const startScore = bestScore;
+    if (chosenByFile && bestScore < 1) {
       for (const id of row.compatibleInstruments) {
         if (id === current.instrumentId) continue;
         const candidate = describeTrackCoverage(source, mapping, row.id, id, pack, current);
-        if (candidate && candidate.fraction > best.fraction + kitGainMinimum) { best = candidate; bestId = id; }
+        const score = candidate ? functionalCoverage(candidate) : 0;
+        if (candidate && score > bestScore + kitGainMinimum) { best = candidate; bestId = id; bestScore = score; }
       }
       if (bestId !== current.instrumentId) {
-        const before = describeTrackCoverage(source, mapping, row.id, current.instrumentId, pack, current)?.fraction ?? 0;
         edits[row.id] = { instrumentId: bestId };
-        notices.push(`${label}: dùng bộ ${bestId} thay cho ${current.instrumentId}, phát được ${Math.round(best.fraction * 100)}% nốt trống thay vì ${Math.round(before * 100)}%.`);
+        notices.push(`${label}: dùng bộ ${bestId} thay cho ${current.instrumentId}, mang được ${Math.round(bestScore * 100)}% phần nhịp quan trọng thay vì ${Math.round(startScore * 100)}%.`);
       }
     }
     if (chosenByFile && best.blocked) {

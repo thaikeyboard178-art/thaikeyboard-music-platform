@@ -50,14 +50,13 @@ describe("R14 kit recognition", () => {
 });
 
 describe("R14 drum key resolution inside a Style", () => {
-  it("MIDI 37 on the `standard` kit no longer blocks: it plays as a softer snare and says so", () => {
+  it("R15 MIDI 37 on the `standard` kit no longer blocks and is never played as a snare: it is skipped and said so", () => {
     const source = kitStyle(0, [36, 37, 38]);
     const sections = suggestSectionMapping(source);
     const result = compileSffStyle(source, { sections, soundPack: pack, tracks: { "0:10": { instrumentId: "standard" } } });
     const events = result.style.sections["main-a"].events;
-    expect(events.filter(event => event.kind === "hit" && event.hit === "snare").length).toBe(8);
-    expect(events.some(event => event.kind === "hit" && event.hit === "snare" && event.velocity === 48)).toBe(true);
-    expect(result.warnings.join(" ")).toMatch(/37 side-stick → snare \(4 nốt\)/);
+    expect(events.filter(event => event.kind === "hit" && event.hit === "snare").length).toBe(4);
+    expect(result.warnings.join(" ")).toMatch(/bỏ qua 4 nốt.*37 side-stick/);
   });
 
   it("a key that nothing can play is skipped with ONE warning for the track, not an error", () => {
@@ -69,14 +68,13 @@ describe("R14 drum key resolution inside a Style", () => {
     expect(result.warnings.filter(text => text.includes("bỏ qua") && text.includes("phím không có mẫu")).length).toBe(1);
   });
 
-  it("blocks only below the threshold, and names EVERY key that cannot play at once", () => {
+  it("R15 the threshold only warns: the track plays what it can and names EVERY key that cannot play at once", () => {
     const source = kitStyle(0, [36, 33, 34, 27, 28, 29], 127, 5);
     expect(drumPlayableThreshold).toBe(0.7);
-    let message = "";
-    try { compileSffStyle(source, { sections: suggestSectionMapping(source), soundPack: pack, tracks: { "0:10": { instrumentId: "standard" } } }); } catch (error) { message = String(error); }
-    expect(message).toMatch(/MIDI 27 chưa có drum mapping cho standard/);
+    const result = compileSffStyle(source, { sections: suggestSectionMapping(source), soundPack: pack, tracks: { "0:10": { instrumentId: "standard" } } });
+    const message = result.warnings.join(" ");
     for (const key of ["27 high-q", "28 slap", "29 scratch-push", "33 metronome-click", "34 metronome-bell"]) expect(message).toContain(key);
-    expect(message).toMatch(/phát được 5\/30 nốt/);
+    expect(message).toMatch(/chỉ phát được 5\/30 nốt/);
     // Muting the track is the administrator's explicit decision and lifts the block.
     const muted = describeStyleCoverage(source, undefined, { soundPack: pack, tracks: { "0:10": { instrumentId: "standard", mix: { mute: true } } } });
     expect(muted.tracks[0]?.blocked).toBe(false);
@@ -98,7 +96,7 @@ describe("R14 drum key resolution inside a Style", () => {
   it("partial drums: a track below the threshold plays what it can, with a warning, once the administrator or automatic processing allows it", () => {
     const source = kitStyle(0, [36, 38, 33, 34], 127, 5);
     const strict = describeStyleCoverage(source, undefined, { soundPack: pack, tracks: { "0:10": { instrumentId: "standard" } } });
-    expect(strict.tracks[0]).toMatchObject({ belowThreshold: true, blocked: true });
+    expect(strict.tracks[0]).toMatchObject({ belowThreshold: true, blocked: false });
     const options = { sections: suggestSectionMapping(source), soundPack: pack, tracks: { "0:10": { instrumentId: "standard", allowPartialDrums: true } } };
     const result = compileSffStyle(source, options);
     expect(result.warnings.join(" ")).toMatch(/chỉ phát được 10\/20 nốt \(50%, dưới ngưỡng 70%\)/);
@@ -147,18 +145,19 @@ describe("R14 melodic voice families", () => {
     expect(gmFamilyOfProgram(33)).toBe("Bass");
     expect(gmFamilyOfProgram(27)).toBe("Electric Guitar");
     expect(gmFamilyOfProgram(73)).toBe("Woodwind");
-    const choir: SffSourceTrack = { selector: "0:3", sourceChannel: 3, bankAndProgram0: [[0, 118, 52]] };
+    const choir: SffSourceTrack = { selector: "0:3", sourceChannel: 3, bankAndProgram0: [[0, 118, 125]] };
     const section: SffSourceSection = { name: "Main A", startTick: 0, endTick: sectionTicks, bars: 1, meter: [4, 4], bpm: 96, tracks: [choir],
       notes: [{ track: 0, channel: 3, pitch: 60, start: 0, end: 200, velocity: 70 }], casm: { rules: [casmRule(3)], unsupportedRules: [] } };
     const coverage = describeStyleCoverage(makeSource([section]), undefined, { soundPack: pack });
-    expect(coverage.tracks[0]).toMatchObject({ family: "Choir", blocked: true });
-    expect(coverage.messages.join(" ")).toMatch(/thiếu mẫu cho họ Choir/);
+    expect(coverage.tracks[0]).toMatchObject({ family: "Sound FX", blocked: true });
+    expect(coverage.messages.join(" ")).toMatch(/thiếu mẫu cho họ Sound FX/);
   });
 
   it("an LSB variant of a bass voice gets the bass timbre without any bank table", () => {
     const track: SffSourceTrack = { selector: "0:3", sourceChannel: 3, bankAndProgram0: [[0, 120, 38]] };
     const [row] = describeSffTracks(makeSource([{ name: "Main A", startTick: 0, endTick: sectionTicks, bars: 1, meter: [4, 4], bpm: 96, tracks: [track], notes: [],
       casm: { rules: [casmRule(3)], unsupportedRules: [] } }]), undefined, pack);
-    expect(row).toMatchObject({ sourceFamily: "Bass", suggestedInstrumentId: "bass" });
+    // R15: program 38 is Synth Bass 1; the function-scored default is the synth bass preset (before R15 the first Bass-family preset, the fingered bass).
+    expect(row).toMatchObject({ sourceFamily: "Bass", suggestedInstrumentId: "synth-bass" });
   });
 });

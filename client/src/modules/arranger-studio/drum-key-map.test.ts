@@ -71,13 +71,15 @@ describe("R14 drum key resolution never fails", () => {
     }
   });
 
-  it("MIDI 37 (side stick) on the plain `standard` kit is substituted, not an error; the rock kit has the real hit", () => {
-    expect(resolveDrumKey("gm", 37, describeDrumSounds(pack, "standard"))).toMatchObject({ status: "substituted", via: "snare", target: "snare", velocityScale: 0.6 });
+  it("R15 (owner decision 3) MIDI 37 (side stick) on the plain `standard` kit is skipped, never played as a snare; the rock kit has the real hit", () => {
+    expect(resolveDrumKey("gm", 37, describeDrumSounds(pack, "standard"))).toMatchObject({ status: "skipped" });
     expect(resolveDrumKey("gm", 37, describeDrumSounds(pack, "rock-kit"))).toMatchObject({ status: "exact", target: "side-stick" });
   });
 
-  it("a ride with no ride sample is carried by the closed hi-hat (proposed order, owner decision 3)", () => {
-    expect(resolveDrumKey("gm", 51, describeDrumSounds(pack, "standard"))).toMatchObject({ status: "substituted", via: "hi-hat-closed" });
+  it("R15 (owner decision 3) a ride with no ride sample is skipped, never carried by a hi-hat; the new jazz kit has a real ride", () => {
+    expect(resolveDrumKey("gm", 51, describeDrumSounds(pack, "standard"))).toMatchObject({ status: "skipped" });
+    expect(resolveDrumKey("gm", 51, describeDrumSounds(pack, "virtuosity-jazz"))).toMatchObject({ status: "exact", target: "ride" });
+    expect(resolveDrumKey("gm", 53, describeDrumSounds(pack, "virtuosity-jazz"))).toMatchObject({ status: "exact", target: "ride-bell" });
   });
 
   it("the administrator's own mapping wins, including an explicit skip", () => {

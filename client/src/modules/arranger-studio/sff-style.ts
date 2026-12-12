@@ -115,6 +115,8 @@ interface ImportInstrument {
   readonly family?: string;
   readonly kind?: "pitched" | "drum";
   readonly keyRange?: readonly [number, number];
+  /** R15 · General MIDI programs the preset is meant to stand for. Absent in older packs. */
+  readonly gmPrograms?: readonly number[];
   readonly samples: readonly ImportSample[];
 }
 
@@ -406,14 +408,40 @@ function compatibleInstruments(choice: TrackChoice, pack: PackForImport): string
   return Object.entries(pack.instruments ?? {}).filter(([, instrument]) => instrumentKind(instrument) === choice.kind).map(([id]) => id);
 }
 
+/** The GM program a melodic track asks for, or null for drum kits / SFX kits that carry no program meaning. */
+function sourceProgram(choice: TrackChoice): number | null {
+  const [msb, , pc] = choice.entries[0]!.track.bankAndProgram0[0] ?? [];
+  return pc == null || msb === 127 || msb === 126 ? null : pc;
+}
+
+/**
+ * R15 · How well a preset fits a melodic voice in MUSICAL FUNCTION, not in note coverage. The program number decides first
+ * (a Steel Guitar program gets a steel preset, a French Horn program a horn); the GM family of the preset's own programs is the
+ * next best; the coarse family name is the last. Ties keep pack order, so the original presets win wherever they were already right.
+ */
+export function functionScore(instrument: ImportInstrument, id: string, program: number | null, family: string): number {
+  let score = 0;
+  if (program !== null && instrument.gmPrograms?.includes(program)) score += 1000;
+  if (family && instrument.gmPrograms?.some(candidate => byName(gmFamilyOfProgram(candidate) ?? "") === family)) score += 200;
+  if (family && byName(instrument.family ?? familyByInstrument[id] ?? "") === family) score += 100;
+  return score;
+}
+
 function defaultInstrument(choice: TrackChoice, pack: PackForImport) {
   const exact = choice.kind === "drum" ? stageVoices[choice.bank] ?? (choice.layout === "dance" ? "dance" : choice.layout === "gm" ? "standard" : undefined)
     : stageVoices[choice.bank];
   if (exact && (!pack.instruments || getInstrument(pack, exact))) return exact;
   const family = byName(sourceFamily(choice) ?? "");
-  if (!family) return null;
-  return Object.entries(pack.instruments ?? {}).find(([id, instrument]) => instrumentKind(instrument) === choice.kind &&
-    byName(instrument.family ?? familyByInstrument[id] ?? "") === family)?.[0] ?? null;
+  const program = choice.kind === "drum" ? null : sourceProgram(choice);
+  if (!family && program === null) return null;
+  let best: string | null = null;
+  let bestScore = 0;
+  for (const [id, instrument] of Object.entries(pack.instruments ?? {})) {
+    if (instrumentKind(instrument) !== choice.kind) continue;
+    const score = functionScore(instrument, id, program, family);
+    if (score > bestScore) { best = id; bestScore = score; }
+  }
+  return best;
 }
 
 export function describeSffTracks(source: SffSource, mapping?: SectionMapping, pack: PackForImport = voiceCheckPack): SffLabTrack[] {
@@ -545,7 +573,8 @@ function drumCoverage(choice: TrackChoice, instrumentId: string, pack: PackForIm
   const fraction = notes ? playable / notes : 1;
   const muted = config.mix?.mute ?? choice.mix.mute;
   const belowThreshold = !muted && fraction < drumPlayableThreshold;
-  const blocked = belowThreshold && !(config.allowPartialDrums && playable > 0);
+  // R15 (owner decision 1): the 70% threshold only warns. A track is blocked only when no note at all can sound.
+  const blocked = belowThreshold && playable === 0;
   const messages: string[] = [];
   if (choice.kitNote) messages.push(choice.kitNote);
   const substituted = keys.filter(key => key.status === "substituted");

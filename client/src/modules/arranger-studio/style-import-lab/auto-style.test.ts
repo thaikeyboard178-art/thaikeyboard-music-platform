@@ -128,7 +128,7 @@ describe("R14 coverage decisions in automatic processing", () => {
 
   it("an SFX track and a voice family the library lacks are muted with a notice and do not stop the Style", () => {
     const sfx = { selector: "0:7", sourceChannel: 7, bankAndProgram0: [[126, 0, 0]] } as SffSourceTrack;
-    const choir = { selector: "0:3", sourceChannel: 3, bankAndProgram0: [[0, 118, 52]] } as SffSourceTrack;
+    const choir = { selector: "0:3", sourceChannel: 3, bankAndProgram0: [[0, 118, 125]] } as SffSourceTrack;
     const kick = { selector: "0:10", sourceChannel: 10, bankAndProgram0: [[127, 0, 0]] } as SffSourceTrack;
     const notes = [{ track: 0, channel: 7, pitch: 40, start: 0, end: 100, velocity: 70 }, { track: 0, channel: 3, pitch: 60, start: 0, end: 200, velocity: 70 },
       { track: 0, channel: 10, pitch: 36, start: 0, end: 100, velocity: 90 }];
@@ -139,6 +139,6 @@ describe("R14 coverage decisions in automatic processing", () => {
     expect(result.trackEdits["0:7"]?.mix?.mute).toBe(true);
     expect(result.trackEdits["0:3"]?.mix?.mute).toBe(true);
     expect(result.trackEdits["0:10"]).toBeUndefined();
-    expect(result.notices.join(" ")).toMatch(/thiếu mẫu cho họ Choir/);
+    expect(result.notices.join(" ")).toMatch(/thiếu mẫu cho họ Sound FX/);
   });
 });

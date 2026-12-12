@@ -87,15 +87,16 @@ const to = (id: string, velocityScale?: number): Substitute => velocityScale ===
  */
 export const hitSubstitutes: Readonly<Record<string, readonly Substitute[]>> = {
   // Snare family: a rim click or a clap is a short, dry snare-like hit.
-  "side-stick": [to("snare", 0.6)], "hand-clap": [to("side-stick", 0.9), to("snare", 0.7)],
+  // R15 (owner decision 3): a different musical function is never substituted. A rim click is not a snare, a clap is neither.
+  "side-stick": [], "hand-clap": [],
   // Hi-hat family.
   "hi-hat-pedal": [to("hi-hat-closed", 0.8)], "hi-hat-closed": [to("hi-hat-pedal")], "hi-hat-open": [to("hi-hat-closed")],
   // Toms: the nearest tom the kit has.
   "high-tom": [to("mid-tom"), to("low-tom")], "mid-tom": [to("low-tom")], "low-tom": [to("mid-tom")],
   // Crash family.
   "china": [to("crash")], "splash": [to("crash", 0.8)],
-  // Ride family. The core kits hold no ride: a pattern played on the ride is carried by the closed hi-hat, then the crash. PROPOSAL.
-  "ride": [to("hi-hat-closed", 0.9), to("crash", 0.5)], "ride-bell": [to("cowbell", 0.8), to("tambourine"), to("hi-hat-closed")],
+  // Ride family (R15): only the same instrument. A ride is never carried by a hi-hat, a crash, a cowbell or a tambourine.
+  "ride": [to("ride-bell", 0.8)], "ride-bell": [to("ride", 0.8)],
   // Latin family.
   "high-timbale": [to("high-bongo"), to("high-tom")], "low-timbale": [to("low-bongo"), to("mid-tom")],
   "high-agogo": [to("cowbell")], "low-agogo": [to("cowbell")],
@@ -105,6 +106,20 @@ export const hitSubstitutes: Readonly<Record<string, readonly Substitute[]>> = {
   "jingle-bell": [to("tambourine", 0.6)], "bell-tree": [to("tambourine", 0.6)], "castanets": [to("claves")],
   "muted-high-conga": [to("high-conga"), to("high-bongo")], "high-conga": [to("muted-high-conga"), to("high-bongo")],
   "low-conga": [to("high-conga"), to("low-bongo")], "short-guiro": [to("long-guiro"), to("cabasa")], "long-guiro": [to("short-guiro"), to("cabasa")],
+};
+
+/**
+ * R15 · How much a hit matters to the groove. A kit is chosen by how well it carries the parts of the pattern that define the feel,
+ * not by how many different notes it happens to have: a kit with a ride is better for a ride pattern than one with eight congas.
+ */
+export const hitWeight = (hit: string): number => {
+  switch (hit) {
+    case "kick": case "snare": return 5;
+    case "hi-hat-closed": case "hi-hat-open": case "hi-hat-pedal": case "ride": return 4;
+    case "crash": case "ride-bell": case "side-stick": case "hand-clap": return 3;
+    case "low-tom": case "mid-tom": case "high-tom": case "china": case "splash": case "tambourine": return 2;
+    default: return 1;
+  }
 };
 
 export interface AvailableDrumSound {
