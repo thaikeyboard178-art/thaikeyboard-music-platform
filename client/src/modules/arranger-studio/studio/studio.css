@@ -340,3 +340,13 @@
 .arranger-studio .as-input-meter i.is-hot { background: var(--as-clip); }
 .arranger-studio .as-audio-take .as-warn .as-ghost { margin-left: 6px; text-decoration: underline; }
 .arranger-studio .as-credit a { color: inherit; text-decoration: underline; }
+
+/* R16 · AI Style Generator panel */
+.arranger-studio .as-ai-panel { display: grid; gap: 6px; padding: 10px 14px; border: 1px solid var(--as-line, #d8dce6); border-radius: 10px; background: #f7f9ff; }
+.arranger-studio .as-ai-row, .arranger-studio .as-ai-candidate, .arranger-studio .as-ai-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.arranger-studio .as-ai-levels { display: inline-flex; gap: 4px; }
+.arranger-studio .as-ai-levels label { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--as-line, #d8dce6); border-radius: 999px; cursor: pointer; background: #fff; }
+.arranger-studio .as-ai-levels label.on { border-color: #4a63d8; background: #e8ecff; font-weight: 600; }
+.arranger-studio .as-ai-levels input { margin: 0; }
+.arranger-studio .as-ai-actions { display: inline-flex; gap: 6px; }
+.arranger-studio .as-ai-candidate button.as-on { background: #4a63d8; color: #fff; }

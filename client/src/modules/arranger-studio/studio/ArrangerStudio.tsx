@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { resolveVariant } from "../ai-style/apply";
+import type { Creativity } from "../ai-style/proposal";
+import { generateVariant } from "../ai-style/variant";
 import type { Arrangement } from "../arrangement";
 import type { MixerSettings, StudioSectionType } from "../model";
 import type { Voice } from "../sampler";
@@ -17,6 +20,7 @@ import {
   audioTrack, audioTrackId, maxTakeSeconds, mixerOnlyTake, mixerWithTake, neutralTakeMix, peakOf, takeBlocked, takeEndTick, takeLatencyRangeMs, withTakeTrack,
   type ProjectAudioTake,
 } from "./audio-take";
+import { AiStylePanel, type Candidate } from "./AiStylePanel";
 import { AudioTakePanel } from "./AudioTakePanel";
 import { AudioCapture, trimCapture } from "./capture";
 import { ChordEditor } from "./ChordEditor";
@@ -168,7 +172,22 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const [audioRec, setAudioRec] = useState<{ readonly seconds: number; readonly level: number }>();
   const [audioLatencyMs, setAudioLatencyMs] = useState(() => readStoredMs(audioLatencyKey, takeLatencyRangeMs));
 
-  const document = styleState.status === "ready" ? styleState.document : undefined;
+  const baseDocument = styleState.status === "ready" ? styleState.document : undefined;
+  // R16 · The Style the engine plays: the pinned Style, or its AI variant (the project's, or a candidate being auditioned).
+  // The pinned Style and the library are never changed; the variant is rebuilt from the compact proposal.
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiLevel, setAiLevel] = useState<Creativity>("medium");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string>();
+  const [candidate, setCandidate] = useState<Candidate>();
+  const [hearOriginal, setHearOriginal] = useState(false);
+  const savedVariant = useMemo(() => baseDocument ? resolveVariant(baseDocument.style, project?.variant) : { status: "none" as const }, [baseDocument, project?.variant]);
+  const candidateStyle = useMemo(() => candidate && baseDocument ? resolveVariant(baseDocument.style, candidate.proposal) : undefined, [candidate, baseDocument]);
+  const document = useMemo((): PlaybackDocument | undefined => {
+    if (!baseDocument) return undefined;
+    if (candidate) return hearOriginal || candidateStyle?.status !== "active" ? baseDocument : { ...baseDocument, style: candidateStyle.style };
+    return savedVariant.status === "active" ? { ...baseDocument, style: savedVariant.style } : baseDocument;
+  }, [baseDocument, candidate, candidateStyle, hearOriginal, savedVariant]);
   const dirty = !!project && keyOf(project) !== savedKey;
 
   // ---- loading the pinned revision -------------------------------------------------------------------------------------
@@ -224,7 +243,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }, [catalog, pinnedId, recheck]);
 
   // ---- compile -----------------------------------------------------------------------------------------------------------
-  const structureKey = project ? JSON.stringify([project.style, project.harmonyMode, project.globalProgression, project.sections, project.transposeSemitones]) : "";
+  const structureKey = project ? JSON.stringify([project.style, project.harmonyMode, project.globalProgression, project.sections, project.transposeSemitones, document?.style.id]) : "";
   const compilation = useMemo((): { compiled?: CompiledProject; error?: string; sectionId?: string; outOfRange?: readonly string[] } => {
     if (!project || !document) return {};
     try {
@@ -307,6 +326,34 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const edit = useCallback((change: (current: StudioProject) => StudioProject) => {
     setProject(current => current ? change(current) : current);
   }, []);
+  // A candidate belongs to one project and one pinned Style.
+  useEffect(() => { setCandidate(undefined); setHearOriginal(false); setAiError(undefined); }, [project?.id, pinnedId]);
+  async function generateCandidate() {
+    if (!baseDocument || aiBusy) return;
+    setAiBusy(true);
+    setAiError(undefined);
+    try {
+      const made = await generateVariant(baseDocument.style, { level: aiLevel, seed: Math.floor(Math.random() * 0x7fffffff) + 1 });
+      setCandidate({ proposal: made.proposal, report: made.report });
+      setHearOriginal(false);
+    } catch (error) {
+      setAiError(`Không tạo được biến thể: ${(error as Error).message}`);
+    } finally {
+      setAiBusy(false);
+    }
+  }
+  function useCandidate() {
+    if (!candidate) return;
+    const { proposal } = candidate;
+    edit(current => ({ ...current, variant: proposal, updatedAt: nowIso() }));
+    setCandidate(undefined);
+    setHearOriginal(false);
+  }
+  function revertVariant() {
+    setCandidate(undefined);
+    setHearOriginal(false);
+    edit(current => { const { variant: _dropped, ...rest } = current; return { ...rest, updatedAt: nowIso() }; });
+  }
   const harmonicEntries = timeline.filter(entry => entry.harmony && entry.available);
   const target = project?.harmonyMode === "section" ? (harmonicEntries.find(entry => entry.section.id === selected) ?? harmonicEntries[0])?.section : undefined;
   const position = compiled && project && source.current === "project" && snapshot.phase !== "stopped"
@@ -799,7 +846,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     onPreview={summary => void previewStyle(summary)} onStopPreview={stopPreview} onChoose={summary => void chooseStyle(summary)} />;
 
   const styleBanner = project && <div className="as-style-banner" data-testid="style-banner" data-availability={styleState.status === "ready" ? styleState.availability : styleState.status}>
-    <span><b>{project.style.name}</b> · bản {project.style.revision} · {project.style.categoryName} · {meterLabel(project.style.meter)}<small>Style chính thức do Admin xuất bản — dự án chỉ dùng, không sửa Style.</small></span>
+    <span><b>{project.style.name}</b> · bản {project.style.revision} · {project.style.categoryName} · {meterLabel(project.style.meter)}<small>Style chính thức do Admin xuất bản — dự án chỉ dùng, không sửa Style.{savedVariant.status === "active" && " Đang phát biến thể AI của bạn."}</small></span>
+    <button type="button" data-testid="ai-open" aria-expanded={aiOpen} disabled={styleState.status !== "ready"} onClick={() => setAiOpen(open => !open)}>AI</button>
     {styleState.status === "loading" && <span className="as-muted">Đang tải Style…</span>}
     {styleState.status === "ready" && styleState.availability === "superseded" && <span className="as-warn" data-testid="style-superseded">Đã có bản mới hơn; dự án vẫn dùng bản {project.style.revision} đã ghim.
       <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>Dùng bản mới nhất</button></span>}
@@ -877,6 +925,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
 
   const center = !project ? welcome : <>
     {styleBanner}
+    {project && (aiOpen || candidate || savedVariant.status === "invalid") && <AiStylePanel ready={styleState.status === "ready"} level={aiLevel} busy={aiBusy} error={aiError} candidate={candidate}
+      hearOriginal={hearOriginal} saved={savedVariant} savedProposal={project.variant} onLevel={setAiLevel} onGenerate={() => void generateCandidate()}
+      onHearOriginal={setHearOriginal} onUse={useCandidate} onCancel={() => { setCandidate(undefined); setHearOriginal(false); }} onRevert={revertVariant} />}
     {compilation.error && <p className="as-error as-compile" role="alert" data-testid="compile-error">{compilation.error}</p>}
     {compiled?.notes.map(note => <p key={note} className="as-hint as-compile-note">{note}</p>)}
     {document && outOfRange.length > 0 && <p className="as-hint as-compile-note as-range-note" data-testid="range-note" role="status">

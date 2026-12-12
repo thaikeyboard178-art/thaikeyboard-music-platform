@@ -555,9 +555,9 @@ def steel_drum(ctx):
 # --- Plucked world and folk (steel / nylon family) -------------------------------------------------------------------------------------
 vcsl_notes('strumstick', 'Strumstick', 'steel-guitar', 'acoustic-guitar', [105], 'three-string folk strumstick, drone and pluck', 'comping',
            'Chordophones/Composite Chordophones/Strumstick/Finger/', layers=[r'_vl1_', r'_vl3_'], gap=3, seconds=2.6, fade=0.5, middle_c=4)
-vcsl_notes('folk-harp', 'Folk Harp', 'nylon-guitar', 'acoustic-guitar', [46, 24], 'soft nylon-like folk harp arpeggios', 'comping',
+vcsl_notes('folk-harp', 'Folk Harp', 'plucked-strings', 'acoustic-guitar', [46], 'soft nylon-like folk harp arpeggios', 'comping',
            'Chordophones/Composite Chordophones/Folk Harp/', gap=4, seconds=3.4, fade=0.7, middle_c=4)
-vcsl_notes('dan-tranh', 'Dan Tranh', 'nylon-guitar', 'acoustic-guitar', [107], 'Vietnamese zither, plucked and bending', 'comping',
+vcsl_notes('dan-tranh', 'Dan Tranh', 'plucked-strings', 'acoustic-guitar', [107], 'Vietnamese zither, plucked and bending', 'comping',
            'Chordophones/Zithers/Dan Tranh/Normal/', gap=4, seconds=3.0, fade=0.6, middle_c=4)
 
 

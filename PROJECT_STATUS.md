@@ -229,6 +229,15 @@ Tiếp tục từ checkpoint R12/handoff `050e855`. **Chưa merge `main`, chưa 
 - Quy trình Tải Style → tự xử lý → nghe thử → Lưu/Xuất bản chạy cho SFF1 và SFF2 mà không mở "Nâng cao". Ba vùng (thông tin, nghe thử, Nhạc cụ & Mixer); mọi thông số kỹ thuật vào vùng Nâng cao đóng sẵn; fixture chỉ ở dev. Nốt ngoài âm vực phát bằng nội suy mẫu, giữ quãng tám.
 - Không xóa chức năng nào. Kiểm thử: Arranger 401/401, full 1998/1998, Python 12, Chromium r13-simple 17/17; `check-style-manager` lượt đầu lỗi móc UI, thử lại 32/32. Xem [Audit R13](docs/arranger-studio/audits/MT-05V2-R13-AUDIT.md).
 
+## Arranger Studio V2 — MT-05V2.R16 (AI Style Generator)
+
+Tiếp tục từ R15 `916a29b`. **Chưa merge `main`, chưa deploy, không PR.** Production vẫn V42.
+
+- Nút AI cạnh Style: biến thể của chính Style đang dùng (Nhẹ / Vừa / Cao), nghe thử không ngắt nhạc, Sử dụng / Sinh lại / Hủy / Về Style gốc; lưu trong dự án cá nhân, không ghi đè Style gốc, không đưa lên thư viện chung. Dữ liệu Style tương thích engine hiện có (hợp âm, transpose, tempo, Mixer, xuất MIDI/WAV/MP3).
+- **Bộ soạn hiện tại là bộ soạn cục bộ theo luật (có phối hợp trống–bass–hòa âm), không phải mô hình ngôn ngữ:** nền tảng chưa có AI binding hay route LLM. Phương án LLM phía máy chủ, chi phí và yêu cầu phê duyệt nằm ở mục 3 của [Audit R16](docs/arranger-studio/audits/MT-05V2-R16-AUDIT.md); chưa làm.
+- Kiểm thử lượt đầu, không retry: Arranger 485 (+2 bỏ qua), toàn bộ 2082 (+2 bỏ qua), mọi Chromium đạt, `check-r16-ai` 10. **Chưa nghe bằng tai.**
+- Theo quyết định R15: Folk Harp và Đàn tranh chuyển khỏi Guitar Nylon (nhóm `plucked-strings`); Sound Library không mở rộng. Trang ghi công CC-BY vẫn cần dựng trước phát hành.
+
 ## Arranger Studio V2 — MT-05V2.R15 (mở rộng Core Sound Library)
 
 - Core Sound Library 24 → 126 preset (87 thu âm thật CC0/CC-BY/Unlicense + 15 tổng hợp của dự án); 24 preset 03D và 401 mẫu không đổi. Metadata đầy đủ (nhóm, chương trình GM, vai trò, đặc tính, nguồn, giấy phép); auto mapping chọn theo chức năng; bỏ thay thế khác chức năng (Ride không rơi về Hi-hat); ngưỡng 70% chỉ cảnh báo.

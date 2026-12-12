@@ -15215,12 +15215,11 @@
   "folk-harp": {
    "displayName": "Folk Harp",
    "family": "acoustic-guitar",
-   "group": "nylon-guitar",
+   "group": "plucked-strings",
    "kind": "pitched",
    "revision": "r15-1",
    "gmPrograms": [
-    46,
-    24
+    46
    ],
    "character": "soft nylon-like folk harp arpeggios",
    "role": "comping",
@@ -15352,7 +15351,7 @@
   "dan-tranh": {
    "displayName": "Dan Tranh",
    "family": "acoustic-guitar",
-   "group": "nylon-guitar",
+   "group": "plucked-strings",
    "kind": "pitched",
    "revision": "r15-1",
    "gmPrograms": [

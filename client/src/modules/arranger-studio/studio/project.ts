@@ -19,6 +19,7 @@ import { readProgressionText } from "../progression-text";
 import { secondsPerTick } from "../schedule";
 import { describeSections, meterBarTicks, meterUnitTicks, sectionLabels, sectionOrder, type Playback } from "../style-library/document";
 import { neutralMix, persistentMixer } from "../style-library/mixer-state";
+import { readStoredVariant, type StyleVariantProposal } from "../ai-style/proposal";
 import { readAudioTake, type ProjectAudioTake } from "./audio-take";
 import { readPerformance, type ProjectPerformance } from "./performance";
 
@@ -87,6 +88,8 @@ export interface StudioProject {
   readonly performance?: ProjectPerformance;
   /** The student's audio take (R10): its description only; the samples stay in this browser (take-storage.ts). */
   readonly audioTake?: ProjectAudioTake;
+  /** The student's AI variant of the pinned Style (R16): the compact proposal; the Style is rebuilt from it and the pinned base when the project opens. */
+  readonly variant?: StyleVariantProposal;
 }
 
 /** Instruments the performance may use: the pitched instruments of the Core Sound Library. */
@@ -288,6 +291,7 @@ export function switchStyle(project: StudioProject, choice: PublishedChoice, now
     ...(project.style.styleId === choice.styleId ? {} : { tempoBpm: document.meta.defaultTempoBpm }),
     mixer: sameTracks && project.style.styleId === choice.styleId ? project.mixer : undefined,
     loop: { mode: project.loop.mode === "section" ? "off" : project.loop.mode },
+    variant: project.variant && project.style.styleId === choice.styleId && project.style.revision === choice.revision ? project.variant : undefined,
   };
 }
 
@@ -552,6 +556,7 @@ export function readProject(value: unknown): StudioProject {
   const mixer = readMix(value.mixer);
   const performance = readPerformance(value.performance, isPerformanceInstrument);
   const audioTake = readAudioTake(value.audioTake);
+  const variant = readStoredVariant(value.variant, style.styleId);
   return {
     format: projectFormat, schemaVersion: projectSchemaVersion, id: value.id, title: value.title, createdAt: value.createdAt, updatedAt: value.updatedAt,
     style: { styleId: style.styleId, revision: style.revision, name: style.name, categoryName: style.categoryName,
@@ -563,6 +568,7 @@ export function readProject(value: unknown): StudioProject {
     metronome: value.metronome === true, countInBars: countIn,
     ...(performance ? { performance } : {}),
     ...(audioTake ? { audioTake } : {}),
+    ...(variant ? { variant } : {}),
   };
 }
 

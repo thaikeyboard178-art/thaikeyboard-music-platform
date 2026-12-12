@@ -31,9 +31,17 @@ describe("R15 Sound Library: shape and preservation", () => {
     expect(Object.keys(expansionSynth.instruments)).toHaveLength(15);
   });
 
+  it("R16 owner decision: folk harp and đàn tranh are plucked strings, not Guitar Nylon", () => {
+    const group = (id: string) => coreInstrumentCatalog.find(item => item.id === id)?.group;
+    expect(group("folk-harp")).toBe("plucked-strings");
+    expect(group("dan-tranh")).toBe("plucked-strings");
+    expect(coreInstrumentCatalog.filter(item => item.group === "nylon-guitar").map(item => item.id)).not.toEqual(expect.arrayContaining(["folk-harp"]));
+    expect(coreInstrumentCatalog.find(item => item.id === "folk-harp")?.gmPrograms).not.toContain(24);
+  });
+
   it("covers every requested category with at least two presets, and the large ones with five or more", () => {
     const count = (group: string) => coreInstrumentCatalog.filter(item => item.group === group).length;
-    for (const group of ["drum-kit", "percussion", "acoustic-piano", "electric-piano", "organ", "nylon-guitar", "steel-guitar", "electric-guitar-clean", "overdrive-lead",
+    for (const group of ["drum-kit", "percussion", "acoustic-piano", "electric-piano", "organ", "steel-guitar", "electric-guitar-clean", "overdrive-lead",
       "bass", "strings", "brass", "saxophone", "accordion", "woodwind", "synth-lead", "synth-pad", "chromatic-percussion"]) expect(count(group), group).toBeGreaterThanOrEqual(2);
     for (const group of ["drum-kit", "acoustic-piano", "electric-piano", "organ", "bass", "strings", "brass", "woodwind", "synth-lead", "synth-pad", "chromatic-percussion"]) {
       expect(count(group), group).toBeGreaterThanOrEqual(5);
