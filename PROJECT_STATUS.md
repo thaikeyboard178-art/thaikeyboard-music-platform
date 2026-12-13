@@ -280,3 +280,8 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - Chỉ nghiên cứu và thử nghiệm, **không đổi hành vi sản phẩm**; checkpoint R16B giữ nguyên. Thêm `ai-style/dna.ts` (Style DNA Analyzer, thuần dữ liệu) + test.
 - Thử nghiệm Funk Pop Rock: LLM soạn thủ công Main A/B qua Validator hiện tại: khác 0,60, backbeat 100%, bass–kick 0,99, thích ứng hòa âm/tempo/transpose đúng. **Chưa nghe bằng tai.**
 - Chưa API trả phí, chưa tích hợp UI, chưa deploy. Đề xuất và câu hỏi phê duyệt: [Audit R16C](docs/arranger-studio/audits/MT-05V2-R16C-AUDIT.md).
+
+## Arranger Studio V2 — MT-05V2.R16D (Visual Style Editor)
+
+- Style Editor **chỉ xem** trong Admin Style Manager (khi mở Style từ kho): Pattern, Piano Roll, Arrangement; đọc dữ liệu thật từ Engine; phân biệt pattern nguồn và nốt thực tế sau hợp âm; tên âm trống; zoom/cuộn; con trỏ phát đồng bộ. Mã trong `style-editor/`, một tệp hiện có được sửa (`SavedStyleEditor.tsx`). Chưa gắn vào Import Lab, chưa chỉnh sửa/AI/API trả phí.
+- Kiểm thử: Arranger 522 (+3 bỏ qua), full 2119 (+3 bỏ qua), Chromium R16D 12. Hồi quy lần đầu có 2 lỗi nghi flake (piano-academy progress-integrity, check-r07-studio); chạy lại đều đạt. Xem [Audit R16D](docs/arranger-studio/audits/MT-05V2-R16D-AUDIT.md).
