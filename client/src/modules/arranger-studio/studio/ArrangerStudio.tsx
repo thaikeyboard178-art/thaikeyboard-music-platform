@@ -40,9 +40,12 @@ import { DeviceProjectStore, projectFileName, projectFileText, readProjectFile, 
 import { StudioLibrary } from "./StudioLibrary";
 import { collectTakes, DeviceTakeStore, MemoryTakeStore, type TakeStore } from "./take-storage";
 import { StudioMixer } from "./StudioMixer";
+import { heardSymbol } from "./project";
+import { instrumentLabels } from "../style-import-lab/sound-pack";
 import { TimelineEditor } from "./TimelineEditor";
 import { TransportBar } from "./TransportBar";
 import { useAudioInput } from "./use-audio-input";
+import { EditorPane, ModeSwitch, SectionPads, ThemeButton, useUiPrefs, WorkTabs, type WorkTab } from "./workstation";
 import { useMidiInputs } from "./use-midi";
 import "./studio.css";
 
@@ -63,7 +66,7 @@ type StyleState =
   | { readonly status: "blocked"; readonly code: string; readonly message: string; readonly newer?: { readonly revision: number; readonly name: string } };
 
 type Layout = "wide" | "medium" | "narrow";
-type Pane = "library" | "harmony" | "timeline" | "mixer";
+type Pane = "library" | "harmony" | "timeline" | "mixer" | "editor";
 
 function useLayout() {
   const [root, setRoot] = useState<HTMLElement | null>(null);
@@ -71,7 +74,10 @@ function useLayout() {
   useEffect(() => {
     if (!root) return undefined;
     const measure = () => {
-      const width = root.getBoundingClientRect().width;
+      const box = root.getBoundingClientRect();
+      const width = box.width;
+      // Whatever the host shows above the Studio (a dev banner, a site header) is taken off the workstation's height so the page itself never scrolls.
+      root.style.setProperty("--as-top", `${Math.max(0, Math.round(box.top + window.scrollY))}px`);
       setLayout(width >= 1180 ? "wide" : width >= 760 ? "medium" : "narrow");
     };
     measure();
@@ -141,6 +147,9 @@ const exportName: Record<WavPart, string> = { accompaniment: "nhạc đệm", bo
 export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref }: ArrangerStudioProps) {
   const [projects] = useState<ProjectStore>(() => projectStore ?? new DeviceProjectStore(window.localStorage));
   const { setRoot, layout } = useLayout();
+  const ui = useUiPrefs(layout === "narrow");
+  const [workTab, setWorkTab] = useState<WorkTab>("song");
+  const [leftTab, setLeftTab] = useState<"styles" | "projects">("styles");
   const [project, setProject] = useState<StudioProject>();
   const [savedKey, setSavedKey] = useState<string>();
   const [styleState, setStyleState] = useState<StyleState>({ status: "none" });
@@ -900,6 +909,53 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     tempoNote={tempoNote} onResetTempo={() => audioTake && edit(current => ({ ...current, tempoBpm: audioTake.tempoBpm }))}
     latencyMs={audioLatencyMs} onLatency={changeAudioLatency} onRecord={toggleAudioRecord} onNudge={nudgeAudio} onClear={clearAudioTake} />;
 
+  // ---- R17 · workstation pieces: all of them read and write the one project state above --------------------------------------------
+  const simple = ui.mode === "simple";
+  const editorChords = useMemo(() => {
+    if (!project) return "";
+    const bars = project.harmonyMode === "section" && target?.progression.length ? target.progression : project.globalProgression;
+    return barsToText(bars.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord, symbol: heardSymbol(chord.symbol, project.transposeSemitones) })) })));
+  }, [project, target]);
+  const playingType = position ? timeline.find(entry => entry.section.id === position.sectionId)?.section.type : undefined;
+  const editorPlay = (type: StudioSectionType) => {
+    const entry = timeline.find(item => item.section.type === type);
+    if (entry) { seekSection(entry.section.id); setSelected(entry.section.id); if (!busyPlayer) play(); }
+    else if (capabilities.some(item => item.type === type)) addSection(type);
+  };
+  const studioEditorOpen = ui.mode === "studio" && (layout === "narrow" ? pane === "editor" : workTab === "editor");
+  const editorPane = project && document && studioEditorOpen ? <EditorPane playback={document} styleId={project.style.styleId} chords={editorChords} tempoBpm={project.tempoBpm}
+    busy={snapshot.phase === "loading"} instrumentName={id => instrumentLabels[id] ?? id} section={playingType ?? timeline.find(entry => entry.section.id === selected)?.section.type}
+    playing={score && source.current === "project" && snapshot.phase !== "stopped" ? { score, tick: snapshot.tick } : undefined} onPlaySection={editorPlay} onStop={stop} /> : null;
+  const pads = project && document && <SectionPads entries={timeline} capabilities={capabilities} selected={selected} playingSection={position?.sectionId}
+    onPick={(type, existing) => { if (existing) { setSelected(existing); seekSection(existing); } else addSection(type); }} />;
+  const projectsPanel = <div className="as-projects" data-testid="projects-panel">
+    <div className="as-panel-head"><h2>Dự án của bạn</h2>
+      <button type="button" className="as-ghost" aria-label="Làm mới danh sách dự án" title="Làm mới" onClick={() => setList(projects.list())}>↻</button></div>
+    <p className="as-hint">{storageNotice}</p>
+    {list.length === 0 ? <p className="as-empty" data-testid="projects-empty">Chưa có dự án nào trên thiết bị này.</p> : <ul className="as-project-list">
+      {list.map(item => <li key={item.id} data-project-id={item.id} className={project?.id === item.id ? "is-current" : ""}>
+        <span><b>{item.title}</b><small>{item.styleName} · bản {item.styleRevision} · {new Date(item.updatedAt).toLocaleDateString("vi-VN")}</small></span>
+        <button type="button" className="as-ghost" aria-label={`Dự án: mở ${item.title}`} onClick={() => openProject(item.id)}>Mở</button>
+      </li>)}
+    </ul>}
+  </div>;
+  const leftPanel = <>
+    <div className="as-left-tabs" role="tablist" aria-label="Thư viện và dự án" data-testid="left-tabs">
+      <button type="button" role="tab" aria-selected={leftTab === "styles"} data-testid="lefttab-styles" onClick={() => setLeftTab("styles")}>Style</button>
+      <button type="button" role="tab" aria-selected={leftTab === "projects"} data-testid="lefttab-projects" onClick={() => { setList(projects.list()); setLeftTab("projects"); }}>Dự án</button>
+    </div>
+    {leftTab === "styles" ? libraryPanel : projectsPanel}
+  </>;
+  const midiReady = midi.status === "ready" && !!midi.inputId;
+  const audioReady = audioInput.status === "ready" && !!audioInput.stream;
+  const openRecordSetup = () => { setWorkTab("song"); if (layout === "narrow") setPane("harmony"); window.setTimeout(() => globalThis.document.querySelector("[data-testid=\"performance-panel\"]")?.scrollIntoView({ block: "nearest" }), 60); setNotice({ kind: "info", text: "Kết nối đàn MIDI hoặc micro trong phần Biểu diễn / Thu âm rồi bấm ● lại." }); };
+  const recMidi = { recording: !!take, disabled: !project || !document || !!audioRec,
+    title: !midiReady ? "Chưa có đàn MIDI: mở phần Thu âm để kết nối" : recordBlocked ?? "Ghi phần chơi MIDI cùng nhạc đệm",
+    onClick: () => { if (take || (midiReady && !recordBlocked)) toggleRecord(); else if (!midiReady) openRecordSetup(); else setNotice({ kind: "info", text: recordBlocked ?? "" }); } };
+  const recAudio = { recording: !!audioRec, disabled: !project || !document || !!take,
+    title: !audioReady ? "Chưa có micro: mở phần Thu âm để cho phép micro" : recordBlocked ?? "Thu âm giọng hát hoặc nhạc cụ cùng nhạc đệm",
+    onClick: () => { if (audioRec || (audioReady && !recordBlocked)) toggleAudioRecord(); else if (!audioReady) openRecordSetup(); else setNotice({ kind: "info", text: recordBlocked ?? "" }); } };
+
   const welcome = <div className="as-welcome" data-testid="studio-welcome">
     <h2>Bắt đầu một bài đệm</h2>
     <ol><li>Chọn một Style trong <b>Thư viện Style</b> (nghe thử bằng ▶).</li><li>Nhập vòng hợp âm theo từng ô.</li><li>Sắp các đoạn Intro, Main, Fill, Outro.</li><li>Bấm <b>Phát</b>, chỉnh Mixer, rồi <b>Lưu</b>.</li></ol>
@@ -923,6 +979,17 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     <p className="as-hint">Chọn một Style trong thư viện để tiếp tục: vòng hợp âm được giữ khi nhịp giống nhau.</p>
   </div>;
 
+  const activePane: Pane = simple && (pane === "timeline" || pane === "editor") ? "harmony" : pane;
+  const workspace = simple
+    ? <>{harmonyPanel}{pads}{layout === "narrow" && activePane !== "harmony" ? null : <>{performancePanel}{audioPanel}</>}
+      {layout !== "narrow" && <details className="as-simple-mixer" data-testid="simple-mixer"><summary>Mixer <small>thu gọn · bấm để mở</small></summary>{mixerPanel}</details>}</>
+    : layout === "narrow"
+      ? (activePane === "harmony" ? <>{harmonyPanel}{performancePanel}{audioPanel}</> : activePane === "timeline" ? timelinePanel : activePane === "editor" ? editorPane : null)
+      : <>
+        <WorkTabs tab={workTab} onTab={setWorkTab} />
+        {workTab === "song" && <>{harmonyPanel}{timelinePanel}{performancePanel}{audioPanel}</>}
+        {workTab === "editor" && editorPane}
+      </>;
   const center = !project ? welcome : <>
     {styleBanner}
     {project && (aiOpen || candidate || savedVariant.status === "invalid") && <AiStylePanel ready={styleState.status === "ready"} level={aiLevel} busy={aiBusy} error={aiError} candidate={candidate}
@@ -933,9 +1000,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     {document && outOfRange.length > 0 && <p className="as-hint as-compile-note as-range-note" data-testid="range-note" role="status">
       Tạm tắt {[...new Set(outOfRange.map(id => document.style.tracks.find(track => track.id === id)?.label ?? id))].join(", ")}: với các hợp âm này, nốt nhạc vượt âm vực của âm sắc
       và Style chưa cho phép kéo giãn mẫu cho track đó. Phần còn lại vẫn phát bình thường; đổi hợp âm, nốt bass hoặc Dịch giọng để nghe lại track này.</p>}
-    {document ? (layout === "narrow"
-      ? (pane === "harmony" ? <>{harmonyPanel}{performancePanel}{audioPanel}</> : pane === "timeline" ? timelinePanel : null)
-      : <>{harmonyPanel}{timelinePanel}{performancePanel}{audioPanel}</>)
+    {document ? workspace
       : styleState.status === "loading" ? <p className="as-muted">Đang tải Style của dự án…</p>
         : styleState.status === "blocked" ? keptWork : null}
   </>;
@@ -944,13 +1009,15 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const selectedEntry = timeline.find(entry => entry.section.id === selected);
   const previewing = preview && busyPlayer && source.current === "preview";
 
-  return <div className={`arranger-studio as-${layout}`} ref={setRoot} data-layout={layout} data-testid="arranger-studio">
+  return <div className={`arranger-studio as-${layout}`} ref={setRoot} data-layout={layout} data-theme={ui.theme} data-ui-mode={ui.mode} data-testid="arranger-studio">
     <header className="as-toolbar">
       {homeHref && <Link href={homeHref} className="as-home" data-testid="studio-home" title="Về trang chủ THAIKEYBOARD"
         onClick={event => { if (!confirmLeave()) event.preventDefault(); }}>← Trang chủ</Link>}
       <div className="as-brand"><span className="as-logo" aria-hidden="true">♪</span><span><b>Arranger Studio</b><small>THAIKEYBOARD</small></span></div>
       {project ? <input className="as-title" aria-label="Tên dự án" data-testid="project-title" value={project.title} maxLength={120}
         onChange={event => edit(current => ({ ...current, title: event.target.value }))} /> : <span className="as-title as-muted">Chưa có dự án</span>}
+      <ModeSwitch mode={ui.mode} onMode={ui.setMode} />
+      <ThemeButton theme={ui.theme} onTheme={ui.setTheme} />
       <span className={`as-save-state${dirty ? " is-dirty" : ""}`} data-testid="save-state" title={storageNotice}>{!project ? "" : dirty ? "● Chưa lưu" : "Đã lưu trên thiết bị này"}</span>
       <nav className="as-actions" aria-label="Dự án">
         <button type="button" data-testid="new-project" onClick={newProject}>Mới</button>
@@ -962,7 +1029,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
         <input ref={fileInput} type="file" accept=".json,application/json" hidden data-testid="import-input" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} />
         {layout === "medium" && <>
           <button type="button" aria-pressed={drawer === "library"} onClick={() => setDrawer(drawer === "library" ? undefined : "library")}>Thư viện</button>
-          <button type="button" aria-pressed={drawer === "mixer"} onClick={() => setDrawer(drawer === "mixer" ? undefined : "mixer")}>Mixer</button>
+          {!simple && <button type="button" aria-pressed={drawer === "mixer"} onClick={() => setDrawer(drawer === "mixer" ? undefined : "mixer")}>Mixer</button>}
         </>}
       </nav>
       {who && <span className="as-who">{who}</span>}
@@ -971,20 +1038,20 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       <span>{notice.text}</span><button type="button" className="as-ghost" aria-label="Đóng thông báo" onClick={() => setNotice(undefined)}>✕</button></div>}
     {previewing && <div className="as-notice is-info" role="status" data-testid="preview-status"><span>Đang nghe thử “{preview.name}” (Main, mix của Style).</span>
       <button type="button" className="as-ghost" onClick={stopPreview}>Dừng nghe thử</button></div>}
-    {layout === "narrow" && <div className="as-tabs" role="tablist" aria-label="Khu vực">
-      {(["library", "harmony", "timeline", "mixer"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={pane === item} data-testid={`tab-${item}`}
-        onClick={() => setPane(item)}>{{ library: "Style", harmony: "Hòa âm", timeline: "Cấu trúc", mixer: "Mixer" }[item]}</button>)}
+    {layout === "narrow" && <div className="as-tabs" role="tablist" aria-label="Khu vực" style={{ gridTemplateColumns: `repeat(${simple ? 3 : 5}, 1fr)` }}>
+      {(simple ? ["library", "harmony", "mixer"] as const : ["library", "harmony", "timeline", "editor", "mixer"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={activePane === item} data-testid={`tab-${item}`}
+        onClick={() => setPane(item)}>{{ library: "Style", harmony: "Hòa âm", timeline: "Cấu trúc", editor: "Pattern", mixer: "Mixer" }[item]}</button>)}
     </div>}
-    <div className="as-body" data-collapsed-library={collapsed.library} data-collapsed-mixer={collapsed.mixer}>
+    <div className="as-body" data-ui-mode={ui.mode} data-collapsed-library={collapsed.library} data-collapsed-mixer={collapsed.mixer}>
       {layout === "wide" && <aside className={`as-side as-left${collapsed.library ? " is-collapsed" : ""}`} aria-label="Thư viện Style">
         <button type="button" className="as-collapse" data-testid="toggle-library" aria-expanded={!collapsed.library} aria-label={collapsed.library ? "Mở cột Thư viện" : "Thu gọn cột Thư viện"}
           onClick={() => setCollapsed(current => ({ ...current, library: !current.library }))}>{collapsed.library ? "Thư viện ›" : "‹"}</button>
-        {!collapsed.library && libraryPanel}
+        {!collapsed.library && leftPanel}
       </aside>}
       <main className="as-center" aria-label="Hòa âm và cấu trúc">
-        {layout === "narrow" && pane === "library" ? libraryPanel : layout === "narrow" && pane === "mixer" ? mixerPanel : center}
+        {layout === "narrow" && activePane === "library" ? leftPanel : layout === "narrow" && activePane === "mixer" ? mixerPanel : center}
       </main>
-      {layout === "wide" && <aside className={`as-side as-right${collapsed.mixer ? " is-collapsed" : ""}`} aria-label="Mixer">
+      {layout === "wide" && !simple && <aside className={`as-side as-right${collapsed.mixer ? " is-collapsed" : ""}`} aria-label="Mixer">
         <button type="button" className="as-collapse" data-testid="toggle-mixer" aria-expanded={!collapsed.mixer} aria-label={collapsed.mixer ? "Mở cột Mixer" : "Thu gọn cột Mixer"}
           onClick={() => setCollapsed(current => ({ ...current, mixer: !current.mixer }))}>{collapsed.mixer ? "‹ Mixer" : "›"}</button>
         {!collapsed.mixer && mixerPanel}
@@ -992,7 +1059,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       {layout === "medium" && drawer && <div className="as-drawer-backdrop" onClick={() => setDrawer(undefined)} aria-hidden="true" />}
       {layout === "medium" && drawer && <aside className={`as-drawer as-drawer-${drawer}`} aria-label={drawer === "library" ? "Thư viện Style" : "Mixer"}>
         <button type="button" className="as-ghost as-drawer-close" aria-label="Đóng" onClick={() => setDrawer(undefined)}>✕</button>
-        {drawer === "library" ? libraryPanel : mixerPanel}
+        {drawer === "library" ? leftPanel : mixerPanel}
       </aside>}
     </div>
     <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !take && !audioRec} reason={take ? "Đang ghi phần biểu diễn." : audioRec ? "Đang thu âm." : reason}
@@ -1005,7 +1072,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       section={position ? `${position.sectionLabel}${position.pass > 1 ? ` (lần ${position.pass})` : ""}` : undefined} chord={position?.harmonic ? position.chord : position ? "Trống" : undefined}
       bar={position?.bar} beat={position?.beat}
       seconds={score && project && source.current === "project" ? snapshot.tick * durationSeconds(score, project.tempoBpm) / score.durationTicks : 0} totalSeconds={totalSeconds}
-      progress={score && source.current === "project" ? Math.min(1, snapshot.tick / score.durationTicks) : 0} onSeek={seek} />
+      progress={score && source.current === "project" ? Math.min(1, snapshot.tick / score.durationTicks) : 0} onSeek={seek}
+      workstation={{ transpose: project?.transposeSemitones ?? 0, onTranspose: value => edit(current => ({ ...current, transposeSemitones: value })), harmonyMode: project?.harmonyMode ?? "global",
+        onHarmonyMode: setMode, recMidi, recAudio, onExport: () => setDialog("export") }} />
     {snapshot.error && source.current === "project" && <p className="as-error as-player-error" role="alert" data-testid="player-error">{snapshot.error}</p>}
     {dialog === "open" && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-open-title" data-testid="open-dialog">
       <div className="as-dialog-card">

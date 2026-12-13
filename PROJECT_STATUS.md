@@ -291,3 +291,8 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 
 - Style Editor sửa được dữ liệu MIDI trong Admin Style Manager (Style mở từ kho, bật ✎ Chỉnh sửa): Piano Roll (chọn, kéo, resize, Velocity, thêm/xóa, Copy/Cut/Paste/Duplicate, Undo/Redo, Snap, Quantize gồm triplet), Pattern trống (bật/tắt bước, thêm tiếng, sao chép ô), quản lý track (thêm/xóa/nhân bản/đổi tên, 126 preset) và sao chép pattern giữa Section. Sửa pattern nguồn nên Style vẫn đổi theo hợp âm/tempo/transpose. Lưu qua hộp thoại hiện có, không ghi đè bản đã xuất bản. Import Lab vẫn chỉ xem.
 - Kiểm thử: Arranger 534 (+3 bỏ qua), full 2131 (+3 bỏ qua), Chromium R16F (`tools/check-r16f-midi-editor.mjs`); hồi quy lần đầu đạt toàn bộ. Xem [Audit R16F](docs/arranger-studio/audits/MT-05V2-R16F-AUDIT.md). Không AI/API trả phí.
+
+## Arranger Studio V2 — MT-05V2.R17 (UI Workstation)
+- Giao diện Studio mới: Studio Mode (ba cột: thư viện/dự án, trung tâm hòa âm + Pattern/Piano Roll/Arrangement, Mixer gọn) và Simple Mode (sáu Section, hòa âm, Mixer thu gọn, thu MIDI/Audio). Hai chế độ dùng chung một state và một Engine nên đổi chế độ không làm mất dữ liệu hay dừng phát. Light/Dark theo thiết bị, màu #FF583B, màu track nhất quán, transport cố định (Tempo, Transpose, Global/Section, REC MIDI/Audio, Xuất).
+- Không đổi logic âm nhạc, không đổi file ngoài Module 5, không AI/API trả phí. Chưa có "Style cá nhân" (dữ liệu chưa có khái niệm này).
+- Kiểm thử: Arranger 534 (+3 bỏ qua), full 2131 (+3 bỏ qua), Chromium R17 (`tools/check-r17-ui.mjs`) 14; hồi quy lần đầu 5 bước lỗi do chuyển panel thu âm sang tab riêng (đã sửa sản phẩm) và một test cũ r07 mã hóa thiết kế cũ (sửa một dòng); lần hai 31/31 đạt. Xem [Audit R17](docs/arranger-studio/audits/MT-05V2-R17-AUDIT.md).

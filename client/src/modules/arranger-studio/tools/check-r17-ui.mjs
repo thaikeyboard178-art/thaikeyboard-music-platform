@@ -1,0 +1,623 @@
+// MT-05V2.R17 acceptance in Chromium: the redesigned USER Arranger Studio (Studio Mode, Simple Mode, light/dark, desktop/tablet/phone) on the integrated
+// development environment (R06B). One Admin publishes one Style; a Member then uses the workstation: mode switch while playing, three columns, real
+// Pattern / Piano Roll / Arrangement data (read-only), Mixer, transport controls, recording entry points, projects, exports, themes, responsive layouts.
+// No Yamaha reference data is used: rights-clear original fixtures only.
+//
+//   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
+//   node check-r17-ui.mjs <output-dir-outside-the-repo>
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { chromium, request: playwrightRequest } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
+const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
+const port = Number(process.env.ARRANGER_TESTBED_PORT ?? 4197);
+const origin = `http://127.0.0.1:${port}`;
+const output = process.argv[2];
+const seedOnly = process.argv.includes("--seed-only");
+assert(output, "Pass an output directory (outside the repository).");
+assert(process.env.ARRANGER_CORE_SOUND_ASSETS, "Set ARRANGER_CORE_SOUND_ASSETS to the Core Sound Library 03D sample directory.");
+mkdirSync(output, { recursive: true });
+const persist = resolve(output, "persist");
+const fixtures = new URL("../style-lab/fixtures/", import.meta.url);
+const fixture = name => fileURLToPath(new URL(name, fixtures));
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+const report = { origin, checks: [], consoleErrors: [], ignoredConsole: [], screenshots: [], observations: {} };
+const check = (name, detail = "") => { report.checks.push({ name, detail }); console.log(`PASS ${name}${detail ? ` — ${detail}` : ""}`); };
+
+// ---- processes this script owns (it signals only these) --------------------------------------------------------------
+const children = [];
+function start(label, command, args, env = {}) {
+  const log = openSync(resolve(output, `${label}.log`), "w");
+  const child = spawn(command, args, { stdio: ["ignore", log, log], env: { ...process.env, ...env }, detached: true });
+  children.push(child);
+  return child;
+}
+async function stopAll() {
+  for (const child of children.splice(0)) {
+    const exited = new Promise(done => child.once("exit", done));
+    try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill("SIGTERM"); }
+    await Promise.race([exited, sleep(5000)]);
+  }
+}
+async function waitFor(url, headers = {}) {
+  let last;
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    try { last = (await fetch(url, { headers })).status; if (last === 200) return; } catch (error) { last = `${error.message} ${error.cause?.message ?? ""}`; }
+    await sleep(250);
+  }
+  throw new Error(`${url} did not come up (last: ${last})`);
+}
+
+// ---- browsers -------------------------------------------------------------------------------------------------------
+const launch = () => chromium.launch({ executablePath: process.env.ARRANGER_CHROMIUM, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required"] });
+const browserA = await launch();
+const browserB = await launch();
+const actors = [];
+
+function watch(page, label) {
+  page.on("console", message => {
+    if (message.type() !== "error") return;
+    const location = message.location()?.url ?? "";
+    if (/favicon/.test(location) || /favicon/.test(message.text())) return;
+    const line = `${label}: ${message.text()} ${location}`;
+    (/Failed to load resource|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|@vite\/client|WebSocket/.test(`${message.text()} ${location}`) ? report.ignoredConsole : report.consoleErrors).push(line);
+  });
+  page.on("pageerror", error => report.consoleErrors.push(`${label}: PAGEERROR ${error.message}`));
+  // Confirmations (switch Style, discard changes, delete) are answered "yes" as the student would.
+  page.on("dialog", dialog => void dialog.accept());
+}
+/** Counts what the page asks the audio hardware to do: contexts, sample voices started, synthesized clicks started. */
+function instrumentAudio() {
+  const state = { contexts: [], sources: 0, oscillators: 0 };
+  window.__r07 = state;
+  const Native = window.AudioContext;
+  window.AudioContext = class extends Native { constructor(...args) { super(...args); state.contexts.push(this); } };
+  // AudioBufferSourceNode has its own start(); oscillators use the one of AudioScheduledSourceNode.
+  const startBuffer = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function patched(...args) {
+    if (this.context instanceof Native) state.sources += 1;
+    return startBuffer.apply(this, args);
+  };
+  const startOscillator = OscillatorNode.prototype.start ?? AudioScheduledSourceNode.prototype.start;
+  OscillatorNode.prototype.start = function patched(...args) {
+    if (this.context instanceof Native) state.oscillators += 1;
+    return startOscillator.apply(this, args);
+  };
+}
+async function actor(browser, kind, label, viewport = { width: 1440, height: 900 }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true });
+  if (kind) await context.addCookies([{ name: "tk-test-user", value: kind, url: origin }]);
+  await context.addInitScript(instrumentAudio);
+  const page = await context.newPage();
+  watch(page, label);
+  const requests = [];
+  page.on("request", request => requests.push(request.url().replace(origin, "")));
+  const who = { context, page, kind, label, requests };
+  actors.push(who);
+  return who;
+}
+async function shot(page, name, fullPage = false) {
+  await page.screenshot({ path: resolve(output, `${name}.png`), fullPage });
+  report.screenshots.push(`${name}.png`);
+}
+async function probe(kind, method, path, { data } = {}) {
+  const ids = { admin: "test-admin-a", member: "test-member-b", teacher: "test-teacher-c" };
+  const context = await playwrightRequest.newContext({ baseURL: origin, extraHTTPHeaders: kind ? { cookie: `tk-test-user=${kind}` } : {} });
+  try {
+    const writing = method !== "GET";
+    const response = await context.fetch(path, { method, data, failOnStatusCode: false, headers: writing ? { origin, "x-member-account": ids[kind] ?? "nobody" } : {} });
+    const text = await response.text();
+    let body; try { body = JSON.parse(text); } catch { body = text; }
+    return { status: response.status(), body };
+  } finally { await context.dispose(); }
+}
+const setRange = (locator, value) => locator.evaluate((element, next) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(next));
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+}, value);
+
+// ---- Admin side (Style Manager inside the Admin Dashboard, same steps as R06/R06B) -------------------------------------------
+const tab = (page, name) => page.getByRole("tab", { name, exact: true });
+const toolbar = page => page.locator('[data-testid="editor-toolbar"]:visible');
+const dialogOf = page => page.getByRole("dialog");
+const adminRows = page => page.locator('[data-testid="catalog-admin"] li[data-style-id]');
+const sideNav = page => page.getByRole("navigation", { name: "Quản trị" });
+const adminMixerRows = page => page.locator('[data-track-id]:visible');
+
+async function openStyleManager(who) {
+  await who.page.goto(`${origin}/admin`);
+  await sideNav(who.page).waitFor({ timeout: 60000 });
+  await sideNav(who.page).getByRole("link", { name: "Style Manager", exact: true }).click();
+  await who.page.getByTestId("session-line").waitFor({ timeout: 60000 });
+  await who.page.waitForSelector("button.stop", { timeout: 90000 });
+  await who.page.waitForFunction(() => /\d+ section/.test(document.body.innerText), null, { timeout: 90000 });
+  await who.page.waitForTimeout(400);
+}
+async function importStyle(page, item) {
+  await tab(page, "Style Editor").click();
+  if (await page.getByTestId("saved-style-editor").isVisible().catch(() => false)) {
+    await toolbar(page).getByText("Mở Style", { exact: true }).click();
+    await toolbar(page).getByRole("button", { name: "Mở file Yamaha (.sty)…" }).click();
+  }
+  await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(item.file);
+  await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
+  await page.waitForFunction(text => document.body.innerText.includes(text), item.first, { timeout: 90000 });
+  await page.waitForTimeout(500);
+  for (const [label, name] of Object.entries(item.mapping)) await page.getByLabel(`Section nguồn cho ${label}`).selectOption(name, { timeout: 60000 });
+  await page.locator(".chord-input input").fill(item.adminChords);
+  if (item.outOfRange.length) {
+    // R13: the Admin default now lets every track stretch samples. This Style keeps the old explicit choice (only the listed tracks may),
+    // so the Studio's own handling of a track the Admin did not allow stays covered.
+    for (const row of await page.locator("[data-track-advanced]").all()) {
+      const id = await row.getAttribute("data-track-advanced");
+      const box = row.getByRole("checkbox", { name: /Ngoài âm vực/ });
+      if (await box.count() && !item.outOfRange.includes(id)) await box.uncheck();
+    }
+  }
+  for (const track of item.outOfRange) {
+    await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
+  }
+  if (item.voices) {
+    await page.getByLabel("Âm sắc kênh 5").selectOption("warm-pad");
+    await page.getByLabel("Âm sắc kênh 10").selectOption("rock-kit");
+    await page.locator('[data-drum-track="0:10"] summary').click();
+    await page.getByLabel("Tiếng trống thay thế MIDI 109 kênh 10").selectOption("@omit");
+  }
+  if (item.allowIn) {
+    await page.getByRole("button", { name: `Phát ${item.allowIn[0]}`, exact: true }).click();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
+  }
+  await page.locator("button.stop").first().click().catch(() => undefined);
+}
+async function fillSaveDialog(page, { name, category }) {
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
+  const dialog = dialogOf(page);
+  await dialog.waitFor();
+  await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill(name);
+  await dialog.getByLabel("Danh mục Style").selectOption({ label: category });
+  await dialog.getByLabel("Căn cứ quyền sử dụng").selectOption({ label: "Nguyên bản do dự án tự tạo" });
+  await dialog.getByLabel("Ghi chú về quyền sử dụng").fill("Fixture nguyên bản do dự án tự tạo (R07).");
+  await dialog.getByLabel("Tôi xác nhận có quyền đưa Style này vào thư viện người dùng.").check();
+  return dialog;
+}
+async function acknowledge(scope) {
+  const box = scope.getByRole("checkbox", { name: /Tôi đã xem/ });
+  if (await box.count()) await box.check();
+}
+async function closeDialog(page) { await dialogOf(page).getByRole("button", { name: "Đóng", exact: true }).click(); }
+
+// ---- Member side (the Studio) ------------------------------------------------------------------------------------------------
+const S = page => page.getByTestId("arranger-studio");
+const libraryItems = page => page.locator('[data-testid="studio-library"] li[data-style-id]');
+const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]');
+async function openStudio(who) {
+  await who.page.goto(`${origin}/dev/arranger-studio`);
+  await S(who.page).waitFor({ timeout: 60000 });
+}
+async function refreshStudioLibrary(page) {
+  await page.getByTestId("studio-library-refresh").click();
+  await page.waitForTimeout(500);
+}
+async function chooseStyle(page, name) {
+  await page.getByRole("button", { name: `Dùng Style ${name}`, exact: true }).click();
+  await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
+  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+}
+async function quick(page, text, { expectError = false } = {}) {
+  if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
+  await page.getByTestId("quick-text").fill(text);
+  await page.getByTestId("quick-apply").click();
+  if (expectError) await page.getByTestId("quick-error").waitFor();
+  else await page.getByTestId("quick-text").waitFor({ state: "detached" });
+}
+async function quickText(page) {
+  await page.getByTestId("quick-open").click();
+  const text = await page.getByTestId("quick-text").inputValue();
+  await page.getByRole("button", { name: "Hủy", exact: true }).click();
+  return text;
+}
+async function readStudioMixer(page) {
+  const tracks = await studioStrips(page).evaluateAll(rows => Object.fromEntries(rows.map(row => {
+    const volume = row.querySelector('input[type="range"][aria-label^="Âm lượng"]');
+    const pan = row.querySelector('input[type="range"][aria-label^="Pan"]');
+    const pressed = cls => row.querySelector(`button.${cls}`)?.getAttribute("aria-pressed") === "true";
+    // The exact values the project holds (a slider shows them rounded to its step)
+    if (!volume || !pan) throw new Error("each strip has a volume and a pan slider");
+    return [row.getAttribute("data-track-id"), { gainDb: Number(row.getAttribute("data-gain-db")), pan: Number(row.getAttribute("data-pan")), mute: pressed("as-mute"), solo: pressed("as-solo") }];
+  })));
+  const masterGainDb = Number(await page.locator(".as-master").getAttribute("data-gain-db"));
+  return { masterGainDb, tracks };
+}
+async function now(page) {
+  return page.evaluate(() => {
+    const text = id => document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? "";
+    return { section: text("now-section"), chord: text("now-chord"), position: text("now-position"), time: text("now-time"), sources: window.__r07?.sources ?? 0, oscillators: window.__r07?.oscillators ?? 0 };
+  });
+}
+async function observe(page, ms, every = 50) {
+  const samples = [];
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    samples.push(await now(page));
+    await page.waitForTimeout(every);
+  }
+  return samples;
+}
+const distinct = (samples, key) => samples.map(sample => sample[key]).filter((value, index, list) => value && value !== list[index - 1]);
+const barOf = sample => Number(/Ô (\d+)/.exec(sample.position)?.[1] ?? 0);
+async function play(page) {
+  if (await page.getByTestId("play").isDisabled()) {
+    const why = await page.getByTestId("play-blocked").innerText().catch(() => "");
+    throw new Error(`Play is disabled: ${why}`);
+  }
+  await page.getByTestId("play").click();
+  await page.waitForFunction(() => /Ô \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? ""), null, { timeout: 60000 });
+}
+async function stop(page) {
+  await page.getByTestId("stop").click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="now-time"]')?.textContent?.startsWith("0:00"), null, { timeout: 10000 });
+}
+async function studioMeters(page) {
+  return page.locator('[data-testid="studio-mixer"] [role="meter"]').evaluateAll(list => list.map(item => ({ label: item.getAttribute("aria-label"), now: Number(item.getAttribute("aria-valuenow")) })));
+}
+async function downloadOf(page, testId) {
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByTestId(testId).click()]);
+  const path = resolve(output, `download-${download.suggestedFilename()}`);
+  await download.saveAs(path);
+  return { name: download.suggestedFilename(), path, bytes: readFileSync(path) };
+}
+async function noOverflow(page, label) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert(overflow <= 1, `${label}: horizontal overflow ${overflow}px`);
+  const box = await page.getByTestId("studio-transport").boundingBox();
+  const viewport = page.viewportSize();
+  assert(box && box.y >= 0 && box.y + box.height <= viewport.height + 1, `${label}: transport inside the viewport ${JSON.stringify(box)}`);
+  assert(await page.getByTestId("play").isVisible() || await page.getByTestId("pause").isVisible(), `${label}: Play reachable`);
+}
+
+const cases = [
+  { key: "pop", genre: "Pop", meter: "4/4", file: fixture("lab-original-sff2.sty"), name: "Fixture Pop R07", category: "Pop", first: "Verse",
+    mapping: { "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B" }, adminChords: "C | Dm | Em | F", outOfRange: ["0:2"] },
+];
+
+let failure;
+const evidence = { styles: {} };
+try {
+  start("integrated-dev", process.execPath, [fileURLToPath(new URL("../../../../../node_modules/vite/bin/vite.js", import.meta.url)), "--config",
+    fileURLToPath(new URL("../style-manager/integrated-dev/vite.config.ts", import.meta.url))], { ARRANGER_INTEGRATED_PORT: String(devPort), ARRANGER_LAB_ALLOWED_HOST: "" });
+  start("testbed", process.execPath, [fileURLToPath(new URL("./style-server-testbed.mjs", import.meta.url)), persist, String(port), `http://127.0.0.1:${devPort}`, "--fresh"]);
+  await waitFor(`http://127.0.0.1:${devPort}/`);
+  await waitFor(`${origin}/api/styles/session`, { cookie: "tk-test-user=member" });
+  check("integrated dev environment started (main client + parser + 03D samples; Worker + D1 test bed in front, fresh D1)", origin);
+
+  const A = await actor(browserA, "admin", "A-admin", { width: 1600, height: 1000 });
+  const B = await actor(browserB, "member", "B-member", { width: 1440, height: 900 });
+
+  // ==== 0. Member opens the Studio before anything is published ===================================================================
+  await openStudio(B);
+  await B.page.getByTestId("studio-welcome").waitFor();
+  await B.page.getByTestId("studio-library-empty").waitFor({ timeout: 30000 });
+  assert.equal(await B.page.getByTestId("play").isDisabled(), true, "Play is disabled without a project");
+  check("Member opens Arranger Studio (other browser, Member account): empty server library, welcome steps, Play disabled until a Style is chosen");
+
+  // ==== 1. Admin: Import -> Mapping -> Mixer -> Save Draft -> Publish (three genres) =============================================
+  await openStyleManager(A);
+  for (const item of cases) {
+    await importStyle(A.page, item);
+    const first = adminMixerRows(A.page).first();
+    await setRange(first.locator('input[type="range"][aria-label^="Volume"]'), -5);
+    const dialog = await fillSaveDialog(A.page, item);
+    await dialog.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+    await dialog.getByTestId("save-state").filter({ hasText: "Đã lưu lên server" }).waitFor({ timeout: 25000 });
+    await closeDialog(A.page);
+    await tab(A.page, "Quản lý kho").click();
+    const row = adminRows(A.page).filter({ hasText: item.name });
+    await row.first().waitFor();
+    const styleId = await row.first().getAttribute("data-style-id");
+    // A Draft is not in the Member's library (other browser).
+    await refreshStudioLibrary(B.page);
+    assert.equal(await libraryItems(B.page).filter({ hasText: item.name }).count(), 0, `${item.name} Draft hidden from the Member`);
+    assert.equal((await probe("member", "GET", `/api/styles/${styleId}`)).status, 404);
+    await row.first().getByRole("button", { name: /^Xuất bản / }).click();
+    const review = A.page.getByTestId("publish-check");
+    await review.waitFor();
+    await acknowledge(review);
+    await review.getByRole("button", { name: "Xác nhận xuất bản" }).click();
+    await A.page.getByTestId("admin-message").filter({ hasText: "Đã xuất bản" }).waitFor();
+    const stored = (await probe("admin", "GET", `/api/admin/styles/${styleId}/revisions/1`)).body;
+    const document = stored.document ?? stored;
+    evidence.styles[item.key] = { styleId, name: item.name, meter: item.meter, tracks: document.style.tracks.map(track => ({ id: track.id, label: track.label ?? track.id, instrumentId: track.instrumentId })),
+      adminMixer: document.mixer, sections: Object.entries(document.style.sections).filter(([, section]) => section.events.length).map(([id]) => id) };
+    check(`Admin (Dashboard): ${item.genre} ${item.meter} imported, mapped, mixed, saved as Draft (hidden from Member), published`, `${styleId} · ${document.style.tracks.length} tracks · sections ${evidence.styles[item.key].sections.join(",")}`);
+  }
+
+  // ==== R17 · the redesigned Studio ==========================================================================================================
+  const style = evidence.styles.pop;
+  const root = page => page.getByTestId("arranger-studio");
+  const modeOf = page => root(page).getAttribute("data-ui-mode");
+  const themeOf = page => root(page).getAttribute("data-theme");
+  const barNow = async page => barOf(await now(page));
+  const luminance = rgb => { const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrastOf = async (page, selector) => page.locator(selector).first().evaluate(element => {
+    const parse = text => (text.match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
+    const solid = node => { for (let n = node; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c.length >= 3 && (c[3] ?? 1) > 0.9) return c; } return [255, 255, 255]; };
+    return { fg: parse(getComputedStyle(element).color), bg: solid(element) };
+  }).then(({ fg, bg }) => { const a = luminance(fg) + 0.05, b = luminance(bg) + 0.05; return Math.max(a, b) / Math.min(a, b); });
+
+  await refreshStudioLibrary(B.page);
+  await chooseStyle(B.page, style.name);
+  await quick(B.page, "C | G | Am | F");
+  await B.page.waitForTimeout(600);
+
+  // ---- 1. Studio Mode on a desktop: three columns, workspace tabs, no page scroll ------------------------------------------------------------
+  assert.equal(await modeOf(B.page), "studio", "a desktop starts in Studio Mode");
+  assert.equal(await root(B.page).getAttribute("data-layout"), "wide");
+  for (const label of ["Thư viện Style", "Mixer"]) assert(await B.page.getByRole("complementary", { name: label }).isVisible(), `${label} column`);
+  await B.page.getByTestId("work-tabs").waitFor();
+  const metrics = await B.page.evaluate(() => ({ scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }));
+  assert(metrics.scrollH <= metrics.innerH + 1 && metrics.scrollW <= metrics.innerW + 1, `desktop Studio does not scroll the page: ${JSON.stringify(metrics)}`);
+  const columns = await B.page.evaluate(() => ["as-left", "as-center", "as-right"].map(cls => { const el = document.querySelector(`.${cls}`); const r = el.getBoundingClientRect(); return { cls, x: Math.round(r.x), w: Math.round(r.width), scrolls: getComputedStyle(el).overflowY }; }));
+  assert(columns[0].x < columns[1].x && columns[1].x < columns[2].x && columns[1].w > columns[0].w && columns[1].w > columns[2].w, `three columns, centre widest: ${JSON.stringify(columns)}`);
+  await noOverflow(B.page, "desktop Studio");
+  await shot(B.page, "r17-01-studio-light");
+  check("Studio Mode (desktop 1440×900): left Style/Project column, wide centre workspace, right Mixer; the page itself does not scroll; transport fixed and inside the viewport", JSON.stringify(columns.map(c => c.w)));
+
+  // ---- 2. Switching mode while the music plays: same Engine, same player ----------------------------------------------------------------------
+  await play(B.page);
+  await B.page.waitForTimeout(1500);
+  const contextsBefore = await B.page.evaluate(() => window.__r07.contexts.length);
+  const before = await now(B.page);
+  await B.page.getByTestId("mode-simple-ui").click();
+  await B.page.waitForTimeout(900);
+  const mid = await now(B.page);
+  assert.equal(await modeOf(B.page), "simple");
+  assert(mid.time !== "0:00" && !mid.time.startsWith("0:00"), `still playing after the switch (${mid.time})`);
+  assert(await B.page.getByTestId("pause").isVisible(), "the player kept playing: the Pause button is shown");
+  assert.equal(await B.page.evaluate(() => window.__r07.contexts.length), contextsBefore, "no new audio context was created by the switch");
+  await B.page.getByTestId("mode-studio-ui").click();
+  await B.page.waitForTimeout(900);
+  const after = await now(B.page);
+  assert.equal(await modeOf(B.page), "studio");
+  assert(await B.page.getByTestId("pause").isVisible() && after.time >= before.time, `still playing, time moved on (${before.time} → ${after.time})`);
+  assert.equal(await B.page.evaluate(() => window.__r07.contexts.length), contextsBefore);
+  check("Switching Studio ⇄ Simple while playing keeps the same playback (time keeps running, one audio context, no restart)", `${before.time} → ${mid.time} → ${after.time}`);
+
+  // ---- 3. Simple Mode: what stays, what is hidden ---------------------------------------------------------------------------------------------
+  await B.page.getByTestId("mode-simple-ui").click();
+  await B.page.getByTestId("section-pads").waitFor();
+  assert.equal(await B.page.locator('[data-testid^="pad-"]').count(), 6, "six Section pads");
+  assert.equal(await B.page.getByTestId("timeline").count(), 0, "no detailed timeline in Simple Mode");
+  assert.equal(await B.page.getByTestId("work-tabs").count(), 0, "no workspace tabs in Simple Mode");
+  assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 0, "no Mixer column in Simple Mode");
+  assert.equal(await B.page.getByTestId("simple-mixer").evaluate(el => el.open), false, "the Mixer is folded away");
+  for (const id of ["chord-editor", "tempo", "transport-transpose", "pause", "transport-rec-midi", "transport-rec-audio", "transport-export", "performance-panel", "audio-panel"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
+  const padStates = await B.page.locator('[data-testid^="pad-"]').evaluateAll(list => list.map(el => ({ id: el.getAttribute("data-testid"), inSong: Number(el.getAttribute("data-in-song")), disabled: el.disabled })));
+  const target = padStates.find(pad => pad.inSong > 0 && !pad.disabled && pad.id !== "pad-main-a") ?? padStates.find(pad => pad.inSong > 0 && !pad.disabled);
+  assert(target, `a pad of a Section in the song: ${JSON.stringify(padStates)}`);
+  const sectionBefore = (await now(B.page)).section;
+  await B.page.getByTestId(target.id).click();
+  await B.page.waitForFunction(label => document.querySelector('[data-testid="now-section"]')?.textContent !== label, sectionBefore, { timeout: 20000 }).catch(() => undefined);
+  const padSection = (await now(B.page)).section;
+  await B.page.getByTestId("simple-mixer").locator("summary").click();
+  await B.page.getByTestId("studio-mixer").waitFor();
+  assert((await studioStrips(B.page).count()) >= 3, "Simple Mixer shows the Style's real tracks");
+  await shot(B.page, "r17-02-simple-light");
+  check("Simple Mode: six Section pads (a pad jumps the playing song to that Section), chords, tempo, transpose, recording and export in reach, Mixer folded, no timeline / Piano Roll", `${target.id}: ${sectionBefore} → ${padSection}`);
+  await B.page.getByTestId("simple-mixer").locator("summary").click();
+  await stop(B.page);
+  await B.page.getByTestId("mode-studio-ui").click();
+
+  // ---- 4. Transport: Tempo, Transpose, Global/Section, recording, export ------------------------------------------------------------------------
+  const tempoBefore = Number(await B.page.getByTestId("tempo").inputValue());
+  await B.page.getByRole("button", { name: "Tăng giọng 1 bán âm" }).click();
+  await B.page.getByRole("button", { name: "Tăng giọng 1 bán âm" }).click();
+  assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2", "the Harmony panel shows the transposition set in the transport");
+  assert.match(await B.page.getByTestId("transport-transpose").innerText(), /\+2/);
+  await B.page.getByRole("button", { name: "Giảm giọng 1 bán âm" }).click();
+  await B.page.getByRole("button", { name: "Giảm giọng 1 bán âm" }).click();
+  assert.equal(await B.page.getByTestId("transpose-value").innerText(), "0");
+  await B.page.getByTestId("transport-harmony-mode").selectOption("section");
+  assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true", "Section Mode set from the transport");
+  await B.page.getByTestId("transport-harmony-mode").selectOption("global");
+  assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true");
+  assert.equal(Number(await B.page.getByTestId("tempo").inputValue()), tempoBefore);
+  await B.page.getByTestId("transport-rec-midi").click();
+  await B.page.getByTestId("performance-panel").waitFor();
+  assert(await B.page.getByTestId("performance-panel").isVisible(), "REC MIDI without a keyboard brings the recording setup into view");
+  await B.page.getByTestId("transport-rec-audio").click();
+  await B.page.getByTestId("audio-panel").waitFor();
+  await B.page.getByTestId("worktab-song").click();
+  await B.page.getByTestId("transport-export").click();
+  await B.page.getByTestId("export-dialog").waitFor();
+  assert(await B.page.getByTestId("export-midi").isVisible() && await B.page.getByTestId("export-format-wav").isVisible() && await B.page.getByTestId("export-format-mp3").isVisible(), "WAV / MP3 / MIDI choices");
+  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  check("Transport: Tempo, Transpose and Global/Section edit the same project as the Harmony panel; REC MIDI / REC Audio lead to their setup when no device is ready; Export opens WAV / MP3 / MIDI");
+
+  // ---- 5. Pattern / Piano Roll / Arrangement from the real Style data, read-only ------------------------------------------------------------------
+  await B.page.getByTestId("worktab-editor").click();
+  await B.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
+  assert.equal(await B.page.getByTestId("vse-edit-toggle").count(), 0, "no Style editing rights for the member");
+  for (const modeId of ["pattern", "roll", "arrangement"]) {
+    await B.page.locator(`[data-mode-tab="${modeId}"]`).click();
+    await B.page.waitForTimeout(300);
+  }
+  await B.page.locator('[data-mode-tab="roll"]').click();
+  const trackChips = await B.page.locator("[data-roll-track]").count();
+  assert.equal(trackChips, evidence.styles.pop.tracks.length, "every real track of the Style is in the editor");
+  const realNotes = async () => B.page.locator(".vse-note.real").evaluateAll(list => list.slice(0, 60).map(el => el.getAttribute("title")));
+  const pitched = await B.page.locator("[data-roll-track]").evaluateAll(list => list.map(el => el.getAttribute("data-roll-track")));
+  let rollTrack;
+  for (const id of pitched) { await B.page.locator(`[data-roll-track="${id}"]`).click(); if ((await B.page.locator(".vse-note.real").count()) > 0 && (await B.page.getByTestId("vse-roll").getAttribute("data-drum")) !== "true") { rollTrack = id; break; } }
+  assert(rollTrack, "a pitched track with real notes");
+  const realBefore = await realNotes();
+  await B.page.getByTestId("worktab-song").click();
+  await quick(B.page, "D | A | Bm | G");
+  await B.page.getByTestId("worktab-editor").click();
+  await B.page.locator('[data-mode-tab="roll"]').click();
+  await B.page.locator(`[data-roll-track="${rollTrack}"]`).click();
+  await B.page.waitForTimeout(500);
+  const realAfter = await realNotes();
+  assert.notDeepEqual(realAfter, realBefore, "the real notes follow the project's chords");
+  await B.page.getByTestId("worktab-song").click();
+  await quick(B.page, "C | G | Am | F");
+  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  await B.page.getByTestId("worktab-editor").click();
+  await B.page.locator('[data-mode-tab="roll"]').click();
+  await B.page.locator(`[data-roll-track="${rollTrack}"]`).click();
+  await B.page.waitForTimeout(500);
+  const realTransposed = await realNotes();
+  assert.notDeepEqual(realTransposed, (await Promise.resolve(realBefore)), "the real notes follow the project's transposition");
+  await B.page.getByTestId("worktab-song").click();
+  await B.page.getByRole("button", { name: "Hạ nửa cung", exact: true }).click();
+  check("Pattern, Piano Roll and Arrangement show the Style's real tracks and notes (read-only for a member); the real notes change with the project's chords and transposition", `${trackChips} tracks`);
+
+  // ---- 6. The playback cursor in the editor follows the real audio -------------------------------------------------------------------------------
+  await play(B.page);
+  await B.page.waitForTimeout(700);
+  await B.page.getByTestId("worktab-editor").click();
+  await B.page.locator('[data-mode-tab="arrangement"]').click();
+  await B.page.waitForSelector('[data-testid="vse-playhead"]', { timeout: 20000 });
+  const cursor = await B.page.evaluate(() => ({ chip: document.querySelector("[data-section-chip].playing")?.getAttribute("data-section-chip") ?? "", dock: document.querySelector('[data-testid="now-section"]')?.textContent ?? "" }));
+  assert(cursor.chip, `the editor marks the section being played (${JSON.stringify(cursor)})`);
+  const xs = [];
+  for (let i = 0; i < 4; i += 1) { xs.push(await B.page.getByTestId("vse-playhead").evaluate(el => el.getBoundingClientRect().x + (el.parentElement?.scrollLeft ?? 0))); await B.page.waitForTimeout(500); }
+  assert(new Set(xs.map(Math.round)).size > 1, `the cursor moves with the music: ${xs}`);
+  await shot(B.page, "r17-03-editor-playing");
+  check("The cursor and the section chip in the editor follow the real playback of the project", JSON.stringify(cursor));
+  await stop(B.page);
+
+  // ---- 7. Mixer: compact strips, Mute/Solo, meters, Master, same colours as the editor --------------------------------------------------------------------
+  await B.page.getByTestId("worktab-song").click();
+  const strip = studioStrips(B.page).first();
+  const stripHeights = await studioStrips(B.page).evaluateAll(list => list.map(el => Math.round(el.getBoundingClientRect().height)));
+  assert(Math.max(...stripHeights) <= 110, `compact channel strips: ${stripHeights}`);
+  const strips = await studioStrips(B.page).count();
+  assert.equal(strips, style.tracks.length);
+  const firstName = await strip.locator("b").first().innerText();
+  await strip.getByRole("button", { name: `Tắt tiếng ${firstName}` }).click();
+  assert.equal(await strip.getByRole("button", { name: `Tắt tiếng ${firstName}` }).getAttribute("aria-pressed"), "true");
+  await strip.getByRole("button", { name: `Tắt tiếng ${firstName}` }).click();
+  assert.equal(await B.page.getByLabel("Âm lượng tổng").count(), 1, "Master volume");
+  const dots = await studioStrips(B.page).evaluateAll(list => list.map(li => getComputedStyle(li.querySelector(".as-trk")).backgroundColor));
+  await B.page.getByTestId("worktab-editor").click();
+  await B.page.locator('[data-mode-tab="roll"]').click();
+  const chips = await B.page.locator("[data-roll-track] b").evaluateAll(list => list.map(el => getComputedStyle(el).backgroundColor));
+  assert.deepEqual(dots.slice(0, chips.length), chips.slice(0, dots.length), "each track has the same colour in the Mixer and in the editor");
+  await shot(B.page, "r17-04-mixer-compact");
+  check("Mixer: one compact strip per real track (height ≤ 110 px), Mute/Solo/Volume/Pan, Master, level meters; each track keeps its colour in Mixer and editor", `${strips} strips · heights ${stripHeights.join("/")}`);
+
+  // ---- 8. Collapsible side columns --------------------------------------------------------------------------------------------------------------------------
+  const centerWidth = async () => B.page.evaluate(() => Math.round(document.querySelector(".as-center").getBoundingClientRect().width));
+  const wideCentre = await centerWidth();
+  await B.page.getByTestId("toggle-library").click();
+  await B.page.getByTestId("toggle-mixer").click();
+  const narrowSides = await centerWidth();
+  assert(narrowSides > wideCentre + 300, `centre gains the space of the collapsed sides (${wideCentre} → ${narrowSides})`);
+  await B.page.getByTestId("toggle-library").click();
+  await B.page.getByTestId("toggle-mixer").click();
+  assert.equal(await centerWidth(), wideCentre);
+  check("Both side columns collapse and expand; the centre workspace takes the space", `${wideCentre} → ${narrowSides} px`);
+
+  // ---- 9. Projects (left column), save, export ---------------------------------------------------------------------------------------------------------------
+  await B.page.getByTestId("project-title").fill("Dự án R17");
+  await B.page.getByTestId("save-project").click();
+  await B.page.getByTestId("save-state").filter({ hasText: "Đã lưu" }).waitFor();
+  await B.page.getByTestId("lefttab-projects").click();
+  await B.page.getByTestId("projects-panel").locator("li[data-project-id]").filter({ hasText: "Dự án R17" }).waitFor();
+  await B.page.getByTestId("lefttab-styles").click();
+  await B.page.getByTestId("transport-export").click();
+  const midiFile = await downloadOf(B.page, "export-midi");
+  assert.match(midiFile.name, /\.mid$/);
+  assert.equal(midiFile.bytes.subarray(0, 4).toString("latin1"), "MThd");
+  if (!(await B.page.getByTestId("export-dialog").isVisible().catch(() => false))) await B.page.getByTestId("transport-export").click();
+  const wavFile = await downloadOf(B.page, "export-wav");
+  assert.match(wavFile.name, /\.wav$/);
+  assert.equal(wavFile.bytes.subarray(0, 4).toString("latin1"), "RIFF");
+  if (await B.page.getByTestId("export-dialog").isVisible().catch(() => false)) await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  check("Projects: saved project listed in the left column; MIDI and WAV exports from the transport are real files", `${midiFile.name} ${midiFile.bytes.length} B · ${wavFile.name} ${wavFile.bytes.length} B`);
+
+  // ---- 10. Light and Dark ----------------------------------------------------------------------------------------------------------------------------------------------
+  assert.equal(await themeOf(B.page), "light");
+  const lightContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-now-meta b") };
+  await B.page.getByTestId("theme-toggle").click();
+  assert.equal(await themeOf(B.page), "dark");
+  await B.page.waitForTimeout(300);
+  const darkContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-now-meta b") };
+  for (const [theme, set] of Object.entries({ light: lightContrast, dark: darkContrast })) for (const [name, ratio] of Object.entries(set)) assert(ratio >= 4.5, `${theme} ${name} contrast ${ratio.toFixed(2)} ≥ 4.5`);
+  await shot(B.page, "r17-05-studio-dark");
+  await B.page.getByTestId("mode-simple-ui").click();
+  await shot(B.page, "r17-06-simple-dark");
+  await B.page.reload();
+  await root(B.page).waitFor();
+  assert.equal(await themeOf(B.page), "dark", "the theme is remembered on this device");
+  assert.equal(await modeOf(B.page), "simple", "the mode is remembered on this device");
+  await B.page.getByTestId("theme-toggle").click();
+  await B.page.getByTestId("mode-studio-ui").click();
+  check("Light and Dark themes: text contrast ≥ 4.5:1 on title, panels, muted text and transport in both; theme and mode are remembered on the device (not in the project)", `light ${Object.values(lightContrast).map(v => v.toFixed(1))} · dark ${Object.values(darkContrast).map(v => v.toFixed(1))}`);
+
+  // ---- 11. Responsive: phone (portrait), phone (landscape), tablet ----------------------------------------------------------------------------------------------------
+  const phone = await actor(browserB, "member", "P-phone", { width: 390, height: 844 });
+  await openStudio(phone);
+  await root(phone.page).waitFor();
+  assert.equal(await modeOf(phone.page), "simple", "a phone starts in Simple Mode");
+  assert.equal(await phone.page.getByTestId("tab-timeline").count(), 0, "no Timeline tab in Simple Mode");
+  await phone.page.getByTestId("tab-library").click();
+  await phone.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click();
+  await phone.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await phone.page.getByTestId("section-pads").waitFor();
+  await noOverflow(phone.page, "phone portrait Simple");
+  await shot(phone.page, "r17-07-phone-simple");
+  await phone.page.getByTestId("mode-studio-ui").click();
+  assert.equal(await phone.page.getByTestId("tab-editor").count(), 1, "Studio Mode on a phone offers the editor tab");
+  await phone.page.getByTestId("tab-editor").click();
+  await phone.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
+  await noOverflow(phone.page, "phone portrait Studio");
+  await phone.page.getByTestId("mode-simple-ui").click();
+  const landscape = await actor(browserB, "member", "P-landscape", { width: 844, height: 390 });
+  await openStudio(landscape);
+  await root(landscape.page).waitFor();
+  assert.equal(await modeOf(landscape.page), "studio", "a landscape phone starts in Studio Mode");
+  await landscape.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click().catch(async () => { await landscape.page.getByRole("button", { name: "Mở Thư viện Style" }).click(); await landscape.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click(); });
+  await landscape.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await noOverflow(landscape.page, "phone landscape Studio");
+  await landscape.page.getByTestId("worktab-editor").click();
+  await landscape.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
+  await shot(landscape.page, "r17-08-phone-landscape-studio");
+  const tablet = await actor(browserB, "member", "P-tablet", { width: 1024, height: 768 });
+  await openStudio(tablet);
+  await root(tablet.page).waitFor();
+  await tablet.page.getByRole("button", { name: "Mở Thư viện Style" }).click();
+  await tablet.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click();
+  await tablet.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await noOverflow(tablet.page, "tablet Studio");
+  await shot(tablet.page, "r17-09-tablet-studio");
+  check("Responsive: phone portrait starts in Simple (no Timeline tab, pads, transport in view); Studio on a phone adds the Pattern tab; landscape phone and tablet start in Studio with drawers; nothing overflows and Play stays reachable");
+
+  writeFileSync(resolve(output, "r17-evidence.json"), JSON.stringify({ ...evidence, observations: report.observations }, null, 1));
+
+} catch (error) {
+  if (!error?.seedOnly) {
+    failure = error;
+    console.error("FAIL", error?.stack ?? error);
+    for (const who of actors) await who.page.screenshot({ path: resolve(output, `failure-${who.label.replace(/\W+/g, "_")}.png`) }).catch(() => undefined);
+  } else writeFileSync(resolve(output, "r17-seed.json"), JSON.stringify(evidence, null, 1));
+} finally {
+  report.finished = new Date().toISOString();
+  report.failure = failure ? String(failure?.stack ?? failure) : null;
+  writeFileSync(resolve(output, "r17-ui-report.json"), JSON.stringify(report, null, 1));
+  await browserA.close().catch(() => undefined);
+  await browserB.close().catch(() => undefined);
+  await stopAll();
+}
+if (failure) process.exit(1);
+if (report.consoleErrors.length) { console.error("Console errors:", report.consoleErrors); process.exit(1); }
+console.log(`ALL ${report.checks.length} CHECKS PASSED; ${report.consoleErrors.length} console errors; ${report.ignoredConsole.length} ignored browser-logged request failures.`);

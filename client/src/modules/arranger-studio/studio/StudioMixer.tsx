@@ -1,6 +1,7 @@
 import type { MixerSettings, StyleTrack } from "../model";
 import type { MixLevels } from "../sampler";
 import { instrumentLabels } from "../style-import-lab/sound-pack";
+import { trackColor } from "../style-editor/layout";
 import { LevelMeter } from "../style-manager/LevelMeter";
 
 export interface StudioMixerProps {
@@ -34,14 +35,14 @@ export function StudioMixer(props: StudioMixerProps) {
     </div>
     <p className="as-hint" data-testid="mixer-scope">{props.customized ? "Mix riêng của dự án này." : "Đang dùng mix gốc của Style (do Admin đặt)."} Thay đổi chỉ lưu vào dự án của bạn, không sửa Style trong thư viện.</p>
     <ul className="as-strips">
-      {props.tracks.map(track => {
+      {props.tracks.map((track, index) => {
         const mix = props.mixer.tracks[track.id] ?? { gainDb: 0, pan: 0, mute: false, solo: false };
         const name = track.label ?? track.id;
         const outside = props.outOfRange?.includes(track.id) ?? false;
         const silent = outside || mix.mute || (anySolo && !mix.solo);
         return <li key={track.id} data-track-id={track.id} data-gain-db={mix.gainDb} data-pan={mix.pan} data-out-of-range={outside || undefined} className={silent ? "is-silent" : ""}>
           <div className="as-strip-head">
-            <span><b>{name}</b><small>{track.role === "audio" ? "Micro / audio interface" : instrumentLabels[track.instrumentId] ?? track.instrumentId}</small>
+            <span><b><i className="as-trk" style={{ background: trackColor(index) }} aria-hidden="true" />{name}</b><small>{track.role === "audio" ? "Micro / audio interface" : instrumentLabels[track.instrumentId] ?? track.instrumentId}</small>
               {outside && <small className="as-range-badge" title="Nốt nhạc vượt âm vực của âm sắc — track tạm tắt">Ngoài âm vực · tạm tắt</small>}</span>
             <span className="as-ms">
               <button type="button" className="as-mute" aria-pressed={mix.mute} aria-label={`Tắt tiếng ${name}`} onClick={() => props.onTrack(track.id, { mute: !mix.mute })}>M</button>

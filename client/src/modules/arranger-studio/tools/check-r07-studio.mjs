@@ -777,6 +777,8 @@ try {
   await play(P.page);
   await P.page.waitForTimeout(1000);
   await shot(P.page, "r07-09-phone-harmony-playing");
+  // R17: a phone now starts in Simple Mode (no detailed timeline); the person switches to Studio Mode to reach the Timeline tab.
+  await P.page.getByTestId("mode-studio-ui").click();
   await P.page.getByTestId("tab-timeline").click();
   await noOverflow(P.page, "phone 390 (timeline)");
   await shot(P.page, "r07-10-phone-timeline");

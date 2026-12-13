@@ -1,5 +1,5 @@
 import type { PlayerPhase } from "../player";
-import { formatTime, tempoRange, type LoopMode } from "./project";
+import { formatTime, tempoRange, transposeRange, type LoopMode } from "./project";
 
 export interface TransportBarProps {
   /** Without a project the settings have nothing to change: they are shown disabled. */
@@ -28,6 +28,24 @@ export interface TransportBarProps {
   readonly totalSeconds?: number;
   readonly progress: number;
   readonly onSeek: (fraction: number) => void;
+  /** R17 · the workstation's own controls. The same project state as the Harmony panel; nothing is kept here. */
+  readonly workstation?: {
+    readonly transpose: number;
+    readonly onTranspose: (semitones: number) => void;
+    readonly harmonyMode: "global" | "section";
+    readonly onHarmonyMode: (mode: "global" | "section") => void;
+    readonly recMidi: RecordButton;
+    readonly recAudio: RecordButton;
+    readonly onExport: () => void;
+  };
+}
+
+export interface RecordButton {
+  readonly recording: boolean;
+  /** Why recording cannot start now; with a setup reason the click opens the setup panel instead. */
+  readonly title: string;
+  readonly disabled: boolean;
+  readonly onClick: () => void;
 }
 
 const phaseText: Readonly<Record<PlayerPhase, string>> = { stopped: "Dừng", loading: "Đang nạp âm sắc…", playing: "Đang phát", paused: "Tạm dừng" };
@@ -69,8 +87,28 @@ export function TransportBar(props: TransportBarProps) {
         <label className="as-loop"><span>Đếm vào</span><select aria-label="Đếm vào" data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
           <option value={0}>Không</option><option value={1}>1 ô</option><option value={2}>2 ô</option></select></label>
         </fieldset>
+        {props.workstation && <WorkstationControls hasProject={props.hasProject} {...props.workstation} />}
       </div>
     </div>
     {props.reason && !props.canPlay && <p className="as-transport-note" data-testid="play-blocked">{props.reason}</p>}
   </footer>;
+}
+
+function WorkstationControls(props: NonNullable<TransportBarProps["workstation"]> & { readonly hasProject: boolean }) {
+  const shown = props.transpose > 0 ? `+${props.transpose}` : `${props.transpose}`;
+  return <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
+    <div className="as-tempo as-tr-transpose" role="group" aria-label="Giọng bài (thanh transport)" title="Dịch giọng toàn bài theo nửa cung">
+      <button type="button" aria-label="Giảm giọng 1 bán âm" title="Giảm giọng 1 bán âm" disabled={props.transpose <= transposeRange[0]} onClick={() => props.onTranspose(props.transpose - 1)}>−</button>
+      <output data-testid="transport-transpose" aria-label="Giọng hiện tại của bài"><small>Giọng</small> {shown}</output>
+      <button type="button" aria-label="Tăng giọng 1 bán âm" title="Tăng giọng 1 bán âm" disabled={props.transpose >= transposeRange[1]} onClick={() => props.onTranspose(props.transpose + 1)}>+</button>
+    </div>
+    <label className="as-loop" title="Vòng hợp âm chung cho cả bài, hoặc riêng từng đoạn"><span>Hòa âm</span>
+      <select aria-label="Chế độ hòa âm (transport)" data-testid="transport-harmony-mode" value={props.harmonyMode} onChange={event => props.onHarmonyMode(event.target.value as "global" | "section")}>
+        <option value="global">Global</option><option value="section">Section</option></select></label>
+    <button type="button" className={`as-rec${props.recMidi.recording ? " is-on" : ""}`} data-testid="transport-rec-midi" aria-pressed={props.recMidi.recording} aria-label="REC MIDI"
+      title={props.recMidi.recording ? "Dừng ghi MIDI" : props.recMidi.title} disabled={props.recMidi.disabled} onClick={props.recMidi.onClick}>● MIDI</button>
+    <button type="button" className={`as-rec${props.recAudio.recording ? " is-on" : ""}`} data-testid="transport-rec-audio" aria-pressed={props.recAudio.recording} aria-label="REC Audio"
+      title={props.recAudio.recording ? "Dừng thu âm" : props.recAudio.title} disabled={props.recAudio.disabled} onClick={props.recAudio.onClick}>● Audio</button>
+    <button type="button" data-testid="transport-export" title="Xuất WAV / MP3 / MIDI" aria-label="Xuất âm thanh hoặc MIDI" onClick={props.onExport}>⤓ Xuất</button>
+  </fieldset>;
 }
