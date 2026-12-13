@@ -274,3 +274,9 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 1. Phát triển trên nhánh riêng. Ghi baseline, cập nhật tệp này và push các commit checkpoint lên GitHub.
 2. Chạy kiểm tra TypeScript, toàn bộ regression, build ứng dụng, build Sites và smoke. Xác minh route, phân quyền, XP, audio và bố cục desktop/mobile trên bản build.
 3. Merge sau nghiệm thu. Xác minh commit thực tế trên `main` trước khi build và phát hành từ commit đó. Ghi lại commit và version đã chạy, kiểm tra production sau triển khai.
+
+## Arranger Studio V2 — MT-05V2.R16C (nghiên cứu AI Style Composer)
+
+- Chỉ nghiên cứu và thử nghiệm, **không đổi hành vi sản phẩm**; checkpoint R16B giữ nguyên. Thêm `ai-style/dna.ts` (Style DNA Analyzer, thuần dữ liệu) + test.
+- Thử nghiệm Funk Pop Rock: LLM soạn thủ công Main A/B qua Validator hiện tại: khác 0,60, backbeat 100%, bass–kick 0,99, thích ứng hòa âm/tempo/transpose đúng. **Chưa nghe bằng tai.**
+- Chưa API trả phí, chưa tích hợp UI, chưa deploy. Đề xuất và câu hỏi phê duyệt: [Audit R16C](docs/arranger-studio/audits/MT-05V2-R16C-AUDIT.md).
