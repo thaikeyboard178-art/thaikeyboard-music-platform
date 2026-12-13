@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { compileArrangement, positionAt, type Arrangement } from "../arrangement";
 import { PPQ, mixForTrack, type MixerSettings, type StudioSectionType, type TrackMix } from "../model";
 import { ArrangerPlayer } from "../player";
@@ -6,7 +6,7 @@ import { readProgressionText } from "../progression-text";
 import { planStyleRestore } from "./configuration-restore";
 import { CoverageReport } from "./CoverageReport";
 import { compileSffStyle, describePlaybackRegister, describeSffTracks, describeSffWarnings, suggestSectionMapping, withDerivedSections, type SectionMapping, type SffSource, type SffTrackSettings } from "../sff-style";
-import { labApi, labSoundPack, resolveLabSoundPack } from "./sound-pack";
+import { labApi, labInstrumentCatalog, labSoundPack, resolveLabSoundPack } from "./sound-pack";
 import { instrumentAudition } from "./instrument-audition";
 import { MappingControls, downloadConfiguration } from "./MappingControls";
 import { SoundAuditionPanel, type AuditionRequest } from "./SoundAuditionPanel";
@@ -22,6 +22,9 @@ import type { StyleCatalogStore } from "../style-library/store";
 import { coreInstrumentRevision } from "../style-library/sound-view";
 import { ChordTimeline } from "../style-manager/ChordTimeline";
 import { StyleHeader } from "../style-manager/StyleHeader";
+import { StyleEditor } from "../style-editor/StyleEditor";
+import { StyleEditorPanel } from "../style-editor/StyleEditorPanel";
+import type { Playback } from "../style-library/document";
 import { TransportDock } from "../style-manager/TransportDock";
 import { SaveStyleDialog, type SavedResult, type SaveForm } from "../style-manager/SaveStyleDialog";
 import { planAudition, type AuditionSectionType } from "./audition-scenarios";
@@ -135,6 +138,10 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
   const [saving, setSaving] = useState<"draft" | "publish" | "export">();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [dockSection, setDockSection] = useState<SectionId>();
+  /** R16E: the track the Style Editor and the mixer both point at. */
+  const [focusTrack, setFocusTrack] = useState<string>();
+  const [editorOpen, setEditorOpen] = useState(false);
+  const onEditorScope = useCallback((scope: { readonly trackId?: string }) => { if (scope.trackId) setFocusTrack(scope.trackId); }, []);
   const [snapshot, setSnapshot] = useState<ReturnType<ArrangerPlayer["snapshot"]>>({ phase: "stopped", tick: 0, error: "" });
   const [player] = useState(() => {
     const session = new ArrangerPlayer(() => setSnapshot(session.snapshot()), resolveLabSoundPack, undefined, 32 * 1024 * 1024);
@@ -517,6 +524,17 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
     return [id, source.playbackAuthorized ? sectionAvailability(source, id, name, settings, labSoundPack) : { ok: false, reason: "Chưa được phép dựng file này." }];
   })) as Record<SectionId, SectionAvailability>, [source, mapping, settings, auto]);
   const playable = sections.filter(({ id }) => sectionStatus[id].ok);
+  /** R16E: the Style as it is being edited right now (current mapping, instruments, mixer, chords, tempo), compiled by the same compiler the player uses. Only while the editor is open. */
+  const editorPlayback = useMemo((): Playback | undefined => {
+    if (!editorOpen || !source || !ready || mappingError) return undefined;
+    const usable = Object.fromEntries(sections.filter(({ id }) => mapping[id] && sectionStatus[id].ok).map(({ id }) => [id, mapping[id]]));
+    if (!Object.keys(usable).length) return undefined;
+    try {
+      const { style } = compileSffStyle(source, { sections: usable, tracks: settings, soundPack: labSoundPack, title: styleName || sourceName });
+      return { meta: { name: styleName || sourceName, meter: style.meter, defaultTempoBpm: tempoEdit ?? style.defaultTempoBpm } as Playback["meta"], style, mixer: { masterGainDb, tracks: mix.tracks }, defaultChords: chords };
+    } catch { return undefined; }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editorOpen, source, ready, mappingError, mapping, sectionStatus, settings, styleName, sourceName, tempoEdit, masterGainDb, mix, chords]);
   const firstPlayable = playable[0]?.id;
   const report = [...new Set([...(auto?.notices ?? []), ...notes])];
   const status = (): { kind: "idle" | "working" | "ready" | "error"; text: string } => {
@@ -590,9 +608,16 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
         <TrackMixer compact heading="Nhạc cụ và Mixer" actions={<button type="button" className="subtle remix" disabled={locked || !rows.length} onClick={remix} title="Chỉnh Volume theo thể loại đang chọn. Pan, Mute và Solo giữ nguyên.">Mix lại theo thể loại</button>}
           rows={rows} source={source} mapping={mappingError ? undefined : mapping} settings={settings} mix={mix} locked={locked || loading || !!mappingError}
           setInstrument={chooseInstrument} setTrackMix={setTrackMix} setOptions={setOptions} setDrum={setDrum} saveDrum={saveDrum}
-          saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} levels={levels} roles={roles} />
+          saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} levels={levels} roles={roles} focusTrackId={focusTrack} onFocusTrack={setFocusTrack} />
       </aside>
     </div>
+
+    {ready && playable.length > 0 && <StyleEditorPanel defaultOpen={false} onOpenChange={setEditorOpen}>{() => editorPlayback
+      ? <StyleEditor playback={editorPlayback} styleId="style-import-lab" chords={chords} tempoBpm={tempo} busy={loading || snapshot.phase === "loading"}
+        instrumentName={id => labInstrumentCatalog.find(item => item.id === id)?.displayName ?? id} section={(active?.id !== "sequence" ? active?.id : undefined) ?? dockSection} focusTrackId={focusTrack}
+        playing={active && snapshot.phase !== "stopped" ? { score: active.score, tick: snapshot.tick } : undefined}
+        onPlaySection={play} onStop={resetPlay} onScopeChange={onEditorScope} />
+      : <p className="soft-note" role="status">Chưa dựng được Style để quan sát. Kiểm tra ánh xạ section và hợp âm.</p>}</StyleEditorPanel>}
 
     <details id="advanced-settings" className="panel advanced-settings" open={advancedOpen} onToggle={event => setAdvancedOpen(event.currentTarget.open)}>
       <summary>Thiết lập nâng cao <small>chỉ để tinh chỉnh · mọi mục đã có giá trị mặc định</small></summary>

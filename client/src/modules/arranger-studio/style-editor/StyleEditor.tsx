@@ -31,6 +31,9 @@ export interface StyleEditorProps {
   readonly onStop: () => void;
   /** Reserved for editing and AI: called with the scope the administrator is looking at. Nothing is written by this view. */
   readonly onScopeChange?: (scope: EditScope) => void;
+  /** R16E: a host that owns the player (the Import Lab) can steer the editor to the section it just played and to the track chosen elsewhere. */
+  readonly section?: StudioSectionType;
+  readonly focusTrackId?: string;
 }
 
 const layers: readonly { id: Layer; label: string; title: string }[] = [
@@ -39,7 +42,7 @@ const layers: readonly { id: Layer; label: string; title: string }[] = [
   { id: "both", label: "Cả hai", title: "Nguồn (viền) chồng lên thực tế (tô màu)" },
 ];
 
-export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange }: StyleEditorProps) {
+export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange, section: hostSection, focusTrackId }: StyleEditorProps) {
   // The view is rebuilt from the Engine when the Style, the instruments, the chords or the tempo change; not on every mixer move or player tick.
   const trackSignature = playback.style.tracks.map(track => `${track.id}:${track.instrumentId}:${track.label ?? ""}`).join("|");
   const view: StyleView = useMemo(() => buildStyleView(playback, { chords, tempoBpm }),
@@ -59,6 +62,9 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
   const trackId = selection.trackId && view.tracks.some(track => track.id === selection.trackId) ? selection.trackId
     : view.tracks.find(track => section.tracks[track.id]?.source.length)?.id ?? view.tracks[0]?.id;
   useEffect(() => { onScopeChange?.(selectionScope(styleId, { ...selection, ...(trackId ? { trackId } : {}) }, view)); }, [onScopeChange, styleId, selection, trackId, view]);
+
+  useEffect(() => { if (hostSection) setSelection(previous => previous.sectionType === hostSection ? previous : { ...previous, sectionType: hostSection }); }, [hostSection]);
+  useEffect(() => { if (focusTrackId) setSelection(previous => previous.trackId === focusTrackId || !view.tracks.some(item => item.id === focusTrackId) ? previous : { ...previous, trackId: focusTrackId }); }, [focusTrackId, view]);
 
   const zoom = zooms[mode];
   const setZoom = useCallback((value: number) => setZooms(previous => ({ ...previous, [mode]: clamp(Math.round(value), zoomRange[mode][0], zoomRange[mode][1]) })), [mode]);

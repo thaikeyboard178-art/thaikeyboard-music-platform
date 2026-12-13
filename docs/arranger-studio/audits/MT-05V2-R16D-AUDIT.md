@@ -77,3 +77,25 @@ Cùng bộ kiểm tra với file `.prs` Yamaha tham chiếu (chỉ nội bộ, k
 ## 7. Việc còn lại / câu hỏi phê duyệt
 
 Chưa nghiệm thu chất lượng âm nhạc và giao diện bằng mắt người dùng. Bước kế tiếp đề xuất (cần duyệt riêng): gắn vào Style Import Lab; chỉnh sửa nốt (ghi vào sự kiện pattern); tái tạo AI theo track/section dùng `EditScope`.
+
+## 8. Bổ sung R16E — tích hợp vào Style Import Lab (được owner đồng ý)
+
+Style Editor giờ có trong **Style Import Lab** (màn Upload → Nghe thử → Tinh chỉnh) và vẫn có trong editor của Style lấy từ kho.
+
+- **Dữ liệu:** Style đang import/chỉnh sửa, dựng bằng cùng `compileSffStyle` mà bộ phát dùng, theo ánh xạ section, âm sắc, mixer, hợp âm và tempo hiện tại; chỉ dựng khi panel đang mở.
+- **Một bộ phát, một mixer, một transport:** Editor không có audio, Mixer hay thanh transport riêng. Nút Phát/Dừng của Editor gọi `play`/`resetPlay` của Lab; con trỏ đọc tick của bộ phát Lab. Kiểm thử xác nhận chỉ có 1 transport, 1 Master, 0 mixer trong Editor, và danh sách track của Editor trùng với mixer của Lab.
+- **Đồng bộ:** section vừa phát từ Lab được chọn trong Editor (prop `section`); track chọn ở hai phía dùng chung (bấm tên track trong Mixer ↔ chọn track ở Piano Roll; prop `focusTrackId`, `onScopeChange`; hàng mixer được tô viền cam); ô "Vòng hợp âm" của Lab điều khiển nốt Thực tế của Editor; con trỏ khớp ô nhịp của transport.
+- **Thu gọn:** panel `StyleEditorPanel` (`<details>`), **mặc định thu gọn trong Lab** (không làm nặng quy trình), mặc định mở trong editor của kho (giữ hành vi R16D). Khi thu gọn không dựng gì.
+- **Tệp đổi:** `style-import-lab/StyleImportLab.tsx` (thêm panel, state track/section, `editorPlayback`), `style-import-lab/TrackMixer.tsx` (hai prop tùy chọn `focusTrackId`, `onFocusTrack`), `style-manager/SavedStyleEditor.tsx` (bọc bằng panel), `style-editor/StyleEditor.tsx` (hai prop tùy chọn), `style-editor/StyleEditorPanel.tsx` (mới), CSS. Không đổi Engine, Sound Library, Module 1–4, Piano Academy; chưa chỉnh nốt MIDI, chưa API AI trả phí.
+- **Lỗi tìm thấy khi kiểm thử:** mở panel ở 390 px làm cả trang rộng ra (696 px tràn ngang) do phần tử cha không co; sửa bằng `min-width:0; max-width:100%` cho panel. Một vòng lặp đồng bộ track giữa Lab và Editor (callback không ổn định) được chặn bằng `useCallback`.
+- **Kiểm thử:** `tools/check-r16e-lab-editor.mjs` (Chromium, Lab): panel thu gọn mặc định và không dựng gì; không trùng bộ phát/transport/mixer; cùng danh sách track; Lab phát → Editor đổi section, con trỏ khớp ô nhịp; Phát/Dừng trong Editor đi qua bộ phát Lab; đồng bộ track hai chiều; hợp âm của Lab đổi nốt Thực tế, nguồn giữ nguyên; ba chế độ hoạt động; thu gọn rồi vẫn nghe thử bình thường; không tràn ngang 390×844; không lỗi console. Chạy lại `check-r16d-editor` (12 mục) sau thay đổi CSS: đạt.
+
+### Hồi quy đầy đủ cho R16E
+
+Lần chạy đầu (`regress-first`, runner R16D + `check-r16e-lab-editor`): tsc, Vitest Arranger 522 (+3 bỏ qua), Vitest toàn bộ, Python, build static/sites/lab, test sites và mọi check Chromium đạt (kể cả R16D editor 12 và R16E Lab editor), **trừ `check-r07-studio`**: dừng ở mục 10 với "Play is disabled" sau 27 PASS, giống lần chạy đầu của R16D.
+
+Điều tra, trung thực về mức chắc chắn:
+- Chạy lại riêng `check-r07-studio` trên cây hiện tại: **30/30 đạt** (hai lần, một lần sau `check-r06b-admin` theo đúng thứ tự runner: cũng 30/30).
+- Chạy toàn bộ hồi quy trên commit R16C `55838e8` (chưa có Style Editor) trong cùng điều kiện: `check-r07-studio` đạt 30/30, nhưng **`check-core-sound` lại lỗi** (exit 1) ở lần đó, tức bộ kiểm tra Chromium dài có lỗi chập chờn ở nhiều bước, không chỉ ở một bước.
+- Mã bị lỗi (Studio của học viên) không import Style Editor; `check-r07-studio` kiểm `Play` ngay sau khi mở dự án mà không chờ nó sẵn sàng (`play()` ném lỗi nếu nút còn bị khóa).
+- **Kết luận:** nghi là lỗi thời điểm khi máy tải nặng, **chưa chứng minh được nguyên nhân gốc**, và không thể loại trừ hoàn toàn ảnh hưởng của thay đổi (hai lần lỗi trong hai lần chạy đầy đủ trên cây mới; không lần nào trên cây cũ). Không sửa kiểm thử cũ để qua. Đề nghị Codex chạy lại `check-r07-studio` trên staging; nếu còn lỗi lặp lại, báo để điều tra.

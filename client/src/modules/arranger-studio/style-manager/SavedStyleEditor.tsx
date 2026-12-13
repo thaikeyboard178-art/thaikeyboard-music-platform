@@ -16,6 +16,7 @@ import type { StyleCatalogStore, StyleDetail } from "../style-library/store";
 import { coreInstrumentRevision } from "../style-library/sound-view";
 import { BasicMixPanel, type MixListening } from "./BasicMixPanel";
 import { StyleEditor } from "../style-editor/StyleEditor";
+import { StyleEditorPanel } from "../style-editor/StyleEditorPanel";
 import { ChordTimeline } from "./ChordTimeline";
 import { EditorToolbar } from "./EditorToolbar";
 import { LevelMeter } from "./LevelMeter";
@@ -308,8 +309,8 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
     {mixerNotesList.length > 0 && <div className="panel pad mixer-notes" role="note">{mixerNotesList.map(note => <p key={note}>{note}</p>)}</div>}
     </aside></div>
 
-    <StyleEditor playback={working} styleId={stored.styleId} chords={chords} tempoBpm={tempo} busy={busy} instrumentName={id => labInstrumentCatalog.find(item => item.id === id)?.displayName ?? id}
-      playing={current && snapshot.phase !== "stopped" ? { score: current.playable.score, tick: snapshot.tick } : undefined} onPlaySection={play} onStop={stop} />
+    <StyleEditorPanel defaultOpen>{() => <StyleEditor playback={working} styleId={stored.styleId} chords={chords} tempoBpm={tempo} busy={busy} instrumentName={id => labInstrumentCatalog.find(item => item.id === id)?.displayName ?? id}
+      playing={current && snapshot.phase !== "stopped" ? { score: current.playable.score, tick: snapshot.tick } : undefined} onPlaySection={play} onStop={stop} />}</StyleEditorPanel>
 
     {(playError || snapshot.error) && <p className="error" role="alert">{playError || snapshot.error}</p>}
     {warnings.length > 0 && <details className="panel warnings"><summary>Cảnh báo phát <span>{warnings.length}</span></summary><ul>{warnings.map(item => <li key={item}>{item}</li>)}</ul></details>}

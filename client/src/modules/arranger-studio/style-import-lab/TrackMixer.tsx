@@ -142,7 +142,10 @@ export function TrackAdvanced({ rows, source, mapping, settings, locked, setOpti
   </div>;
 }
 
-export function TrackMixer({ rows, source, mapping, settings, mix, locked, setInstrument, setTrackMix, setOptions, setDrum, saveDrum, saveVoice, audition, rangeBlocked = [], savedVoices, levels, roles = {}, compact = false, heading, actions }: {
+export function TrackMixer({ rows, source, mapping, settings, mix, locked, setInstrument, setTrackMix, setOptions, setDrum, saveDrum, saveVoice, audition, rangeBlocked = [], savedVoices, levels, roles = {}, compact = false, heading, actions, focusTrackId, onFocusTrack }: {
+  /** R16E: the track the Style Editor is showing; clicking a track's name shows it there. */
+  focusTrackId?: string;
+  onFocusTrack?: (trackId: string) => void;
   /** R13: the table of the Style's tracks without the technical detail (that is in Advanced settings). */
   compact?: boolean;
   heading?: string;
@@ -184,8 +187,8 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
           items.push(item);
           options.set(item.family, items);
         }
-        return <div className={`mixer-row${state.mute || (soloActive && !state.solo) ? " muted" : ""}`} role="row" key={row.id} data-track-id={row.id}>
-          <div role="cell" className="track-identity"><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}{roles[row.id] && <span className="role-badge" data-role={roles[row.id]}>{roleLabels[roles[row.id]]}</span>}</strong>
+        return <div className={`mixer-row${state.mute || (soloActive && !state.solo) ? " muted" : ""}${focusTrackId === row.id ? " focus" : ""}`} role="row" key={row.id} data-track-id={row.id}>
+          <div role="cell" className="track-identity" {...(onFocusTrack ? { onClick: () => onFocusTrack(row.id), title: "Xem track này trong Style Editor" } : {})}><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}{roles[row.id] && <span className="role-badge" data-role={roles[row.id]}>{roleLabels[roles[row.id]]}</span>}</strong>
             {!compact && alternates(row).length > 0 && <small className="casm-alternate" title="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
             {!compact && <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""}{row.sourcePrograms.length ? ` · ${row.sourcePrograms.join(", ")}` : ""}</small>}
             {!compact && source && <SourceDetails row={row} source={source} />}

@@ -120,3 +120,10 @@
   .vse-tools { margin-left: 0; }
 }
 .vse[data-layer-shown="both"] .vse-note.src { pointer-events: none; }
+.vse-panel { margin: 12px 0; border: 1px solid #2b2f3a; border-radius: 10px; background: #14161c; color: #e8e6e3; }
+.vse-panel > summary { cursor: pointer; padding: 9px 14px; list-style: revert; font-size: .92rem; }
+.vse-panel > summary small { color: #9aa0ad; margin-left: 8px; }
+.vse-panel > .vse { margin: 0; border: 0; border-top: 1px solid #2b2f3a; border-radius: 0 0 10px 10px; }
+.style-manager .mixer-row.focus { box-shadow: inset 3px 0 0 #FF583B; background: #fff4f0; }
+.style-manager .mixer-row .track-identity[title] { cursor: pointer; }
+.vse-panel, .vse-panel > .vse { min-width: 0; max-width: 100%; box-sizing: border-box; } .vse-panel { overflow: hidden; }
