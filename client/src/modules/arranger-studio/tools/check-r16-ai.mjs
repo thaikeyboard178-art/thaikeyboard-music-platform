@@ -9,6 +9,7 @@
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
 //   node check-r16-ai.mjs <output-dir-outside-the-repository>
 import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -112,7 +113,7 @@ async function shot(page, name) {
   report.screenshots.push(`${name}.png`);
 }
 async function downloadOf(page, testId) {
-  await page.getByTestId("export-menu").click();
+  await menuItem(page, "export-menu");
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByTestId(testId).click()]);
   const path = resolve(output, `download-${testId}-${download.suggestedFilename()}`);
   await download.saveAs(path);
@@ -226,7 +227,7 @@ async function chords(page, text) {
 const position = page => page.getByTestId("now-position").innerText();
 async function waitForBar(page, bar, beat = 1) {
   await page.waitForFunction(([b, k]) => {
-    const match = /Ô (\d+) · phách (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
+    const match = /Bar (\d+) : Beat (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
     return !!match && (Number(match[1]) > b || (Number(match[1]) === b && Number(match[2]) >= k));
   }, [bar, beat], { timeout: 60000, polling: 5 });
 }
@@ -325,7 +326,7 @@ try {
   await shot(p, "ai-used");
   await p.reload();
   await S(p).waitFor({ timeout: 60000 });
-  await p.getByTestId("open-project").click();
+  await menuItem(p, "open-project");
   await p.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
   await p.getByTestId("style-banner").filter({ hasText: "biến thể AI" }).waitFor({ timeout: 30000 });
   await p.getByTestId("ai-open").click();

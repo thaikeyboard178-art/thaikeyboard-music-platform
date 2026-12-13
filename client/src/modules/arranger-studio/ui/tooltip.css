@@ -1,0 +1,18 @@
+/* R17B · the one tooltip of Module 5. Light and dark; it follows the theme of the control it explains. */
+.as-tip {
+  --tip-bg: #1f1b18; --tip-ink: #fff7f2; --tip-muted: #d9cfc7; --tip-line: rgba(255, 255, 255, .14); --tip-key: rgba(255, 255, 255, .14); --tip-off: #ffb4a3;
+  position: fixed; z-index: 100000; box-sizing: border-box; max-width: min(280px, calc(100vw - 16px)); padding: 7px 10px 8px; border-radius: 8px;
+  background: var(--tip-bg); color: var(--tip-ink); border: 1px solid var(--tip-line); box-shadow: 0 6px 22px rgba(0, 0, 0, .28);
+  font: 12px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none; animation: as-tip-in .12s ease-out;
+}
+.as-tip[data-theme="dark"] { --tip-bg: #f6efe9; --tip-ink: #1f1b18; --tip-muted: #4f453d; --tip-line: rgba(0, 0, 0, .14); --tip-key: rgba(0, 0, 0, .08); --tip-off: #b3341b; }
+.as-tip-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.as-tip-head b { font-size: 12.5px; font-weight: 700; letter-spacing: .01em; }
+.as-tip-keys { flex: none; padding: 1px 6px; border-radius: 5px; background: var(--tip-key); font: 600 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.as-tip-body { margin: 3px 0 0; color: var(--tip-muted); }
+.as-tip-off { margin: 5px 0 0; padding-top: 4px; border-top: 1px solid var(--tip-line); color: var(--tip-off); font-weight: 600; }
+.as-tip::before { content: ""; position: absolute; left: var(--as-tip-arrow, 16px); width: 8px; height: 8px; background: var(--tip-bg); border: 1px solid var(--tip-line); transform: translateX(-50%) rotate(45deg); }
+.as-tip[data-side="below"]::before { top: -5px; border-right: 0; border-bottom: 0; }
+.as-tip[data-side="above"]::before { bottom: -5px; border-left: 0; border-top: 0; }
+@keyframes as-tip-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .as-tip { animation: none; } }

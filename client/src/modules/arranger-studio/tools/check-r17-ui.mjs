@@ -253,14 +253,14 @@ async function observe(page, ms, every = 50) {
   return samples;
 }
 const distinct = (samples, key) => samples.map(sample => sample[key]).filter((value, index, list) => value && value !== list[index - 1]);
-const barOf = sample => Number(/Ô (\d+)/.exec(sample.position)?.[1] ?? 0);
+const barOf = sample => Number(/Bar (\d+)/.exec(sample.position)?.[1] ?? 0);
 async function play(page) {
   if (await page.getByTestId("play").isDisabled()) {
     const why = await page.getByTestId("play-blocked").innerText().catch(() => "");
     throw new Error(`Play is disabled: ${why}`);
   }
   await page.getByTestId("play").click();
-  await page.waitForFunction(() => /Ô \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? ""), null, { timeout: 60000 });
+  await page.waitForFunction(() => (document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "playing" && /Bar \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? "")), null, { timeout: 60000 });
 }
 async function stop(page) {
   await page.getByTestId("stop").click();
@@ -399,7 +399,7 @@ try {
   assert.equal(await B.page.getByTestId("work-tabs").count(), 0, "no workspace tabs in Simple Mode");
   assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 0, "no Mixer column in Simple Mode");
   assert.equal(await B.page.getByTestId("simple-mixer").evaluate(el => el.open), false, "the Mixer is folded away");
-  for (const id of ["chord-editor", "tempo", "transport-transpose", "pause", "transport-rec-midi", "transport-rec-audio", "transport-export", "performance-panel", "audio-panel"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
+  for (const id of ["chord-editor", "tempo", "transpose-value", "pause", "transport-rec-midi", "transport-rec-audio", "transport-export", "performance-panel", "audio-panel"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
   const padStates = await B.page.locator('[data-testid^="pad-"]').evaluateAll(list => list.map(el => ({ id: el.getAttribute("data-testid"), inSong: Number(el.getAttribute("data-in-song")), disabled: el.disabled })));
   const target = padStates.find(pad => pad.inSong > 0 && !pad.disabled && pad.id !== "pad-main-a") ?? padStates.find(pad => pad.inSong > 0 && !pad.disabled);
   assert(target, `a pad of a Section in the song: ${JSON.stringify(padStates)}`);
@@ -418,16 +418,15 @@ try {
 
   // ---- 4. Transport: Tempo, Transpose, Global/Section, recording, export ------------------------------------------------------------------------
   const tempoBefore = Number(await B.page.getByTestId("tempo").inputValue());
-  await B.page.getByRole("button", { name: "Tăng giọng 1 bán âm" }).click();
-  await B.page.getByRole("button", { name: "Tăng giọng 1 bán âm" }).click();
-  assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2", "the Harmony panel shows the transposition set in the transport");
-  assert.match(await B.page.getByTestId("transport-transpose").innerText(), /\+2/);
-  await B.page.getByRole("button", { name: "Giảm giọng 1 bán âm" }).click();
-  await B.page.getByRole("button", { name: "Giảm giọng 1 bán âm" }).click();
+  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2", "Transpose is set once, in the transport");
+  await B.page.getByRole("button", { name: "Hạ nửa cung", exact: true }).click();
+  await B.page.getByRole("button", { name: "Hạ nửa cung", exact: true }).click();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "0");
-  await B.page.getByTestId("transport-harmony-mode").selectOption("section");
-  assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true", "Section Mode set from the transport");
-  await B.page.getByTestId("transport-harmony-mode").selectOption("global");
+  await B.page.getByTestId("mode-section").click();
+  assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true", "Section Chords chosen in the chord panel");
+  await B.page.getByTestId("mode-global").click();
   assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true");
   assert.equal(Number(await B.page.getByTestId("tempo").inputValue()), tempoBefore);
   await B.page.getByTestId("transport-rec-midi").click();
@@ -530,7 +529,7 @@ try {
   // ---- 9. Projects (left column), save, export ---------------------------------------------------------------------------------------------------------------
   await B.page.getByTestId("project-title").fill("Dự án R17");
   await B.page.getByTestId("save-project").click();
-  await B.page.getByTestId("save-state").filter({ hasText: "Đã lưu" }).waitFor();
+  await B.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
   await B.page.getByTestId("lefttab-projects").click();
   await B.page.getByTestId("projects-panel").locator("li[data-project-id]").filter({ hasText: "Dự án R17" }).waitFor();
   await B.page.getByTestId("lefttab-styles").click();
@@ -547,11 +546,11 @@ try {
 
   // ---- 10. Light and Dark ----------------------------------------------------------------------------------------------------------------------------------------------
   assert.equal(await themeOf(B.page), "light");
-  const lightContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-now-meta b") };
+  const lightContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
   await B.page.getByTestId("theme-toggle").click();
   assert.equal(await themeOf(B.page), "dark");
   await B.page.waitForTimeout(300);
-  const darkContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-now-meta b") };
+  const darkContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
   for (const [theme, set] of Object.entries({ light: lightContrast, dark: darkContrast })) for (const [name, ratio] of Object.entries(set)) assert(ratio >= 4.5, `${theme} ${name} contrast ${ratio.toFixed(2)} ≥ 4.5`);
   await shot(B.page, "r17-05-studio-dark");
   await B.page.getByTestId("mode-simple-ui").click();

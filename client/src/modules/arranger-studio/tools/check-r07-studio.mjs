@@ -9,6 +9,7 @@
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
 //   node check-r07-studio.mjs <output-dir-outside-the-repo> [--seed-only]
 import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -256,14 +257,14 @@ async function observe(page, ms, every = 50) {
   return samples;
 }
 const distinct = (samples, key) => samples.map(sample => sample[key]).filter((value, index, list) => value && value !== list[index - 1]);
-const barOf = sample => Number(/Ô (\d+)/.exec(sample.position)?.[1] ?? 0);
+const barOf = sample => Number(/Bar (\d+)/.exec(sample.position)?.[1] ?? 0);
 async function play(page) {
   if (await page.getByTestId("play").isDisabled()) {
     const why = await page.getByTestId("play-blocked").innerText().catch(() => "");
     throw new Error(`Play is disabled: ${why}`);
   }
   await page.getByTestId("play").click();
-  await page.waitForFunction(() => /Ô \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? ""), null, { timeout: 60000 });
+  await page.waitForFunction(() => (document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "playing" && /Bar \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? "")), null, { timeout: 60000 });
 }
 async function stop(page) {
   await page.getByTestId("stop").click();
@@ -383,7 +384,7 @@ try {
   const pop = evidence.styles.pop;
   await chooseStyle(B.page, "Fixture Pop R07");
   assert.match(await B.page.getByTestId("style-banner").innerText(), /bản 1 · Pop · 4\/4/);
-  assert.equal(await B.page.getByTestId("save-state").innerText(), "● Chưa lưu");
+  assert.equal(await B.page.getByTestId("save-state").innerText(), "● Unsaved");
   // Mixer: one strip per real track, initialised from the Admin Style Mix
   const initial = await readStudioMixer(B.page);
   assert.deepEqual(Object.keys(initial.tracks), pop.tracks.map(track => track.id));
@@ -500,7 +501,7 @@ try {
   // Stop
   await stop(B.page);
   const stopped = await now(B.page);
-  assert.equal(stopped.position, "Dừng");
+  assert.equal(stopped.position, "Bar 1 : Beat 1"); // R17B: a stopped transport shows the real start of the song, not the word "Dừng"
   const quiet = (await now(B.page)).sources;
   await B.page.waitForTimeout(800);
   assert.equal((await now(B.page)).sources, quiet, "no new voices after Stop");
@@ -512,8 +513,8 @@ try {
   const clicksBefore = (await now(B.page)).oscillators;
   await B.page.getByTestId("play").click();
   const counting = await observe(B.page, 1500, 40);
-  assert(counting.some(sample => sample.chord === "Đếm…"), "count-in shown");
-  await B.page.waitForFunction(() => /Ô \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? ""), null, { timeout: 15000 });
+  assert(counting.some(sample => sample.chord === "Count-in"), "count-in shown");
+  await B.page.waitForFunction(() => (document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "playing" && /Bar \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? "")), null, { timeout: 15000 });
   await B.page.waitForTimeout(1500);
   const clicks = (await now(B.page)).oscillators - clicksBefore;
   assert(clicks >= 6, `count-in + metronome clicks: ${clicks}`);
@@ -573,7 +574,7 @@ try {
   // ==== 6. Save, Admin Style Mix untouched, reopen ===========================================================================
   await B.page.getByTestId("project-title").fill("Bài Pop của em");
   await B.page.getByTestId("save-project").click();
-  await B.page.getByTestId("save-state").filter({ hasText: "Đã lưu trên thiết bị này" }).waitFor();
+  await B.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
   assert.match(await B.page.getByTestId("studio-notice").innerText(), /trên thiết bị này \(chưa lưu lên máy chủ\)/);
   const memberView = await probe("member", "GET", `/api/styles/${pop.styleId}`);
   assert.deepEqual((memberView.body.document ?? memberView.body).mixer, pop.adminMixer, "the published Style still carries the Admin Style Mix");
@@ -589,11 +590,11 @@ try {
 
   await B.page.reload();
   await B.page.getByTestId("studio-welcome").waitFor();
-  await B.page.getByTestId("open-project").click();
+  await menuItem(B.page, "open-project");
   await B.page.getByTestId("open-dialog").getByRole("button", { name: "Mở Bài Pop của em", exact: true }).click();
   await B.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   assert.equal(await B.page.getByTestId("project-title").inputValue(), "Bài Pop của em");
-  assert.equal(await B.page.getByTestId("save-state").innerText(), "Đã lưu trên thiết bị này");
+  assert.equal(await B.page.getByTestId("save-state").innerText(), "✓ Saved");
   assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true");
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2");
   assert.equal(await B.page.getByTestId("tempo").inputValue(), "200");
@@ -612,18 +613,18 @@ try {
   check("Reopened after a reload: title, Style + revision, Global and Section progressions, mode, transpose, tempo, timeline and personal mixer restored; Solo not saved");
 
   // ==== 7. Exports ===========================================================================================================
-  await B.page.getByTestId("export-menu").click();
+  await menuItem(B.page, "export-menu");
   const midi = await downloadOf(B.page, "export-midi");
   assert.equal(midi.bytes.subarray(0, 4).toString("latin1"), "MThd");
   assert(midi.name.endsWith(".mid"));
-  await B.page.getByTestId("export-menu").click();
+  await menuItem(B.page, "export-menu");
   const wav = await downloadOf(B.page, "export-wav");
   assert.equal(wav.bytes.subarray(0, 4).toString("latin1"), "RIFF");
   assert.equal(wav.bytes.subarray(8, 12).toString("latin1"), "WAVE");
   const wavSeconds = (wav.bytes.length - 44) / (44100 * 4);
   const expectedSeconds = 18 * 4 * 60 / 200;
   assert(wavSeconds > expectedSeconds && wavSeconds < expectedSeconds + 3, `WAV length ${wavSeconds.toFixed(2)} s for ${expectedSeconds} s of music`);
-  await B.page.getByTestId("export-menu").click();
+  await menuItem(B.page, "export-menu");
   const file = await downloadOf(B.page, "export-project");
   const projectJson = JSON.parse(file.bytes.toString("utf8"));
   assert.equal(projectJson.format, "thaikeyboard-arranger-project");
@@ -633,13 +634,13 @@ try {
   await B.page.getByTestId("import-input").setInputFiles(file.path);
   await B.page.getByTestId("studio-notice").filter({ hasText: "Đã mở tệp" }).waitFor();
   assert.equal(await B.page.getByTestId("project-title").inputValue(), "Bài Pop của em");
-  assert.equal(await B.page.getByTestId("save-state").innerText(), "● Chưa lưu");
+  assert.equal(await B.page.getByTestId("save-state").innerText(), "● Unsaved");
   check("Project file opens again as a new, unsaved project (does not overwrite the stored one)");
 
   // ==== 8. Waltz 3/4 and Jazz 6/8 ==============================================================================================
   for (const item of [{ key: "waltz", name: "Fixture Waltz R07", meter: "3/4", units: 3, text: "Fmaj7 | Fm7, C@3", expect: ["Fmaj7", "Fm7", "C"], title: "Waltz của em" },
                       { key: "jazz", name: "Fixture Jazz R07", meter: "6/8", units: 6, text: "C, G@4 | Am, F@6", expect: ["C", "G", "Am", "F"], title: "Jazz 6/8 của em" }]) {
-    await B.page.getByTestId("new-project").click();
+    await menuItem(B.page, "new-project");
     await chooseStyle(B.page, item.name);
     assert.match(await B.page.getByTestId("style-banner").innerText(), new RegExp(item.meter.replace("/", "\\/")));
     await quick(B.page, item.text);
@@ -654,7 +655,7 @@ try {
     await stop(B.page);
     await B.page.getByTestId("project-title").fill(item.title);
     await B.page.getByTestId("save-project").click();
-    await B.page.getByTestId("save-state").filter({ hasText: "Đã lưu trên thiết bị này" }).waitFor();
+    await B.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
     report.observations[item.key] = { heard, offered };
     if (item.key === "waltz") await shot(B.page, "r07-02-desktop-waltz-3-4");
     check(`${item.meter} (${item.name}): positions counted in the meter unit (1–${item.units}), split bars play at the right place, project saved`, `${heard.join(" ")} · sections offered: ${offered.join(", ")}`);
@@ -675,7 +676,7 @@ try {
   assert.equal((await probe("member", "GET", `/api/styles/${pop.styleId}`)).body.revision, 2);
 
   const openSaved = async title => {
-    await B.page.getByTestId("open-project").click();
+    await menuItem(B.page, "open-project");
     await B.page.getByTestId("open-dialog").getByRole("button", { name: `Mở ${title}`, exact: true }).click();
     await B.page.getByTestId("style-banner").waitFor();
     await B.page.waitForFunction(() => !/Đang tải Style/.test(document.querySelector('[data-testid="style-banner"]')?.textContent ?? ""), null, { timeout: 30000 });
@@ -753,7 +754,7 @@ try {
   const T = await actor(browserB, "member", "B-tablet", { width: 1024, height: 768 });
   await openStudio(T);
   // Projects are kept per device (per browser profile): this new profile has none, and says so.
-  await T.page.getByTestId("open-project").click();
+  await menuItem(T.page, "open-project");
   await T.page.getByTestId("open-dialog").getByText("Chưa có dự án nào trên thiết bị này.").waitFor();
   await T.page.getByTestId("open-dialog").getByRole("button", { name: "Đóng", exact: true }).click();
   assert.equal(await S(T.page).getAttribute("data-layout"), "medium");

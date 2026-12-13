@@ -9,6 +9,7 @@ import { SavedStyleEditor } from "./SavedStyleEditor";
 import type { SavedResult } from "./SaveStyleDialog";
 import { StyleCatalogAdmin } from "./StyleCatalogAdmin";
 import { UserStyleLibrary } from "./UserStyleLibrary";
+import { TooltipLayer } from "../ui/Tooltip";
 
 type Tab = "editor" | "admin" | "library";
 const tabs: readonly { id: Tab; label: string }[] = [
@@ -84,6 +85,7 @@ export function StyleManager({ library, embedded = false }: StyleManagerProps = 
   const visibleTabs = member ? tabs.filter(item => item.id === "library") : tabs;
 
   return <div className="style-manager" ref={setRoot} data-wide={wide} data-library={server ? "server" : "local"} data-role={session?.role ?? "local"}>
+    <TooltipLayer />
     <div className="manager-bar">
       <p className="env-banner" role="note" data-testid="environment-banner">{noticeFor(catalog.environment)}</p>
       {session && <p className="session-line" data-testid="session-line">Tài khoản: {session.name} · {session.role === "admin" ? "quản trị viên" : "thành viên (chỉ xem thư viện)"}</p>}

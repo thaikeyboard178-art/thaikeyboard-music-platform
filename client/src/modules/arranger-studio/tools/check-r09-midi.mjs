@@ -13,6 +13,7 @@
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
 //   node check-r09-midi.mjs <output-dir-outside-the-repo>
 import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -116,7 +117,7 @@ async function shot(page, name) {
   report.screenshots.push(`${name}.png`);
 }
 async function downloadOf(page, testId) {
-  await page.getByTestId("export-menu").click();
+  await menuItem(page, "export-menu");
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByTestId(testId).click()]);
   const path = resolve(output, `download-${testId}-${download.suggestedFilename()}`);
   await download.saveAs(path);
@@ -230,7 +231,7 @@ async function chords(page, text) {
 const position = page => page.getByTestId("now-position").innerText();
 async function waitForBar(page, bar, beat = 1) {
   await page.waitForFunction(([b, k]) => {
-    const match = /Ô (\d+) · phách (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
+    const match = /Bar (\d+) : Beat (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
     return !!match && (Number(match[1]) > b || (Number(match[1]) === b && Number(match[2]) >= k));
   }, [bar, beat], { timeout: 60000, polling: 5 });
 }
@@ -396,7 +397,7 @@ try {
   // ==== 6. Reload keeps it ===============================================================================================
   await B.page.reload();
   await S(B.page).waitFor({ timeout: 60000 });
-  await B.page.getByTestId("open-project").click();
+  await menuItem(B.page, "open-project");
   await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
   await B.page.getByTestId("performance-summary").filter({ hasText: "2 nốt · ô 2–3" }).waitFor({ timeout: 30000 });
   await stripOf(B.page).waitFor();

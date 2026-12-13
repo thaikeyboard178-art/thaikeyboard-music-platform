@@ -36,6 +36,7 @@ import { measureStems, stemSampleCache } from "../style-manager/measure-stems";
 import { useLevels } from "../style-manager/use-levels";
 import { classifyRoles, genreGroupFor, genreLabels, type BasicMixResult, type GenreGroup } from "../style-library/basic-mix";
 import { mixerNotes, persistentTrackMixes } from "../style-library/mixer-state";
+import { TooltipLayer } from "../ui/Tooltip";
 
 const sections = [
   { id: "intro", label: "Intro" }, { id: "main-a", label: "Main A" }, { id: "main-b", label: "Main B" },
@@ -568,6 +569,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
 
   const Page = embedded ? "div" : "main";
   return <Page className="lab lab-simple">
+    <TooltipLayer />
     {!embedded && <header className="lab-heading"><p className="brand">THAIKEYBOARD <span>ARRANGER STUDIO</span></p><h1>Style Import Lab</h1></header>}
 
     <input ref={fileInput} type="file" accept=".sty,.prs,.sst,.bcs,.mid,.sff,.sff2,application/octet-stream" onChange={selectFile} aria-label="Tải lên file style" hidden />

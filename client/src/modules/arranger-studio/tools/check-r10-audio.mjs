@@ -14,6 +14,7 @@
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
 //   node check-r10-audio.mjs <output-dir-outside-the-repo>
 import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -126,7 +127,7 @@ async function shot(page, name) {
   report.screenshots.push(`${name}.png`);
 }
 async function downloadOf(page, testId) {
-  await page.getByTestId("export-menu").click();
+  await menuItem(page, "export-menu");
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByTestId(testId).click()]);
   const path = resolve(output, `download-${testId}-${download.suggestedFilename()}`);
   await download.saveAs(path);
@@ -240,7 +241,7 @@ async function chords(page, text) {
 const position = page => page.getByTestId("now-position").innerText();
 async function waitForBar(page, bar, beat = 1) {
   await page.waitForFunction(([b, k]) => {
-    const match = /Ô (\d+) · phách (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
+    const match = /Bar (\d+) : Beat (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
     return !!match && (Number(match[1]) > b || (Number(match[1]) === b && Number(match[2]) >= k));
   }, [bar, beat], { timeout: 60000, polling: 5 });
 }
@@ -289,7 +290,7 @@ async function seekToBar(page, bar) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(v));
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
-  await page.getByTestId("now-position").filter({ hasText: `Ô ${bar} · phách 1` }).waitFor({ timeout: 5000 }).catch(() => undefined);
+  await page.getByTestId("now-position").filter({ hasText: `Bar ${bar} : Beat 1` }).waitFor({ timeout: 5000 }).catch(() => undefined);
 }
 
 let failure;
@@ -384,7 +385,7 @@ try {
   await B.page.getByTestId("tempo").fill("100");
   await B.page.getByTestId("tempo").blur();
   await B.page.getByTestId("audio-tempo").waitFor();
-  await B.page.getByTestId("export-menu").click();
+  await menuItem(B.page, "export-menu");
   await B.page.getByTestId("export-take-note").waitFor();
   assert.equal(await B.page.getByTestId("export-wav-take").count(), 0, "no take export at another tempo");
   await B.page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
@@ -397,7 +398,7 @@ try {
   // ==== 5. Reload ===================================================================================================================
   await B.page.reload();
   await S(B.page).waitFor({ timeout: 60000 });
-  await B.page.getByTestId("open-project").click();
+  await menuItem(B.page, "open-project");
   await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
   await B.page.getByTestId("audio-summary").filter({ hasText: "từ ô 2" }).waitFor({ timeout: 30000 });
   await stripOf(B.page).waitFor();
@@ -430,21 +431,21 @@ try {
   await S(other.page).waitFor({ timeout: 60000 });
   await other.page.getByTestId("import-input").setInputFiles(filePath);
   await other.page.getByTestId("audio-missing").waitFor({ timeout: 30000 });
-  await other.page.getByTestId("export-menu").click();
+  await menuItem(other.page, "export-menu");
   await other.page.getByTestId("export-take-note").waitFor();
   assert.equal(await other.page.getByTestId("export-wav-all").count(), 0);
   await other.context.close();
   check("The project file opened in another browser keeps the take's description but says its audio is not on this device; no take export is offered");
 
   // ==== 8. Copies share a take; the last project using it takes the samples with it =============================================
-  await B.page.getByTestId("save-copy").click();
+  await menuItem(B.page, "save-copy");
   await B.page.getByTestId("audio-clear").click();
   await B.page.getByTestId("audio-summary").filter({ hasText: "Chưa có bản thu." }).waitFor();
   assert.equal(await stripOf(B.page).count(), 0);
   await B.page.getByTestId("save-project").click();
   await B.page.waitForTimeout(300);
   assert.deepEqual(await takeKeys(B.page), [take.id], "the original project still uses the take: its samples stay");
-  await B.page.getByTestId("open-project").click();
+  await menuItem(B.page, "open-project");
   const original = B.page.getByTestId("open-dialog").locator("li").filter({ hasNotText: "(bản sao)" }).first();
   await original.getByRole("button", { name: /^Xóa / }).click();
   await B.page.waitForTimeout(300);

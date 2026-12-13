@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from "react";
+
+/** R17B · the Studio's main menu. Only real actions are listed; a menu with nothing real to offer is not shown. */
+export interface MenuItem {
+  readonly id: string;
+  readonly label: string;
+  readonly testId: string;
+  readonly onSelect: () => void;
+  readonly disabled?: boolean;
+  /** Why it is disabled; shown by the tooltip. */
+  readonly off?: string;
+  /** Radio-style items (View): which one is current. */
+  readonly checked?: boolean;
+  /** One line of Vietnamese help, used as the tooltip body. */
+  readonly tip?: string;
+  /** English tooltip heading, when it differs from the label. */
+  readonly tipTitle?: string;
+}
+export type MenuEntry = MenuItem | "separator";
+export interface Menu { readonly id: string; readonly label: string; readonly items: readonly MenuEntry[] }
+
+export function MenuBar(props: { readonly menus: readonly Menu[] }) {
+  const [open, setOpen] = useState<string>();
+  const [anchor, setAnchor] = useState<{ left: number; top: number }>();
+  const root = useRef<HTMLDivElement>(null);
+  const wantFirst = useRef(false);
+  const shown = props.menus.filter(menu => menu.items.some(item => item !== "separator"));
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(undefined); };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [open]);
+
+  // A menu opened with the keyboard puts the focus on its first item as soon as it is on screen (before the next key arrives).
+  useEffect(() => {
+    if (open && wantFirst.current) { wantFirst.current = false; focusItem(open, "first"); }
+  });
+
+  // The list is drawn at the button's place with position: fixed, so a scrolling toolbar on a small screen cannot clip it.
+  const openAt = (id: string | undefined, from?: HTMLElement) => {
+    if (id && from) { const box = from.getBoundingClientRect(); setAnchor({ left: Math.max(4, Math.min(box.left, window.innerWidth - 250)), top: box.bottom + 2 }); }
+    setOpen(id);
+  };
+  const focusItem = (menuId: string, which: "first" | "last" | "next" | "prev") => {
+    const list = Array.from(root.current?.querySelectorAll<HTMLElement>(`[data-menu="${menuId}"] .as-menu-list [role^="menuitem"]:not(:disabled)`) ?? []);
+    if (!list.length) return;
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    const index = which === "first" ? 0 : which === "last" ? list.length - 1 : which === "next" ? (at + 1) % list.length : (at <= 0 ? list.length - 1 : at - 1);
+    list[index]?.focus();
+  };
+  const move = (menuId: string, step: 1 | -1) => {
+    const at = shown.findIndex(menu => menu.id === menuId);
+    const next = shown[(at + step + shown.length) % shown.length];
+    if (next) { openAt(next.id, root.current?.querySelector<HTMLElement>(`[data-testid="menu-${next.id}"]`) ?? undefined); wantFirst.current = true; }
+  };
+  const back = (menuId: string) => { setOpen(undefined); root.current?.querySelector<HTMLElement>(`[data-testid="menu-${menuId}"]`)?.focus(); };
+
+  return <div className="as-menubar" role="menubar" aria-label="Menu chính" ref={root} data-testid="menubar">
+    {shown.map(menu => <div key={menu.id} className="as-menu" data-menu={menu.id}>
+      <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={open === menu.id} data-testid={`menu-${menu.id}`} className={open === menu.id ? "is-open" : ""}
+        onClick={event => openAt(open === menu.id ? undefined : menu.id, event.currentTarget)}
+        onPointerEnter={event => { if (open && open !== menu.id) openAt(menu.id, event.currentTarget); }}
+        onKeyDown={event => {
+          if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") { event.preventDefault(); openAt(menu.id, event.currentTarget); wantFirst.current = true; }
+          else if (event.key === "ArrowRight") move(menu.id, 1);
+          else if (event.key === "ArrowLeft") move(menu.id, -1);
+          else if (event.key === "Escape") setOpen(undefined);
+        }}>{menu.label}</button>
+      {open === menu.id && <div className="as-menu-list" role="menu" aria-label={menu.label} data-testid={`menu-list-${menu.id}`} style={anchor ? { left: anchor.left, top: anchor.top } : undefined}
+        onKeyDown={event => {
+          if (event.key === "ArrowDown") { event.preventDefault(); focusItem(menu.id, "next"); }
+          else if (event.key === "ArrowUp") { event.preventDefault(); focusItem(menu.id, "prev"); }
+          else if (event.key === "Home") { event.preventDefault(); focusItem(menu.id, "first"); }
+          else if (event.key === "End") { event.preventDefault(); focusItem(menu.id, "last"); }
+          else if (event.key === "ArrowRight") { event.preventDefault(); move(menu.id, 1); }
+          else if (event.key === "ArrowLeft") { event.preventDefault(); move(menu.id, -1); }
+          else if (event.key === "Escape") { event.preventDefault(); back(menu.id); }
+          else if (event.key === "Tab") setOpen(undefined);
+        }}>
+        {menu.items.map((item, index) => item === "separator"
+          ? <hr key={`sep-${index}`} role="separator" />
+          : <button key={item.id} type="button" role={item.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={item.checked} disabled={item.disabled} data-testid={item.testId}
+            data-tip={item.tipTitle ?? item.label.replace(/…$/, "")} data-tip-body={item.tip} data-tip-off={item.off}
+            onClick={() => { setOpen(undefined); item.onSelect(); }}>
+            <span className="as-menu-mark" aria-hidden="true">{item.checked ? "●" : ""}</span>{item.label}</button>)}
+      </div>}
+    </div>)}
+  </div>;
+}

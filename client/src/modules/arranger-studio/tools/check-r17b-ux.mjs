@@ -1,0 +1,783 @@
+// MT-05V2.R17B acceptance in Chromium: Workstation UX polish on the USER Arranger Studio and the shared Tooltip system, on the integrated development environment
+// (R06B). One Admin publishes one Style; a Member then uses the workstation: main menu (File / Edit / View / Tools / Help), the grouped transport with its own
+// CHORD / POSITION / TIME readouts, recording states with a real (fake-device) microphone, Global / Section Chords wording and defaults, Admin tooltips, and the
+// one Tooltip component on mouse, keyboard, touch (long press), disabled controls, viewport edges and both themes.
+// No Yamaha reference data is used: rights-clear original fixtures only.
+//
+//   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
+//   node check-r17b-ux.mjs <output-dir-outside-the-repo>
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { menuItem } from "./studio-menu.mjs";
+
+const require = createRequire(import.meta.url);
+const { chromium, request: playwrightRequest } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
+const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
+const port = Number(process.env.ARRANGER_TESTBED_PORT ?? 4197);
+const origin = `http://127.0.0.1:${port}`;
+const output = process.argv[2];
+const seedOnly = process.argv.includes("--seed-only");
+assert(output, "Pass an output directory (outside the repository).");
+assert(process.env.ARRANGER_CORE_SOUND_ASSETS, "Set ARRANGER_CORE_SOUND_ASSETS to the Core Sound Library 03D sample directory.");
+mkdirSync(output, { recursive: true });
+const persist = resolve(output, "persist");
+const fixtures = new URL("../style-lab/fixtures/", import.meta.url);
+const fixture = name => fileURLToPath(new URL(name, fixtures));
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+const report = { origin, checks: [], consoleErrors: [], ignoredConsole: [], screenshots: [], observations: {} };
+const check = (name, detail = "") => { report.checks.push({ name, detail }); console.log(`PASS ${name}${detail ? ` — ${detail}` : ""}`); };
+
+// ---- processes this script owns (it signals only these) --------------------------------------------------------------
+const children = [];
+function start(label, command, args, env = {}) {
+  const log = openSync(resolve(output, `${label}.log`), "w");
+  const child = spawn(command, args, { stdio: ["ignore", log, log], env: { ...process.env, ...env }, detached: true });
+  children.push(child);
+  return child;
+}
+async function stopAll() {
+  for (const child of children.splice(0)) {
+    const exited = new Promise(done => child.once("exit", done));
+    try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill("SIGTERM"); }
+    await Promise.race([exited, sleep(5000)]);
+  }
+}
+async function waitFor(url, headers = {}) {
+  let last;
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    try { last = (await fetch(url, { headers })).status; if (last === 200) return; } catch (error) { last = `${error.message} ${error.cause?.message ?? ""}`; }
+    await sleep(250);
+  }
+  throw new Error(`${url} did not come up (last: ${last})`);
+}
+
+// ---- browsers -------------------------------------------------------------------------------------------------------
+const launch = () => chromium.launch({ executablePath: process.env.ARRANGER_CHROMIUM, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+const browserA = await launch();
+const browserB = await launch();
+const actors = [];
+
+function watch(page, label) {
+  page.on("console", message => {
+    if (message.type() !== "error") return;
+    const location = message.location()?.url ?? "";
+    if (/favicon/.test(location) || /favicon/.test(message.text())) return;
+    const line = `${label}: ${message.text()} ${location}`;
+    (/Failed to load resource|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|@vite\/client|WebSocket/.test(`${message.text()} ${location}`) ? report.ignoredConsole : report.consoleErrors).push(line);
+  });
+  page.on("pageerror", error => report.consoleErrors.push(`${label}: PAGEERROR ${error.message}`));
+  // Confirmations (switch Style, discard changes, delete) are answered "yes" as the student would.
+  page.on("dialog", dialog => void dialog.accept());
+}
+/** Counts what the page asks the audio hardware to do: contexts, sample voices started, synthesized clicks started. */
+function instrumentAudio() {
+  const state = { contexts: [], sources: 0, oscillators: 0 };
+  window.__r07 = state;
+  const Native = window.AudioContext;
+  window.AudioContext = class extends Native { constructor(...args) { super(...args); state.contexts.push(this); } };
+  // AudioBufferSourceNode has its own start(); oscillators use the one of AudioScheduledSourceNode.
+  const startBuffer = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function patched(...args) {
+    if (this.context instanceof Native) state.sources += 1;
+    return startBuffer.apply(this, args);
+  };
+  const startOscillator = OscillatorNode.prototype.start ?? AudioScheduledSourceNode.prototype.start;
+  OscillatorNode.prototype.start = function patched(...args) {
+    if (this.context instanceof Native) state.oscillators += 1;
+    return startOscillator.apply(this, args);
+  };
+}
+async function actor(browser, kind, label, viewport = { width: 1440, height: 900 }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true });
+  if (kind) await context.addCookies([{ name: "tk-test-user", value: kind, url: origin }]);
+  await context.addInitScript(instrumentAudio);
+  const page = await context.newPage();
+  watch(page, label);
+  const requests = [];
+  page.on("request", request => requests.push(request.url().replace(origin, "")));
+  const who = { context, page, kind, label, requests };
+  actors.push(who);
+  return who;
+}
+async function shot(page, name, fullPage = false) {
+  await page.screenshot({ path: resolve(output, `${name}.png`), fullPage });
+  report.screenshots.push(`${name}.png`);
+}
+async function probe(kind, method, path, { data } = {}) {
+  const ids = { admin: "test-admin-a", member: "test-member-b", teacher: "test-teacher-c" };
+  const context = await playwrightRequest.newContext({ baseURL: origin, extraHTTPHeaders: kind ? { cookie: `tk-test-user=${kind}` } : {} });
+  try {
+    const writing = method !== "GET";
+    const response = await context.fetch(path, { method, data, failOnStatusCode: false, headers: writing ? { origin, "x-member-account": ids[kind] ?? "nobody" } : {} });
+    const text = await response.text();
+    let body; try { body = JSON.parse(text); } catch { body = text; }
+    return { status: response.status(), body };
+  } finally { await context.dispose(); }
+}
+const setRange = (locator, value) => locator.evaluate((element, next) => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(next));
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+}, value);
+
+// ---- Admin side (Style Manager inside the Admin Dashboard, same steps as R06/R06B) -------------------------------------------
+const tab = (page, name) => page.getByRole("tab", { name, exact: true });
+const toolbar = page => page.locator('[data-testid="editor-toolbar"]:visible');
+const dialogOf = page => page.getByRole("dialog");
+const adminRows = page => page.locator('[data-testid="catalog-admin"] li[data-style-id]');
+const sideNav = page => page.getByRole("navigation", { name: "Quản trị" });
+const adminMixerRows = page => page.locator('[data-track-id]:visible');
+
+async function openStyleManager(who) {
+  await who.page.goto(`${origin}/admin`);
+  await sideNav(who.page).waitFor({ timeout: 60000 });
+  await sideNav(who.page).getByRole("link", { name: "Style Manager", exact: true }).click();
+  await who.page.getByTestId("session-line").waitFor({ timeout: 60000 });
+  await who.page.waitForSelector("button.stop", { timeout: 90000 });
+  await who.page.waitForFunction(() => /\d+ section/.test(document.body.innerText), null, { timeout: 90000 });
+  await who.page.waitForTimeout(400);
+}
+async function importStyle(page, item) {
+  await tab(page, "Style Editor").click();
+  if (await page.getByTestId("saved-style-editor").isVisible().catch(() => false)) {
+    await toolbar(page).getByText("Mở Style", { exact: true }).click();
+    await toolbar(page).getByRole("button", { name: "Mở file Yamaha (.sty)…" }).click();
+  }
+  await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(item.file);
+  await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
+  await page.waitForFunction(text => document.body.innerText.includes(text), item.first, { timeout: 90000 });
+  await page.waitForTimeout(500);
+  for (const [label, name] of Object.entries(item.mapping)) await page.getByLabel(`Section nguồn cho ${label}`).selectOption(name, { timeout: 60000 });
+  await page.locator(".chord-input input").fill(item.adminChords);
+  if (item.outOfRange.length) {
+    // R13: the Admin default now lets every track stretch samples. This Style keeps the old explicit choice (only the listed tracks may),
+    // so the Studio's own handling of a track the Admin did not allow stays covered.
+    for (const row of await page.locator("[data-track-advanced]").all()) {
+      const id = await row.getAttribute("data-track-advanced");
+      const box = row.getByRole("checkbox", { name: /Ngoài âm vực/ });
+      if (await box.count() && !item.outOfRange.includes(id)) await box.uncheck();
+    }
+  }
+  for (const track of item.outOfRange) {
+    await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
+  }
+  if (item.voices) {
+    await page.getByLabel("Âm sắc kênh 5").selectOption("warm-pad");
+    await page.getByLabel("Âm sắc kênh 10").selectOption("rock-kit");
+    await page.locator('[data-drum-track="0:10"] summary').click();
+    await page.getByLabel("Tiếng trống thay thế MIDI 109 kênh 10").selectOption("@omit");
+  }
+  if (item.allowIn) {
+    await page.getByRole("button", { name: `Phát ${item.allowIn[0]}`, exact: true }).click();
+    // R13: a note beyond the sample range is handled automatically; there is no box to tick.
+  }
+  await page.locator("button.stop").first().click().catch(() => undefined);
+}
+async function fillSaveDialog(page, { name, category }) {
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
+  const dialog = dialogOf(page);
+  await dialog.waitFor();
+  await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill(name);
+  await dialog.getByLabel("Danh mục Style").selectOption({ label: category });
+  await dialog.getByLabel("Căn cứ quyền sử dụng").selectOption({ label: "Nguyên bản do dự án tự tạo" });
+  await dialog.getByLabel("Ghi chú về quyền sử dụng").fill("Fixture nguyên bản do dự án tự tạo (R07).");
+  await dialog.getByLabel("Tôi xác nhận có quyền đưa Style này vào thư viện người dùng.").check();
+  return dialog;
+}
+async function acknowledge(scope) {
+  const box = scope.getByRole("checkbox", { name: /Tôi đã xem/ });
+  if (await box.count()) await box.check();
+}
+async function closeDialog(page) { await dialogOf(page).getByRole("button", { name: "Đóng", exact: true }).click(); }
+
+// ---- Member side (the Studio) ------------------------------------------------------------------------------------------------
+const S = page => page.getByTestId("arranger-studio");
+const libraryItems = page => page.locator('[data-testid="studio-library"] li[data-style-id]');
+const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]');
+async function openStudio(who) {
+  await who.page.goto(`${origin}/dev/arranger-studio`);
+  await S(who.page).waitFor({ timeout: 60000 });
+}
+async function refreshStudioLibrary(page) {
+  await page.getByTestId("studio-library-refresh").click();
+  await page.waitForTimeout(500);
+}
+async function chooseStyle(page, name) {
+  await page.getByRole("button", { name: `Dùng Style ${name}`, exact: true }).click();
+  await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
+  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+}
+async function quick(page, text, { expectError = false } = {}) {
+  if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
+  await page.getByTestId("quick-text").fill(text);
+  await page.getByTestId("quick-apply").click();
+  if (expectError) await page.getByTestId("quick-error").waitFor();
+  else await page.getByTestId("quick-text").waitFor({ state: "detached" });
+}
+async function quickText(page) {
+  await page.getByTestId("quick-open").click();
+  const text = await page.getByTestId("quick-text").inputValue();
+  await page.getByRole("button", { name: "Hủy", exact: true }).click();
+  return text;
+}
+async function readStudioMixer(page) {
+  const tracks = await studioStrips(page).evaluateAll(rows => Object.fromEntries(rows.map(row => {
+    const volume = row.querySelector('input[type="range"][aria-label^="Âm lượng"]');
+    const pan = row.querySelector('input[type="range"][aria-label^="Pan"]');
+    const pressed = cls => row.querySelector(`button.${cls}`)?.getAttribute("aria-pressed") === "true";
+    // The exact values the project holds (a slider shows them rounded to its step)
+    if (!volume || !pan) throw new Error("each strip has a volume and a pan slider");
+    return [row.getAttribute("data-track-id"), { gainDb: Number(row.getAttribute("data-gain-db")), pan: Number(row.getAttribute("data-pan")), mute: pressed("as-mute"), solo: pressed("as-solo") }];
+  })));
+  const masterGainDb = Number(await page.locator(".as-master").getAttribute("data-gain-db"));
+  return { masterGainDb, tracks };
+}
+async function now(page) {
+  return page.evaluate(() => {
+    const text = id => document.querySelector(`[data-testid="${id}"]`)?.textContent?.trim() ?? "";
+    return { section: text("now-section"), chord: text("now-chord"), position: text("now-position"), time: text("now-time"), sources: window.__r07?.sources ?? 0, oscillators: window.__r07?.oscillators ?? 0 };
+  });
+}
+async function observe(page, ms, every = 50) {
+  const samples = [];
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    samples.push(await now(page));
+    await page.waitForTimeout(every);
+  }
+  return samples;
+}
+const distinct = (samples, key) => samples.map(sample => sample[key]).filter((value, index, list) => value && value !== list[index - 1]);
+const barOf = sample => Number(/Bar (\d+)/.exec(sample.position)?.[1] ?? 0);
+async function play(page) {
+  if (await page.getByTestId("play").isDisabled()) {
+    const why = await page.getByTestId("play-blocked").innerText().catch(() => "");
+    throw new Error(`Play is disabled: ${why}`);
+  }
+  await page.getByTestId("play").click();
+  await page.waitForFunction(() => (document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "playing" && /Bar \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? "")), null, { timeout: 60000 });
+}
+async function stop(page) {
+  await page.getByTestId("stop").click();
+  await page.waitForFunction(() => document.querySelector('[data-testid="now-time"]')?.textContent?.startsWith("0:00"), null, { timeout: 10000 });
+}
+async function studioMeters(page) {
+  return page.locator('[data-testid="studio-mixer"] [role="meter"]').evaluateAll(list => list.map(item => ({ label: item.getAttribute("aria-label"), now: Number(item.getAttribute("aria-valuenow")) })));
+}
+async function downloadOf(page, testId) {
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByTestId(testId).click()]);
+  const path = resolve(output, `download-${download.suggestedFilename()}`);
+  await download.saveAs(path);
+  return { name: download.suggestedFilename(), path, bytes: readFileSync(path) };
+}
+async function noOverflow(page, label) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert(overflow <= 1, `${label}: horizontal overflow ${overflow}px`);
+  const box = await page.getByTestId("studio-transport").boundingBox();
+  const viewport = page.viewportSize();
+  assert(box && box.y >= 0 && box.y + box.height <= viewport.height + 1, `${label}: transport inside the viewport ${JSON.stringify(box)}`);
+  assert(await page.getByTestId("play").isVisible() || await page.getByTestId("pause").isVisible(), `${label}: Play reachable`);
+}
+
+const cases = [
+  { key: "pop", genre: "Pop", meter: "4/4", file: fixture("lab-original-sff2.sty"), name: "Fixture Pop R07", category: "Pop", first: "Verse",
+    mapping: { "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B" }, adminChords: "C | Dm | Em | F", outOfRange: ["0:2"] },
+];
+
+let failure;
+const evidence = { styles: {} };
+try {
+  start("integrated-dev", process.execPath, [fileURLToPath(new URL("../../../../../node_modules/vite/bin/vite.js", import.meta.url)), "--config",
+    fileURLToPath(new URL("../style-manager/integrated-dev/vite.config.ts", import.meta.url))], { ARRANGER_INTEGRATED_PORT: String(devPort), ARRANGER_LAB_ALLOWED_HOST: "" });
+  start("testbed", process.execPath, [fileURLToPath(new URL("./style-server-testbed.mjs", import.meta.url)), persist, String(port), `http://127.0.0.1:${devPort}`, "--fresh"]);
+  await waitFor(`http://127.0.0.1:${devPort}/`);
+  await waitFor(`${origin}/api/styles/session`, { cookie: "tk-test-user=member" });
+  check("integrated dev environment started (main client + parser + 03D samples; Worker + D1 test bed in front, fresh D1)", origin);
+
+  const A = await actor(browserA, "admin", "A-admin", { width: 1600, height: 1000 });
+  const B = await actor(browserB, "member", "B-member", { width: 1440, height: 900 });
+
+  // ==== 0. Member opens the Studio before anything is published ===================================================================
+  await openStudio(B);
+  await B.page.getByTestId("studio-welcome").waitFor();
+  await B.page.getByTestId("studio-library-empty").waitFor({ timeout: 30000 });
+  assert.equal(await B.page.getByTestId("play").isDisabled(), true, "Play is disabled without a project");
+  check("Member opens Arranger Studio (other browser, Member account): empty server library, welcome steps, Play disabled until a Style is chosen");
+
+  // ==== 1. Admin: Import -> Mapping -> Mixer -> Save Draft -> Publish (three genres) =============================================
+  await openStyleManager(A);
+  for (const item of cases) {
+    await importStyle(A.page, item);
+    const first = adminMixerRows(A.page).first();
+    await setRange(first.locator('input[type="range"][aria-label^="Volume"]'), -5);
+    const dialog = await fillSaveDialog(A.page, item);
+    await dialog.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+    await dialog.getByTestId("save-state").filter({ hasText: "Đã lưu lên server" }).waitFor({ timeout: 25000 });
+    await closeDialog(A.page);
+    await tab(A.page, "Quản lý kho").click();
+    const row = adminRows(A.page).filter({ hasText: item.name });
+    await row.first().waitFor();
+    const styleId = await row.first().getAttribute("data-style-id");
+    // A Draft is not in the Member's library (other browser).
+    await refreshStudioLibrary(B.page);
+    assert.equal(await libraryItems(B.page).filter({ hasText: item.name }).count(), 0, `${item.name} Draft hidden from the Member`);
+    assert.equal((await probe("member", "GET", `/api/styles/${styleId}`)).status, 404);
+    await row.first().getByRole("button", { name: /^Xuất bản / }).click();
+    const review = A.page.getByTestId("publish-check");
+    await review.waitFor();
+    await acknowledge(review);
+    await review.getByRole("button", { name: "Xác nhận xuất bản" }).click();
+    await A.page.getByTestId("admin-message").filter({ hasText: "Đã xuất bản" }).waitFor();
+    const stored = (await probe("admin", "GET", `/api/admin/styles/${styleId}/revisions/1`)).body;
+    const document = stored.document ?? stored;
+    evidence.styles[item.key] = { styleId, name: item.name, meter: item.meter, tracks: document.style.tracks.map(track => ({ id: track.id, label: track.label ?? track.id, instrumentId: track.instrumentId })),
+      adminMixer: document.mixer, sections: Object.entries(document.style.sections).filter(([, section]) => section.events.length).map(([id]) => id) };
+    check(`Admin (Dashboard): ${item.genre} ${item.meter} imported, mapped, mixed, saved as Draft (hidden from Member), published`, `${styleId} · ${document.style.tracks.length} tracks · sections ${evidence.styles[item.key].sections.join(",")}`);
+  }
+
+  // ==== R17B · Workstation UX polish ================================================================================================================
+  const style = evidence.styles.pop;
+  const root = page => page.getByTestId("arranger-studio");
+  const themeOf = page => root(page).getAttribute("data-theme");
+  const tip = page => page.getByTestId("tooltip");
+  const dashOnly = text => /^[\s\-–—−.:]*$/.test(text ?? "");
+  const hoverTip = async (page, locator, { waitMs = 750 } = {}) => {
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(80);
+    await locator.hover();
+    await tip(page).waitFor({ state: "visible", timeout: waitMs + 3000 });
+    return { title: (await tip(page).locator(".as-tip-head b").innerText()).trim(), body: ((await tip(page).locator(".as-tip-body").innerText().catch(() => "")) || "").trim(), text: (await tip(page).innerText()).trim() };
+  };
+  const noTip = async page => { await page.mouse.move(2, 2); await tip(page).waitFor({ state: "detached", timeout: 3000 }); };
+
+  // ---- 1. Tooltip on a disabled control, before any project exists (Member B is on the welcome screen) -------------------------------------------
+  const early = await hoverTip(B.page, B.page.getByTestId("play"));
+  assert.equal(early.title, "Play");
+  assert.match(early.text, /Chưa dùng được/, "a disabled Play says it cannot be used and why");
+  assert.match(early.text, /Chọn Style|Chưa có dự án|lỗi cần sửa/);
+  const earlySave = await hoverTip(B.page, B.page.getByTestId("save-project"));
+  assert.equal(earlySave.title, "Save");
+  assert.match(earlySave.text, /Chưa dùng được: Chưa có dự án/);
+  const readout = await hoverTip(B.page, B.page.getByTestId("now-chord"));
+  assert.equal(readout.title, "Chord");
+  check("Tooltip on disabled controls: Play and Save say they cannot be used and why (no project); the Chord readout explains itself", `${early.text.replace(/\s+/g, " ")}`);
+
+  // The readouts of an empty transport say something readable, never a bare dash.
+  for (const id of ["now-chord", "now-position", "now-time"]) assert(!dashOnly(await B.page.getByTestId(id).innerText()), `${id} is not a bare dash`);
+  assert.equal((await B.page.getByTestId("now-chord").innerText()).trim(), "No project");
+
+  // ---- 2. Start a project; Global Chords is the default ----------------------------------------------------------------------------------------
+  await refreshStudioLibrary(B.page);
+  await chooseStyle(B.page, style.name);
+  await B.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true", "a new project starts in Global Chords");
+  assert.equal((await B.page.getByTestId("mode-global").innerText()).trim(), "Global Chords");
+  assert.equal((await B.page.getByTestId("mode-section").innerText()).trim(), "Section Chords");
+  const using = await B.page.getByTestId("chord-using").innerText();
+  assert.match(using, /Global Chords/);
+  assert.match(using, /một vòng \d+ ô cho cả bài/);
+  const help = await B.page.getByTestId("chord-mode-help").innerText();
+  assert.match(help, /Global Chords: một vòng hợp âm chạy liên tục xuyên suốt các Section/);
+  assert.match(help, /Section Chords: mỗi Section dùng vòng hợp âm riêng/);
+  await B.page.getByTestId("mode-section").click();
+  assert.match(await B.page.getByTestId("chord-using").innerText(), /Section Chords/);
+  const editingSection = (await B.page.getByTestId("chord-editing-section").innerText()).trim();
+  assert(editingSection.length > 0, "the Section being edited is named");
+  assert.equal(await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).count(), 1, "Transpose appears once (transport only)");
+  assert.equal(await B.page.getByTestId("transpose-value").count(), 1);
+  assert.equal(await B.page.getByTestId("transport-harmony-mode").count(), 0, "no second Global/Section selector in the transport");
+  const modeTip = await hoverTip(B.page, B.page.getByTestId("mode-global"));
+  assert.equal(modeTip.title, "Global Chords");
+  assert.match(modeTip.body, /xuyên suốt/);
+  await B.page.getByTestId("mode-global").click();
+  check("Chord Mode: Global Chords is the default; Global Chords / Section Chords with Vietnamese explanations; the status line names the loop in use and the Section being edited; one Transpose and one mode selector", `editing "${editingSection}"`);
+
+  // ---- 3. Main menu ----------------------------------------------------------------------------------------------------------------------------
+  const menuNames = await B.page.getByTestId("menubar").getByRole("menuitem").allInnerTexts();
+  assert.deepEqual(menuNames.map(text => text.trim()), ["File", "Edit", "View", "Tools", "Help"]);
+  for (const id of ["new-project", "open-project", "save-copy", "import-file", "export-menu"]) assert.equal(await B.page.getByTestId(id).isVisible(), false, `${id} is inside a menu, not loose in the toolbar`);
+  assert.equal(await B.page.getByTestId("save-project").isVisible(), true, "the quick Save stays visible");
+  assert.equal(await B.page.getByTestId("project-title").isVisible(), true);
+  assert.match(await B.page.getByTestId("save-state").innerText(), /Unsaved|Saved/);
+  await B.page.getByTestId("menu-file").click();
+  const fileItems = (await B.page.getByTestId("menu-list-file").getByRole("menuitem").allInnerTexts()).map(text => text.replace(/^[●\s]+/, "").trim());
+  assert.deepEqual(fileItems, ["New Project", "Open Project…", "Save Project", "Save Project As…", "Import Project File…", "Export Project File", "Export Audio (WAV / MP3)…", "Export MIDI…"]);
+  await B.page.keyboard.press("Escape");
+  assert.equal(await B.page.getByTestId("menu-list-file").count(), 0, "Escape closes the menu");
+  await B.page.getByTestId("menu-edit").click();
+  const editItems = (await B.page.getByTestId("menu-list-edit").getByRole("menuitem").allInnerTexts()).map(text => text.trim());
+  assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Copy Global Chords to Section", "Reset Mixer", "Delete MIDI Take", "Delete Audio Take"]);
+  assert.equal(await B.page.getByTestId("menu-reset-transpose").isDisabled(), true, "Reset Transpose is off at the original key");
+  const offTip = await hoverTip(B.page, B.page.getByTestId("menu-reset-transpose"));
+  assert.match(offTip.text, /Chưa dùng được: Giọng đang ở gốc/, "a disabled menu item says why");
+  await B.page.keyboard.press("Escape");
+  await B.page.getByTestId("menu-view").click();
+  assert.equal(await B.page.getByTestId("menu-view-studio").getAttribute("aria-checked"), "true");
+  assert.equal(await B.page.getByTestId("menu-view-simple").getAttribute("aria-checked"), "false");
+  assert.equal(await B.page.getByTestId("menu-view-light").getAttribute("aria-checked"), "true");
+  await B.page.keyboard.press("Escape");
+  await B.page.getByTestId("menu-tools").click();
+  assert.deepEqual((await B.page.getByTestId("menu-list-tools").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["MIDI Setup…", "Audio Setup…"]);
+  await B.page.keyboard.press("Escape");
+  await B.page.getByTestId("menu-help").click();
+  assert.deepEqual((await B.page.getByTestId("menu-list-help").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["Hướng dẫn nhanh"]);
+  await B.page.keyboard.press("Escape");
+  // keyboard: open with Enter, move with the arrows, activate with Enter
+  await B.page.getByTestId("menu-view").focus();
+  await B.page.keyboard.press("Enter");
+  assert.equal(await B.page.evaluate(() => document.activeElement?.getAttribute("data-testid")), "menu-view-simple", "opening with the keyboard focuses the first item");
+  await B.page.keyboard.press("ArrowDown");
+  assert.equal(await B.page.evaluate(() => document.activeElement?.getAttribute("data-testid")), "menu-view-studio", "the arrows move through the items");
+  await B.page.keyboard.press("ArrowUp");
+  await B.page.keyboard.press("Enter");
+  assert.equal(await root(B.page).getAttribute("data-ui-mode"), "simple", "Enter on View → Simple Mode switches the mode");
+  await B.page.getByTestId("menu-view").click();
+  await B.page.getByTestId("menu-view-studio").click();
+  assert.equal(await root(B.page).getAttribute("data-ui-mode"), "studio");
+  check("Main menu: File / Edit / View / Tools / Help list only real actions; project actions left the toolbar, Save + project name + Saved/Unsaved stay visible; Esc, arrows and Enter work; disabled items explain why", `File: ${fileItems.length} items · Edit: ${editItems.length}`);
+
+  // ---- 4. Menu actions really do the work ------------------------------------------------------------------------------------------------------
+  await B.page.getByTestId("menu-view").click();
+  await B.page.getByTestId("menu-view-browser").click();
+  assert.equal(await B.page.getByTestId("toggle-library").getAttribute("aria-expanded"), "false", "View → Style Browser collapses the library column");
+  await B.page.getByTestId("menu-view").click();
+  await B.page.getByTestId("menu-view-browser").click();
+  assert.equal(await B.page.getByTestId("toggle-library").getAttribute("aria-expanded"), "true");
+  await B.page.getByTestId("menu-view").click();
+  await B.page.getByTestId("menu-view-mixer").click();
+  assert.equal(await B.page.getByTestId("toggle-mixer").getAttribute("aria-expanded"), "false", "View → Mixer collapses the Mixer column");
+  await B.page.getByTestId("menu-view").click();
+  await B.page.getByTestId("menu-view-mixer").click();
+  await B.page.getByTestId("menu-view").click();
+  await B.page.getByTestId("menu-view-dark").click();
+  assert.equal(await themeOf(B.page), "dark", "View → Dark Mode");
+  await B.page.getByTestId("menu-view").click();
+  await B.page.getByTestId("menu-view-light").click();
+  assert.equal(await themeOf(B.page), "light");
+  await B.page.getByTestId("menu-edit").click();
+  await B.page.getByTestId("menu-rename").click();
+  assert.equal(await B.page.evaluate(() => document.activeElement?.getAttribute("data-testid")), "project-title", "Edit → Rename Project focuses the name");
+  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  await B.page.getByTestId("menu-edit").click();
+  assert.equal(await B.page.getByTestId("menu-reset-transpose").isDisabled(), false);
+  await B.page.getByTestId("menu-reset-transpose").click();
+  assert.equal(await B.page.getByTestId("transpose-value").innerText(), "0", "Edit → Reset Transpose");
+  await B.page.getByTestId("menu-help").click();
+  await B.page.getByTestId("menu-help-guide").click();
+  const guide = await B.page.getByTestId("help-dialog").innerText();
+  assert.match(guide, /Global Chords/);
+  assert.match(guide, /Simple Mode/);
+  assert.match(guide, /REC AUDIO/);
+  await B.page.getByTestId("help-close").click();
+  await B.page.getByTestId("menu-tools").click();
+  await B.page.getByTestId("menu-midi-setup").click();
+  assert.match(await B.page.getByTestId("studio-notice").innerText(), /Kết nối đàn MIDI/);
+  assert(await B.page.getByTestId("performance-panel").isVisible(), "Tools → MIDI Setup shows the MIDI panel");
+  await B.page.getByTestId("menu-tools").click();
+  await B.page.getByTestId("menu-audio-setup").click();
+  assert.match(await B.page.getByTestId("studio-notice").innerText(), /micro/);
+  await B.page.getByTestId("menu-file").click();
+  assert.equal(await B.page.getByTestId("menu-save-project").isDisabled(), false);
+  await B.page.getByTestId("menu-save-project").click();
+  await B.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
+  const exportedProject = await (async () => {
+    const [download] = await Promise.all([B.page.waitForEvent("download"), (async () => { await B.page.getByTestId("menu-file").click(); await B.page.getByTestId("export-project-menu").click(); })()]);
+    return JSON.parse(readFileSync(await download.path(), "utf8"));
+  })();
+  assert(exportedProject && typeof exportedProject === "object", "File → Export Project File downloads the project file");
+  await menuItem(B.page, "export-menu");
+  await B.page.getByTestId("export-dialog").waitFor();
+  assert(await B.page.getByTestId("export-wav").isVisible() && await B.page.getByTestId("export-midi").isVisible());
+  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  await menuItem(B.page, "save-copy");
+  await B.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
+  check("Menu actions do the real thing: View (Style Browser, Mixer, Light/Dark), Edit (Rename, Reset Transpose), Tools (MIDI/Audio Setup), Help guide in Vietnamese, File (Save, Export Project File, Export Audio/MIDI dialog, Save As)");
+
+  // ---- 5. Transport: groups, readouts, states --------------------------------------------------------------------------------------------------
+  const labels = (await B.page.locator('[data-testid="studio-transport"] .as-tlabel').allInnerTexts()).map(text => text.trim().toLowerCase());
+  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metronome", "count-in", "recording", "export"]) assert(labels.includes(name), `transport has the fixed label ${name}: ${labels.join(", ")}`);
+  for (const sel of [".as-lcd-chord", ".as-lcd-pos", ".as-lcd-time"]) {
+    const border = await B.page.locator(`[data-testid="studio-transport"] ${sel}`).evaluate(el => { const style = getComputedStyle(el); return { width: parseFloat(style.borderTopWidth), visible: el.getBoundingClientRect().width > 60 }; });
+    assert(border.width >= 1 && border.visible, `${sel} is a framed readout`);
+  }
+  const idle = { chord: (await B.page.getByTestId("now-chord").innerText()).trim(), position: (await B.page.getByTestId("now-position").innerText()).trim(), time: (await B.page.getByTestId("now-time").innerText()).replace(/\s+/g, " ").trim() };
+  for (const [name, text] of Object.entries(idle)) assert(!dashOnly(text), `stopped ${name} is readable: "${text}"`);
+  assert.match(idle.position, /^Bar 1 : Beat 1$/, "stopped Position is the start of the song");
+  assert.match(idle.time, /^0:00 \/ \d+:\d\d$/, "stopped Time shows the total length");
+  assert(idle.chord.length > 0 && idle.chord !== "No project");
+  assert.equal(await B.page.getByTestId("pause").isDisabled(), true, "Pause is off when nothing plays");
+  assert.equal(await B.page.getByTestId("stop").isDisabled(), true);
+  const row = await B.page.getByTestId("studio-transport").boundingBox();
+  assert(row.height <= 118, `desktop transport is one compact row (height ${row.height})`);
+  await B.page.getByTestId("play").click();
+  await B.page.waitForFunction(() => document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "playing", null, { timeout: 60000 });
+  await B.page.waitForFunction(() => /^0:0[1-9]/.test(document.querySelector('[data-testid="now-time"]')?.textContent ?? ""), null, { timeout: 30000 });
+  assert.equal(await B.page.getByTestId("play").isDisabled(), true);
+  assert.equal(await B.page.getByTestId("pause").isEnabled(), true);
+  const playing = { chord: (await B.page.getByTestId("now-chord").innerText()).trim(), position: (await B.page.getByTestId("now-position").innerText()).trim() };
+  assert.match(playing.position, /^Bar \d+ : Beat \d+$/);
+  await B.page.getByTestId("pause").click();
+  await B.page.waitForFunction(() => document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "paused");
+  assert(!dashOnly(await B.page.getByTestId("now-position").innerText()));
+  await B.page.getByTestId("stop").click();
+  await B.page.waitForFunction(() => /^0:00/.test(document.querySelector('[data-testid="now-time"]')?.textContent ?? ""));
+  await B.page.getByTestId("tempo").fill("100");
+  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+1");
+  await B.page.getByRole("button", { name: "Hạ nửa cung", exact: true }).click();
+  await B.page.getByTestId("loop-mode").selectOption("song");
+  await B.page.getByTestId("metronome").click();
+  assert.equal(await B.page.getByTestId("metronome").getAttribute("aria-pressed"), "true");
+  await B.page.getByTestId("metronome").click();
+  await B.page.getByTestId("loop-mode").selectOption("off");
+  await shot(B.page, "r17b-01-studio-transport-light");
+  check("Transport: Play / Pause / Stop, framed CHORD · POSITION · TIME readouts with fixed labels, TEMPO, TRANSPOSE, LOOP, METRONOME, COUNT-IN, RECORDING, EXPORT on one compact row; stopped and paused say something real (Bar 1 : Beat 1, 0:00 / total), never a bare dash",
+    `stopped ${JSON.stringify(idle)} · playing ${JSON.stringify(playing)} · height ${Math.round(row.height)}px`);
+
+  // ---- 6. Recording UX: not connected → ready → recording (with elapsed time) → has a take → find it, delete it -----------------------------------
+  const recAudio = B.page.getByTestId("transport-rec-audio");
+  const recMidi = B.page.getByTestId("transport-rec-midi");
+  assert.equal((await recMidi.innerText()).replace(/\s+/g, " ").trim(), "● REC MIDI");
+  assert.equal((await recAudio.innerText()).replace(/\s+/g, " ").trim(), "● REC AUDIO");
+  assert.equal(await recMidi.locator("svg").count(), 1, "REC MIDI carries a keyboard icon");
+  assert.equal(await recAudio.locator("svg").count(), 1, "REC AUDIO carries a microphone icon");
+  assert.equal(await B.page.locator('[data-testid="transport-rec-audio"]').evaluate(el => el.parentElement.getAttribute("data-status")), "offline");
+  assert.match(await B.page.getByTestId("transport-rec-audio-state").innerText(), /Chưa kết nối/);
+  assert.match(await B.page.getByTestId("transport-rec-midi-state").innerText(), /Chưa kết nối/);
+  const recTip = await hoverTip(B.page, recAudio);
+  assert.equal(recTip.title, "REC AUDIO");
+  assert.match(recTip.body, /Chưa có micro/);
+  await recAudio.click();
+  assert(await B.page.getByTestId("audio-panel").isVisible(), "an unconnected REC AUDIO leads to the setup");
+  await B.page.getByTestId("audio-connect").click();
+  await B.page.getByTestId("audio-record").waitFor({ timeout: 20000 });
+  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "ready");
+  assert.match(await B.page.getByTestId("transport-rec-audio-state").innerText(), /Sẵn sàng thu/);
+  await recAudio.click();
+  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "recording", null, { timeout: 30000 });
+  await B.page.getByTestId("transport-rec-audio-live").waitFor();
+  assert.match(await B.page.getByTestId("transport-rec-audio-live").innerText(), /REC\s*\d+:\d\d/, "a red REC badge with the real elapsed time");
+  assert.equal(await recMidi.isDisabled(), true, "REC MIDI cannot start while recording audio");
+  const offRec = await hoverTip(B.page, recMidi);
+  assert.match(offRec.text, /Chưa dùng được: Đang thu âm/);
+  const redBg = await recAudio.evaluate(el => getComputedStyle(el).backgroundColor);
+  const [rr, rg, rb] = redBg.match(/\d+/g).map(Number);
+  assert(rr > 150 && rg < 90 && rb < 90, `the recording button is red: ${redBg}`);
+  await B.page.waitForFunction(() => /REC\s*0:0[2-9]/.test(document.querySelector('[data-testid="transport-rec-audio-live"]')?.textContent ?? ""), null, { timeout: 20000 });
+  await shot(B.page, "r17b-02-recording");
+  await recAudio.click();
+  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "has-take", null, { timeout: 30000 });
+  const take = B.page.getByTestId("transport-rec-audio-take");
+  assert.match(await take.innerText(), /Đã có bản thu/);
+  await B.page.getByTestId("audio-panel").scrollIntoViewIfNeeded();
+  await B.page.evaluate(() => document.querySelector('[data-testid="chord-editor"]')?.scrollIntoView());
+  await take.click();
+  await B.page.waitForFunction(() => { const box = document.querySelector('[data-testid="audio-panel"]')?.getBoundingClientRect(); return !!box && box.bottom > 0 && box.top < innerHeight; });
+  assert(await B.page.getByTestId("audio-clear").isVisible(), "the take's own panel (listen, nudge, delete, record again) is one click from the transport");
+  await B.page.getByTestId("menu-edit").click();
+  assert.equal(await B.page.getByTestId("menu-clear-audio").isDisabled(), false);
+  await B.page.getByTestId("menu-clear-audio").click();
+  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "ready", null, { timeout: 20000 });
+  check("Recording UX: ● REC MIDI / ● REC AUDIO with keyboard and microphone icons; states Chưa kết nối → Sẵn sàng thu → Đang thu (red REC + real elapsed time) → Đã có bản thu (opens the take panel) → deleted from Edit; the other REC button says why it is off",
+    `recording badge "${recTip.title}" · ${redBg}`);
+
+  // ---- 7. Tooltip behaviour ---------------------------------------------------------------------------------------------------------------------
+  // delay: not at once, present within 300–500 ms
+  await B.page.mouse.move(2, 2);
+  await B.page.waitForTimeout(900);
+  const target = B.page.getByTestId("tempo");
+  const box = await target.boundingBox();
+  await B.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await B.page.waitForTimeout(150);
+  assert.equal(await tip(B.page).count(), 0, "no tooltip 150 ms after the pointer arrives");
+  await B.page.waitForTimeout(420);
+  assert.equal(await tip(B.page).count(), 1, "the tooltip is there ~570 ms after the pointer arrives");
+  const tempoTip = await tip(B.page).innerText();
+  assert.match(tempoTip, /Tempo/);
+  assert.match(tempoTip, /BPM/);
+  assert.equal(await tip(B.page).getAttribute("role"), "tooltip");
+  assert.equal(await tip(B.page).getAttribute("id"), await target.getAttribute("aria-describedby"), "the control is described by the tooltip");
+  await B.page.keyboard.press("Escape");
+  assert.equal(await tip(B.page).count(), 0, "Escape hides it");
+  // keyboard
+  await B.page.mouse.move(2, 2);
+  await B.page.keyboard.press("Tab");
+  await B.page.getByTestId("metronome").focus();
+  await tip(B.page).waitFor({ state: "visible", timeout: 3000 });
+  assert.match(await tip(B.page).innerText(), /Metronome/, "keyboard focus shows the tooltip");
+  await B.page.getByTestId("loop-mode").focus();
+  await B.page.waitForFunction(() => /Loop/.test(document.querySelector('[data-testid="tooltip"]')?.textContent ?? ""), null, { timeout: 3000 });
+  // edges: the rightmost control stays inside the viewport, a control at the bottom opens upward
+  const exportTip = await hoverTip(B.page, B.page.getByTestId("transport-export"));
+  const placed = await tip(B.page).boundingBox();
+  const viewport = B.page.viewportSize();
+  assert(placed.x >= 0 && placed.x + placed.width <= viewport.width, `tooltip inside the viewport horizontally ${JSON.stringify(placed)}`);
+  assert(placed.y >= 0 && placed.y + placed.height <= viewport.height, "tooltip inside the viewport vertically");
+  const exportBox = await B.page.getByTestId("transport-export").boundingBox();
+  assert(placed.y + placed.height <= exportBox.y + 1 || placed.y >= exportBox.y + exportBox.height - 1, "tooltip does not cover its control");
+  assert.equal(await tip(B.page).getAttribute("data-side"), "above", "near the bottom edge it flips above the control");
+  const saveTip = await hoverTip(B.page, B.page.getByTestId("save-project"));
+  assert.equal(await tip(B.page).getAttribute("data-side"), "below", "near the top it opens below");
+  // moving between neighbouring controls is quick
+  const hopStart = Date.now();
+  await B.page.getByTestId("mode-simple-ui").hover();
+  await B.page.getByTestId("mode-studio-ui").hover();
+  await tip(B.page).filter({ hasText: "Studio Mode" }).waitFor({ timeout: 2500 });
+  assert(Date.now() - hopStart < 2500);
+  // shortcut: only where it is real (the Style Editor keys), never invented
+  assert.equal(await tip(B.page).locator('[data-testid="tooltip-keys"]').count(), 0, "no invented shortcut on a plain button");
+  // every icon-only button carries a name (so a tooltip can show)
+  const unnamed = await B.page.evaluate(() => [...document.querySelectorAll('[data-testid="arranger-studio"] button')].filter(el => el instanceof HTMLElement && el.offsetParent && !/[\p{L}\p{N}]/u.test(el.textContent ?? "") && !el.getAttribute("aria-label") && !el.getAttribute("title") && !el.getAttribute("data-tip") && !el.querySelector("svg")).map(el => el.outerHTML.slice(0, 80)));
+  assert.deepEqual(unnamed, [], "no icon-only button without a name");
+  // Dark Mode: the tip follows the theme
+  await B.page.getByTestId("theme-toggle").click();
+  assert.equal(await themeOf(B.page), "dark");
+  await hoverTip(B.page, B.page.getByTestId("tempo"));
+  assert.equal(await tip(B.page).getAttribute("data-theme"), "dark");
+  const darkBg = await tip(B.page).evaluate(el => getComputedStyle(el).backgroundColor);
+  await shot(B.page, "r17b-03-tooltip-dark");
+  await B.page.getByTestId("theme-toggle").click();
+  await hoverTip(B.page, B.page.getByTestId("tempo"));
+  const lightBg = await tip(B.page).evaluate(el => getComputedStyle(el).backgroundColor);
+  assert.notEqual(darkBg, lightBg, "the tooltip has a design for each theme");
+  await shot(B.page, "r17b-04-tooltip-light");
+  check("Tooltip: appears after ~0.4 s (not at once), Esc hides it, keyboard focus shows it, links the control with aria-describedby, stays inside the viewport and flips above near the bottom, quick between neighbours, no invented shortcuts, one design per theme",
+    `tempo "${tempoTip.replace(/\s+/g, " ")}" · export ${JSON.stringify(placed)} · dark ${darkBg} / light ${lightBg}`);
+
+  // ---- 8. Tooltips in Piano Roll / Pattern and in the Admin Style Manager -----------------------------------------------------------------------
+  await B.page.getByTestId("worktab-editor").click();
+  await B.page.getByTestId("editor-pane").waitFor();
+  await B.page.getByTestId("style-editor").waitFor({ timeout: 30000 });
+  const editorButtons = B.page.locator('[data-testid="editor-pane"] button:visible');
+  const countEditor = await editorButtons.count();
+  let editorTips = 0;
+  for (let index = 0; index < Math.min(countEditor, 6); index += 1) {
+    const candidate = editorButtons.nth(index);
+    await B.page.mouse.move(2, 2);
+    await candidate.hover({ timeout: 3000 }).catch(() => undefined);
+    await B.page.waitForTimeout(650);
+    if (await tip(B.page).count()) editorTips += 1;
+  }
+  assert(editorTips >= 5, `the Pattern / Piano Roll controls explain themselves (${editorTips} of ${Math.min(countEditor, 6)} first controls)`);
+  await B.page.getByTestId("worktab-song").click();
+  await tab(A.page, "Quản lý kho").click();
+  const publishLike = A.page.getByRole("button", { name: /^Xuất bản / }).first();
+  await publishLike.waitFor({ state: "visible" }).catch(() => undefined);
+  let adminTips = 0;
+  const adminButtons = A.page.locator('.style-manager button:visible');
+  const adminChecked = Math.min(await adminButtons.count(), 6);
+  assert(adminChecked >= 4, `enough Admin buttons to check (${adminChecked})`);
+  for (let index = 0; index < adminChecked; index += 1) {
+    await A.page.mouse.move(2, 2);
+    await adminButtons.nth(index).hover({ timeout: 3000 }).catch(() => undefined);
+    await A.page.waitForTimeout(650);
+    if (await tip(A.page).count()) adminTips += 1;
+  }
+  assert.equal(adminTips, adminChecked, `every Admin button shows the same tooltip (${adminTips}/${adminChecked})`);
+  const adminSample = await hoverTip(A.page, A.page.getByTestId("download-backup"));
+  check("Tooltip is the same component in Pattern / Piano Roll (Studio) and in the Admin Style Manager", `Studio editor ${editorTips}/6 · Admin ${adminTips}/${adminChecked} · e.g. "${adminSample.title}"`);
+
+  // ---- 9. Touch: long press shows the tooltip and never triggers the control ---------------------------------------------------------------------
+  const touchContext = await browserB.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
+  await touchContext.addCookies([{ name: "tk-test-user", value: "member", url: origin }]);
+  const touchPage = await touchContext.newPage();
+  watch(touchPage, "P-touch");
+  actors.push({ context: touchContext, page: touchPage, kind: "member", label: "P-touch", requests: [] });
+  await touchPage.goto(`${origin}/dev/arranger-studio`);
+  await root(touchPage).waitFor({ timeout: 60000 });
+  assert.equal(await root(touchPage).getAttribute("data-ui-mode"), "simple", "a phone starts in Simple Mode");
+  const cdp = await touchContext.newCDPSession(touchPage);
+  const centre = async locator => { const rect = await locator.boundingBox(); return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }; };
+  const touchTarget = touchPage.getByTestId("mode-studio-ui");
+  const spot = await centre(touchTarget);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: spot.x, y: spot.y }] });
+  await touchPage.waitForTimeout(900);
+  await tip(touchPage).waitFor({ state: "visible", timeout: 3000 });
+  assert.match(await tip(touchPage).innerText(), /Studio Mode/, "long press shows the tooltip");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touchPage.waitForTimeout(300);
+  assert.equal(await root(touchPage).getAttribute("data-ui-mode"), "simple", "the long press did not trigger the button");
+  await touchPage.waitForTimeout(2800);
+  await tip(touchPage).waitFor({ state: "detached", timeout: 3000 });
+  await touchTarget.tap();
+  await touchPage.waitForFunction(() => document.querySelector('[data-testid="arranger-studio"]')?.getAttribute("data-ui-mode") === "studio");
+  // a quick tap on a control shows nothing (no accidental tooltip while editing)
+  assert.equal(await tip(touchPage).count(), 0, "a normal tap shows no tooltip");
+  // a swipe that starts on a control cancels the long press
+  const swipeFrom = await centre(touchPage.getByTestId("mode-simple-ui"));
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: swipeFrom.x, y: swipeFrom.y }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: swipeFrom.x + 40, y: swipeFrom.y + 30 }] });
+  await touchPage.waitForTimeout(800);
+  assert.equal(await tip(touchPage).count(), 0, "moving the finger cancels the long press");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  check("Touch: a long press shows the tooltip and does not trigger the control, it goes away by itself, a normal tap works and shows nothing, a swipe cancels", "390×844 touch");
+
+  // ---- 10. Responsive transport and menu (phone portrait / landscape / tablet) ----------------------------------------------------------------
+  await touchPage.getByTestId("mode-simple-ui").tap();
+  await touchPage.getByTestId("menu-file").tap();
+  const listBox = await touchPage.getByTestId("menu-list-file").boundingBox();
+  assert(listBox.x >= 0 && listBox.x + listBox.width <= 390 + 1 && listBox.y + listBox.height <= 844 + 1, `the File menu fits the phone screen ${JSON.stringify(listBox)}`);
+  await touchPage.keyboard.press("Escape");
+  await touchPage.mouse.click(200, 400);
+  await touchContext.close();
+  const phoneP = await actor(browserB, "member", "P-phone", { width: 390, height: 844 });
+  await openStudio(phoneP);
+  await root(phoneP.page).waitFor();
+  const transportBox = await phoneP.page.getByTestId("studio-transport").boundingBox();
+  const playBox = await phoneP.page.getByTestId("play").boundingBox();
+  assert(playBox && playBox.y >= 0 && playBox.y + playBox.height <= 844 + 1, "phone: Play is inside the viewport");
+  assert(transportBox.height <= 844 * 0.34, `phone: the transport leaves most of the screen to the work (${Math.round(transportBox.height)}px)`);
+  const phoneReadouts = await phoneP.page.evaluate(() => ["now-chord", "now-position", "now-time"].map(id => { const el = document.querySelector(`[data-testid="${id}"]`); return { id, text: el.textContent, clipped: el.scrollWidth > el.clientWidth + 1 }; }));
+  for (const item of phoneReadouts) assert(!item.clipped, `phone readout ${item.id} is not cut off: ${JSON.stringify(item)}`);
+  await noOverflow(phoneP.page, "phone portrait (R17B)");
+  await shot(phoneP.page, "r17b-05-phone-portrait");
+  const land = await actor(browserB, "member", "P-landscape", { width: 844, height: 390 });
+  await openStudio(land);
+  await root(land.page).waitFor();
+  await land.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click().catch(async () => { await land.page.getByTestId("lefttab-styles").click().catch(() => undefined); await land.page.getByRole("button", { name: "Mở Thư viện Style" }).click().catch(() => undefined); await land.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click(); });
+  await land.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await noOverflow(land.page, "phone landscape (R17B)");
+  const landTransport = await land.page.getByTestId("studio-transport").boundingBox();
+  assert(landTransport.height <= 390 * 0.26, `landscape: the transport is a slim bar (${Math.round(landTransport.height)}px of 390)`);
+  const landToolbar = await land.page.locator(".as-toolbar").boundingBox();
+  assert(landToolbar.height <= 62, `landscape: the toolbar is one row (${Math.round(landToolbar.height)}px)`);
+  await land.page.getByTestId("menu-file").click();
+  const landMenu = await land.page.getByTestId("menu-list-file").boundingBox();
+  assert(landMenu.y >= 0 && landMenu.x + landMenu.width <= 844 + 1, "landscape: the File menu is not clipped by the one-row toolbar");
+  await land.page.keyboard.press("Escape");
+  await shot(land.page, "r17b-06-phone-landscape");
+  const tab2 = await actor(browserB, "member", "P-tablet", { width: 1024, height: 768 });
+  await openStudio(tab2);
+  await root(tab2.page).waitFor();
+  await tab2.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click().catch(async () => { await tab2.page.getByRole("button", { name: "Thư viện", exact: true }).click(); await tab2.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click(); });
+  await tab2.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await noOverflow(tab2.page, "tablet (R17B)");
+  await shot(tab2.page, "r17b-07-tablet");
+  check("Responsive: on a phone (portrait and landscape) and a tablet Play stays reachable, readouts are not cut off, the transport leaves room for the work, the menu opens inside the screen, nothing overflows");
+
+  writeFileSync(resolve(output, "r17b-evidence.json"), JSON.stringify({ ...evidence, observations: report.observations }, null, 1));
+
+} catch (error) {
+  if (!error?.seedOnly) {
+    failure = error;
+    console.error("FAIL", error?.stack ?? error);
+    for (const who of actors) await who.page.screenshot({ path: resolve(output, `failure-${who.label.replace(/\W+/g, "_")}.png`) }).catch(() => undefined);
+  } else writeFileSync(resolve(output, "r17b-seed.json"), JSON.stringify(evidence, null, 1));
+} finally {
+  report.finished = new Date().toISOString();
+  report.failure = failure ? String(failure?.stack ?? failure) : null;
+  writeFileSync(resolve(output, "r17b-ux-report.json"), JSON.stringify(report, null, 1));
+  await browserA.close().catch(() => undefined);
+  await browserB.close().catch(() => undefined);
+  await stopAll();
+}
+if (failure) process.exit(1);
+if (report.consoleErrors.length) { console.error("Console errors:", report.consoleErrors); process.exit(1); }
+console.log(`ALL ${report.checks.length} CHECKS PASSED; ${report.consoleErrors.length} console errors; ${report.ignoredConsole.length} ignored browser-logged request failures.`);

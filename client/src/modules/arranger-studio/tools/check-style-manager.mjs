@@ -465,7 +465,7 @@ try {
     const box = await dock.boundingBox();
     assert(box && box.y >= 0 && box.y + box.height <= height + 1, `${name}: dock outside the viewport ${JSON.stringify(box)}`);
     assert(await dock.getByRole("button", { name: "Dừng phát nhanh" }).isVisible() && await dock.getByRole("button", { name: "Phát lại từ đầu" }).isVisible());
-    assert(await dock.getByRole("spinbutton", { name: "Tempo phát (BPM)" }).isVisible() && await dock.getByLabel("Lặp").isVisible());
+    assert(await dock.getByRole("spinbutton", { name: "Tempo phát (BPM)" }).isVisible() && await dock.getByLabel("Loop").isVisible());
     const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
     report.layout[name] = { viewport: [width, height], dock: box, pageHeight };
     await shot(page, `07-editor-${name}-scrolled-bottom`);

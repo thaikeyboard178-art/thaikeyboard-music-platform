@@ -33,11 +33,11 @@ export function TransportDock(props: TransportDockProps) {
     <div className="dock-row">
       <div className="dock-buttons">
         <button type="button" className="dock-play" aria-label={props.sectionLabel ? `Phát ${props.sectionLabel} từ thanh điều khiển` : "Phát từ thanh điều khiển"}
-          disabled={!props.canPlay || busy} onClick={props.onPlay}>▶ {props.sectionLabel ?? "Phát"}</button>
-        <button type="button" className="dock-stop" aria-label="Dừng phát nhanh" disabled={props.phase === "stopped"} onClick={props.onStop}>■ Dừng</button>
-        <button type="button" className="dock-restart" aria-label="Phát lại từ đầu" disabled={!props.canPlay} onClick={props.onRestart}>↺ Từ đầu</button>
+          disabled={!props.canPlay || busy} onClick={props.onPlay}>▶ {props.sectionLabel ?? "Play"}</button>
+        <button type="button" className="dock-stop" aria-label="Dừng phát nhanh" disabled={props.phase === "stopped"} onClick={props.onStop}>■ Stop</button>
+        <button type="button" className="dock-restart" aria-label="Phát lại từ đầu" disabled={!props.canPlay} onClick={props.onRestart}>↺ Restart</button>
       </div>
-      <label className="dock-loop"><input type="checkbox" checked={props.repeat} onChange={event => props.onRepeat(event.target.checked)} /> Lặp</label>
+      <label className="dock-loop"><input type="checkbox" checked={props.repeat} onChange={event => props.onRepeat(event.target.checked)} /> Loop</label>
       <div className="dock-tempo" role="group" aria-label="Tempo phát">
         <button type="button" aria-label="Giảm tempo" disabled={!tempo} onClick={() => props.onTempo(Math.max(30, tempo - 1))}>−</button>
         <input type="number" inputMode="numeric" min={30} max={300} aria-label="Tempo phát (BPM)" value={tempo || ""} placeholder="BPM"

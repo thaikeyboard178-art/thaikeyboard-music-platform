@@ -505,3 +505,158 @@
   .arranger-studio .as-transport-note { display: none; }
   .arranger-studio .as-seek { margin-bottom: 2px; }
 }
+
+/* ───────── R17B · Workstation UX polish ───────── */
+/* Main menu */
+.arranger-studio .as-menubar { display: flex; align-items: center; gap: 2px; flex: none; }
+.arranger-studio .as-menu > button { min-height: 30px; padding: 3px 10px; border-color: transparent; background: transparent; font-weight: 500; }
+.arranger-studio .as-menu > button:hover, .arranger-studio .as-menu > button.is-open { border-color: var(--as-line); background: var(--as-hover); }
+.arranger-studio .as-menu-list {
+  position: fixed; z-index: 60; min-width: 236px; max-height: calc(100dvh - 64px); overflow-y: auto; padding: 4px; border: 1px solid var(--as-line-strong); border-radius: 10px;
+  background: var(--as-surface); box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+}
+.arranger-studio .as-menu-list button { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 32px; padding: 4px 10px 4px 6px; border: 0; border-radius: 6px; background: transparent; text-align: left; font-weight: 400; }
+.arranger-studio .as-menu-list button:hover:not(:disabled), .arranger-studio .as-menu-list button:focus-visible { background: var(--as-brand-soft); color: var(--as-brand-ink); }
+.arranger-studio .as-menu-list button:disabled { opacity: .45; }
+.arranger-studio .as-menu-list hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--as-line); }
+.arranger-studio .as-menu-mark { width: 14px; flex: none; color: var(--as-brand); font-size: 9px; text-align: center; }
+/* Project name, Saved/Unsaved and the quick Save */
+.arranger-studio .as-save-state::before { content: none; }
+.arranger-studio .as-save-state { min-width: 64px; }
+.arranger-studio .as-save-state[data-state="saved"] { color: var(--as-ok-ink, #1b7a46); }
+.arranger-studio .as-save { min-width: 64px; min-height: 30px; }
+[data-theme="dark"].arranger-studio .as-save-state[data-state="saved"] { color: #6fd39b; }
+/* Chords: which loop is in use */
+.arranger-studio .as-chord-using { margin: 2px 0 6px; padding: 6px 10px; border: 1px solid var(--as-brand-line); border-left: 3px solid var(--as-brand); border-radius: 8px; background: var(--as-brand-soft); font-size: 13px; }
+.arranger-studio .as-mode-help { margin: 0 0 6px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 12px; color: var(--as-muted); }
+.arranger-studio .as-mode-help li { padding: 4px 8px; border-radius: 6px; border: 1px solid transparent; }
+.arranger-studio .as-mode-help li.is-current { border-color: var(--as-brand-line); background: var(--as-surface); color: var(--as-ink); }
+.arranger-studio .as-help ol { padding-left: 20px; display: grid; gap: 6px; }
+.arranger-studio .as-help h3 { margin: 12px 0 2px; font-size: 14px; }
+
+/* Transport: labelled groups on one compact row */
+.arranger-studio .as-transport-row { align-items: stretch; gap: 8px 14px; }
+.arranger-studio .as-tlabel { display: block; margin-bottom: 2px; color: var(--as-line-strong); font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+.arranger-studio .as-tgroup { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.arranger-studio .as-buttons.as-tgroup { flex-direction: row; align-items: center; gap: 6px; padding-right: 14px; border-right: 1px solid #3a342d; }
+.arranger-studio .as-play { width: 46px; height: 46px; font-size: 17px; }
+.arranger-studio .as-play.is-on { box-shadow: 0 0 0 3px rgba(255, 88, 59, .35); }
+.arranger-studio .as-pause { width: 38px; height: 38px; border-radius: 50% !important; font-size: 12px; letter-spacing: -2px; }
+.arranger-studio .as-stop { width: 38px; height: 38px; }
+.arranger-studio .as-readout { display: flex; align-items: stretch; gap: 8px; min-width: 0; flex: 0 1 auto; padding-right: 14px; border-right: 1px solid #3a342d; }
+.arranger-studio .as-lcd { display: flex; flex-direction: column; justify-content: center; min-width: 96px; padding: 4px 10px 3px; border: 1px solid #4a433b; border-radius: 8px; background: #14110f; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5); }
+.arranger-studio .as-lcd b { display: block; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+.arranger-studio .as-lcd small { color: #a39a90; font-size: 10px; line-height: 1.2; white-space: nowrap; }
+.arranger-studio .as-lcd-chord { min-width: 108px; }
+.arranger-studio .as-lcd-chord .as-now-chord { font-size: 24px; font-weight: 800; min-width: 0; color: #ff9a85; }
+.arranger-studio .as-lcd-pos { min-width: 124px; }
+.arranger-studio .as-lcd-pos .as-now-pos { font-size: 16px; font-weight: 700; }
+.arranger-studio .as-lcd-time { min-width: 118px; }
+.arranger-studio .as-lcd-time .as-now-time { margin: 0; font-size: 16px; font-weight: 700; }
+.arranger-studio .as-lcd-time .as-now-time small { font-size: 12px; font-weight: 400; color: #a39a90; }
+.arranger-studio .as-lcd b[data-idle] { color: #cfc6bc; }
+.arranger-studio .as-lcd-chord .as-now-chord[data-idle] { color: #d9b3a9; }
+.arranger-studio .as-controls { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 14px; flex: 1 1 auto; }
+.arranger-studio .as-settings { display: contents; }
+.arranger-studio .as-settings:disabled .as-tgroup { opacity: .5; }
+.arranger-studio .as-controls .as-tgroup:not(:last-child) { padding-right: 14px; border-right: 1px solid #3a342d; }
+.arranger-studio .as-tg-rec { padding-right: 14px; }
+.arranger-studio .as-tg-metro button { min-width: 52px; }
+.arranger-studio .as-tr-transpose output { min-width: 36px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.arranger-studio .as-tr-transpose span, .arranger-studio .as-tempo > span { color: var(--as-line-strong); font-size: 11px; }
+/* Recording */
+.arranger-studio .as-rec-pair { display: flex; gap: 8px; }
+.arranger-studio .as-rec-wrap { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+.arranger-studio .as-transport .as-rec { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 10px; color: #ffd3c9; white-space: nowrap; }
+.arranger-studio .as-rec-dot { color: #7a716a; font-size: 12px; line-height: 1; }
+.arranger-studio .as-rec-wrap.is-ready .as-rec-dot { color: #ff8a73; }
+.arranger-studio .as-rec-wrap.is-has-take .as-rec-dot { color: #ff8a73; }
+.arranger-studio .as-rec-wrap.is-offline .as-rec { color: #b8aea3; }
+.arranger-studio .as-rec b { font-size: 12px; letter-spacing: .04em; }
+.arranger-studio .as-rec-icon { flex: none; }
+.arranger-studio .as-transport .as-rec.is-on { border-color: #ff3b30; background: #c9261c; color: #fff; animation: as-rec-pulse 1.1s ease-in-out infinite; }
+.arranger-studio .as-rec.is-on .as-rec-dot { color: #fff; }
+.arranger-studio .as-rec-live { display: inline-flex; align-items: center; gap: 5px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .4); }
+.arranger-studio .as-rec-live i { padding: 0 5px; border-radius: 4px; background: #fff; color: #c9261c; font-size: 10px; font-style: normal; font-weight: 800; letter-spacing: .08em; }
+.arranger-studio .as-rec-live time { font-variant-numeric: tabular-nums; font-weight: 700; }
+.arranger-studio .as-transport .as-rec-state { min-height: 0; padding: 0 2px; border: 0; background: transparent; color: #a39a90; font-size: 10px; line-height: 1.3; text-align: center; white-space: nowrap; }
+.arranger-studio .as-transport button.as-rec-state { color: #ffb4a3; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.arranger-studio .as-rec-wrap.is-recording .as-rec-state { color: #ff8a73; font-weight: 700; }
+@keyframes as-rec-pulse { 50% { box-shadow: 0 0 0 4px rgba(255, 59, 48, .35); } }
+@media (prefers-reduced-motion: reduce) { .arranger-studio .as-transport .as-rec.is-on { animation: none; } }
+/* Narrow and medium windows: Play and the three readouts keep their own row; the other groups scroll sideways under it */
+.arranger-studio.as-narrow .as-transport-row, .arranger-studio.as-medium .as-transport-row { gap: 6px 10px; }
+.arranger-studio.as-narrow .as-readout { flex: 1 1 0; padding-right: 0; border-right: 0; gap: 5px; }
+.arranger-studio.as-narrow .as-lcd { flex: 1 1 0; min-width: 0; padding: 3px 6px 2px; }
+.arranger-studio.as-narrow .as-lcd small { display: none; }
+.arranger-studio.as-narrow .as-lcd-chord .as-now-chord { font-size: 19px; }
+.arranger-studio.as-narrow .as-lcd-chord .as-now-section { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 10px; }
+.arranger-studio.as-narrow .as-lcd-pos .as-now-pos, .arranger-studio.as-narrow .as-lcd-time .as-now-time { font-size: 12.5px; }
+.arranger-studio.as-narrow .as-lcd-time .as-now-time small { font-size: 10.5px; }
+.arranger-studio.as-narrow .as-buttons.as-tgroup { padding-right: 6px; border-right: 0; gap: 4px; }
+.arranger-studio.as-narrow .as-play { width: 42px; height: 42px; }
+.arranger-studio.as-narrow .as-pause, .arranger-studio.as-narrow .as-stop { width: 34px; height: 34px; }
+.arranger-studio.as-narrow .as-controls { width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 8px 12px; padding-bottom: 2px; }
+.arranger-studio.as-narrow .as-controls > fieldset, .arranger-studio.as-narrow .as-controls .as-tgroup { flex: none; }
+.arranger-studio.as-narrow .as-rec-state { display: none; }
+.arranger-studio.as-narrow .as-rec-wrap.is-recording .as-rec-state, .arranger-studio.as-narrow .as-rec-wrap.is-has-take .as-rec-state { display: block; }
+.arranger-studio.as-narrow .as-tempo span, .arranger-studio.as-narrow .as-loop span { display: inline; }
+.arranger-studio.as-narrow { --as-transport-h: 150px; }
+@media (max-height: 520px) {
+  .arranger-studio .as-lcd small, .arranger-studio .as-tlabel { display: none; }
+  .arranger-studio .as-lcd { padding: 2px 8px; min-width: 70px; }
+  .arranger-studio .as-lcd-chord .as-now-chord { font-size: 17px; }
+  .arranger-studio .as-lcd-pos .as-now-pos, .arranger-studio .as-lcd-time .as-now-time { font-size: 12.5px; }
+  .arranger-studio .as-rec-state { display: none; }
+  .arranger-studio .as-controls .as-tgroup:not(:last-child) { padding-right: 8px; }
+  .arranger-studio .as-rec b { display: none; }
+  .arranger-studio .as-rec-wrap.is-recording .as-rec b { display: inline; }
+  .arranger-studio .as-menubar .as-menu > button { padding: 2px 7px; }
+}
+/* R17B · desktop: the whole transport on one row at 1440 px */
+.arranger-studio.as-wide .as-transport-row { gap: 6px 10px; flex-wrap: nowrap; }
+.arranger-studio.as-wide .as-controls { flex-wrap: nowrap; gap: 6px 10px; flex: 1 1 auto; min-width: 0; }
+.arranger-studio.as-wide .as-controls .as-tgroup:not(:last-child) { padding-right: 10px; }
+.arranger-studio.as-wide .as-buttons.as-tgroup { padding-right: 10px; gap: 5px; }
+.arranger-studio.as-wide .as-readout { padding-right: 10px; gap: 6px; }
+.arranger-studio.as-wide .as-lcd { min-width: 0; padding: 3px 8px 2px; }
+.arranger-studio.as-wide .as-lcd-chord { min-width: 84px; }
+.arranger-studio.as-wide .as-lcd-pos { min-width: 112px; }
+.arranger-studio.as-wide .as-lcd-time { min-width: 100px; }
+.arranger-studio.as-wide .as-lcd-chord .as-now-chord { font-size: 22px; }
+.arranger-studio.as-wide .as-lcd-pos .as-now-pos, .arranger-studio.as-wide .as-lcd-time .as-now-time { font-size: 14.5px; }
+.arranger-studio.as-wide .as-tg-play select, .arranger-studio.as-wide .as-tg-count select { width: 82px; padding-left: 6px; padding-right: 2px; }
+.arranger-studio.as-wide .as-tempo input { width: 52px; }
+.arranger-studio.as-wide .as-tempo button { min-width: 28px; padding: 0 6px; }
+.arranger-studio.as-wide .as-tg-metro button { min-width: 46px; }
+.arranger-studio.as-wide .as-transport .as-rec { padding: 3px 8px; gap: 5px; }
+.arranger-studio.as-wide .as-rec-pair { gap: 6px; }
+.arranger-studio.as-wide .as-tg-export button { padding: 3px 9px; }
+.arranger-studio.as-narrow .as-lcd-chord { flex: 0.85 1 0; }
+.arranger-studio.as-narrow .as-lcd-pos { flex: 1.5 1 0; }
+.arranger-studio.as-narrow .as-lcd-time { flex: 1.3 1 0; }
+.arranger-studio.as-narrow .as-lcd-pos .as-now-pos, .arranger-studio.as-narrow .as-lcd-time .as-now-time { font-size: 11.5px; letter-spacing: -.02em; }
+.arranger-studio.as-narrow .as-lcd-time .as-now-time small { font-size: 10px; }
+/* Long readouts ("No project", "Count-in", a slash chord) shrink instead of being cut */
+.arranger-studio .as-lcd-chord .as-now-chord[data-long] { font-size: 14px; line-height: 1.5; }
+.arranger-studio.as-narrow .as-lcd-chord { flex: 1.15 1 0; }
+.arranger-studio.as-narrow .as-lcd-chord .as-now-chord[data-long] { font-size: 11.5px; letter-spacing: -.03em; }
+.arranger-studio.as-narrow .as-lcd-pos { flex: 1.45 1 0; }
+.arranger-studio.as-narrow .as-lcd-time { flex: 1.25 1 0; }
+/* R17B · landscape phone: one slim toolbar row and one slim transport row (the controls scroll sideways inside it) */
+@media (max-height: 520px) {
+  .arranger-studio.as-medium .as-toolbar, .arranger-studio.as-narrow .as-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
+  .arranger-studio .as-toolbar .as-brand > span:last-child, .arranger-studio .as-toolbar .as-who { display: none; }
+  .arranger-studio .as-toolbar .as-title { flex: 0 1 150px; min-width: 90px; }
+  .arranger-studio .as-toolbar > * { flex: none; }
+  .arranger-studio .as-toolbar .as-title { flex: 0 1 150px; }
+  .arranger-studio .as-transport-row, .arranger-studio.as-narrow .as-transport-row, .arranger-studio.as-medium .as-transport-row { flex-wrap: nowrap; align-items: center; gap: 6px; }
+  .arranger-studio .as-controls, .arranger-studio.as-narrow .as-controls, .arranger-studio.as-medium .as-controls { flex: 1 1 0; width: auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; }
+  .arranger-studio .as-controls .as-tgroup { flex: none; }
+  .arranger-studio .as-readout, .arranger-studio.as-narrow .as-readout { flex: none; padding-right: 6px; border-right: 0; }
+  .arranger-studio .as-lcd, .arranger-studio.as-narrow .as-lcd { flex: none; min-width: 58px; }
+  .arranger-studio .as-buttons.as-tgroup { padding-right: 4px; border-right: 0; }
+  .arranger-studio .as-play { width: 36px; height: 36px; font-size: 13px; }
+  .arranger-studio .as-pause, .arranger-studio .as-stop { width: 30px; height: 30px; }
+  .arranger-studio .as-transport-note { display: none; }
+}

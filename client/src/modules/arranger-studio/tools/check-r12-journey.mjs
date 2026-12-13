@@ -12,6 +12,7 @@
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
 //   node check-r12-journey.mjs <output-dir-outside-the-repo>
 import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -143,7 +144,7 @@ async function shot(page, name) {
   report.screenshots.push(`${name}.png`);
 }
 async function downloadOf(page, testId) {
-  await page.getByTestId("export-menu").click();
+  await menuItem(page, "export-menu");
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByTestId(testId).click()]);
   const path = resolve(output, `download-${testId}-${download.suggestedFilename()}`);
   await download.saveAs(path);
@@ -303,7 +304,7 @@ async function chords(page, text) {
 const position = page => page.getByTestId("now-position").innerText();
 async function waitForBar(page, bar, beat = 1) {
   await page.waitForFunction(([b, k]) => {
-    const match = /Ô (\d+) · phách (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
+    const match = /Bar (\d+) : Beat (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
     return !!match && (Number(match[1]) > b || (Number(match[1]) === b && Number(match[2]) >= k));
   }, [bar, beat], { timeout: 60000, polling: 5 });
 }
@@ -352,7 +353,7 @@ async function seekToBar(page, bar) {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(v));
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
-  await page.getByTestId("now-position").filter({ hasText: `Ô ${bar} · phách 1` }).waitFor({ timeout: 5000 }).catch(() => undefined);
+  await page.getByTestId("now-position").filter({ hasText: `Bar ${bar} : Beat 1` }).waitFor({ timeout: 5000 }).catch(() => undefined);
 }
 
 let failure;
@@ -465,7 +466,7 @@ try {
   assert.deepEqual(stored.globalProgression.map(bar => bar.chords.map(chord => chord.symbol)), [["C"], ["Am"], ["F"], ["G"]], "the chords written are the harmony; the keyboard did not change them");
   await B.page.reload();
   await S(B.page).waitFor({ timeout: 60000 });
-  await B.page.getByTestId("open-project").click();
+  await menuItem(B.page, "open-project");
   await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
   await B.page.getByTestId("audio-summary").filter({ hasText: "từ ô 2" }).waitFor({ timeout: 30000 });
   await B.page.getByTestId("performance-summary").filter({ hasText: /4 nốt/ }).waitFor();
@@ -479,7 +480,7 @@ try {
   const wavAccompaniment = await downloadOf(B.page, "export-wav");
   const wavAll = await downloadOf(B.page, "export-wav-all");
   assert.match(wavAll.name, /-toan-bo\.wav$/);
-  await B.page.getByTestId("export-menu").click();
+  await menuItem(B.page, "export-menu");
   assert.match(await B.page.getByTestId("export-wav-all").innerText(), /toàn bộ \(nhạc đệm \+ biểu diễn \+ bản thu\)/);
   await B.page.getByTestId("export-format-mp3").check();
   await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();

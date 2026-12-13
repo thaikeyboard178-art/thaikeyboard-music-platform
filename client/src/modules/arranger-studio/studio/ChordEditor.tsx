@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { barsToText, barUnits, chordError, heardSymbol, maxBarsInProgression, progressionIssues, sortedChords, textToBars, transposeRange, type ChordBar, type Meter } from "./project";
+import { barsToText, barUnits, chordError, heardSymbol, maxBarsInProgression, progressionIssues, sortedChords, textToBars, type ChordBar, type Meter } from "./project";
 
 const roots = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
 /** The chord kinds a student picks from. Every suffix is one the existing chord parser supports. */
@@ -39,8 +39,11 @@ export interface ChordEditorProps {
   readonly onCopyGlobal?: () => void;
   readonly bars: readonly ChordBar[];
   readonly onChange: (bars: ChordBar[]) => void;
+  /** Transposition only changes how the chords are shown here (heard names); it is set in the transport. */
   readonly transpose: number;
-  readonly onTranspose: (value: number) => void;
+  /** The Section being edited, and the length of the Global Chords loop: what the status line says is in use. */
+  readonly targetLabel?: string;
+  readonly globalBars?: number;
   /** Index of the bar of THIS progression that sounds now. */
   readonly activeBar?: number;
   readonly activeChord?: string;
@@ -126,26 +129,26 @@ export function ChordEditor(props: ChordEditorProps) {
   const knownSuffix = parts && chordKinds.some(kind => kind.suffix === parts.suffix);
   return <div className="as-harmony" data-testid="chord-editor">
     <div className="as-panel-head">
-      <h2>Hòa âm</h2>
-      <div className="as-segmented" role="group" aria-label="Chế độ hòa âm">
-        <button type="button" aria-pressed={props.mode === "global"} data-testid="mode-global" onClick={() => props.onMode("global")}>Vòng chung (Global)</button>
-        <button type="button" aria-pressed={props.mode === "section"} data-testid="mode-section" onClick={() => props.onMode("section")}>Theo đoạn (Section)</button>
-      </div>
-      <div className="as-transpose" role="group" aria-label="Dịch giọng">
-        <span>Dịch giọng</span>
-        <button type="button" aria-label="Hạ nửa cung" disabled={transpose <= transposeRange[0]} onClick={() => props.onTranspose(transpose - 1)}>−</button>
-        <output data-testid="transpose-value">{transpose > 0 ? `+${transpose}` : transpose}</output>
-        <button type="button" aria-label="Nâng nửa cung" disabled={transpose >= transposeRange[1]} onClick={() => props.onTranspose(transpose + 1)}>+</button>
+      <h2>Chords</h2>
+      <div className="as-segmented" role="group" aria-label="Chord Mode">
+        <button type="button" aria-pressed={props.mode === "global"} data-testid="mode-global" onClick={() => props.onMode("global")}>Global Chords</button>
+        <button type="button" aria-pressed={props.mode === "section"} data-testid="mode-section" onClick={() => props.onMode("section")}>Section Chords</button>
       </div>
     </div>
-    <p className="as-hint">{props.mode === "global"
-      ? "Một vòng hợp âm chạy liên tục qua các đoạn. Đổi đoạn không quay lại đầu vòng; Intro chỉ có trống nên không dùng hợp âm."
-      : "Mỗi đoạn có vòng hợp âm riêng, bắt đầu lại từ ô đầu của đoạn. Vòng ngắn hơn đoạn sẽ lặp lại."}
-      {meter.denominator === 8 ? ` Nhịp ${meter.numerator}/${meter.denominator}: vị trí tính theo nốt móc đơn (1–${units}).` : ` Nhịp ${meter.numerator}/${meter.denominator}: vị trí 1–${units} theo phách.`}</p>
-    {props.mode === "section" && <div className="as-targets" role="tablist" aria-label="Đoạn đang nhập hòa âm">
+    <p className="as-chord-using" data-testid="chord-using" role="status">
+      {props.mode === "global"
+        ? <>Đang dùng: <b>Global Chords</b> · một vòng {props.globalBars ?? bars.length} ô cho cả bài{props.hasHarmony ? "" : ""}</>
+        : <>Đang dùng: <b>Section Chords</b> · {props.targetLabel ? <>đang chỉnh vòng riêng của <b data-testid="chord-editing-section">{props.targetLabel}</b></> : "chọn một Section bên dưới để nhập hợp âm"}</>}
+    </p>
+    <ul className="as-mode-help" data-testid="chord-mode-help">
+      <li className={props.mode === "global" ? "is-current" : ""}><b>Global Chords</b>: một vòng hợp âm chạy liên tục xuyên suốt các Section có dùng hòa âm. Đổi Section không quay lại đầu vòng.</li>
+      <li className={props.mode === "section" ? "is-current" : ""}><b>Section Chords</b>: mỗi Section dùng vòng hợp âm riêng, bắt đầu lại từ ô đầu của Section. Vòng ngắn hơn Section sẽ lặp lại.</li>
+    </ul>
+    <p className="as-hint">{meter.denominator === 8 ? `Nhịp ${meter.numerator}/${meter.denominator}: vị trí tính theo nốt móc đơn (1–${units}).` : `Nhịp ${meter.numerator}/${meter.denominator}: vị trí 1–${units} theo phách.`}{transpose !== 0 ? ` Đang Transpose ${transpose > 0 ? "+" : ""}${transpose}: ô hợp âm hiện tên hợp âm nghe được, tên gốc ở dòng nhỏ.` : ""}</p>
+    {props.mode === "section" && <div className="as-targets" role="tablist" aria-label="Section đang nhập hòa âm">
       {props.targets.length === 0 && <span className="as-empty">Cấu trúc bài chưa có đoạn dùng hợp âm.</span>}
       {props.targets.map(target => <button key={target.id} type="button" role="tab" aria-selected={props.target === target.id} onClick={() => props.onTarget(target.id)}>{target.label}</button>)}
-      {props.target && props.onCopyGlobal && <button type="button" className="as-ghost" onClick={props.onCopyGlobal}>Chép vòng chung vào đoạn này</button>}
+      {props.target && props.onCopyGlobal && <button type="button" className="as-ghost" onClick={props.onCopyGlobal}>Copy Global Chords → Section này</button>}
     </div>}
     {!props.hasHarmony ? <p className="as-empty">Cấu trúc bài hiện chỉ có đoạn trống (Intro). Thêm Main để nhập hợp âm.</p> : props.mode === "section" && !props.target ? null : <>
       <ol className="as-bars" aria-label="Các ô hợp âm">

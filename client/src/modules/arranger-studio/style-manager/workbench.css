@@ -109,3 +109,14 @@
 /* R06B · warning before Publish about tracks that would be published switched off */
 .style-manager .mute-warning { border-left: 4px solid var(--brand); background: var(--brand-soft); color: #5a1f10; padding: 10px 13px; border-radius: 7px; display: grid; gap: 4px; }
 .style-manager .mute-warning strong { color: var(--brand-ink); }
+
+/* R17B · the Admin transport speaks the same language as the Studio's: English DAW terms, a framed Position readout with a fixed label,
+   brand colour for the primary action, the same tooltip. */
+.style-manager .transport-dock .dock-position { flex: 0 1 190px; margin-left: auto; padding: 3px 10px 3px; border: 1px solid #4a433b; border-radius: 8px; background: #14110f; color: #fff; text-align: left; font-size: .9rem; font-weight: 600; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5); }
+.style-manager .transport-dock .dock-position::before { content: "POSITION"; display: block; margin-bottom: 1px; color: #a39a90; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; line-height: 1.2; }
+.style-manager .transport-dock button.dock-play { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.style-manager .transport-dock button.dock-play:hover:enabled { background: var(--brand-ink); border-color: var(--brand-ink); }
+.style-manager .dock-loop, .style-manager .dock-tempo { font-weight: 600; letter-spacing: .02em; }
+.style-manager .dock-tempo::before { content: "TEMPO"; margin-right: 4px; color: #a39a90; font-size: 9.5px; font-weight: 700; letter-spacing: .1em; }
+.style-manager .dock-loop::before { content: none; }
+@media (max-width: 640px) { .style-manager .transport-dock .dock-position { flex-basis: 100%; margin-left: 0; } }
