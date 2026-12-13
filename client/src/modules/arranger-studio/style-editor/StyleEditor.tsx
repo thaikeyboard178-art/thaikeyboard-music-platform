@@ -16,6 +16,11 @@ import { buildStyleView, laneLabel, playheadIn, sectionOrderForView, selectionSc
 import { pitchName } from "./drum-names";
 import { PatternView } from "./PatternView";
 import { PianoRollView } from "./PianoRollView";
+import { EditBar, TrackPanel } from "./EditPanels";
+import type { EditApi, EditCtx } from "./edit-context";
+import { addNote, clipFromEvents, copyBar, deleteEvents, duplicateEvents, pasteClip, quantizeEvents, subdivisionTicks, trackKind, updateEvents, type Clip, type EventPatch, type SubdivisionId } from "./edit";
+import type { EditValidation } from "./validate";
+import type { StudioStyle } from "../model";
 import "./style-editor.css";
 
 export interface StyleEditorProps {
@@ -34,6 +39,8 @@ export interface StyleEditorProps {
   /** R16E: a host that owns the player (the Import Lab) can steer the editor to the section it just played and to the track chosen elsewhere. */
   readonly section?: StudioSectionType;
   readonly focusTrackId?: string;
+  /** R16F: when given, the editor can write MIDI edits into the Style (through this host). Without it the editor stays read-only. */
+  readonly edit?: EditApi;
 }
 
 const layers: readonly { id: Layer; label: string; title: string }[] = [
@@ -42,7 +49,7 @@ const layers: readonly { id: Layer; label: string; title: string }[] = [
   { id: "both", label: "Cả hai", title: "Nguồn (viền) chồng lên thực tế (tô màu)" },
 ];
 
-export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange, section: hostSection, focusTrackId }: StyleEditorProps) {
+export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange, section: hostSection, focusTrackId, edit }: StyleEditorProps) {
   // The view is rebuilt from the Engine when the Style, the instruments, the chords or the tempo change; not on every mixer move or player tick.
   const trackSignature = playback.style.tracks.map(track => `${track.id}:${track.instrumentId}:${track.label ?? ""}`).join("|");
   const view: StyleView = useMemo(() => buildStyleView(playback, { chords, tempoBpm }),
@@ -61,7 +68,8 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
   const section = view.sections[type];
   const trackId = selection.trackId && view.tracks.some(track => track.id === selection.trackId) ? selection.trackId
     : view.tracks.find(track => section.tracks[track.id]?.source.length)?.id ?? view.tracks[0]?.id;
-  useEffect(() => { onScopeChange?.(selectionScope(styleId, { ...selection, ...(trackId ? { trackId } : {}) }, view)); }, [onScopeChange, styleId, selection, trackId, view]);
+  const [editedSelection, setEditedSelection] = useState<readonly number[]>([]);
+  useEffect(() => { onScopeChange?.({ ...selectionScope(styleId, { ...selection, ...(trackId ? { trackId } : {}) }, view), ...(editedSelection.length ? { eventIndexes: editedSelection } : {}) }); }, [onScopeChange, styleId, selection, trackId, view, editedSelection]);
 
   useEffect(() => { if (hostSection) setSelection(previous => previous.sectionType === hostSection ? previous : { ...previous, sectionType: hostSection }); }, [hostSection]);
   useEffect(() => { if (focusTrackId) setSelection(previous => previous.trackId === focusTrackId || !view.tracks.some(item => item.id === focusTrackId) ? previous : { ...previous, trackId: focusTrackId }); }, [focusTrackId, view]);
@@ -96,9 +104,86 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
 
   const inspector = useInspector(view, selection);
 
-  return <section className="vse" data-testid="style-editor" data-mode={mode} data-layer-shown={layer} aria-label="Style Editor">
+  // ---- R16F: editing -----------------------------------------------------------------------------------------------------------------------------------------
+  const [editing, setEditing] = useState(false);
+  const [tool, setTool] = useState<"select" | "draw">("select");
+  const [snapId, setSnapId] = useState<SubdivisionId | "off">("1/16");
+  const [quantId, setQuantId] = useState<SubdivisionId>("1/16");
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [clip, setClip] = useState<Clip>();
+  const [extraLanes, setExtraLanes] = useState<Readonly<Record<string, readonly string[]>>>({});
+  const [message, setMessage] = useState("");
+  const [validation, setValidation] = useState<EditValidation>();
+  const [panelOpen, setPanelOpen] = useState(false);
+  const cursor = useRef(0);
+  const active = !!edit && editing;
+  const gridTicks = snapId === "off" ? 0 : subdivisionTicks(snapId);
+  useEffect(() => { setSelected(new Set()); }, [type]);
+  useEffect(() => { setEditedSelection([...selected].sort((a, b) => a - b)); }, [selected]);
+  const shownLayer: Layer = active && layer === "real" ? "both" : layer;
+  const eventsOf = (style: StudioStyle) => style.sections[type].events;
+
+  /** Every edit goes through here: one Style in, one Style out, validated; a refusal is shown, never swallowed. */
+  const run = (change: (style: StudioStyle) => StudioStyle | { style: StudioStyle; indexes?: number[]; note?: string }, after?: (indexes?: number[]) => void) => {
+    if (!edit) return;
+    try {
+      const result = change(edit.style);
+      const next = "style" in result ? result.style : result;
+      edit.commit(next);
+      setMessage("style" in result && result.note ? result.note : "");
+      setValidation(undefined);
+      after?.("style" in result ? result.indexes : undefined);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Không thực hiện được thao tác."); }
+  };
+  const selectedList = () => [...selected].sort((a, b) => a - b);
+  const clipboardCtx = {
+    copy: () => { if (!edit) return; try { const c = clipFromEvents(edit.style, type, selected); if (c) { setClip(c); setMessage(`Đã sao chép ${c.events.length} nốt.`); } } catch (error) { setMessage(error instanceof Error ? error.message : ""); } },
+    cut: () => { clipboardCtx.copy(); if (selected.size) run(style => deleteEvents(style, type, selected), () => setSelected(new Set())); },
+    paste: () => { if (!clip || !trackId) return; run(style => pasteClip(style, type, trackId, clip, cursor.current), indexes => indexes && setSelected(new Set(indexes))); },
+    duplicate: () => run(style => duplicateEvents(style, type, selected), indexes => indexes && setSelected(new Set(indexes))),
+    remove: () => run(style => deleteEvents(style, type, selected), () => setSelected(new Set())),
+  };
+  const editCtx: EditCtx | undefined = active ? {
+    selected, tool, gridTicks, defaultVelocity: 100, extraLanes,
+    select: (indexes, mode, cursorTick) => {
+      setSelected(previous => { const next = new Set(mode === "replace" ? [] : previous); for (const index of indexes) { if (mode === "toggle" && next.has(index)) next.delete(index); else next.add(index); } return next; });
+      if (cursorTick !== undefined) cursor.current = cursorTick;
+      const first = indexes[0] === undefined ? undefined : eventsOf(edit!.style)[indexes[0]];
+      if (first) setSelection(previous => ({ ...previous, trackId: first.trackId, noteKey: `${type}/${first.trackId}/${indexes[0]}@0` }));
+    },
+    patch: (patches: ReadonlyMap<number, EventPatch>) => run(style => updateEvents(style, type, patches)),
+    add: note => run(style => addNote(style, type, { ...note, velocity: 100 }), indexes => indexes && setSelected(new Set(indexes))),
+    toggleHit: (track, hit, tick) => run(style => {
+      const here = eventsOf(style).flatMap((event, index) => event.trackId === track && event.kind === "hit" && event.hit === hit && Math.round(event.tick / (gridTicks || view.stepTicks)) === Math.round(tick / (gridTicks || view.stepTicks)) ? [index] : []);
+      if (here.length) return { style: deleteEvents(style, type, here), note: "" };
+      const sameLane = eventsOf(style).find(event => event.trackId === track && event.kind === "hit" && event.hit === hit);
+      return addNote(style, type, { trackId: track, tick, durationTicks: sameLane?.durationTicks ?? Math.min(gridTicks || view.stepTicks, 240), velocity: 100, hit });
+    }, () => setSelected(new Set())),
+    setCursor: tick => { cursor.current = tick; },
+  } : undefined;
+  const firstSelected = selected.size && edit ? eventsOf(edit.style)[selectedList()[0]] : undefined;
+  const drumChoices = active && rollTrack?.kind === "drum" && edit
+    ? edit.drumSounds(rollTrack.instrumentId).filter(hit => !(section.tracks[trackId!]?.lanes ?? []).includes(hit) && !(extraLanes[trackId!] ?? []).includes(hit)) : undefined;
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (!active || !edit) return;
+    if (["INPUT", "SELECT", "TEXTAREA"].includes((event.target as HTMLElement).tagName)) return;
+    const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
+    const handled = () => event.preventDefault();
+    if (key === "delete" || key === "backspace") { handled(); clipboardCtx.remove(); }
+    else if (mod && key === "c") { handled(); clipboardCtx.copy(); }
+    else if (mod && key === "x") { handled(); clipboardCtx.cut(); }
+    else if (mod && key === "v") { handled(); clipboardCtx.paste(); }
+    else if (mod && key === "d") { handled(); clipboardCtx.duplicate(); }
+    else if (mod && key === "a") { handled(); if (trackId) setSelected(new Set(section.tracks[trackId]?.source.filter(note => note.loop === 0).map(note => note.eventIndex))); }
+    else if (mod && key === "z" && !event.shiftKey) { handled(); edit.undo(); setSelected(new Set()); }
+    else if (mod && (key === "y" || (key === "z" && event.shiftKey))) { handled(); edit.redo(); setSelected(new Set()); }
+    else if (key === "escape") setSelected(new Set());
+  };
+
+  return <section className="vse" data-testid="style-editor" data-mode={mode} data-layer-shown={shownLayer} data-editing={active ? "on" : "off"} aria-label="Style Editor" tabIndex={-1} onKeyDown={onKeyDown}>
     <header className="vse-bar">
-      <div className="vse-title"><strong>Style Editor</strong><span className="vse-badge" title="Chế độ quan sát: chưa chỉnh sửa MIDI, chưa nhờ AI sáng tác lại">Chỉ xem · dữ liệu từ Engine</span></div>
+      <div className="vse-title"><strong>Style Editor</strong><span className="vse-badge" title={edit ? "Bật Chỉnh sửa để sửa pattern nguồn của Style. Nốt thực tế luôn do Engine tính theo hợp âm." : "Chế độ quan sát: Style này chưa mở để chỉnh sửa MIDI. Lưu bản nháp vào kho rồi mở trong editor để sửa."}>{edit ? (active ? "Đang chỉnh sửa pattern nguồn" : "Dữ liệu từ Engine") : "Chỉ xem · dữ liệu từ Engine"}</span>
+      {edit && <button type="button" className={`vse-edittoggle${active ? " on" : ""}`} aria-pressed={active} data-testid="vse-edit-toggle" onClick={() => setEditing(value => !value)}>✎ Chỉnh sửa</button>}</div>
       <div className="vse-modes" role="tablist" aria-label="Chế độ hiển thị">
         {(Object.keys(modeLabel) as EditorMode[]).map(id => <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? "on" : ""} data-mode-tab={id} onClick={() => setMode(id)}>{modeLabel[id]}</button>)}
       </div>
@@ -107,7 +192,7 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
           return <button key={id} type="button" className={`${type === id ? "on" : ""}${item.empty ? " empty" : ""}${head?.type === id ? " playing" : ""}`} aria-pressed={type === id} data-section-chip={id} onClick={() => pickSection(id)} title={item.empty ? `${item.label}: chưa có dữ liệu` : `${item.label} · ${item.bars} ô`}>{item.label}</button>; })}
       </div>
       <div className="vse-tools">
-        {mode !== "arrangement" && <div className="vse-layers" role="group" aria-label="Lớp dữ liệu">{layers.map(item => <button key={item.id} type="button" className={layer === item.id ? "on" : ""} aria-pressed={layer === item.id} title={item.title} data-layer={item.id} onClick={() => setLayer(item.id)}>{item.label}</button>)}</div>}
+        {mode !== "arrangement" && <div className="vse-layers" role="group" aria-label="Lớp dữ liệu">{layers.map(item => <button key={item.id} type="button" className={shownLayer === item.id ? "on" : ""} aria-pressed={shownLayer === item.id} title={item.title} data-layer={item.id} disabled={active && item.id === "real"} onClick={() => setLayer(item.id)}>{item.label}</button>)}</div>}
         <label className="vse-zoom"><span>Zoom</span>
           <button type="button" aria-label="Thu nhỏ" onClick={() => setZoom(zoom / 1.25)}>−</button>
           <input type="range" min={zoomRange[mode][0]} max={zoomRange[mode][1]} value={zoom} aria-label="Zoom trục thời gian" onChange={event => setZoom(Number(event.target.value))} />
@@ -119,6 +204,17 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
       </div>
     </header>
 
+    {active && edit && <EditBar api={edit} tool={tool} onTool={setTool} snap={snapId} onSnap={setSnapId} quantize={quantId} onQuantize={setQuantId} selectedCount={selected.size}
+      onRunQuantize={() => run(style => quantizeEvents(style, type, selected, subdivisionTicks(quantId)))} velocity={firstSelected?.velocity}
+      onVelocity={value => run(style => updateEvents(style, type, new Map(selectedList().map(index => [index, { velocity: value }] as const))))}
+      canPaste={!!clip && !!trackId} onCopy={clipboardCtx.copy} onCut={clipboardCtx.cut} onPaste={clipboardCtx.paste} onDuplicate={clipboardCtx.duplicate} onDelete={clipboardCtx.remove}
+      onReset={() => { edit.reset(); setSelected(new Set()); setValidation(undefined); setMessage("Đã khôi phục dữ liệu gốc của bản đang mở."); }}
+      onValidate={() => setValidation(edit.validate())} validation={validation} panelOpen={panelOpen} onPanel={() => setPanelOpen(value => !value)}
+      drumChoices={mode !== "arrangement" ? drumChoices : undefined} onAddLane={hit => trackId && setExtraLanes(previous => ({ ...previous, [trackId]: [...(previous[trackId] ?? []), hit] }))}
+      barCopy={mode !== "arrangement" && trackId && section.tracks[trackId] ? { bars: section.tracks[trackId].patternBars, onCopy: (from, to) => run(style => copyBar(style, type, trackId, from, to)) } : undefined} message={message} />}
+    {active && edit && panelOpen && <TrackPanel api={edit} style={edit.style} section={type} trackId={trackId} onSelectTrack={id => select({ sectionType: type, trackId: id })} onMessage={setMessage}
+      onAddLanes={(id, lanes) => setExtraLanes(previous => ({ ...previous, [id]: lanes }))} />}
+
     {mode === "roll" && <div className="vse-trackbar" role="group" aria-label="Chọn track">
       {view.tracks.map((track, index) => <button key={track.id} type="button" className={track.id === trackId ? "on" : ""} aria-pressed={track.id === trackId} data-roll-track={track.id}
         onClick={() => select({ sectionType: type, trackId: track.id })}><b style={{ background: trackColor(index) }} aria-hidden="true" />{track.label}</button>)}
@@ -128,8 +224,8 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
     {section.empty && mode !== "arrangement" && <p className="vse-warn" role="status">{section.label} chưa có dữ liệu trong Style này.</p>}
 
     <div className="vse-scroll" ref={scroller} tabIndex={0} aria-label={`Vùng dữ liệu ${modeLabel[mode]}`} data-testid="vse-scroll">
-      {mode === "pattern" && <PatternView view={view} section={section} selection={{ ...selection, ...(trackId ? { trackId } : {}) }} onSelect={select} layer={layer} zoom={zoom} playheadTick={playheadTick} instrumentName={instrumentName} />}
-      {mode === "roll" && trackId && <PianoRollView view={view} section={section} selection={{ ...selection, trackId }} onSelect={select} layer={layer} zoom={zoom} playheadTick={playheadTick} instrumentName={instrumentName} trackId={trackId} rowHeight={rowHeight} />}
+      {mode === "pattern" && <PatternView view={view} section={section} selection={{ ...selection, ...(trackId ? { trackId } : {}) }} onSelect={select} layer={shownLayer} {...(editCtx ? { edit: editCtx } : {})} zoom={zoom} playheadTick={playheadTick} instrumentName={instrumentName} />}
+      {mode === "roll" && trackId && <PianoRollView view={view} section={section} selection={{ ...selection, trackId }} onSelect={select} layer={shownLayer} {...(editCtx ? { edit: editCtx } : {})} zoom={zoom} playheadTick={playheadTick} instrumentName={instrumentName} trackId={trackId} rowHeight={rowHeight} />}
       {mode === "arrangement" && <ArrangementView view={view} selection={selection} onSelect={select} onOpenRoll={next => { select(next); setMode("roll"); }} zoom={zoom} playhead={head} instrumentName={instrumentName} />}
     </div>
 

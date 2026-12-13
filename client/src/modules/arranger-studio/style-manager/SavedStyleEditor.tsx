@@ -17,6 +17,10 @@ import { coreInstrumentRevision } from "../style-library/sound-view";
 import { BasicMixPanel, type MixListening } from "./BasicMixPanel";
 import { StyleEditor } from "../style-editor/StyleEditor";
 import { StyleEditorPanel } from "../style-editor/StyleEditorPanel";
+import { useStyleHistory } from "../style-editor/history";
+import { validateEditedStyle } from "../style-editor/validate";
+import type { EditApi, InstrumentOption } from "../style-editor/edit-context";
+import { describeDrumSounds } from "../sff-style";
 import { ChordTimeline } from "./ChordTimeline";
 import { EditorToolbar } from "./EditorToolbar";
 import { LevelMeter } from "./LevelMeter";
@@ -27,6 +31,9 @@ import { TransportDock } from "./TransportDock";
 import { useLevels } from "./use-levels";
 import { usePlayer } from "./use-player";
 import { stateText } from "./labels";
+
+/** The 126 presets the track panel offers, in the shape the Style Editor wants. */
+const editorInstruments: readonly InstrumentOption[] = labInstrumentCatalog.map(item => ({ id: item.id, displayName: item.displayName, family: item.family, kind: item.kind, ...(item.keyRange ? { keyRange: item.keyRange as readonly [number, number] } : {}) }));
 
 const panDisplay = (value: number) => value === 0 ? "Giữa" : `${value < 0 ? "T" : "P"} ${Math.round(Math.abs(value) * 100)}`;
 
@@ -116,23 +123,26 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
   useEffect(() => { if (!visible) { player.stop(); setCurrent(undefined); } }, [visible, player]);
 
   const document = stored?.document;
+  /** R16F: MIDI edits live here until saved; the stored revision is never touched. */
+  const history = useStyleHistory(document?.style);
+  const styleNow = history.style ?? document?.style;
   const working = useMemo((): StyleDocument | undefined => {
     if (!document) return undefined;
-    let style = document.style;
+    let style = history.style ?? document.style;
     for (const [trackId, instrumentId] of Object.entries(instruments)) {
       if (style.tracks.find(track => track.id === trackId)?.instrumentId !== instrumentId) style = withTrackInstrument(style, trackId, instrumentId);
     }
     style = { ...style, title: name, tracks: style.tracks.map(track => ({ ...track, defaultMix: mixer.tracks[track.id] ?? track.defaultMix })) };
     return { ...document, meta: { ...document.meta, name, defaultTempoBpm: tempo ?? document.meta.defaultTempoBpm }, style, mixer: { masterGainDb: mixer.masterGainDb, tracks: mixer.tracks }, defaultChords: chords };
-  }, [document, instruments, mixer, name, tempo, chords]);
+  }, [document, history.style, instruments, mixer, name, tempo, chords]);
 
   /** While the administrator compares, the player hears the mixer from before the Basic Mix; the editor state is never swapped. */
   const audible = useCallback((value: MixerSettings) => listening === "before" && beforeMix ? beforeMix : value, [listening, beforeMix]);
   useEffect(() => { player.setMix(audible(mixer)); }, [player, mixer, audible]);
   useEffect(() => { if (tempo && current) player.setTempo(tempo); }, [player, tempo, current]);
 
-  const options = useMemo(() => document ? Object.fromEntries(document.style.tracks.map(track => [track.id, compatibleInstrumentIds(document.style, track.id, labSoundPack)])) : {}, [document]);
-  const sections = useMemo(() => document ? describeSections(document.style) : [], [document]);
+  const options = useMemo(() => styleNow ? Object.fromEntries(styleNow.tracks.map(track => [track.id, compatibleInstrumentIds(styleNow, track.id, labSoundPack)])) : {}, [styleNow]);
+  const sections = useMemo(() => styleNow ? describeSections(styleNow) : [], [styleNow]);
   const now = current && snapshot.phase !== "stopped" ? positionAt(current.playable.score, snapshot.tick) : undefined;
   const busy = snapshot.phase === "playing" || snapshot.phase === "loading";
 
@@ -179,7 +189,7 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
     // Solo is only a listening aid: switching it never counts as an unsaved edit and is never stored.
     if (Object.keys(change).some(key => key !== "solo")) { setTouched(true); setListening("after"); }
   }
-  const infos = useMemo(() => document ? infoFromStyle(document.style.tracks, baseline.current.tracks, id => instruments[id] ?? document.style.tracks.find(track => track.id === id)?.instrumentId ?? "") : [], [document, instruments]);
+  const infos = useMemo(() => styleNow ? infoFromStyle(styleNow.tracks, baseline.current.tracks, id => instruments[id] ?? styleNow.tracks.find(track => track.id === id)?.instrumentId ?? "") : [], [styleNow, instruments]);
   const roles = useMemo(() => classifyRoles(infos.map(info => info.evidence)), [infos]);
   const sourceMixer = baseline.current;
   function applyBasicMix(gains: Readonly<Record<string, number>>, _result: BasicMixResult) {
@@ -211,6 +221,11 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
 
   function buildDocument(form: SaveForm): StyleDocument {
     if (!working) throw new Error("Style chưa được nạp.");
+    if (history.dirty) {
+      // R16F: a Style whose MIDI was edited is checked before it is stored; an invalid one is never written.
+      const check = validateEditedStyle(working, labSoundPack, chords, tempo, working.authoring?.tracks ?? {});
+      if (check.errors.length) throw new Error(`Style đã sửa chưa hợp lệ, chưa lưu: ${check.errors.join(" ")}`);
+    }
     const title = form.name.trim();
     const stored = persistentMixer(working.mixer);
     return { ...working, meta: { ...working.meta, name: title, description: form.description, tags: form.tags, defaultTempoBpm: form.tempoBpm ?? working.meta.defaultTempoBpm },
@@ -219,15 +234,40 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
 
   if (loadError) return <p className="error" role="alert">{loadError}</p>;
   if (!stored || !working || !document) return <p className="panel pad" role="status">Đang mở Style…</p>;
-  const mixerNotesList = mixerNotes(mixer, id => document.style.tracks.find(track => track.id === id)?.label ?? id);
+  const mixerNotesList = mixerNotes(mixer, id => styleNow?.tracks.find(track => track.id === id)?.label ?? id);
   const soloActive = Object.values(mixer.tracks).some(item => item.solo && !item.mute);
   const library = new Map<string, typeof labInstrumentCatalog[number][]>();
   for (const item of labInstrumentCatalog) library.set(item.family, [...library.get(item.family) ?? [], item]);
   const status = `${stateText[stored.state]} · bản ${stored.revision}${detail?.record.publishedRevision !== undefined && stored.state !== "published" ? ` (đang xuất bản: bản ${detail.record.publishedRevision})` : ""}`;
 
+  const editApi: EditApi = {
+    style: styleNow ?? document.style, dirty: history.dirty, canUndo: history.canUndo, canRedo: history.canRedo,
+    commit: (next, change) => {
+      history.commit(next);
+      if (change?.added) {
+        const { trackId, cloneOf } = change.added;
+        const created = next.tracks.find(track => track.id === trackId);
+        setInstruments(previous => ({ ...previous, [trackId]: (cloneOf ? previous[cloneOf] : undefined) ?? created?.instrumentId ?? "" }));
+        setMixer(previous => ({ ...previous, tracks: { ...previous.tracks, [trackId]: cloneOf ? { ...(previous.tracks[cloneOf] ?? neutralMix) } : { ...neutralMix, gainDb: -3 } } }));
+        stop();
+      }
+      if (change?.removed) {
+        const gone = change.removed;
+        setInstruments(previous => Object.fromEntries(Object.entries(previous).filter(([id]) => id !== gone)));
+        setMixer(previous => ({ ...previous, tracks: Object.fromEntries(Object.entries(previous.tracks).filter(([id]) => id !== gone)) }));
+        stop();
+      }
+    },
+    undo: () => { history.undo(); }, redo: () => { history.redo(); }, reset: () => { history.reset(); stop(); },
+    setInstrument: (trackId, instrumentId) => { setInstruments(previous => ({ ...previous, [trackId]: instrumentId })); setTouched(true); stop(); },
+    validate: () => validateEditedStyle(working, labSoundPack, chords, tempo, working.authoring?.tracks ?? {}),
+    instruments: editorInstruments,
+    drumSounds: instrumentId => [...new Set(describeDrumSounds(labSoundPack, instrumentId).flatMap(sound => sound.hit ? [sound.hit] : []))],
+  };
+
   return <div className="saved-editor" data-testid="saved-style-editor">
     <EditorToolbar name={name} onName={edit(setName)} tempo={tempo} onTempo={edit(setTempo)} meter={meterLabel(document.meta.meter)}
-      libraryStatus={status} dirty={touched} onSave={() => setSaving(true)} onOpenLibrary={onOpenLibrary} onOpenFile={onOpenSource}
+      libraryStatus={status} dirty={touched || history.dirty} onSave={() => setSaving(true)} onOpenLibrary={onOpenLibrary} onOpenFile={onOpenSource}
       advancedOpen={advanced} onAdvanced={() => setAdvanced(value => !value)} />
     <p className="panel pad source-free" role="note">Đang mở từ kho Style, không cần file Yamaha. Nguồn gốc: {document.source.fileName ?? document.source.kind}.</p>
 
@@ -278,7 +318,7 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
         <div className="master-meter-row"><LevelMeter master reading={levels?.master} label="Mức Master của Style" />
           {levels?.master.clipped && <button type="button" className="clear-clip" onClick={clearClip}>Clip! Xóa cảnh báo</button>}</div></header>
       <div className="saved-tracks">
-        {document.style.tracks.map(track => {
+        {(styleNow ?? document.style).tracks.map(track => {
           const state = mixer.tracks[track.id] ?? { gainDb: 0, pan: 0, mute: false, solo: false };
           const chosen = instruments[track.id] ?? track.instrumentId;
           const allowed = new Set(options[track.id] ?? []);
@@ -310,7 +350,7 @@ export function SavedStyleEditor({ catalog, target, active: visible, onSaved, on
     </aside></div>
 
     <StyleEditorPanel defaultOpen>{() => <StyleEditor playback={working} styleId={stored.styleId} chords={chords} tempoBpm={tempo} busy={busy} instrumentName={id => labInstrumentCatalog.find(item => item.id === id)?.displayName ?? id}
-      playing={current && snapshot.phase !== "stopped" ? { score: current.playable.score, tick: snapshot.tick } : undefined} onPlaySection={play} onStop={stop} />}</StyleEditorPanel>
+      playing={current && snapshot.phase !== "stopped" ? { score: current.playable.score, tick: snapshot.tick } : undefined} onPlaySection={play} onStop={stop} edit={editApi} />}</StyleEditorPanel>
 
     {(playError || snapshot.error) && <p className="error" role="alert">{playError || snapshot.error}</p>}
     {warnings.length > 0 && <details className="panel warnings"><summary>Cảnh báo phát <span>{warnings.length}</span></summary><ul>{warnings.map(item => <li key={item}>{item}</li>)}</ul></details>}

@@ -10,8 +10,8 @@ export const metricsFor = (view: StyleView, section: SectionView, pxPerBeat: num
 };
 
 /** CSS variables the lane backgrounds read to draw the step, beat and bar lines. */
-export const gridVars = (view: StyleView, ppt: number): CSSProperties => ({
-  "--vse-step": `${view.stepTicks * ppt}px`, "--vse-beat": `${view.beatTicks * ppt}px`, "--vse-bar": `${view.barTicks * ppt}px`, "--vse-label": `${labelWidth}px`,
+export const gridVars = (view: StyleView, ppt: number, stepTicks: number = view.stepTicks): CSSProperties => ({
+  "--vse-step": `${stepTicks * ppt}px`, "--vse-beat": `${view.beatTicks * ppt}px`, "--vse-bar": `${view.barTicks * ppt}px`, "--vse-label": `${labelWidth}px`,
 } as CSSProperties);
 
 export const Ruler = memo(function Ruler({ view, section, metrics }: { view: StyleView; section: SectionView; metrics: Metrics }) {
