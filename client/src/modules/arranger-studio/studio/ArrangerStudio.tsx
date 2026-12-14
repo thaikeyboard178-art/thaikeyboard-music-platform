@@ -33,7 +33,7 @@ import {
   performanceTrackId, shiftNotes, withPerformance, type MidiInputMessage, type PartChoice, type ProjectPerformance,
 } from "./performance";
 import {
-  barsToText, changeMasterGain, changeTrackMix, compileProject, createProject, describePosition, describeTimeline, durationSeconds, effectiveMixer, formatTime, silenceTracks,
+  barsToText, changeMasterGain, changeTrackMix, compileProject, createProject, applyStart, isStartOf, describePosition, describeTimeline, durationSeconds, effectiveMixer, formatTime, silenceTracks,
   loopRange, newId, performanceInstruments, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
 } from "./project";
 import { DeviceProjectStore, projectFileName, projectFileText, readProjectFile, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
@@ -341,7 +341,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }, [dirty]);
 
   // ---- editing -------------------------------------------------------------------------------------------------------------
+  // The id of a project that was just created and not edited since: only such a project follows the Simple/Studio starting point.
+  const freshProject = useRef<string>(undefined);
   const edit = useCallback((change: (current: StudioProject) => StudioProject) => {
+    freshProject.current = undefined;
     setProject(current => current ? change(current) : current);
   }, []);
   // A candidate belongs to one project and one pinned Style.
@@ -705,7 +708,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       const published = await catalog.getPublished(summary.styleId);
       const choice: PublishedChoice = { styleId: published.styleId, revision: published.revision, categoryName: published.categoryName, contentHash: published.contentHash, document: published.document };
       if (!project) {
-        setProject(createProject(choice, nowIso()));
+        { const created = createProject(choice, nowIso(), undefined, ui.mode); freshProject.current = created.id; setProject(created); }
         setSavedKey(undefined);
         setSelected(undefined);
         setNotice({ kind: "info", text: `Dự án mới với Style “${published.document.meta.name}”. Nhập hợp âm, sắp đoạn rồi bấm Phát.` });
@@ -786,7 +789,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     if (!confirmLeave()) return;
     stop();
     if (project && document && styleState.status === "ready") {
-      const next = createProject({ styleId: project.style.styleId, revision: project.style.revision, categoryName: styleState.categoryName, contentHash: styleState.contentHash, document }, nowIso());
+      const next = createProject({ styleId: project.style.styleId, revision: project.style.revision, categoryName: styleState.categoryName, contentHash: styleState.contentHash, document }, nowIso(), undefined, ui.mode);
+      freshProject.current = next.id;
       setProject(next);
     } else setProject(undefined);
     setSavedKey(undefined);
@@ -924,6 +928,13 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
 
   // ---- R17 · workstation pieces: all of them read and write the one project state above --------------------------------------------
   const simple = ui.mode === "simple";
+  /** Changing mode never rewrites a project; only a brand-new, untouched one moves to the other mode's starting point. */
+  function changeMode(mode: "simple" | "studio") {
+    if (mode !== ui.mode && project && document && !busyPlayer && freshProject.current === project.id && isStartOf(project, document.style, ui.mode)) {
+      setProject(applyStart(project, document.style, mode));
+    }
+    ui.setMode(mode);
+  }
   const editorChords = useMemo(() => {
     if (!project) return "";
     const bars = project.harmonyMode === "section" && target?.progression.length ? target.progression : project.globalProgression;
@@ -1020,8 +1031,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       { id: "delaudio", label: "Delete Audio Take", testId: "menu-clear-audio", onSelect: clearAudioTake, disabled: !audioTake || !!audioRec, off: audioRec ? "Đang thu âm." : "Chưa có bản thu âm.", tip: "Xóa bản thu âm đã có." },
     ] },
     { id: "view", label: "View", items: [
-      { id: "simple", label: "Simple Mode", testId: "menu-view-simple", checked: simple, onSelect: () => ui.setMode("simple"), tip: "Giao diện gọn cho người mới." },
-      { id: "studio", label: "Studio Mode", testId: "menu-view-studio", checked: !simple, onSelect: () => ui.setMode("studio"), tip: "Giao diện đầy đủ: Timeline, Pattern, Piano Roll, Mixer." },
+      { id: "simple", label: "Simple Mode", testId: "menu-view-simple", checked: simple, onSelect: () => changeMode("simple"), tip: "Giao diện gọn cho người mới." },
+      { id: "studio", label: "Studio Mode", testId: "menu-view-studio", checked: !simple, onSelect: () => changeMode("studio"), tip: "Giao diện đầy đủ: Timeline, Pattern, Piano Roll, Mixer." },
       "separator",
       { id: "browser", label: browserOpen ? "Hide Style Browser" : "Show Style Browser", testId: "menu-view-browser", onSelect: toggleBrowser, tipTitle: "Style Browser", tip: "Hiện hoặc ẩn thư viện Style và danh sách dự án." },
       { id: "mixer", label: mixerOpen ? "Hide Mixer" : "Show Mixer", testId: "menu-view-mixer", onSelect: toggleMixer, tipTitle: "Mixer", tip: "Hiện hoặc ẩn Mixer." },
@@ -1103,7 +1114,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       <span className={`as-save-state${dirty ? " is-dirty" : ""}`} data-testid="save-state" data-state={!project ? "none" : dirty ? "unsaved" : "saved"} data-tip={!project ? undefined : dirty ? "Unsaved" : "Saved"}
         data-tip-body={!project ? undefined : dirty ? "Có thay đổi chưa lưu. Bấm Save để lưu vào thiết bị này." : storageNotice}>{!project ? "" : dirty ? "● Unsaved" : "✓ Saved"}</span>
       <button type="button" className="as-primary as-save" data-testid="save-project" aria-label="Lưu dự án" disabled={!project || !document} data-tip="Save" data-tip-off={needProject} data-tip-body="Lưu dự án vào thiết bị này." onClick={() => save()}>Save</button>
-      <ModeSwitch mode={ui.mode} onMode={ui.setMode} />
+      <ModeSwitch mode={ui.mode} onMode={changeMode} />
       <ThemeButton theme={ui.theme} onTheme={ui.setTheme} />
       <input ref={fileInput} type="file" accept=".json,application/json" hidden data-testid="import-input" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} />
       {layout === "medium" && <nav className="as-actions" aria-label="Khu vực">

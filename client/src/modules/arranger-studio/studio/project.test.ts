@@ -5,8 +5,8 @@ import { PlaybackSchedule } from "../schedule";
 import { testDocument } from "../style-library/test-support";
 import { toPlaybackDocument, type PlaybackDocument } from "../style-library/model";
 import {
-  barsToText, changeMasterGain, changeTrackMix, compileProject, createProject, describePosition, describeTimeline, effectiveMixer, loopRange,
-  progressionIssues, readProject, sectionCapabilities, silenceTracks, storedProject, switchStyle, textToBars, toProgression, type StudioProject,
+  applyStart, barsToText, changeMasterGain, changeTrackMix, compileProject, createProject, describePosition, describeTimeline, effectiveMixer, loopRange,
+  isStartOf, progressionIssues, readProject, sectionCapabilities, silenceTracks, storedProject, switchStyle, textToBars, toProgression, type StudioProject,
 } from "./project";
 import { DeviceProjectStore, projectFileText, readProjectFile } from "./project-storage";
 import { exportMidi, inspectMidi } from "./midi-export";
@@ -63,13 +63,62 @@ describe("R07 chord bars and quick text", () => {
   });
 });
 
+describe("R17C starting points", () => {
+  const full = () => doc({ chords: "C | Am | F | G" });
+  const shape = (project: StudioProject) => project.sections.map(section => `${section.type}${section.bars ? `:${section.bars}` : ""}`);
+
+  it("Simple: count-in 1 bar, loop on, Main A 3 + Fill A + Main B 3 + Fill B, no Intro/Outro", () => {
+    const project = createProject(choice(full()), now, undefined, "simple");
+    expect(shape(project)).toEqual(["main-a:3", "fill-a", "main-b:3", "fill-b"]);
+    expect(project.countInBars).toBe(1);
+    expect(project.loop).toEqual({ mode: "song" });
+  });
+
+  it("Studio: count-in off, loop off, Intro, Main A 3, Fill A, Main A 3, Fill B, Main B 4, Outro", () => {
+    const project = createProject(choice(full()), now, undefined, "studio");
+    expect(shape(project)).toEqual(["intro", "main-a:3", "fill-a", "main-a:3", "fill-b", "main-b:4", "outro"]);
+    expect(project.countInBars).toBe(0);
+    expect(project.loop).toEqual({ mode: "off" });
+    expect(createProject(choice(full()), now).sections.length).toBe(7);
+  });
+
+  it("only an untouched start follows the other mode; an edited project is left alone", () => {
+    const document = full();
+    const simple = createProject(choice(document), now, undefined, "simple");
+    expect(isStartOf(simple, document.style, "simple")).toBe(true);
+    expect(isStartOf(simple, document.style, "studio")).toBe(false);
+    const switched = applyStart(simple, document.style, "studio");
+    expect(isStartOf(switched, document.style, "studio")).toBe(true);
+    expect(switched.globalProgression).toEqual(simple.globalProgression);
+    const edited = { ...simple, sections: simple.sections.map((section, index) => index === 0 ? { ...section, bars: 2 } : section) };
+    expect(isStartOf(edited, document.style, "simple")).toBe(false);
+    expect(isStartOf({ ...simple, countInBars: 2 }, document.style, "simple")).toBe(false);
+  });
+
+  it("a saved project keeps its own sections, loop and count-in when read back", () => {
+    const document = full();
+    const project: StudioProject = { ...createProject(choice(document), now, undefined, "studio"), loop: { mode: "song" }, countInBars: 2 };
+    const back = readProject(JSON.parse(JSON.stringify(storedProject(project))));
+    expect(back.sections.map(section => section.type)).toEqual(project.sections.map(section => section.type));
+    expect(back.loop.mode).toBe("song");
+    expect(back.countInBars).toBe(2);
+  });
+
+  it("the Simple loop covers 8 bars; Studio runs 14 bars and ends after the Outro", () => {
+    const document = full();
+    const bars = (project: StudioProject) => compileProject(document, project).score.durationTicks / compileProject(document, project).score.barTicks;
+    expect(bars(createProject(choice(document), now, undefined, "simple"))).toBe(8);
+    expect(bars(createProject(choice(document), now, undefined, "studio"))).toBe(14);
+  });
+});
+
 describe("R07 project → engine", () => {
   it("starts from the Style: published sections only, default chords and the Admin Style Mix", () => {
     const document = doc({ sections: { "main-a": "Main A", "main-b": "Main B" }, chords: "C | Am | F | G", mixer: { masterGainDb: -7, tracks: {} } });
     const project = createProject(choice(document), now);
     expect(sectionCapabilities(document.style).map(item => item.type)).toEqual(["main-a", "main-b"]);
-    expect(project.sections.map(section => section.type)).toEqual(["main-a", "main-b", "main-a"]);
-    expect(project.sections.every(section => section.bars === 4)).toBe(true);
+    expect(project.sections.map(section => section.type)).toEqual(["main-a", "main-a", "main-b"]);
+    expect(project.sections.map(section => section.bars)).toEqual([3, 3, 4]);
     expect(project.mixer).toBeUndefined();
     expect(effectiveMixer(document, project, new Set()).masterGainDb).toBe(-7);
     expect(project.style).toMatchObject({ styleId: "style-pop", revision: 3, meter: { numerator: 4, denominator: 4 } });

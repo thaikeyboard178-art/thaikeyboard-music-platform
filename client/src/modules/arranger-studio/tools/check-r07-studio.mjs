@@ -441,7 +441,13 @@ try {
   // Timeline: bars, repeats, reorder, duplicate, delete, total length
   const rows = () => B.page.locator('[aria-label="Các đoạn trong bài"] > li');
   await B.page.getByLabel("Số ô Main A (đoạn 1)").fill("4");
-  await B.page.getByLabel("Số lần lặp Main B (đoạn 3)").selectOption("2");
+  await B.page.getByLabel("Số lần lặp Main B (đoạn 5)").selectOption("2");
+  // The default arrangement (R17C) is Main A · Fill A · Main A · Fill B · Main B; this walk-through keeps its older shape
+  // Main A · Fill A · Main B · Fill B · Main A by moving sections with the same controls a student has.
+  await B.page.getByRole("button", { name: "Đưa Main B (đoạn 5) lên", exact: true }).click();
+  await B.page.getByRole("button", { name: "Đưa Main B (đoạn 4) lên", exact: true }).click();
+  await B.page.getByRole("button", { name: "Đưa Fill B (đoạn 5) lên", exact: true }).click();
+  await B.page.getByLabel("Số ô Main A (đoạn 5)").fill("4");
   await B.page.getByRole("button", { name: "Nhân bản Fill A (đoạn 2)", exact: true }).click();
   assert.equal(await rows().count(), 6);
   await B.page.getByRole("button", { name: "Đưa Fill A (đoạn 3) xuống", exact: true }).click();

@@ -242,17 +242,29 @@ function defaultBars(document: Playback): ChordBar[] {
   }
 }
 
-/** A first arrangement from what the Style offers: Intro → Main A → Fill A → Main B → Fill B → Main A → Outro (only the sections it has). */
-export function defaultSections(style: StudioStyle, progressionBars: number): StudioSection[] {
+/** The two starting points: Simple (a looping 8-bar groove) and Studio (a full 14-bar song that stops by itself). */
+export type StartKind = "simple" | "studio";
+
+const startPlans: Record<StartKind, readonly (readonly [StudioSectionType, number | undefined])[]> = {
+  // Count-in 1 bar, loop on; Main A 3 + Fill A 1 + Main B 3 + Fill B 1 = 8 bars; no Intro/Outro.
+  simple: [["main-a", 3], ["fill-a", undefined], ["main-b", 3], ["fill-b", undefined]],
+  // Intro 1 + Main A 3 + Fill A 1 + Main A 3 + Fill B 1 + Main B 4 + Outro 1 = 14 bars; no loop, stops after the Outro.
+  studio: [["intro", undefined], ["main-a", 3], ["fill-a", undefined], ["main-a", 3], ["fill-b", undefined], ["main-b", 4], ["outro", undefined]],
+};
+
+/** Count-in and loop that go with each starting point. */
+export const startSettings = (kind: StartKind): Pick<StudioProject, "loop" | "countInBars"> =>
+  kind === "simple" ? { loop: { mode: "song" }, countInBars: 1 } : { loop: { mode: "off" }, countInBars: 0 };
+
+/** A first arrangement from what the Style offers (only the sections it has). Starting values only: every length can be edited. */
+export function defaultSections(style: StudioStyle, _progressionBars: number, kind: StartKind = "studio"): StudioSection[] {
   const has = new Set(sectionCapabilities(style).map(capability => capability.type));
-  const mainBars = Math.max(1, Math.min(maxMainBars, progressionBars));
-  const wanted: StudioSectionType[] = ["intro", "main-a", "fill-a", "main-b", "fill-b", "main-a", "outro"];
   const sections: StudioSection[] = [];
-  for (const type of wanted) {
+  for (const [type, bars] of startPlans[kind]) {
     if (!has.has(type)) continue;
     // A fill only makes sense between two mains.
     if (type.startsWith("fill") && !(has.has("main-a") || has.has("main-b"))) continue;
-    sections.push({ id: newId(type), type, ...(isMain(type) ? { bars: mainBars } : {}), repeat: 1, progression: [] });
+    sections.push({ id: newId(type), type, ...(isMain(type) && bars ? { bars } : {}), repeat: 1, progression: [] });
   }
   if (!sections.some(section => isMain(section.type))) {
     const first = sectionCapabilities(style).find(capability => capability.harmony);
@@ -261,7 +273,23 @@ export function defaultSections(style: StudioStyle, progressionBars: number): St
   return sections;
 }
 
-export function createProject(choice: PublishedChoice, now: string, title?: string): StudioProject {
+/** True when the arrangement, loop and count-in are exactly the starting point of `kind` (nothing edited yet). */
+export function isStartOf(project: StudioProject, style: StudioStyle, kind: StartKind): boolean {
+  const reference = defaultSections(style, project.globalProgression.length, kind);
+  const settings = startSettings(kind);
+  const same = project.sections.length === reference.length && project.sections.every((section, index) => {
+    const other = reference[index]!;
+    return section.type === other.type && section.bars === other.bars && section.repeat === 1 && section.progression.length === 0;
+  });
+  return same && project.loop.mode === settings.loop.mode && project.countInBars === settings.countInBars;
+}
+
+/** Re-apply a starting point to a project that was never edited: only sections, loop and count-in change. */
+export function applyStart(project: StudioProject, style: StudioStyle, kind: StartKind): StudioProject {
+  return { ...project, sections: defaultSections(style, project.globalProgression.length, kind), ...startSettings(kind) };
+}
+
+export function createProject(choice: PublishedChoice, now: string, title?: string, kind: StartKind = "studio"): StudioProject {
   const { document } = choice;
   const globalProgression = defaultBars(document);
   return {
@@ -270,7 +298,7 @@ export function createProject(choice: PublishedChoice, now: string, title?: stri
     style: { styleId: choice.styleId, revision: choice.revision, name: document.meta.name, categoryName: choice.categoryName, meter: { ...document.meta.meter },
       ...(choice.contentHash ? { contentHash: choice.contentHash } : {}) },
     tempoBpm: document.meta.defaultTempoBpm, transposeSemitones: 0, harmonyMode: "global", globalProgression,
-    sections: defaultSections(document.style, globalProgression.length), loop: { mode: "off" }, metronome: false, countInBars: 0,
+    sections: defaultSections(document.style, globalProgression.length, kind), ...startSettings(kind), metronome: false,
   };
 }
 
