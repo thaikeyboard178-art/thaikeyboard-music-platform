@@ -47,16 +47,16 @@ export function useUiPrefs(narrow: boolean) {
 }
 
 export function ModeSwitch({ mode, onMode }: { readonly mode: UiMode; readonly onMode: (mode: UiMode) => void }) {
-  return <div className="as-segmented as-mode-switch" role="group" aria-label="Chế độ giao diện" data-testid="ui-mode">
-    <button type="button" aria-pressed={mode === "simple"} data-testid="mode-simple-ui" title="Đơn giản: chọn Style, hợp âm, tempo, giọng và phát" onClick={() => onMode("simple")}>Đơn giản</button>
-    <button type="button" aria-pressed={mode === "studio"} data-testid="mode-studio-ui" title="Studio: không gian làm việc đầy đủ với Timeline, Pattern và Piano Roll" onClick={() => onMode("studio")}>Studio</button>
+  return <div className="as-segmented as-mode-switch" role="group" aria-label="Interface mode" data-testid="ui-mode">
+    <button type="button" aria-pressed={mode === "simple"} data-testid="mode-simple-ui" data-tip="Simple" data-tip-body="Giao diện gọn: hợp âm, Timeline và phát. Vẫn đủ công cụ chỉnh cấu trúc." onClick={() => onMode("simple")}>Simple</button>
+    <button type="button" aria-pressed={mode === "studio"} data-testid="mode-studio-ui" data-tip="Studio" data-tip-body="Không gian đầy đủ: thêm Pattern, Piano Roll và Mixer bên cạnh." onClick={() => onMode("studio")}>Studio</button>
   </div>;
 }
 
 export function ThemeButton({ theme, onTheme }: { readonly theme: Theme; readonly onTheme: (theme: Theme) => void }) {
   const dark = theme === "dark";
-  return <button type="button" className="as-ghost as-theme" data-testid="theme-toggle" aria-pressed={dark} aria-label={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-    title={dark ? "Giao diện sáng" : "Giao diện tối"} onClick={() => onTheme(dark ? "light" : "dark")}>{dark ? "☀" : "☾"}</button>;
+  return <button type="button" className="as-ghost as-theme" data-testid="theme-toggle" aria-pressed={dark} aria-label={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+    data-tip={dark ? "Light Mode" : "Dark Mode"} data-tip-body={dark ? "Chuyển sang giao diện sáng." : "Chuyển sang giao diện tối."} onClick={() => onTheme(dark ? "light" : "dark")}>{dark ? "☀" : "☾"}</button>;
 }
 
 /** The six Section types of an arranger keyboard. A pad of a Section the song has jumps there; one it lacks adds it (only if the Style really has it). */
@@ -67,7 +67,7 @@ export function SectionPads({ entries, capabilities, selected, playingSection, o
   readonly playingSection?: string;
   readonly onPick: (type: StudioSectionType, existingId?: string) => void;
 }) {
-  return <div className="as-pads" role="group" aria-label="Sáu loại Section" data-testid="section-pads">
+  return <div className="as-pads" role="group" aria-label="Section pads" data-testid="section-pads">
     {sectionTypes.map(type => {
       const instances = entries.filter(entry => entry.section.type === type);
       const capability = capabilities.find(item => item.type === type);
@@ -78,7 +78,7 @@ export function SectionPads({ entries, capabilities, selected, playingSection, o
       return <button key={type} type="button" className={`as-pad t-${type}${active ? " is-playing" : ""}`} data-testid={`pad-${type}`} data-in-song={instances.length}
         aria-pressed={chosen || active} disabled={!available} title={!available ? `Style này không có ${sectionLabels[type]}` : first ? `${sectionLabels[type]}: nhảy tới đoạn trong bài` : `Thêm ${sectionLabels[type]} vào bài`}
         onClick={() => onPick(type, first?.section.id)}>
-        <b>{sectionLabels[type]}</b><small>{!available ? "không có" : instances.length ? `${instances.length} đoạn` : "＋ thêm"}</small>
+        <b>{sectionLabels[type]}</b><small>{!available ? "n/a" : instances.length ? `${instances.length} in song` : "＋ add"}</small>
       </button>;
     })}
   </div>;
@@ -87,10 +87,10 @@ export function SectionPads({ entries, capabilities, selected, playingSection, o
 export type WorkTab = "song" | "editor";
 export function WorkTabs({ tab, onTab }: { readonly tab: WorkTab; readonly onTab: (tab: WorkTab) => void }) {
   const items: readonly { id: WorkTab; label: string; title: string }[] = [
-    { id: "song", label: "Hòa âm & Cấu trúc", title: "Chord Progression, Song Structure, thu MIDI và Audio" },
+    { id: "song", label: "Chords & Timeline", title: "Chord Progression, Song Structure, thu MIDI và Audio" },
     { id: "editor", label: "Pattern · Piano Roll · Arrangement", title: "Dữ liệu thật của Style: Channel Rack, Piano Roll, Velocity, Arrangement" },
   ];
-  return <div className="as-worktabs" role="tablist" aria-label="Không gian làm việc" data-testid="work-tabs">
+  return <div className="as-worktabs" role="tablist" aria-label="Workspace" data-testid="work-tabs">
     {items.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} data-testid={`worktab-${item.id}`} title={item.title} onClick={() => onTab(item.id)}>{item.label}</button>)}
   </div>;
 }
@@ -112,7 +112,7 @@ export function EditorPane({ playback, styleId, chords, tempoBpm, busy, instrume
 }) {
   return <div className="as-editor-pane" data-testid="editor-pane">
     <p className="as-hint as-editor-note">Dữ liệu thật của Style đang dùng, theo hợp âm, tempo và giọng của dự án. Chỉ xem: Style trong thư viện không bị sửa từ đây.</p>
-    <Suspense fallback={<p className="as-muted" role="status">Đang mở Pattern và Piano Roll…</p>}>
+    <Suspense fallback={<p className="as-muted" role="status">Opening Pattern and Piano Roll…</p>}>
       <StyleEditorLazy playback={playback} styleId={styleId} chords={chords} tempoBpm={tempoBpm} busy={busy} instrumentName={instrumentName} playing={playing}
         onPlaySection={onPlaySection} onStop={onStop} {...(section ? { section } : {})} />
     </Suspense>

@@ -12,6 +12,14 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { menuItem } from "./studio-menu.mjs";
 
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
+
 const require = createRequire(import.meta.url);
 const { chromium, request: playwrightRequest } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
 const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
@@ -204,11 +212,13 @@ async function openStudio(who) {
   await S(who.page).waitFor({ timeout: 60000 });
 }
 async function refreshStudioLibrary(page) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
   await page.getByTestId("studio-library-refresh").click();
   await page.waitForTimeout(500);
 }
 async function chooseStyle(page, name) {
-  await page.getByRole("button", { name: `Dùng Style ${name}`, exact: true }).click();
+  await loadStyleDialog(page, `${name}`);
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -222,12 +232,12 @@ async function quick(page, text, { expectError = false } = {}) {
 async function quickText(page) {
   await page.getByTestId("quick-open").click();
   const text = await page.getByTestId("quick-text").inputValue();
-  await page.getByRole("button", { name: "Hủy", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   return text;
 }
 async function readStudioMixer(page) {
   const tracks = await studioStrips(page).evaluateAll(rows => Object.fromEntries(rows.map(row => {
-    const volume = row.querySelector('input[type="range"][aria-label^="Âm lượng"]');
+    const volume = row.querySelector('input[type="range"][aria-label^="Volume"]');
     const pan = row.querySelector('input[type="range"][aria-label^="Pan"]');
     const pressed = cls => row.querySelector(`button.${cls}`)?.getAttribute("aria-pressed") === "true";
     // The exact values the project holds (a slider shows them rounded to its step)
@@ -305,7 +315,7 @@ try {
   // ==== 0. Member opens the Studio before anything is published ===================================================================
   await openStudio(B);
   await B.page.getByTestId("studio-welcome").waitFor();
-  await B.page.getByTestId("studio-library-empty").waitFor({ timeout: 30000 });
+  // R17D: the library is a dialog now; the empty state is checked when it is opened.
   assert.equal(await B.page.getByTestId("play").isDisabled(), true, "Play is disabled without a project");
   check("Member opens Arranger Studio (other browser, Member account): empty server library, welcome steps, Play disabled until a Style is chosen");
 
@@ -326,6 +336,7 @@ try {
     // A Draft is not in the Member's library (other browser).
     await refreshStudioLibrary(B.page);
     assert.equal(await libraryItems(B.page).filter({ hasText: item.name }).count(), 0, `${item.name} Draft hidden from the Member`);
+    await B.page.getByTestId("styles-close").click();
     assert.equal((await probe("member", "GET", `/api/styles/${styleId}`)).status, 404);
     await row.first().getByRole("button", { name: /^Xuất bản / }).click();
     const review = A.page.getByTestId("publish-check");
@@ -369,7 +380,7 @@ try {
   assert.deepEqual(shape(studio1), studioShape);
   assert.equal(studio1.loop.mode, "off");
   assert.equal(studio1.countInBars, 0);
-  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Tổng:\\s*${studioBars}\\s*ô`));
+  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Total:\\s*${studioBars}\\s*bars`));
   check("Studio Mode default: Intro 1 · Main A 3 · Fill A 1 · Main A 3 · Fill B 1 · Main B 4 · Outro 1 (sections the Style lacks are skipped), Loop OFF, Count-in OFF", shape(studio1).join(" · "));
 
   // 2. Switching to Simple on an untouched project gives the Simple start: 8 bars, Loop ON, Count-in 1 bar, no Intro/Outro.
@@ -461,9 +472,9 @@ try {
   await S(B.page).waitFor({ timeout: 60000 });
   await B.page.getByTestId("mode-simple-ui").click();
   await menuItem(B.page, "open-project");
-  await B.page.getByTestId("open-dialog").getByRole("button", { name: `Mở ${savedTitle}`, exact: true }).click();
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: `Open ${savedTitle}`, exact: true }).click();
   await B.page.getByTestId("style-banner").waitFor();
-  await B.page.waitForFunction(() => !/Đang tải Style/.test(document.querySelector('[data-testid="style-banner"]')?.textContent ?? ""), null, { timeout: 30000 });
+  await B.page.waitForFunction(() => !/Loading…/.test(document.querySelector('[data-testid="style-banner"]')?.textContent ?? ""), null, { timeout: 30000 });
   await B.page.getByTestId("count-in").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "song", countIn: "2" });
   await B.page.getByTestId("mode-studio-ui").click();
@@ -471,7 +482,7 @@ try {
   assert.deepEqual(await controls(B.page), { loop: "song", countIn: "2" });
   const reopened = await stored(B.page);
   assert(reopened.some(project => JSON.stringify(shape(project)) === JSON.stringify(studioShape) && project.loop.mode === "song" && project.countInBars === 2), "the stored project is untouched");
-  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Tổng:\\s*${studioBars}\\s*ô`));
+  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Total:\\s*${studioBars}\\s*bars`));
   await menuItem(B.page, "new-project");
   await B.page.getByTestId("loop-mode").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" }, "New Project in Studio Mode starts from the Studio defaults");

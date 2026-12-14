@@ -215,6 +215,34 @@ describe("R07 project → engine", () => {
     expect(moved.style.meter).toEqual({ numerator: 3, denominator: 4 });
     expect(barsToText(moved.globalProgression)).toBe("C | G");
   });
+
+  it("R17D · Load Style on an open project keeps the Sections, chords and name (same meter)", () => {
+    const document = doc();
+    const base = createProject(choice(document), now, "My Song");
+    const project = { ...base, globalProgression: textToBars("D | A", document.meta.meter), tempoBpm: 120 };
+    const next = switchStyle(project, choice(doc(), "style-pop-2", 1), now);
+    expect(next.sections.map(section => [section.type, section.bars ?? null, section.repeat])).toEqual(project.sections.map(section => [section.type, section.bars ?? null, section.repeat]));
+    expect(barsToText(next.globalProgression)).toBe("D | A");
+    expect(next.title).toBe("My Song");
+    expect(next.style.styleId).toBe("style-pop-2");
+  });
+
+  it("R17D · reordering Sections changes the compiled order and the exported MIDI follows the Timeline", () => {
+    const document = doc();
+    const base = createProject(choice(document), now, "Order", "simple");
+    expect(base.sections.length).toBeGreaterThanOrEqual(3);
+    const reordered = { ...base, sections: [...base.sections.slice(1), base.sections[0]] };
+    const midiOf = (project: StudioProject) => {
+      const compiled = compileProject(document, project);
+      const result = exportMidi({ score: compiled.score, mixer: effectiveMixer(document, project, new Set()), title: "Order" });
+      return inspectMidi(result.bytes);
+    };
+    const first = midiOf(base);
+    const second = midiOf(reordered);
+    const markers = (info: ReturnType<typeof inspectMidi>) => info.texts.filter(item => item.type === 6).map(item => item.text);
+    expect(markers(second)).not.toEqual(markers(first));
+    expect(markers(second).length).toBe(markers(first).length);
+  });
 });
 
 describe("R07 project storage on this device", () => {

@@ -306,3 +306,8 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - Simple: Count-in 1 ô, Loop bật, Main A 3 · Fill A 1 · Main B 3 · Fill B 1 = 8 ô, không Intro/Outro. Studio: Count-in tắt, Loop tắt, Intro 1 · Main A 3 · Fill A 1 · Main A 3 · Fill B 1 · Main B 4 · Outro 1 = 14 ô, tự dừng sau Outro. Chỉ là giá trị khởi tạo, vẫn sửa được.
 - Dự án đã lưu không bị đổi; đổi chế độ chỉ chuyển dự án vừa tạo và chưa sửa. Count-in chỉ chạy lúc bấm Play, không lặp theo Loop. Style thiếu Section nào thì bỏ Section đó.
 - Kiểm thử: Arranger 543 (+3 bỏ qua), full 2140 (+3 bỏ qua), Chromium `tools/check-r17c-defaults.mjs` 9. Hồi quy lần đầu 1 lỗi (test r07 mã hóa mặc định cũ, đã sửa, chạy lại 30/30). Xem [Audit R17C](docs/arranger-studio/audits/MT-05V2-R17C-AUDIT.md).
+
+## Arranger Studio V2 — MT-05V2.R17D (Timeline kéo thả, Load Style, header)
+- Một Timeline Editor dùng chung cho Simple và Studio: Section có màu, rộng theo số ô, kéo thả bằng chuột và cảm ứng (chèn đầu/giữa/cuối, đổi thứ tự, vạch chèn), thêm/xóa/đổi số ô; dữ liệu lưu, thứ tự phát và MIDI xuất đều đi theo. Mặc định Simple (R17C) và Studio không đổi.
+- Bỏ cột Style Library: File ▸ Load Style mở hộp chọn Style (dùng lại thư viện cũ). Header: menu trái, tên dự án giữa, Save + Simple/Studio phải; menu dựng bằng Portal nên không bị che. Giao diện Studio dùng tiếng Anh; giải thích/cảnh báo giữ tiếng Việt; bỏ các banner và đoạn giải thích dài (hợp âm giải thích qua tooltip).
+- Kiểm thử: Arranger 545 (+3 bỏ qua), full 2142 (+3 bỏ qua), Chromium `tools/check-r17d-ux.mjs` 24. Hồi quy lần đầu: 10 test Chromium cũ rớt vì nhãn/cột Style đổi (đã cập nhật theo thiết kế mới, ghi trong Audit); sau đó 34/34. Xem [Audit R17D](docs/arranger-studio/audits/MT-05V2-R17D-AUDIT.md).

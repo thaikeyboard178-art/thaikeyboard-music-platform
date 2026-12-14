@@ -73,8 +73,8 @@ describe("takes", () => {
     expect(shiftNotes(old.slice(0, 2), -100)).toEqual([{ key: 60, velocity: 80, startTick: 0, endTick: 380 }, { key: 62, velocity: 80, startTick: 300, endTick: 1100 }]);
     // +30 ms of measured latency at 1 ms per tick is heard 30 ticks late: notes move 30 ticks earlier.
     expect(latencyToTicks(30, 0.001)).toBe(-30);
-    expect(describePerformance(old, 960)).toBe("4 nốt · ô 1–4");
-    expect(describePerformance([], 960)).toBe("Chưa có phần biểu diễn.");
+    expect(describePerformance(old, 960)).toBe("4 notes · bars 1–4");
+    expect(describePerformance([], 960)).toBe("No performance yet.");
   });
 });
 

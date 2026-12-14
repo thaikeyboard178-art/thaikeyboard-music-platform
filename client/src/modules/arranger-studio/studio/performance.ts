@@ -206,10 +206,10 @@ export function mixerForPart(mixer: MixerSettings, part: PartChoice): MixerSetti
 }
 
 export function describePerformance(notes: readonly PerformanceNote[], barTicks: number): string {
-  if (!notes.length) return "Chưa có phần biểu diễn.";
+  if (!notes.length) return "No performance yet.";
   const first = Math.floor(notes[0].startTick / barTicks) + 1;
   const last = Math.floor(Math.max(...notes.map(note => note.endTick - 1)) / barTicks) + 1;
-  return `${notes.length} nốt · ô ${first}–${last}`;
+  return `${notes.length} notes · bars ${first}–${last}`;
 }
 
 // ---- reading from storage --------------------------------------------------------------------------------------------------------

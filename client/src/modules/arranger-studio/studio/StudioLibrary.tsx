@@ -49,19 +49,18 @@ export function StudioLibrary({ catalog, currentStyleId, previewing, onPreview, 
   useEffect(() => { if (categoryId && categories.length && !categories.some(item => item.category.id === categoryId)) setCategoryId(""); }, [categories, categoryId]);
 
   return <div className="as-library" data-testid="studio-library">
-    <div className="as-panel-head">
-      <h2>Thư viện Style</h2>
-      <button type="button" className="as-ghost" data-testid="studio-library-refresh" onClick={() => void refresh()} aria-label="Làm mới thư viện">↻</button>
+    <div className="as-library-search">
+      <input className="as-search" type="search" aria-label="Search Styles" placeholder="Search name, description, tag…" value={query} onChange={event => setQuery(event.target.value)} />
+      <button type="button" className="as-ghost" data-testid="studio-library-refresh" onClick={() => void refresh()} aria-label="Refresh" data-tip="Refresh" data-tip-body="Tải lại danh sách Style đã xuất bản.">↻</button>
     </div>
-    <input className="as-search" type="search" aria-label="Tìm Style" placeholder="Tìm theo tên, mô tả, tag…" value={query} onChange={event => setQuery(event.target.value)} />
-    <div className="as-chips" role="group" aria-label="Thể loại">
-      <button type="button" aria-pressed={!categoryId} onClick={() => setCategoryId("")}>Tất cả</button>
+    <div className="as-chips" role="group" aria-label="Genres">
+      <button type="button" aria-pressed={!categoryId} onClick={() => setCategoryId("")}>All</button>
       {categories.map(({ category, styles: count }) => <button key={category.id} type="button" aria-pressed={categoryId === category.id}
         onClick={() => setCategoryId(category.id)}>{category.name}<small>{count}</small></button>)}
     </div>
     {error && <p className="as-error" role="alert" data-testid="studio-library-error">{error}</p>}
-    {loaded && !error && styles.length === 0 && <p className="as-empty" data-testid="studio-library-empty">{categories.length === 0 ? "Chưa có Style nào được xuất bản." : "Không có Style phù hợp."}</p>}
-    <ul className="as-style-list" aria-label="Danh sách Style">
+    {loaded && !error && styles.length === 0 && <p className="as-empty" data-testid="studio-library-empty">{categories.length === 0 ? "No published Styles yet." : "No matching Styles."}</p>}
+    <ul className="as-style-list" aria-label="Styles">
       {styles.map(style => {
         const isPreview = previewing === style.styleId;
         return <li key={style.styleId} data-style-id={style.styleId} className={currentStyleId === style.styleId ? "is-current" : ""}>
@@ -71,10 +70,10 @@ export function StudioLibrary({ catalog, currentStyleId, previewing, onPreview, 
             {style.description && <p>{style.description}</p>}
           </div>
           <div className="as-style-actions">
-            <button type="button" className="as-ghost" aria-pressed={isPreview} aria-label={isPreview ? `Dừng nghe thử ${style.name}` : `Nghe thử ${style.name}`}
+            <button type="button" className="as-ghost" aria-pressed={isPreview} aria-label={isPreview ? `Stop preview ${style.name}` : `Preview ${style.name}`}
               onClick={() => isPreview ? onStopPreview() : onPreview(style)}>{isPreview ? "■" : "▶"}</button>
-            <button type="button" className="as-primary" aria-label={`Dùng Style ${style.name}`} onClick={() => onChoose(style)}>
-              {currentStyleId === style.styleId ? "Đang dùng" : "Dùng"}</button>
+            <button type="button" className="as-primary" aria-label={`Load Style ${style.name}`} onClick={() => onChoose(style)}>
+              {currentStyleId === style.styleId ? "Current" : "Load"}</button>
           </div>
         </li>;
       })}

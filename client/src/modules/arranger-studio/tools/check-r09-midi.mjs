@@ -20,6 +20,14 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
+
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
 const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
@@ -218,7 +226,7 @@ const S = page => page.getByTestId("arranger-studio");
 async function openStudioWithStyle(page) {
   await page.goto(`${origin}/arranger-studio`);
   await S(page).waitFor({ timeout: 60000 });
-  await page.getByRole("button", { name: "Dùng Style Fixture Pop R09", exact: true }).click({ timeout: 30000 });
+  await loadStyleDialog(page, "Fixture Pop R09", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R09" }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -290,7 +298,7 @@ try {
   assert.equal(await B.page.getByTestId("midi-input").locator("option:checked").innerText(), "Đàn thử R09");
   assert.equal(await stripOf(B.page).count(), 0, "no performance strip before anything is recorded");
   await B.page.getByTestId("record").click();
-  await B.page.getByTestId("record").filter({ hasText: "Dừng ghi" }).waitFor();
+  await B.page.getByTestId("record").filter({ hasText: "Stop recording" }).waitFor();
   // Bar 2, beat 1: a single note; bar 3: an E minor triad (a chord that is NOT the written F) held with the sustain pedal.
   await waitForBar(B.page, 2, 1);
   // The position readout follows the audio clock; the recorder uses the moment the student HEARS (after the output latency).
@@ -313,10 +321,10 @@ try {
   await B.page.evaluate(() => { for (const key of [64, 67, 71]) window.__midiSend([0x80, key, 0]); });
   const heardWhileChordHeld = await chordsHeard(B.page, 500);
   await B.page.evaluate(() => window.__midiSend([0xb0, 64, 0]));
-  assert.match((await B.page.getByTestId("performance-summary").innerText()), /Đang ghi · [1-4] nốt/);
+  assert.match((await B.page.getByTestId("performance-summary").innerText()), /Recording · [1-4] notes/);
   await waitForBar(B.page, 4, 1);
   await B.page.getByTestId("record").click();
-  await B.page.getByTestId("performance-summary").filter({ hasText: "4 nốt · ô 2–3" }).waitFor({ timeout: 10000 });
+  await B.page.getByTestId("performance-summary").filter({ hasText: "4 notes · bars 2–3" }).waitFor({ timeout: 10000 });
   assert(heardWhileChordHeld.every(chord => chord === "F"), `bar 3 stays F while E minor is played: ${heardWhileChordHeld}`);
   report.observations.afterTake = await B.page.getByTestId("record").evaluate(element => ({ disabled: element.disabled, title: element.title, text: element.textContent }));
   assert(await B.page.getByTestId("record").isEnabled(), `● Ghi is ready again after a take: ${JSON.stringify(report.observations.afterTake)}`);
@@ -365,8 +373,8 @@ try {
   // ==== 5. Punch-in, nudge, instrument ===============================================================================================
   await B.page.getByTestId("stop").click().catch(() => undefined);
   // Start at bar 3 (the timeline's Main A begins there? seek by the position slider: 2/16 of the song is bar 3 of 16 bars).
-  const totalBars = await B.page.evaluate(() => Number(/Tổng: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
-  await B.page.getByLabel("Vị trí trong bài").evaluate((element, fraction) => {
+  const totalBars = await B.page.evaluate(() => Number(/Total: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
+  await B.page.getByLabel("Song position").evaluate((element, fraction) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(Math.round(fraction * 1000)));
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, 2 / totalBars);
@@ -377,7 +385,7 @@ try {
   await B.page.evaluate(() => window.__midiSend([0x80, 79, 0]));
   await waitForBar(B.page, 4, 1);
   await B.page.getByTestId("record").click();
-  await B.page.getByTestId("performance-summary").filter({ hasText: "2 nốt · ô 2–3" }).waitFor({ timeout: 10000 });
+  await B.page.getByTestId("performance-summary").filter({ hasText: "2 notes · bars 2–3" }).waitFor({ timeout: 10000 });
   await B.page.getByTestId("save-project").click();
   stored = (await storedProjects(B.page))[0];
   assert.deepEqual(stored.performance.notes.map(note => note.key), [72, 79], "punch-in from bar 3 replaced the triad, kept bar 2");
@@ -398,8 +406,8 @@ try {
   await B.page.reload();
   await S(B.page).waitFor({ timeout: 60000 });
   await menuItem(B.page, "open-project");
-  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
-  await B.page.getByTestId("performance-summary").filter({ hasText: "2 nốt · ô 2–3" }).waitFor({ timeout: 30000 });
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
+  await B.page.getByTestId("performance-summary").filter({ hasText: "2 notes · bars 2–3" }).waitFor({ timeout: 30000 });
   await stripOf(B.page).waitFor();
   // The keyboard is not connected after the reload: the performance can still be played, edited and exported.
   await B.page.getByTestId("midi-connect").waitFor();
@@ -433,9 +441,9 @@ try {
 
   // ==== 8. Clear =============================================================================================================
   await B.page.getByTestId("performance-clear").click();
-  await B.page.getByTestId("performance-summary").filter({ hasText: "Chưa có phần biểu diễn." }).waitFor();
+  await B.page.getByTestId("performance-summary").filter({ hasText: "No performance yet." }).waitFor();
   assert.equal(await stripOf(B.page).count(), 0);
-  check("'Xóa phần biểu diễn' (confirmed) removes the notes and the mixer strip");
+  check("'Delete MIDI take' (confirmed) removes the notes and the mixer strip");
 
   // Leaving stops every sound (MIDI listener included).
   await B.page.getByTestId("play").click();

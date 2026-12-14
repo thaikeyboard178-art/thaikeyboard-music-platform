@@ -19,7 +19,7 @@ export interface StudioMixerProps {
   readonly onClearClip: () => void;
 }
 
-const panText = (pan: number) => Math.abs(pan) < 0.005 ? "Giữa" : pan < 0 ? `Trái ${Math.round(-pan * 100)}` : `Phải ${Math.round(pan * 100)}`;
+const panText = (pan: number) => Math.abs(pan) < 0.005 ? "Center" : pan < 0 ? `Left ${Math.round(-pan * 100)}` : `Right ${Math.round(pan * 100)}`;
 const dbText = (db: number) => `${db > 0 ? "+" : ""}${db.toFixed(1)} dB`;
 
 /**
@@ -31,9 +31,9 @@ export function StudioMixer(props: StudioMixerProps) {
   return <div className="as-mixer" data-testid="studio-mixer">
     <div className="as-panel-head">
       <h2>Mixer</h2>
-      <button type="button" className="as-ghost" data-testid="mixer-reset" disabled={!props.customized} onClick={props.onReset}>Về mix của Style</button>
+      <button type="button" className="as-ghost" data-testid="mixer-reset" disabled={!props.customized} onClick={props.onReset}>Reset to Style mix</button>
     </div>
-    <p className="as-hint" data-testid="mixer-scope">{props.customized ? "Mix riêng của dự án này." : "Đang dùng mix gốc của Style (do Admin đặt)."} Thay đổi chỉ lưu vào dự án của bạn, không sửa Style trong thư viện.</p>
+    <p className="as-hint" data-testid="mixer-scope" data-tip={props.customized ? "Project mix" : "Style mix"} data-tip-body="Thay đổi chỉ lưu vào dự án của bạn, không sửa Style trong thư viện.">{props.customized ? "Project mix" : "Style mix"}</p>
     <ul className="as-strips">
       {props.tracks.map((track, index) => {
         const mix = props.mixer.tracks[track.id] ?? { gainDb: 0, pan: 0, mute: false, solo: false };
@@ -43,15 +43,15 @@ export function StudioMixer(props: StudioMixerProps) {
         return <li key={track.id} data-track-id={track.id} data-gain-db={mix.gainDb} data-pan={mix.pan} data-out-of-range={outside || undefined} className={silent ? "is-silent" : ""}>
           <div className="as-strip-head">
             <span><b><i className="as-trk" style={{ background: trackColor(index) }} aria-hidden="true" />{name}</b><small>{track.role === "audio" ? "Micro / audio interface" : instrumentLabels[track.instrumentId] ?? track.instrumentId}</small>
-              {outside && <small className="as-range-badge" title="Nốt nhạc vượt âm vực của âm sắc — track tạm tắt">Ngoài âm vực · tạm tắt</small>}</span>
+              {outside && <small className="as-range-badge" title="Nốt nhạc vượt âm vực của âm sắc — track tạm tắt">Out of range · muted</small>}</span>
             <span className="as-ms">
-              <button type="button" className="as-mute" aria-pressed={mix.mute} aria-label={`Tắt tiếng ${name}`} onClick={() => props.onTrack(track.id, { mute: !mix.mute })}>M</button>
+              <button type="button" className="as-mute" aria-pressed={mix.mute} aria-label={`Mute ${name}`} onClick={() => props.onTrack(track.id, { mute: !mix.mute })}>M</button>
               <button type="button" className="as-solo" aria-pressed={mix.solo} aria-label={`Solo ${name}`} onClick={() => props.onSolo(track.id)}>S</button>
             </span>
           </div>
           <LevelMeter reading={props.levels?.tracks[track.id]} label={`Mức âm ${name}`} />
-          <label className="as-fader"><span>Âm lượng</span>
-            <input type="range" min={-60} max={6} step={0.1} value={mix.gainDb} aria-label={`Âm lượng ${name}`} aria-valuetext={dbText(mix.gainDb)}
+          <label className="as-fader"><span>Volume</span>
+            <input type="range" min={-60} max={6} step={0.1} value={mix.gainDb} aria-label={`Volume ${name}`} aria-valuetext={dbText(mix.gainDb)}
               onChange={event => props.onTrack(track.id, { gainDb: Number(event.target.value) })} />
             <output>{dbText(mix.gainDb)}</output></label>
           <label className="as-fader"><span>Pan</span>
@@ -62,11 +62,11 @@ export function StudioMixer(props: StudioMixerProps) {
       })}
     </ul>
     <div className="as-master" data-gain-db={props.mixer.masterGainDb}>
-      <div className="as-strip-head"><span><b>Master</b><small>Tổng</small></span>
-        <button type="button" className="as-ghost" onClick={props.onClearClip} aria-label="Xóa cảnh báo clip">Xóa clip</button></div>
-      <LevelMeter reading={props.levels?.master} label="Mức âm tổng" master />
-      <label className="as-fader"><span>Âm lượng tổng</span>
-        <input type="range" min={-32} max={6} step={0.1} value={props.mixer.masterGainDb} aria-label="Âm lượng tổng" aria-valuetext={dbText(props.mixer.masterGainDb)}
+      <div className="as-strip-head"><span><b>Master</b><small>Master</small></span>
+        <button type="button" className="as-ghost" onClick={props.onClearClip} aria-label="Clear clip warning">Clear clip</button></div>
+      <LevelMeter reading={props.levels?.master} label="Master level" master />
+      <label className="as-fader"><span>Master volume</span>
+        <input type="range" min={-32} max={6} step={0.1} value={props.mixer.masterGainDb} aria-label="Master volume" aria-valuetext={dbText(props.mixer.masterGainDb)}
           onChange={event => props.onMaster(Number(event.target.value))} />
         <output>{dbText(props.mixer.masterGainDb)}</output></label>
     </div>

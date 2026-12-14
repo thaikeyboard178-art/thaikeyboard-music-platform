@@ -21,6 +21,14 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
+
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
 const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
@@ -237,7 +245,7 @@ const S = page => page.getByTestId("arranger-studio");
 async function openStudioWithStyle(page) {
   await page.goto(`${origin}/arranger-studio`);
   await S(page).waitFor({ timeout: 60000 });
-  await page.getByRole("button", { name: "Dùng Style Fixture Pop R11", exact: true }).click({ timeout: 30000 });
+  await loadStyleDialog(page, "Fixture Pop R11", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R11" }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -293,9 +301,9 @@ function wavOnset(bytes, threshold = 0.02) {
   return { rate, firstSeconds: first < 0 ? undefined : first / rate, peak, seconds: (bytes.length - 44) / 2 / channels / rate };
 }
 async function seekToBar(page, bar) {
-  const totalBars = await page.evaluate(() => Number(/Tổng: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
+  const totalBars = await page.evaluate(() => Number(/Total: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
   const value = Math.ceil((bar - 1) * 1000 / totalBars) + 1;
-  await page.getByLabel("Vị trí trong bài").evaluate((element, v) => {
+  await page.getByLabel("Song position").evaluate((element, v) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(v));
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
@@ -327,10 +335,10 @@ try {
   await B.page.getByTestId("audio-device").waitFor();
   await seekToBar(B.page, 2);
   await B.page.getByTestId("audio-record").click();
-  await B.page.getByTestId("audio-record").filter({ hasText: "Dừng thu" }).waitFor();
+  await B.page.getByTestId("audio-record").filter({ hasText: "Stop" }).waitFor();
   await waitForBar(B.page, 4, 1);
   await B.page.getByTestId("audio-record").click();
-  await B.page.getByTestId("audio-summary").filter({ hasText: /^Bản thu 0:0[4-6] · từ ô 2 · 90 BPM$/ }).waitFor({ timeout: 15000 });
+  await B.page.getByTestId("audio-summary").filter({ hasText: /^Take 0:0[4-6] · from bar 2 · 90 BPM$/ }).waitFor({ timeout: 15000 });
   await B.page.getByTestId("save-project").click();
   const take = (await storedProjects(B.page))[0].audioTake;
   const spt = 60 / (960 * 90);
@@ -342,18 +350,18 @@ try {
   await menuItem(B.page, "export-menu");
   const dialog = B.page.getByTestId("export-dialog");
   assert(await dialog.getByTestId("export-format-wav").isChecked(), "WAV is the default, as in R07");
-  assert.equal(await dialog.getByTestId("export-wav").innerText(), "Âm thanh WAV (nhạc đệm)");
+  assert.equal(await dialog.getByTestId("export-wav").innerText(), "WAV · backing");
   const credit = dialog.getByTestId("mp3-credit");
   assert.match(await credit.innerText(), /LAME[\s\S]*LGPL/);
   assert.equal(await credit.getByRole("link").getAttribute("href"), "https://lame.sourceforge.net/");
   assert.equal(encoderRequests.length, 0, `the MP3 encoder is not loaded before an MP3 export: ${encoderRequests}`);
   await dialog.getByTestId("export-format-mp3").check();
-  assert.equal(await dialog.getByTestId("export-wav").innerText(), "Âm thanh MP3 (nhạc đệm)");
-  assert.match(await dialog.getByTestId("export-wav-all").innerText(), /^MP3 nhạc đệm \+ bản thu$/);
-  assert.match(await dialog.getByTestId("export-wav-take").innerText(), /^MP3 chỉ bản thu$/);
+  assert.equal(await dialog.getByTestId("export-wav").innerText(), "MP3 · backing");
+  assert.match(await dialog.getByTestId("export-wav-all").innerText(), /^MP3 · backing \+ take$/);
+  assert.match(await dialog.getByTestId("export-wav-take").innerText(), /^MP3 · take only$/);
   assert.match(await dialog.getByTestId("export-midi").innerText(), /MIDI/);
   await shot(B.page, "r11-export-dialog");
-  await dialog.getByRole("button", { name: "Đóng" }).click();
+  await dialog.getByRole("button", { name: "Close" }).click();
   check("The export dialog offers WAV (default) or MP3 for every audio button, credits LAME with a link; the encoder is not loaded yet");
 
   // ==== 3. Accompaniment as MP3 ===================================================================================================
@@ -364,7 +372,7 @@ try {
   });
   await menuItem(B.page, "export-menu");
   assert(await B.page.getByTestId("export-format-mp3").isChecked(), "the format chosen stays chosen while the Studio is open");
-  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
   const mp3 = await downloadOf(B.page, "export-wav");
   assert.match(mp3.name, /^[A-Za-z0-9-]+\.mp3$/);
   const frame = firstFrame(mp3.bytes);
@@ -411,7 +419,7 @@ try {
   // ==== 5. Back to WAV =============================================================================================================
   await menuItem(B.page, "export-menu");
   await B.page.getByTestId("export-format-wav").check();
-  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
   const wavAfter = await downloadOf(B.page, "export-wav");
   assert.match(wavAfter.name, /\.wav$/);
   const wavAgain = await downloadOf(B.page, "export-wav");
@@ -431,11 +439,11 @@ try {
   await B.page.reload();
   await S(B.page).waitFor({ timeout: 60000 });
   await menuItem(B.page, "open-project");
-  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
-  await B.page.getByTestId("audio-summary").filter({ hasText: "từ ô 2" }).waitFor({ timeout: 30000 });
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
+  await B.page.getByTestId("audio-summary").filter({ hasText: "from bar 2" }).waitFor({ timeout: 30000 });
   await menuItem(B.page, "export-menu");
   assert(await B.page.getByTestId("export-format-wav").isChecked(), "a new visit starts on WAV, as in R07");
-  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
   check("Back to WAV gives the WAV exported before (same header and length, every sample within 1 step of 16 bits, as two WAV exports in a row); a new visit starts on WAV",
     `${beforeVsAfter.count} samples differ by 1 step (two WAV exports in a row: ${afterVsAgain.count})`);
 

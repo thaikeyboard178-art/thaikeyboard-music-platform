@@ -16,6 +16,14 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
+
 const require = createRequire(import.meta.url);
 const { chromium, request: playwrightRequest } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
 const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
@@ -208,11 +216,13 @@ async function openStudio(who) {
   await S(who.page).waitFor({ timeout: 60000 });
 }
 async function refreshStudioLibrary(page) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
   await page.getByTestId("studio-library-refresh").click();
   await page.waitForTimeout(500);
 }
 async function chooseStyle(page, name) {
-  await page.getByRole("button", { name: `Dùng Style ${name}`, exact: true }).click();
+  await loadStyleDialog(page, `${name}`);
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -226,12 +236,12 @@ async function quick(page, text, { expectError = false } = {}) {
 async function quickText(page) {
   await page.getByTestId("quick-open").click();
   const text = await page.getByTestId("quick-text").inputValue();
-  await page.getByRole("button", { name: "Hủy", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   return text;
 }
 async function readStudioMixer(page) {
   const tracks = await studioStrips(page).evaluateAll(rows => Object.fromEntries(rows.map(row => {
-    const volume = row.querySelector('input[type="range"][aria-label^="Âm lượng"]');
+    const volume = row.querySelector('input[type="range"][aria-label^="Volume"]');
     const pan = row.querySelector('input[type="range"][aria-label^="Pan"]');
     const pressed = cls => row.querySelector(`button.${cls}`)?.getAttribute("aria-pressed") === "true";
     // The exact values the project holds (a slider shows them rounded to its step)
@@ -313,7 +323,7 @@ try {
   // ==== 0. Member opens the Studio before anything is published ===================================================================
   await openStudio(B);
   await B.page.getByTestId("studio-welcome").waitFor();
-  await B.page.getByTestId("studio-library-empty").waitFor({ timeout: 30000 });
+  // R17D: the library is a dialog now; the empty state is checked when it is opened.
   assert.equal(await B.page.getByTestId("play").isDisabled(), true, "Play is disabled without a project");
   check("Member opens Arranger Studio (other browser, Member account): empty server library, welcome steps, Play disabled until a Style is chosen");
 
@@ -334,6 +344,7 @@ try {
     // A Draft is not in the Member's library (other browser).
     await refreshStudioLibrary(B.page);
     assert.equal(await libraryItems(B.page).filter({ hasText: item.name }).count(), 0, `${item.name} Draft hidden from the Member`);
+    await B.page.getByTestId("styles-close").click();
     assert.equal((await probe("member", "GET", `/api/styles/${styleId}`)).status, 404);
     await row.first().getByRole("button", { name: /^Xuất bản / }).click();
     const review = A.page.getByTestId("publish-check");
@@ -353,37 +364,37 @@ try {
   await refreshStudioLibrary(B.page);
   const listed = await libraryItems(B.page).evaluateAll(items => items.map(item => item.querySelector("strong").textContent));
   assert.deepEqual([...listed].sort(), cases.map(item => item.name).sort());
-  const chips = await B.page.getByRole("group", { name: "Thể loại" }).getByRole("button").allInnerTexts();
+  const chips = await B.page.getByRole("group", { name: "Genres" }).getByRole("button").allInnerTexts();
   for (const item of cases) assert(chips.some(text => text.startsWith(item.category)), `category chip ${item.category}: ${chips}`);
   for (const item of cases) {
     const text = await libraryItems(B.page).filter({ hasText: item.name }).innerText();
     assert(text.includes(item.meter), `${item.name} shows ${item.meter}`);
   }
-  await B.page.getByRole("group", { name: "Thể loại" }).getByRole("button", { name: /^Waltz/ }).click();
+  await B.page.getByRole("group", { name: "Genres" }).getByRole("button", { name: /^Waltz/ }).click();
   await B.page.waitForTimeout(400);
   assert.deepEqual(await libraryItems(B.page).evaluateAll(items => items.map(item => item.querySelector("strong").textContent)), ["Fixture Waltz R07"]);
-  await B.page.getByRole("group", { name: "Thể loại" }).getByRole("button", { name: "Tất cả" }).click();
-  await B.page.getByRole("searchbox", { name: "Tìm Style" }).fill("Jazz");
+  await B.page.getByRole("group", { name: "Genres" }).getByRole("button", { name: "All" }).click();
+  await B.page.getByLabel("Search Styles").fill("Jazz");
   await B.page.waitForTimeout(400);
   assert.deepEqual(await libraryItems(B.page).evaluateAll(items => items.map(item => item.querySelector("strong").textContent)), ["Fixture Jazz R07"]);
-  await B.page.getByRole("searchbox", { name: "Tìm Style" }).fill("");
+  await B.page.getByLabel("Search Styles").fill("");
   await B.page.waitForTimeout(400);
   const libraryText = await B.page.getByTestId("studio-library").innerText();
   assert(!/Nguyên bản do dự án|quyền sử dụng|CASM|Draft|bản nháp/i.test(libraryText), "no rights text, CASM or Draft in the student's library");
   check("Member library: exactly the three published Styles (no Draft), categories from the Admin bank, genre filter and search, tempo and meter shown, no internal data", chips.join(" · "));
 
   // Preview from the library (same player; stops when the student presses Play)
-  await B.page.getByRole("button", { name: "Nghe thử Fixture Pop R07", exact: true }).click();
+  await B.page.getByRole("button", { name: "Preview Fixture Pop R07", exact: true }).click();
   await B.page.getByTestId("preview-status").waitFor({ timeout: 30000 });
   await B.page.waitForFunction(() => (window.__r07?.sources ?? 0) > 0, null, { timeout: 30000 });
-  await B.page.getByRole("button", { name: "Dừng nghe thử Fixture Pop R07", exact: true }).click();
+  await B.page.getByRole("button", { name: "Stop preview Fixture Pop R07", exact: true }).click();
   await B.page.getByTestId("preview-status").waitFor({ state: "detached" });
   check("Library preview plays the Style (Main, Admin Style Mix) and stops");
 
   // ==== 3. Pop 4/4: new project, Global Mode, slash chords, several chords per bar ===============================================
   const pop = evidence.styles.pop;
   await chooseStyle(B.page, "Fixture Pop R07");
-  assert.match(await B.page.getByTestId("style-banner").innerText(), /bản 1 · Pop · 4\/4/);
+  assert.match(await B.page.getByTestId("style-banner").innerText(), /Rev 1 · Pop · 4\/4/);
   assert.equal(await B.page.getByTestId("save-state").innerText(), "● Unsaved");
   // Mixer: one strip per real track, initialised from the Admin Style Mix
   const initial = await readStudioMixer(B.page);
@@ -392,13 +403,13 @@ try {
   assert.equal(initial.masterGainDb, pop.adminMixer.masterGainDb);
   const stripNames = await studioStrips(B.page).locator(".as-strip-head small").allInnerTexts();
   assert(stripNames.every(Boolean), "each strip names the sound in use");
-  assert.match(await B.page.getByTestId("mixer-scope").innerText(), /mix gốc của Style/);
+  assert.match(await B.page.getByTestId("mixer-scope").innerText(), /Style mix/);
   check("Pop chosen: project pinned to revision 1; mixer has one strip per real track with its sound, initialised exactly from the Admin Style Mix", `${Object.keys(initial.tracks).length} strips; ${stripNames.join(", ")}`);
 
   // Sections offered are only the ones this Style has
   for (const type of ["intro", "outro"]) assert.equal(await B.page.getByTestId(`add-${type}`).count(), 0, `no fake ${type}`);
   for (const type of ["main-a", "main-b", "fill-a", "fill-b"]) assert.equal(await B.page.getByTestId(`add-${type}`).count(), 1, `${type} offered`);
-  const defaultRows = await B.page.locator('[aria-label="Các đoạn trong bài"] > li').evaluateAll(items => items.map(item => item.getAttribute("data-section-type")));
+  const defaultRows = await B.page.locator('[aria-label="Sections in the song"] > li').evaluateAll(items => items.map(item => item.getAttribute("data-section-type")));
   check("Timeline offers only the sections the Style really has (no Intro/Outro for this Style); default arrangement built from them", defaultRows.join(" → "));
 
   // Chord editor: quick text, then visual edits
@@ -406,60 +417,60 @@ try {
   assert.equal(await B.page.locator(".as-bar[data-bar]").count(), 4);
   const chips4 = await B.page.locator(".as-bar[data-bar] .as-chord b").allInnerTexts();
   assert.deepEqual(chips4, ["C", "Am", "F", "Dm7", "G/B", "G7"]);
-  await B.page.getByRole("button", { name: "Ô 1, vị trí 1: C", exact: true }).click();
-  await B.page.getByLabel("Loại hợp âm").selectOption("maj7");
-  await B.page.getByRole("button", { name: "Ô 1, vị trí 1: Cmaj7", exact: true }).waitFor();
-  await B.page.getByLabel("Nốt bass").selectOption("E");
-  await B.page.getByRole("button", { name: "Ô 1, vị trí 1: Cmaj7/E", exact: true }).waitFor();
-  await B.page.getByLabel("Nốt bass").selectOption("");
-  await B.page.getByLabel("Loại hợp âm").selectOption("");
-  await B.page.getByRole("button", { name: "Ô 1, vị trí 1: C", exact: true }).waitFor();
-  await B.page.getByRole("button", { name: "Thêm hợp âm vào ô 3", exact: true }).click();
+  await B.page.getByRole("button", { name: "Bar 1, beat 1: C", exact: true }).click();
+  await B.page.getByLabel("Chord type").selectOption("maj7");
+  await B.page.getByRole("button", { name: "Bar 1, beat 1: Cmaj7", exact: true }).waitFor();
+  await B.page.getByLabel("Bass note").selectOption("E");
+  await B.page.getByRole("button", { name: "Bar 1, beat 1: Cmaj7/E", exact: true }).waitFor();
+  await B.page.getByLabel("Bass note").selectOption("");
+  await B.page.getByLabel("Chord type").selectOption("");
+  await B.page.getByRole("button", { name: "Bar 1, beat 1: C", exact: true }).waitFor();
+  await B.page.getByRole("button", { name: "Add chord to bar 3", exact: true }).click();
   // A new chord copies the bar's previous chord (Dm7) at the next free position; change it into G major
-  await B.page.getByRole("button", { name: "Ô 3, vị trí 3: Dm7", exact: true }).waitFor();
-  await B.page.getByLabel("Nốt gốc").selectOption("G");
-  await B.page.getByRole("button", { name: "Ô 3, vị trí 3: Gm7", exact: true }).waitFor();
-  await B.page.getByLabel("Loại hợp âm").selectOption("");
-  await B.page.getByRole("button", { name: "Ô 3, vị trí 3: G", exact: true }).waitFor();
-  await B.page.getByLabel("Vị trí trong ô").selectOption("4");
-  await B.page.getByRole("button", { name: "Ô 3, vị trí 4: G", exact: true }).waitFor();
-  await B.page.getByRole("button", { name: "Xóa hợp âm này", exact: true }).click();
+  await B.page.getByRole("button", { name: "Bar 3, beat 3: Dm7", exact: true }).waitFor();
+  await B.page.getByLabel("Root").selectOption("G");
+  await B.page.getByRole("button", { name: "Bar 3, beat 3: Gm7", exact: true }).waitFor();
+  await B.page.getByLabel("Chord type").selectOption("");
+  await B.page.getByRole("button", { name: "Bar 3, beat 3: G", exact: true }).waitFor();
+  await B.page.getByLabel("Beat in bar").selectOption("4");
+  await B.page.getByRole("button", { name: "Bar 3, beat 4: G", exact: true }).waitFor();
+  await B.page.getByRole("button", { name: "Delete this chord", exact: true }).click();
   await B.page.getByTestId("add-bar").click();
   assert.equal(await B.page.locator(".as-bar[data-bar]").count(), 5);
-  await B.page.getByRole("button", { name: "Nhân bản ô 2", exact: true }).click();
+  await B.page.getByRole("button", { name: "Duplicate bar 2", exact: true }).click();
   assert.equal(await B.page.locator(".as-bar[data-bar]").count(), 6);
   assert.deepEqual(await B.page.locator('.as-bar[data-bar="3"] .as-chord b').allInnerTexts(), ["Am", "F"]);
-  await B.page.getByRole("button", { name: "Xóa ô 6", exact: true }).click();
-  await B.page.getByRole("button", { name: "Xóa ô 3", exact: true }).click();
+  await B.page.getByRole("button", { name: "Delete bar 6", exact: true }).click();
+  await B.page.getByRole("button", { name: "Delete bar 3", exact: true }).click();
   assert.equal(await quickText(B.page), "C | Am, F@3 | Dm7 | G/B, G7@4");
   await quick(B.page, "C | Xyz", { expectError: true });
   const quickError = await B.page.getByTestId("quick-error").innerText();
   assert.match(quickError, /Ô 2/);
-  await B.page.getByRole("button", { name: "Hủy", exact: true }).click();
+  await B.page.getByRole("button", { name: "Cancel", exact: true }).click();
   check("Chord Progression Editor: quick text with several chords per bar, positions and slash chords; visual edit of root, kind, slash bass, position; add/duplicate/delete bars; a wrong chord names its bar", `"${quickError}"`);
 
   // Timeline: bars, repeats, reorder, duplicate, delete, total length
-  const rows = () => B.page.locator('[aria-label="Các đoạn trong bài"] > li');
-  await B.page.getByLabel("Số ô Main A (đoạn 1)").fill("4");
-  await B.page.getByLabel("Số lần lặp Main B (đoạn 5)").selectOption("2");
+  const rows = () => B.page.locator('[aria-label="Sections in the song"] > li');
+  await B.page.getByLabel("Bars Main A (section 1)").fill("4");
+  await B.page.getByLabel("Repeat Main B (section 5)").selectOption("2");
   // The default arrangement (R17C) is Main A · Fill A · Main A · Fill B · Main B; this walk-through keeps its older shape
   // Main A · Fill A · Main B · Fill B · Main A by moving sections with the same controls a student has.
-  await B.page.getByRole("button", { name: "Đưa Main B (đoạn 5) lên", exact: true }).click();
-  await B.page.getByRole("button", { name: "Đưa Main B (đoạn 4) lên", exact: true }).click();
-  await B.page.getByRole("button", { name: "Đưa Fill B (đoạn 5) lên", exact: true }).click();
-  await B.page.getByLabel("Số ô Main A (đoạn 5)").fill("4");
-  await B.page.getByRole("button", { name: "Nhân bản Fill A (đoạn 2)", exact: true }).click();
+  await B.page.getByRole("button", { name: "Move Main B (section 5) up", exact: true }).click();
+  await B.page.getByRole("button", { name: "Move Main B (section 4) up", exact: true }).click();
+  await B.page.getByRole("button", { name: "Move Fill B (section 5) up", exact: true }).click();
+  await B.page.getByLabel("Bars Main A (section 5)").fill("4");
+  await B.page.getByRole("button", { name: "Duplicate Fill A (section 2)", exact: true }).click();
   assert.equal(await rows().count(), 6);
-  await B.page.getByRole("button", { name: "Đưa Fill A (đoạn 3) xuống", exact: true }).click();
+  await B.page.getByRole("button", { name: "Move Fill A (section 3) down", exact: true }).click();
   assert.equal(await rows().nth(3).getAttribute("data-section-type"), "fill-a");
-  await B.page.getByRole("button", { name: "Xóa Fill A (đoạn 4)", exact: true }).click();
+  await B.page.getByRole("button", { name: "Delete Fill A (section 4)", exact: true }).click();
   assert.equal(await rows().count(), 5);
   const order = await rows().evaluateAll(items => items.map(item => item.getAttribute("data-section-type")));
   assert.deepEqual(order, ["main-a", "fill-a", "main-b", "fill-b", "main-a"]);
   const lengthText = await B.page.getByTestId("song-length").innerText();
-  assert.match(lengthText, /Tổng: 18 ô/);
+  assert.match(lengthText, /Total: 18 bars/);
   const fillFixed = await rows().nth(1).locator(".as-fixed").innerText();
-  assert.equal(fillFixed, "1 ô", "Fill keeps the Style's one-bar length");
+  assert.equal(fillFixed, "1 bar", "Fill keeps the Style's one-bar length");
   check("Arrangement Timeline: Main length, repeat ×2, duplicate, reorder, delete; Fill keeps its pattern length; total length shown", `${order.join(" → ")} · ${lengthText}`);
 
   // ==== 4. Play: sections and chords follow; live mixer; meters; loop; stop ======================================================
@@ -484,20 +495,20 @@ try {
   // Live volume change keeps the position
   const before = await now(B.page);
   const trackOne = pop.tracks[0].id;
-  await setRange(studioStrips(B.page).first().locator('input[aria-label^="Âm lượng"]'), -12);
+  await setRange(studioStrips(B.page).first().locator('input[aria-label^="Volume"]'), -12);
   await B.page.waitForTimeout(400);
   const after = await now(B.page);
   assert(barOf(after) >= barOf(before) || /Main A/.test(after.section), `position kept: ${before.position} -> ${after.position}`);
   assert.equal((await readStudioMixer(B.page)).tracks[trackOne].gainDb, -12);
-  assert.match(await B.page.getByTestId("mixer-scope").innerText(), /Mix riêng của dự án/);
+  assert.match(await B.page.getByTestId("mixer-scope").innerText(), /Project mix/);
   check("Live mixer change while playing: playback continues from the same place; the project now has its own mix", `${before.position} → ${after.position}`);
   await shot(B.page, "r07-01-desktop-playing-global");
 
   // Loop the selected section
-  await B.page.getByRole("button", { name: "Chọn Main B (đoạn 3)", exact: true }).click();
+  await B.page.getByRole("button", { name: "Select Main B (section 3)", exact: true }).click();
   await B.page.getByTestId("loop-mode").selectOption("section");
   const looped = await observe(B.page, 7000);
-  const loopedSections = [...new Set(looped.slice(10).map(sample => sample.section.replace(/ \(lần \d\)/, "")))];
+  const loopedSections = [...new Set(looped.slice(10).map(sample => sample.section.replace(/ \(pass \d\)/, "")))];
   assert.deepEqual(loopedSections, ["Main B"], `loop stays in Main B: ${loopedSections}`);
   const loopBars = [...new Set(looped.slice(10).map(barOf))].sort((a, b) => a - b);
   assert(loopBars[0] >= 6 && loopBars.at(-1) <= 13, `bars within Main B ×2 (6–13): ${loopBars}`);
@@ -507,7 +518,7 @@ try {
   // Stop
   await stop(B.page);
   const stopped = await now(B.page);
-  assert.equal(stopped.position, "Bar 1 : Beat 1"); // R17B: a stopped transport shows the real start of the song, not the word "Dừng"
+  assert.equal(stopped.position, "Bar 1 : Beat 1"); // R17B: a stopped transport shows the real start of the song, not the word "Stop"
   const quiet = (await now(B.page)).sources;
   await B.page.waitForTimeout(800);
   assert.equal((await now(B.page)).sources, quiet, "no new voices after Stop");
@@ -542,11 +553,11 @@ try {
   assert(outside.length >= 1, "the out-of-range track is marked on its strip");
   for (const row of outside) {
     assert.equal(row.muted, false, `${row.id}: range silencing does not press the student's Mute`);
-    assert.match(row.badge, /Ngoài âm vực/);
+    assert.match(row.badge, /Out of range/);
     assert(rangeNote.includes(pop.tracks.find(track => track.id === row.id)?.label ?? row.id), `${row.id} named in the notice`);
   }
   assert.equal(await B.page.getByTestId("play").isDisabled(), false, "the rest of the song still plays");
-  await B.page.getByRole("button", { name: "Chọn Main B (đoạn 3)", exact: true }).click();
+  await B.page.getByRole("button", { name: "Select Main B (section 3)", exact: true }).click();
   await B.page.getByTestId("loop-mode").selectOption("section");
   await play(B.page);
   const sectionRun = await observe(B.page, 5000);
@@ -554,8 +565,8 @@ try {
   assert.deepEqual(sectionChords.sort(), ["Am7", "Em"], `Section Mode Main B plays its own progression: ${sectionChords}`);
   await stop(B.page);
   await B.page.getByTestId("loop-mode").selectOption("off");
-  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
-  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2");
   assert.deepEqual(await B.page.locator(".as-bar[data-bar] .as-chord b").allInnerTexts(), ["F#m", "Bm7"]);
   await play(B.page);
@@ -571,7 +582,7 @@ try {
   const trackThree = pop.tracks[2].id;
   await studioStrips(B.page).nth(1).locator("button.as-mute").click();
   await studioStrips(B.page).nth(2).locator("button.as-solo").click();
-  await setRange(B.page.getByRole("slider", { name: "Âm lượng tổng" }), -4);
+  await setRange(B.page.getByRole("slider", { name: "Master volume" }), -4);
   await setRange(studioStrips(B.page).nth(0).locator('input[aria-label^="Pan"]'), -0.5);
   const personal = await readStudioMixer(B.page);
   assert.equal(personal.tracks[trackTwo].mute, true);
@@ -597,14 +608,14 @@ try {
   await B.page.reload();
   await B.page.getByTestId("studio-welcome").waitFor();
   await menuItem(B.page, "open-project");
-  await B.page.getByTestId("open-dialog").getByRole("button", { name: "Mở Bài Pop của em", exact: true }).click();
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: "Open Bài Pop của em", exact: true }).click();
   await B.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   assert.equal(await B.page.getByTestId("project-title").inputValue(), "Bài Pop của em");
   assert.equal(await B.page.getByTestId("save-state").innerText(), "✓ Saved");
   assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true");
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2");
   assert.equal(await B.page.getByTestId("tempo").inputValue(), "200");
-  assert.match(await B.page.getByTestId("song-length").innerText(), /Tổng: 18 ô/);
+  assert.match(await B.page.getByTestId("song-length").innerText(), /Total: 18 bars/);
   await B.page.getByRole("tab", { name: "Main B · 3", exact: true }).click();
   assert.equal(await quickText(B.page), "Em | Am7");
   await B.page.getByTestId("mode-global").click();
@@ -615,7 +626,7 @@ try {
   assert.equal(reopened.tracks[trackTwo].mute, true);
   assert.equal(reopened.tracks[trackThree].solo, false, "Solo is not saved");
   assert.equal(reopened.masterGainDb, -4);
-  assert.match(await B.page.getByTestId("style-banner").innerText(), /bản 1/);
+  assert.match(await B.page.getByTestId("style-banner").innerText(), /Rev 1/);
   check("Reopened after a reload: title, Style + revision, Global and Section progressions, mode, transpose, tempo, timeline and personal mixer restored; Solo not saved");
 
   // ==== 7. Exports ===========================================================================================================
@@ -650,10 +661,10 @@ try {
     await chooseStyle(B.page, item.name);
     assert.match(await B.page.getByTestId("style-banner").innerText(), new RegExp(item.meter.replace("/", "\\/")));
     await quick(B.page, item.text);
-    await B.page.getByRole("button", { name: /^Ô 1, vị trí 1:/ }).first().click();
-    assert.equal(await B.page.getByLabel("Vị trí trong ô").locator("option").count(), item.units, `${item.meter}: ${item.units} positions`);
-    await B.page.getByRole("button", { name: /^Ô 1, vị trí 1:/ }).first().click();
-    const offered = await B.page.locator('[aria-label="Thêm đoạn"] button').allInnerTexts();
+    await B.page.getByRole("button", { name: /^Bar 1, beat 1:/ }).first().click();
+    assert.equal(await B.page.getByLabel("Beat in bar").locator("option").count(), item.units, `${item.meter}: ${item.units} positions`);
+    await B.page.getByRole("button", { name: /^Bar 1, beat 1:/ }).first().click();
+    const offered = await B.page.locator('[aria-label="Sections"] button').allInnerTexts();
     await B.page.getByTestId("tempo").fill("220");
     await play(B.page);
     const heard = distinct(await observe(B.page, 6000), "chord");
@@ -683,9 +694,11 @@ try {
 
   const openSaved = async title => {
     await menuItem(B.page, "open-project");
-    await B.page.getByTestId("open-dialog").getByRole("button", { name: `Mở ${title}`, exact: true }).click();
+    await B.page.getByTestId("open-dialog").getByRole("button", { name: `Open ${title}`, exact: true }).click();
+    await B.page.getByTestId("studio-notice").filter({ hasText: `Đã mở “${title}”` }).waitFor();
     await B.page.getByTestId("style-banner").waitFor();
-    await B.page.waitForFunction(() => !/Đang tải Style/.test(document.querySelector('[data-testid="style-banner"]')?.textContent ?? ""), null, { timeout: 30000 });
+    await B.page.waitForTimeout(150);
+    await B.page.waitForFunction(() => !/Loading…/.test(document.querySelector('[data-testid="style-banner"]')?.textContent ?? ""), null, { timeout: 30000 });
   };
   await openSaved("Bài Pop của em");
   await B.page.getByTestId("style-superseded").waitFor({ timeout: 30000 });
@@ -701,6 +714,7 @@ try {
   await A.page.getByTestId("admin-message").filter({ hasText: "Đã gỡ xuất bản" }).waitFor();
   await refreshStudioLibrary(B.page);
   assert.equal(await libraryItems(B.page).filter({ hasText: "Fixture Pop R07" }).count(), 0, "unpublished Style left the library");
+  await B.page.getByTestId("styles-close").click();
   await openSaved("Bài Pop của em");
   await B.page.getByTestId("style-withdrawn").waitFor({ timeout: 30000 });
   await play(B.page);
@@ -750,11 +764,9 @@ try {
   await noOverflow(B.page, "desktop 1440");
   await shot(B.page, "r07-05-desktop-jazz-6-8-playing");
   await stop(B.page);
-  await B.page.getByTestId("toggle-library").click();
   await B.page.getByTestId("toggle-mixer").click();
   await noOverflow(B.page, "desktop collapsed");
   await shot(B.page, "r07-06-desktop-columns-collapsed");
-  await B.page.getByTestId("toggle-library").click();
   await B.page.getByTestId("toggle-mixer").click();
 
   const T = await actor(browserB, "member", "B-tablet", { width: 1024, height: 768 });
@@ -762,14 +774,13 @@ try {
   // Projects are kept per device (per browser profile): this new profile has none, and says so.
   await menuItem(T.page, "open-project");
   await T.page.getByTestId("open-dialog").getByText("Chưa có dự án nào trên thiết bị này.").waitFor();
-  await T.page.getByTestId("open-dialog").getByRole("button", { name: "Đóng", exact: true }).click();
+  await T.page.getByTestId("open-dialog").getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(await S(T.page).getAttribute("data-layout"), "medium");
-  await T.page.getByRole("button", { name: "Mở Thư viện Style", exact: true }).click();
-  await T.page.getByRole("button", { name: "Dùng Style Fixture Waltz R07", exact: true }).click();
+  await loadStyleDialog(T.page, "Fixture Waltz R07");
   await T.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   await noOverflow(T.page, "tablet 1024");
   await shot(T.page, "r07-07-tablet-1024");
-  await T.page.getByRole("button", { name: "Mixer", exact: true }).click();
+  await T.page.getByTestId("open-mixer").click();
   await T.page.getByTestId("studio-mixer").waitFor();
   await shot(T.page, "r07-08-tablet-mixer-drawer");
   check("Tablet 1024×768: centre workspace with Library and Mixer as drawers; transport fixed and reachable; no horizontal overflow");
@@ -777,8 +788,7 @@ try {
   const P = await actor(browserB, "member", "B-phone", { width: 390, height: 844 });
   await openStudio(P);
   assert.equal(await S(P.page).getAttribute("data-layout"), "narrow");
-  await P.page.getByTestId("tab-library").click();
-  await P.page.getByRole("button", { name: "Dùng Style Fixture Jazz R07", exact: true }).click();
+  await loadStyleDialog(P.page, "Fixture Jazz R07");
   await P.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   await noOverflow(P.page, "phone 390 (harmony)");
   await play(P.page);

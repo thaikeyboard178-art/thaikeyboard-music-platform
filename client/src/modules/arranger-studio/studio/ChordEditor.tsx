@@ -4,14 +4,14 @@ import { barsToText, barUnits, chordError, heardSymbol, maxBarsInProgression, pr
 const roots = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
 /** The chord kinds a student picks from. Every suffix is one the existing chord parser supports. */
 export const chordKinds: readonly { readonly suffix: string; readonly label: string }[] = [
-  { suffix: "", label: "Trưởng (Major)" }, { suffix: "m", label: "Thứ (Minor)" }, { suffix: "7", label: "Bảy át (Dom7)" },
-  { suffix: "maj7", label: "Trưởng bảy (Maj7)" }, { suffix: "m7", label: "Thứ bảy (Min7)" }, { suffix: "6", label: "Sáu (6)" },
-  { suffix: "m6", label: "Thứ sáu (m6)" }, { suffix: "sus4", label: "Treo 4 (sus4)" }, { suffix: "sus2", label: "Treo 2 (sus2)" },
-  { suffix: "7sus4", label: "Bảy treo 4 (7sus4)" }, { suffix: "add9", label: "Thêm 9 (add9)" }, { suffix: "9", label: "Chín (9)" },
-  { suffix: "maj9", label: "Trưởng chín (maj9)" }, { suffix: "m9", label: "Thứ chín (m9)" }, { suffix: "m7b5", label: "Nửa giảm (m7b5)" },
-  { suffix: "dim", label: "Giảm (dim)" }, { suffix: "dim7", label: "Giảm bảy (dim7)" }, { suffix: "aug", label: "Tăng (aug)" },
-  { suffix: "7(b9)", label: "Bảy, chín giáng (7b9)" }, { suffix: "7(#9)", label: "Bảy, chín thăng (7#9)" }, { suffix: "mMaj7", label: "Thứ, bảy trưởng (mMaj7)" },
-  { suffix: "5", label: "Quãng 5 (power)" },
+  { suffix: "", label: "Major" }, { suffix: "m", label: "Minor" }, { suffix: "7", label: "Dom7" },
+  { suffix: "maj7", label: "Maj7" }, { suffix: "m7", label: "Min7" }, { suffix: "6", label: "6" },
+  { suffix: "m6", label: "m6" }, { suffix: "sus4", label: "Treo 4 (sus4)" }, { suffix: "sus2", label: "Treo 2 (sus2)" },
+  { suffix: "7sus4", label: "7sus4" }, { suffix: "add9", label: "add9" }, { suffix: "9", label: "9" },
+  { suffix: "maj9", label: "Maj9" }, { suffix: "m9", label: "m9" }, { suffix: "m7b5", label: "m7b5" },
+  { suffix: "dim", label: "dim" }, { suffix: "dim7", label: "dim7" }, { suffix: "aug", label: "aug" },
+  { suffix: "7(b9)", label: "7b9" }, { suffix: "7(#9)", label: "7#9" }, { suffix: "mMaj7", label: "mMaj7" },
+  { suffix: "5", label: "Power (5)" },
 ];
 
 export interface ChordParts { readonly root: string; readonly suffix: string; readonly bass: string }
@@ -131,42 +131,38 @@ export function ChordEditor(props: ChordEditorProps) {
     <div className="as-panel-head">
       <h2>Chords</h2>
       <div className="as-segmented" role="group" aria-label="Chord Mode">
-        <button type="button" aria-pressed={props.mode === "global"} data-testid="mode-global" onClick={() => props.onMode("global")}>Global Chords</button>
-        <button type="button" aria-pressed={props.mode === "section"} data-testid="mode-section" onClick={() => props.onMode("section")}>Section Chords</button>
+        <button type="button" aria-pressed={props.mode === "global"} data-testid="mode-global" data-tip="Global Chords" data-tip-body="Vòng hợp âm chạy liên tục theo toàn bộ Timeline." onClick={() => props.onMode("global")}>Global Chords</button>
+        <button type="button" aria-pressed={props.mode === "section"} data-testid="mode-section" data-tip="Section Chords" data-tip-body="Thiết lập vòng hợp âm riêng cho từng Section." onClick={() => props.onMode("section")}>Section Chords</button>
       </div>
     </div>
     <p className="as-chord-using" data-testid="chord-using" role="status">
       {props.mode === "global"
-        ? <>Đang dùng: <b>Global Chords</b> · một vòng {props.globalBars ?? bars.length} ô cho cả bài{props.hasHarmony ? "" : ""}</>
-        : <>Đang dùng: <b>Section Chords</b> · {props.targetLabel ? <>đang chỉnh vòng riêng của <b data-testid="chord-editing-section">{props.targetLabel}</b></> : "chọn một Section bên dưới để nhập hợp âm"}</>}
+        ? <>Current: <b>Global Chords</b> · {props.globalBars ?? bars.length}-bar loop</>
+        : <>Current: <b>Section Chords</b> · {props.targetLabel ? <>editing <b data-testid="chord-editing-section">{props.targetLabel}</b></> : "select a Section below"}</>}
+      {transpose !== 0 && <span className="as-chord-transposed"> · Transpose {transpose > 0 ? "+" : ""}{transpose}</span>}
     </p>
-    <ul className="as-mode-help" data-testid="chord-mode-help">
-      <li className={props.mode === "global" ? "is-current" : ""}><b>Global Chords</b>: một vòng hợp âm chạy liên tục xuyên suốt các Section có dùng hòa âm. Đổi Section không quay lại đầu vòng.</li>
-      <li className={props.mode === "section" ? "is-current" : ""}><b>Section Chords</b>: mỗi Section dùng vòng hợp âm riêng, bắt đầu lại từ ô đầu của Section. Vòng ngắn hơn Section sẽ lặp lại.</li>
-    </ul>
-    <p className="as-hint">{meter.denominator === 8 ? `Nhịp ${meter.numerator}/${meter.denominator}: vị trí tính theo nốt móc đơn (1–${units}).` : `Nhịp ${meter.numerator}/${meter.denominator}: vị trí 1–${units} theo phách.`}{transpose !== 0 ? ` Đang Transpose ${transpose > 0 ? "+" : ""}${transpose}: ô hợp âm hiện tên hợp âm nghe được, tên gốc ở dòng nhỏ.` : ""}</p>
-    {props.mode === "section" && <div className="as-targets" role="tablist" aria-label="Section đang nhập hòa âm">
-      {props.targets.length === 0 && <span className="as-empty">Cấu trúc bài chưa có đoạn dùng hợp âm.</span>}
+    {props.mode === "section" && <div className="as-targets" role="tablist" aria-label="Section being edited">
+      {props.targets.length === 0 && <span className="as-empty">No Section uses chords yet.</span>}
       {props.targets.map(target => <button key={target.id} type="button" role="tab" aria-selected={props.target === target.id} onClick={() => props.onTarget(target.id)}>{target.label}</button>)}
-      {props.target && props.onCopyGlobal && <button type="button" className="as-ghost" onClick={props.onCopyGlobal}>Copy Global Chords → Section này</button>}
+      {props.target && props.onCopyGlobal && <button type="button" className="as-ghost" onClick={props.onCopyGlobal}>Copy Global Chords</button>}
     </div>}
-    {!props.hasHarmony ? <p className="as-empty">Cấu trúc bài hiện chỉ có đoạn trống (Intro). Thêm Main để nhập hợp âm.</p> : props.mode === "section" && !props.target ? null : <>
-      <ol className="as-bars" aria-label="Các ô hợp âm">
+    {!props.hasHarmony ? <p className="as-empty">Chỉ có đoạn trống (Intro). Thêm Main để nhập hợp âm.</p> : props.mode === "section" && !props.target ? null : <>
+      <ol className="as-bars" aria-label="Bars">
         {bars.map((bar, barIndex) => {
           const chords = sortedChords(bar);
           const beyond = props.sectionBars !== undefined && barIndex >= props.sectionBars;
           return <li key={barIndex} className={`as-bar${props.activeBar === barIndex ? " is-playing" : ""}${beyond ? " is-beyond" : ""}`} data-bar={barIndex + 1}
             aria-current={props.activeBar === barIndex ? "true" : undefined}>
             <div className="as-bar-head">
-              <span>Ô {barIndex + 1}</span>
+              <span>Bar {barIndex + 1}</span>
               <span className="as-bar-tools">
-                <button type="button" aria-label={`Thêm hợp âm vào ô ${barIndex + 1}`} title="Thêm hợp âm trong ô" disabled={bar.chords.length >= units} onClick={() => addChord(barIndex)}>＋♪</button>
-                <button type="button" aria-label={`Nhân bản ô ${barIndex + 1}`} title="Nhân bản ô" onClick={() => duplicateBar(barIndex)}>⧉</button>
-                <button type="button" aria-label={`Xóa ô ${barIndex + 1}`} title="Xóa ô" disabled={bars.length <= 1} onClick={() => deleteBar(barIndex)}>✕</button>
+                <button type="button" aria-label={`Add chord to bar ${barIndex + 1}`} title="Add chord" disabled={bar.chords.length >= units} onClick={() => addChord(barIndex)}>＋♪</button>
+                <button type="button" aria-label={`Duplicate bar ${barIndex + 1}`} title="Duplicate bar" onClick={() => duplicateBar(barIndex)}>⧉</button>
+                <button type="button" aria-label={`Delete bar ${barIndex + 1}`} title="Delete bar" disabled={bars.length <= 1} onClick={() => deleteBar(barIndex)}>✕</button>
               </span>
             </div>
             <div className="as-bar-body" style={{ gridTemplateColumns: `repeat(${units}, minmax(0, 1fr))` }}>
-              {chords.length === 0 && <span className="as-hold" style={{ gridColumn: `1 / span ${units}` }}>giữ hợp âm trước</span>}
+              {chords.length === 0 && <span className="as-hold" style={{ gridColumn: `1 / span ${units}` }}>keep previous</span>}
               {chords.map((chord, index) => {
                 const next = chords[index + 1]?.position ?? units + 1;
                 const isSelected = selected?.bar === barIndex && selected.index === index;
@@ -174,40 +170,40 @@ export function ChordEditor(props: ChordEditorProps) {
                 const heard = heardSymbol(chord.symbol, transpose);
                 return <button key={`${chord.position}-${index}`} type="button" className={`as-chord${isSelected ? " is-selected" : ""}${invalid ? " is-invalid" : ""}${props.activeBar === barIndex && props.activeChord === heard ? " is-sounding" : ""}`}
                   style={{ gridColumn: `${chord.position} / ${next}` }} aria-pressed={isSelected}
-                  aria-label={`Ô ${barIndex + 1}, vị trí ${chord.position}: ${heard}`} onClick={() => setSelected(isSelected ? undefined : { bar: barIndex, index })}>
+                  aria-label={`Bar ${barIndex + 1}, beat ${chord.position}: ${heard}`} onClick={() => setSelected(isSelected ? undefined : { bar: barIndex, index })}>
                   <b>{heard}</b>{transpose !== 0 && <small>{chord.symbol}</small>}{chord.position !== 1 && <i>@{chord.position}</i>}
                 </button>;
               })}
             </div>
           </li>;
         })}
-        <li className="as-bar as-bar-add"><button type="button" data-testid="add-bar" disabled={bars.length >= maxBarsInProgression} onClick={() => addBar()}>＋ Thêm ô</button></li>
+        <li className="as-bar as-bar-add"><button type="button" data-testid="add-bar" disabled={bars.length >= maxBarsInProgression} onClick={() => addBar()}>＋ Add bar</button></li>
       </ol>
-      {current && selected && parts && <div className="as-chord-form" data-testid="chord-form" role="group" aria-label={`Sửa hợp âm ô ${selected.bar + 1}`}>
-        <strong>Ô {selected.bar + 1}</strong>
-        <label>Nốt gốc<select aria-label="Nốt gốc" value={parts.root} onChange={event => editChord({ symbol: joinChord({ ...parts, root: event.target.value }) })}>
+      {current && selected && parts && <div className="as-chord-form" data-testid="chord-form" role="group" aria-label={`Edit chord in bar ${selected.bar + 1}`}>
+        <strong>Bar {selected.bar + 1}</strong>
+        <label>Root<select aria-label="Root" value={parts.root} onChange={event => editChord({ symbol: joinChord({ ...parts, root: event.target.value }) })}>
           {roots.map(root => <option key={root} value={root}>{root}</option>)}</select></label>
-        <label>Loại hợp âm<select aria-label="Loại hợp âm" value={knownSuffix ? parts.suffix : "__custom"} onChange={event => { if (event.target.value !== "__custom") editChord({ symbol: joinChord({ ...parts, suffix: event.target.value }) }); }}>
+        <label>Chord type<select aria-label="Chord type" value={knownSuffix ? parts.suffix : "__custom"} onChange={event => { if (event.target.value !== "__custom") editChord({ symbol: joinChord({ ...parts, suffix: event.target.value }) }); }}>
           {chordKinds.map(kind => <option key={kind.suffix} value={kind.suffix}>{kind.label}</option>)}
           {!knownSuffix && <option value="__custom">Khác: {parts.suffix}</option>}</select></label>
-        <label>Bass (hợp âm chéo)<select aria-label="Nốt bass" value={parts.bass} onChange={event => editChord({ symbol: joinChord({ ...parts, bass: event.target.value }) })}>
-          <option value="">— (như nốt gốc)</option>{roots.map(root => <option key={root} value={root}>/{root}</option>)}</select></label>
-        <label>Vị trí<select aria-label="Vị trí trong ô" value={current.position} onChange={event => editChord({ position: Number(event.target.value) })}>
+        <label>Bass (slash)<select aria-label="Bass note" value={parts.bass} onChange={event => editChord({ symbol: joinChord({ ...parts, bass: event.target.value }) })}>
+          <option value="">— (same as root)</option>{roots.map(root => <option key={root} value={root}>/{root}</option>)}</select></label>
+        <label>Beat<select aria-label="Beat in bar" value={current.position} onChange={event => editChord({ position: Number(event.target.value) })}>
           {Array.from({ length: units }, (_, i) => i + 1).map(position => <option key={position} value={position}
             disabled={position !== current.position && bars[selected.bar].chords.some(chord => chord.position === position)}>{position}</option>)}</select></label>
-        <label>Ký hiệu<input aria-label="Ký hiệu hợp âm" value={current.symbol} spellCheck={false} onChange={event => editChord({ symbol: event.target.value.trim() })} /></label>
-        <button type="button" className="as-danger" aria-label="Xóa hợp âm này" onClick={removeChord}>Xóa hợp âm</button>
+        <label>Symbol<input aria-label="Chord symbol" value={current.symbol} spellCheck={false} onChange={event => editChord({ symbol: event.target.value.trim() })} /></label>
+        <button type="button" className="as-danger" aria-label="Delete this chord" onClick={removeChord}>Delete chord</button>
         {chordError(current.symbol) && <p className="as-error" role="alert">{chordError(current.symbol)}</p>}
       </div>}
       <div className="as-quick">
         {quick === undefined
-          ? <button type="button" className="as-ghost" data-testid="quick-open" onClick={() => setQuick(barsToText(bars))}>Nhập nhanh bằng chữ…</button>
+          ? <button type="button" className="as-ghost" data-testid="quick-open" onClick={() => setQuick(barsToText(bars))}>Quick Entry…</button>
           : <>
             <label>Nhập nhanh (tùy chọn) — ngăn ô bằng “|”, nhiều hợp âm trong ô cách nhau dấu phẩy, “@3” là vị trí, “%” giữ hợp âm trước:
-              <textarea aria-label="Nhập nhanh hợp âm" data-testid="quick-text" rows={2} spellCheck={false} value={quick} onChange={event => setQuick(event.target.value)} /></label>
+              <textarea aria-label="Quick Entry" data-testid="quick-text" rows={2} spellCheck={false} value={quick} onChange={event => setQuick(event.target.value)} /></label>
             <div className="as-row">
-              <button type="button" className="as-primary" data-testid="quick-apply" onClick={applyQuick}>Áp dụng</button>
-              <button type="button" className="as-ghost" onClick={() => { setQuick(undefined); setQuickError(""); }}>Hủy</button>
+              <button type="button" className="as-primary" data-testid="quick-apply" onClick={applyQuick}>Apply</button>
+              <button type="button" className="as-ghost" onClick={() => { setQuick(undefined); setQuickError(""); }}>Cancel</button>
             </div>
             {quickError && <p className="as-error" role="alert" data-testid="quick-error">{quickError}</p>}
           </>}

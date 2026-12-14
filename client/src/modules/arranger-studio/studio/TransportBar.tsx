@@ -60,21 +60,21 @@ export interface RecordButton {
 }
 
 const phaseText: Readonly<Record<PlayerPhase, string>> = { stopped: "Stopped", loading: "Loading…", playing: "Playing", paused: "Paused" };
-const statusText: Readonly<Record<RecordStatus, string>> = { offline: "Chưa kết nối", ready: "Sẵn sàng thu", recording: "Đang thu", "has-take": "Đã có bản thu" };
+const statusText: Readonly<Record<RecordStatus, string>> = { offline: "Not connected", ready: "Ready", recording: "Recording", "has-take": "Take recorded" };
 
 /** Fixed at the bottom on every screen size: Play/Stop and where the music is stay reachable. Groups: Play · Chord/Position/Time · Tempo · Transpose · Loop/Metro/Count-in · Rec · Export. */
 export function TransportBar(props: TransportBarProps) {
   const busy = props.phase === "playing" || props.phase === "loading";
   const ws = props.workstation;
   const shownChord = props.countingIn ? "Count-in" : props.chord ?? (props.hasProject ? "No chord" : "No project");
-  return <footer className="as-transport" aria-label="Điều khiển phát" data-testid="studio-transport" data-phase={props.phase}>
-    <input className="as-seek" type="range" min={0} max={1000} step={1} value={Math.round(props.progress * 1000)} aria-label="Vị trí trong bài" data-tip="Seek" data-tip-body="Kéo để chuyển đến vị trí khác trong bài."
+  return <footer className="as-transport" aria-label="Transport controls" data-testid="studio-transport" data-phase={props.phase}>
+    <input className="as-seek" type="range" min={0} max={1000} step={1} value={Math.round(props.progress * 1000)} aria-label="Song position" data-tip="Seek" data-tip-body="Kéo để chuyển đến vị trí khác trong bài."
       disabled={!props.canPlay} onChange={event => props.onSeek(Number(event.target.value) / 1000)} />
     <div className="as-transport-row">
       <div className="as-buttons as-tgroup" role="group" aria-label="Play, Pause, Stop">
-        <button type="button" className={`as-play${props.phase === "playing" ? " is-on" : ""}`} data-testid="play" aria-label="Phát" disabled={busy || !props.canPlay} data-tip-off={props.reason} onClick={props.onPlay}>▶</button>
-        <button type="button" className="as-pause" data-testid="pause" aria-label="Tạm dừng" disabled={!busy} onClick={props.onPause}>❚❚</button>
-        <button type="button" className="as-stop" data-testid="stop" aria-label="Dừng" disabled={props.phase === "stopped" && props.progress === 0} onClick={props.onStop}>■</button>
+        <button type="button" className={`as-play${props.phase === "playing" ? " is-on" : ""}`} data-testid="play" aria-label="Play" disabled={busy || !props.canPlay} data-tip-off={props.reason} onClick={props.onPlay}>▶</button>
+        <button type="button" className="as-pause" data-testid="pause" aria-label="Pause" disabled={!busy} onClick={props.onPause}>❚❚</button>
+        <button type="button" className="as-stop" data-testid="stop" aria-label="Stop" disabled={props.phase === "stopped" && props.progress === 0} onClick={props.onStop}>■</button>
       </div>
       <div className="as-readout" role="status" aria-live="off" data-testid="now-playing">
         <div className="as-lcd as-lcd-chord"><span className="as-tlabel">Chord</span>
@@ -91,27 +91,27 @@ export function TransportBar(props: TransportBarProps) {
         <fieldset className="as-settings" disabled={!props.hasProject}>
           <div className="as-tgroup as-tg-tempo"><span className="as-tlabel">Tempo</span>
             <div className="as-tempo" role="group" aria-label="Tempo">
-              <button type="button" aria-label="Giảm tempo" onClick={() => props.onTempo(Math.max(tempoRange[0], props.tempo - 1))}>−</button>
+              <button type="button" aria-label="Tempo down" onClick={() => props.onTempo(Math.max(tempoRange[0], props.tempo - 1))}>−</button>
               <input type="number" min={tempoRange[0]} max={tempoRange[1]} aria-label="Tempo (BPM)" data-testid="tempo" value={props.hasProject ? props.tempo : ""} placeholder="BPM"
                 onChange={event => { const value = Math.round(Number(event.target.value)); if (value >= tempoRange[0] && value <= tempoRange[1]) props.onTempo(value); }} />
-              <button type="button" aria-label="Tăng tempo" onClick={() => props.onTempo(Math.min(tempoRange[1], props.tempo + 1))}>+</button>
+              <button type="button" aria-label="Tempo up" onClick={() => props.onTempo(Math.min(tempoRange[1], props.tempo + 1))}>+</button>
               <span>BPM</span>
             </div></div>
           {ws && <div className="as-tgroup as-tg-transpose"><span className="as-tlabel">Transpose</span>
             <div className="as-tempo as-tr-transpose" role="group" aria-label="Transpose" data-tip="Transpose" data-tip-body="Dịch giọng cả bài theo nửa cung (bán cung). Tiếng trống không đổi.">
-              <button type="button" aria-label="Hạ nửa cung" disabled={ws.transpose <= transposeRange[0]} onClick={() => ws.onTranspose(ws.transpose - 1)}>−</button>
-              <output data-testid="transpose-value" aria-label="Giọng hiện tại của bài">{ws.transpose > 0 ? `+${ws.transpose}` : ws.transpose}</output>
-              <button type="button" aria-label="Nâng nửa cung" disabled={ws.transpose >= transposeRange[1]} onClick={() => ws.onTranspose(ws.transpose + 1)}>+</button>
+              <button type="button" aria-label="Transpose down" disabled={ws.transpose <= transposeRange[0]} onClick={() => ws.onTranspose(ws.transpose - 1)}>−</button>
+              <output data-testid="transpose-value" aria-label="Current Transpose">{ws.transpose > 0 ? `+${ws.transpose}` : ws.transpose}</output>
+              <button type="button" aria-label="Transpose up" disabled={ws.transpose >= transposeRange[1]} onClick={() => ws.onTranspose(ws.transpose + 1)}>+</button>
               <span>st</span>
             </div></div>}
           <div className="as-tgroup as-tg-play"><span className="as-tlabel">Loop</span>
-            <select aria-label="Chế độ lặp" data-testid="loop-mode" value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
-              <option value="off">Off</option><option value="song">Cả bài</option>
-              <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ? `Section: ${props.loopSectionLabel}` : "Section đang chọn"}</option></select></div>
+            <select aria-label="Loop mode" data-testid="loop-mode" value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
+              <option value="off">Off</option><option value="song">Song</option>
+              <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ? `Section: ${props.loopSectionLabel}` : "Selected Section"}</option></select></div>
           <div className="as-tgroup as-tg-metro"><span className="as-tlabel">Metronome</span>
             <button type="button" className="as-toggle" aria-pressed={props.metronome} data-testid="metronome" onClick={() => props.onMetronome(!props.metronome)}>{props.metronome ? "On" : "Off"}</button></div>
           <div className="as-tgroup as-tg-count"><span className="as-tlabel">Count-in</span>
-            <select aria-label="Đếm vào" data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
+            <select aria-label="Count-in" data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
               <option value={0}>Off</option><option value={1}>1 bar</option><option value={2}>2 bars</option></select></div>
         </fieldset>
         {ws && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
@@ -121,7 +121,7 @@ export function TransportBar(props: TransportBarProps) {
               <RecButton data={ws.recAudio} testId="transport-rec-audio" label="REC AUDIO" icon={<MicIcon />} />
             </div></div>
           <div className="as-tgroup as-tg-export"><span className="as-tlabel">Export</span>
-            <button type="button" data-testid="transport-export" aria-label="Xuất âm thanh hoặc MIDI" onClick={ws.onExport}>⤓ Export</button></div>
+            <button type="button" data-testid="transport-export" aria-label="Export audio or MIDI" onClick={ws.onExport}>⤓ Export</button></div>
         </fieldset>}
       </div>
     </div>

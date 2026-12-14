@@ -21,6 +21,14 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
+
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
 const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
@@ -228,7 +236,7 @@ const S = page => page.getByTestId("arranger-studio");
 async function openStudioWithStyle(page) {
   await page.goto(`${origin}/arranger-studio`);
   await S(page).waitFor({ timeout: 60000 });
-  await page.getByRole("button", { name: "Dùng Style Fixture Pop R10", exact: true }).click({ timeout: 30000 });
+  await loadStyleDialog(page, "Fixture Pop R10", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R10" }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -284,9 +292,9 @@ function wavOnset(bytes, threshold = 0.02) {
   return { rate, firstSeconds: first < 0 ? undefined : first / rate, peak, seconds: (bytes.length - 44) / 2 / channels / rate };
 }
 async function seekToBar(page, bar) {
-  const totalBars = await page.evaluate(() => Number(/Tổng: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
+  const totalBars = await page.evaluate(() => Number(/Total: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
   const value = Math.ceil((bar - 1) * 1000 / totalBars) + 1;
-  await page.getByLabel("Vị trí trong bài").evaluate((element, v) => {
+  await page.getByLabel("Song position").evaluate((element, v) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(v));
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
@@ -333,15 +341,15 @@ try {
   assert.equal(await stripOf(B.page).count(), 0, "no take strip before a take exists");
   await seekToBar(B.page, 2);
   await B.page.getByTestId("audio-record").click();
-  await B.page.getByTestId("audio-record").filter({ hasText: "Dừng thu" }).waitFor();
+  await B.page.getByTestId("audio-record").filter({ hasText: "Stop" }).waitFor();
   await waitForBar(B.page, 3, 1);
   const level = await meterOf(B.page.getByTestId("audio-panel"));
   assert(level > -30, `the input meter shows the microphone while recording: ${level} dB`);
   await waitForBar(B.page, 4, 1);
   await B.page.getByTestId("audio-record").click();
-  await B.page.getByTestId("audio-summary").filter({ hasText: /^Bản thu 0:0[4-6] · từ ô 2 · 90 BPM$/ }).waitFor({ timeout: 15000 });
+  await B.page.getByTestId("audio-summary").filter({ hasText: /^Take 0:0[4-6] · from bar 2 · 90 BPM$/ }).waitFor({ timeout: 15000 });
   assert(await B.page.getByTestId("audio-record").isEnabled());
-  assert.match(await B.page.getByTestId("audio-record").innerText(), /Thu lại/);
+  assert.match(await B.page.getByTestId("audio-record").innerText(), /Record again/);
   await shot(B.page, "r10-recorded");
   await B.page.getByTestId("save-project").click();
   let stored = (await storedProjects(B.page))[0];
@@ -388,7 +396,7 @@ try {
   await menuItem(B.page, "export-menu");
   await B.page.getByTestId("export-take-note").waitFor();
   assert.equal(await B.page.getByTestId("export-wav-take").count(), 0, "no take export at another tempo");
-  await B.page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
+  await B.page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await B.page.getByTestId("audio-reset-tempo").click();
   await B.page.getByTestId("audio-tempo").waitFor({ state: "detached" });
   assert.equal(await B.page.getByTestId("tempo").inputValue(), "90");
@@ -399,8 +407,8 @@ try {
   await B.page.reload();
   await S(B.page).waitFor({ timeout: 60000 });
   await menuItem(B.page, "open-project");
-  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
-  await B.page.getByTestId("audio-summary").filter({ hasText: "từ ô 2" }).waitFor({ timeout: 30000 });
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
+  await B.page.getByTestId("audio-summary").filter({ hasText: "from bar 2" }).waitFor({ timeout: 30000 });
   await stripOf(B.page).waitFor();
   assert.equal(await B.page.getByTestId("audio-missing").count(), 0);
   check("After a reload the saved project opens with its take (samples read back from IndexedDB) and its mixer strip");
@@ -446,11 +454,11 @@ try {
   await B.page.waitForTimeout(300);
   assert.deepEqual(await takeKeys(B.page), [take.id], "the original project still uses the take: its samples stay");
   await menuItem(B.page, "open-project");
-  const original = B.page.getByTestId("open-dialog").locator("li").filter({ hasNotText: "(bản sao)" }).first();
-  await original.getByRole("button", { name: /^Xóa / }).click();
+  const original = B.page.getByTestId("open-dialog").locator("li").filter({ hasNotText: "(copy)" }).first();
+  await original.getByRole("button", { name: /^Delete / }).click();
   await B.page.waitForTimeout(300);
   assert.deepEqual(await takeKeys(B.page), [], "no saved project uses the take any more: its samples are deleted");
-  await B.page.getByTestId("open-dialog").getByRole("button", { name: "Đóng" }).click();
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: "Close" }).click();
   check("'Lưu bản sao' shares the take safely: clearing it in the copy keeps the samples for the original; deleting the original deletes them");
 
   // ==== 9. Leaving =====================================================================================================================

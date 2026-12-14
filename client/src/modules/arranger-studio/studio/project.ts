@@ -293,7 +293,7 @@ export function createProject(choice: PublishedChoice, now: string, title?: stri
   const { document } = choice;
   const globalProgression = defaultBars(document);
   return {
-    format: projectFormat, schemaVersion: projectSchemaVersion, id: newId("project"), title: title?.trim() || `Bài mới · ${document.meta.name}`,
+    format: projectFormat, schemaVersion: projectSchemaVersion, id: newId("project"), title: title?.trim() || "Untitled",
     createdAt: now, updatedAt: now,
     style: { styleId: choice.styleId, revision: choice.revision, name: document.meta.name, categoryName: choice.categoryName, meter: { ...document.meta.meter },
       ...(choice.contentHash ? { contentHash: choice.contentHash } : {}) },

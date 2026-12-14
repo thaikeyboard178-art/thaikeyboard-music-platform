@@ -68,7 +68,7 @@ type StyleState =
   | { readonly status: "blocked"; readonly code: string; readonly message: string; readonly newer?: { readonly revision: number; readonly name: string } };
 
 type Layout = "wide" | "medium" | "narrow";
-type Pane = "library" | "harmony" | "timeline" | "mixer" | "editor";
+type Pane = "harmony" | "timeline" | "mixer" | "editor";
 
 function useLayout() {
   const [root, setRoot] = useState<HTMLElement | null>(null);
@@ -156,7 +156,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const { setRoot, layout } = useLayout();
   const ui = useUiPrefs(layout === "narrow");
   const [workTab, setWorkTab] = useState<WorkTab>("song");
-  const [leftTab, setLeftTab] = useState<"styles" | "projects">("styles");
   const [project, setProject] = useState<StudioProject>();
   const [savedKey, setSavedKey] = useState<string>();
   const [styleState, setStyleState] = useState<StyleState>({ status: "none" });
@@ -165,10 +164,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const [notice, setNotice] = useState<{ kind: "ok" | "error" | "info"; text: string }>();
   const [busy, setBusy] = useState("");
   const [audioFormat, setAudioFormat] = useState<AudioFormat>("wav");
-  const [collapsed, setCollapsed] = useState({ library: false, mixer: false });
-  const [drawer, setDrawer] = useState<"library" | "mixer">();
-  const [pane, setPane] = useState<Pane>("library");
-  const [dialog, setDialog] = useState<"open" | "export" | "help">();
+  const [collapsed, setCollapsed] = useState({ mixer: false });
+  const [drawer, setDrawer] = useState<"mixer">();
+  const [pane, setPane] = useState<Pane>("harmony");
+  const [dialog, setDialog] = useState<"open" | "export" | "help" | "styles">();
   const [simpleMixer, setSimpleMixer] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const [list, setList] = useState<ProjectSummary[]>([]);
@@ -387,12 +386,16 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   function setSections(sections: StudioSection[]) {
     edit(current => ({ ...current, sections, loop: current.loop.mode === "section" && !sections.some(section => section.id === current.loop.sectionId) ? { mode: "off" } : current.loop }));
   }
-  function addSection(type: StudioSectionType) {
+  function addSection(type: StudioSectionType, index?: number) {
     const capability = capabilities.find(item => item.type === type);
     const id = newId(type);
     const bars = project?.globalProgression.length ?? 4;
-    edit(current => ({ ...current, sections: [...current.sections, { id, type, ...(capability?.flexible ? { bars: Math.max(1, Math.min(64, bars)) } : {}), repeat: 1,
-      progression: current.harmonyMode === "section" && capability?.harmony ? current.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord })) })) : [] }] }));
+    edit(current => {
+      const created: StudioSection = { id, type, ...(capability?.flexible ? { bars: Math.max(1, Math.min(64, bars)) } : {}), repeat: 1,
+        progression: current.harmonyMode === "section" && capability?.harmony ? current.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord })) })) : [] };
+      const at = index === undefined ? current.sections.length : Math.max(0, Math.min(current.sections.length, index));
+      return { ...current, sections: [...current.sections.slice(0, at), created, ...current.sections.slice(at)] };
+    });
     setSelected(id);
   }
   function setMode(mode: "global" | "section") {
@@ -711,20 +714,22 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
         { const created = createProject(choice, nowIso(), undefined, ui.mode); freshProject.current = created.id; setProject(created); }
         setSavedKey(undefined);
         setSelected(undefined);
-        setNotice({ kind: "info", text: `Dự án mới với Style “${published.document.meta.name}”. Nhập hợp âm, sắp đoạn rồi bấm Phát.` });
       } else if (project.style.styleId === published.styleId && project.style.revision === published.revision) {
-        setNotice({ kind: "info", text: "Dự án đang dùng đúng bản này của Style." });
+        // The project already uses exactly this Style: nothing to change, nothing to announce.
       } else {
         const sameMeter = project.style.meter.numerator === published.document.meta.meter.numerator && project.style.meter.denominator === published.document.meta.meter.denominator;
         const question = project.style.styleId === published.styleId
           ? `Chuyển dự án sang bản ${published.revision} của Style “${published.document.meta.name}”? Hòa âm, cấu trúc và mixer được giữ.`
           : `Đổi Style của dự án sang “${published.document.meta.name}”?${sameMeter ? " Hòa âm và cấu trúc được giữ; mixer quay về mix của Style mới." : " Style mới có nhịp khác: hòa âm và cấu trúc sẽ lấy theo Style mới."}`;
         if (!window.confirm(question)) return;
+        stopPreview();
         stop();
         setProject(switchStyle(project, choice, nowIso()));
         setSolo(new Set());
       }
-      if (layout !== "wide") { setDrawer(undefined); setPane("harmony"); }
+      if (preview) stopPreview();
+      setDialog(undefined);
+      if (layout === "narrow") setPane("harmony");
     } catch (error) {
       setNotice({ kind: "error", text: describeError(error).message });
     }
@@ -747,7 +752,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     if (!project) return;
     try {
       const at = nowIso();
-      const next: StudioProject = copy ? { ...project, id: newId("project"), title: `${project.title} (bản sao)`, createdAt: at, updatedAt: at } : { ...project, updatedAt: at };
+      const next: StudioProject = copy ? { ...project, id: newId("project"), title: `${project.title} (copy)`, createdAt: at, updatedAt: at } : { ...project, updatedAt: at };
       projects.save(next);
       setProject(next);
       setSavedKey(keyOf(next));
@@ -796,7 +801,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     setSavedKey(undefined);
     setSolo(new Set());
     setSelected(undefined);
-    setNotice({ kind: "info", text: "Dự án mới (chưa lưu)." });
   }
   async function importFile(file: File) {
     if (!confirmLeave()) return;
@@ -871,16 +875,25 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const libraryPanel = <StudioLibrary catalog={catalog} currentStyleId={project?.style.styleId} previewing={preview && busyPlayer ? preview.styleId : undefined}
     onPreview={summary => void previewStyle(summary)} onStopPreview={stopPreview} onChoose={summary => void chooseStyle(summary)} />;
 
+  const simple = ui.mode === "simple";
+  const mixerOpen = simple ? (layout === "narrow" ? pane === "mixer" : simpleMixer) : layout === "wide" ? !collapsed.mixer : layout === "medium" ? drawer === "mixer" : pane === "mixer";
+  const toggleMixer = () => {
+    if (simple && layout !== "narrow") setSimpleMixer(open => !open);
+    else if (layout === "wide") setCollapsed(current => ({ ...current, mixer: !current.mixer }));
+    else if (layout === "medium") setDrawer(drawer === "mixer" ? undefined : "mixer");
+    else setPane(pane === "mixer" ? "harmony" : "mixer");
+  };
   const styleBanner = project && <div className="as-style-banner" data-testid="style-banner" data-availability={styleState.status === "ready" ? styleState.availability : styleState.status}>
-    <span><b>{project.style.name}</b> · bản {project.style.revision} · {project.style.categoryName} · {meterLabel(project.style.meter)}<small>Style chính thức do Admin xuất bản — dự án chỉ dùng, không sửa Style.{savedVariant.status === "active" && " Đang phát biến thể AI của bạn."}</small></span>
+    <span className="as-style-name"><b>{project.style.name}</b><small>Rev {project.style.revision} · {project.style.categoryName} · {meterLabel(project.style.meter)}{savedVariant.status === "active" && " · AI variant"}</small></span>
+    {layout === "medium" && !simple && <button type="button" data-testid="open-mixer" aria-expanded={mixerOpen} data-tip="Mixer" data-tip-body="Mở hoặc đóng Mixer." onClick={toggleMixer}>Mixer</button>}
     <button type="button" data-testid="ai-open" aria-expanded={aiOpen} disabled={styleState.status !== "ready"} onClick={() => setAiOpen(open => !open)}>AI</button>
-    {styleState.status === "loading" && <span className="as-muted">Đang tải Style…</span>}
+    {styleState.status === "loading" && <span className="as-muted">Loading…</span>}
     {styleState.status === "ready" && styleState.availability === "superseded" && <span className="as-warn" data-testid="style-superseded">Đã có bản mới hơn; dự án vẫn dùng bản {project.style.revision} đã ghim.
-      <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>Dùng bản mới nhất</button></span>}
+      <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>Use latest revision</button></span>}
     {styleState.status === "ready" && styleState.availability === "withdrawn" && <span className="as-warn" data-testid="style-withdrawn">Style đã được gỡ khỏi thư viện; dự án vẫn phát bằng bản {project.style.revision} đã ghim.</span>}
     {styleState.status === "blocked" && <span className="as-error" role="alert" data-testid="style-blocked">{styleState.code === "revoked"
       ? `Bản ${project.style.revision} của Style này đã bị thu hồi và không thể phát.` : styleState.message}
-      {styleState.newer ? <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>Chuyển sang bản {styleState.newer.revision}</button> : " Chọn Style khác trong thư viện; hòa âm và cấu trúc của bạn vẫn được giữ."}</span>}
+      {styleState.newer ? <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>Switch to revision {styleState.newer.revision}</button> : " Chọn Style khác ở File ▸ Load Style; hòa âm và cấu trúc của bạn vẫn được giữ."}</span>}
   </div>;
 
   const sectionBars = target ? timeline.find(entry => entry.section.id === target.id) : undefined;
@@ -927,7 +940,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     latencyMs={audioLatencyMs} onLatency={changeAudioLatency} onRecord={toggleAudioRecord} onNudge={nudgeAudio} onClear={clearAudioTake} />;
 
   // ---- R17 · workstation pieces: all of them read and write the one project state above --------------------------------------------
-  const simple = ui.mode === "simple";
   /** Changing mode never rewrites a project; only a brand-new, untouched one moves to the other mode's starting point. */
   function changeMode(mode: "simple" | "studio") {
     if (mode !== ui.mode && project && document && !busyPlayer && freshProject.current === project.id && isStartOf(project, document.style, ui.mode)) {
@@ -952,24 +964,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     playing={score && source.current === "project" && snapshot.phase !== "stopped" ? { score, tick: snapshot.tick } : undefined} onPlaySection={editorPlay} onStop={stop} /> : null;
   const pads = project && document && <SectionPads entries={timeline} capabilities={capabilities} selected={selected} playingSection={position?.sectionId}
     onPick={(type, existing) => { if (existing) { setSelected(existing); seekSection(existing); } else addSection(type); }} />;
-  const projectsPanel = <div className="as-projects" data-testid="projects-panel">
-    <div className="as-panel-head"><h2>Dự án của bạn</h2>
-      <button type="button" className="as-ghost" aria-label="Làm mới danh sách dự án" title="Làm mới" onClick={() => setList(projects.list())}>↻</button></div>
-    <p className="as-hint">{storageNotice}</p>
-    {list.length === 0 ? <p className="as-empty" data-testid="projects-empty">Chưa có dự án nào trên thiết bị này.</p> : <ul className="as-project-list">
-      {list.map(item => <li key={item.id} data-project-id={item.id} className={project?.id === item.id ? "is-current" : ""}>
-        <span><b>{item.title}</b><small>{item.styleName} · bản {item.styleRevision} · {new Date(item.updatedAt).toLocaleDateString("vi-VN")}</small></span>
-        <button type="button" className="as-ghost" aria-label={`Dự án: mở ${item.title}`} onClick={() => openProject(item.id)}>Mở</button>
-      </li>)}
-    </ul>}
-  </div>;
-  const leftPanel = <>
-    <div className="as-left-tabs" role="tablist" aria-label="Thư viện và dự án" data-testid="left-tabs">
-      <button type="button" role="tab" aria-selected={leftTab === "styles"} data-testid="lefttab-styles" onClick={() => setLeftTab("styles")}>Style</button>
-      <button type="button" role="tab" aria-selected={leftTab === "projects"} data-testid="lefttab-projects" onClick={() => { setList(projects.list()); setLeftTab("projects"); }}>Dự án</button>
-    </div>
-    {leftTab === "styles" ? libraryPanel : projectsPanel}
-  </>;
   const midiReady = midi.status === "ready" && !!midi.inputId;
   const audioReady = audioInput.status === "ready" && !!audioInput.stream;
   /** Brings the panel that holds a device setup or a take into view (the panels are the same ones as before R17B). */
@@ -994,28 +988,21 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     onClick: () => { if (audioRec || (audioReady && !recordBlocked)) toggleAudioRecord(); else if (!audioReady) openRecordSetup("audio"); else setNotice({ kind: "info", text: recordBlocked ?? "" }); },
     onShowTake: () => showPanel("audio") };
 
-  // View → Style Browser / Mixer: the same panels the collapse buttons control, whichever layout the window is in.
-  const browserOpen = layout === "wide" ? !collapsed.library : layout === "medium" ? drawer === "library" : pane === "library";
-  const mixerOpen = simple ? (layout === "narrow" ? pane === "mixer" : simpleMixer) : layout === "wide" ? !collapsed.mixer : layout === "medium" ? drawer === "mixer" : pane === "mixer";
-  const toggleBrowser = () => { if (layout === "wide") setCollapsed(current => ({ ...current, library: !current.library })); else if (layout === "medium") setDrawer(drawer === "library" ? undefined : "library"); else setPane(pane === "library" ? "harmony" : "library"); };
-  const toggleMixer = () => {
-    if (simple && layout !== "narrow") setSimpleMixer(open => !open);
-    else if (layout === "wide") setCollapsed(current => ({ ...current, mixer: !current.mixer }));
-    else if (layout === "medium") setDrawer(drawer === "mixer" ? undefined : "mixer");
-    else setPane(pane === "mixer" ? "harmony" : "mixer");
-  };
-  const needProject = "Chưa có dự án. Chọn một Style trong thư viện để bắt đầu.";
+  // View → Mixer: the same panels the collapse buttons control, whichever layout the window is in.
+  const needProject = "Chưa có dự án. Chọn File ▸ Load Style để bắt đầu.";
   const sectionTarget = project?.harmonyMode === "section" && !!target;
   const menus: Menu[] = [
     { id: "file", label: "File", items: [
-      { id: "new", label: "New Project", testId: "new-project", onSelect: newProject, tip: "Tạo dự án trống mới. Nếu có thay đổi chưa lưu, bạn được hỏi trước." },
+      { id: "new", label: "New Project", testId: "new-project", onSelect: newProject, tip: "Tạo dự án mới. Nếu có thay đổi chưa lưu, bạn được hỏi trước." },
       { id: "open", label: "Open Project…", testId: "open-project", onSelect: openList, tip: "Mở một dự án đã lưu trên thiết bị này." },
       "separator",
       { id: "save", label: "Save Project", testId: "menu-save-project", onSelect: () => save(), disabled: !project || !document, off: needProject, tip: "Lưu dự án vào thiết bị này." },
       { id: "saveas", label: "Save Project As…", testId: "save-copy", onSelect: () => save(true), disabled: !project || !document, off: needProject, tip: "Lưu thành một bản sao mới, giữ nguyên bản hiện có." },
       "separator",
-      { id: "import", label: "Import Project File…", testId: "import-file", onSelect: () => fileInput.current?.click(), tip: "Mở tệp dự án (.tkarranger.json) đã xuất trước đó." },
-      { id: "exportproject", label: "Export Project File", testId: "export-project-menu", onSelect: exportProjectFile, disabled: !project, off: needProject, tip: "Tải về tệp dự án (.tkarranger.json) để sao lưu hoặc chuyển máy." },
+      { id: "loadstyle", label: "Load Style…", testId: "menu-load-style", onSelect: () => setDialog("styles"), tip: "Mở thư viện Style để tìm, nghe thử và chọn Style. Hòa âm, cấu trúc, mixer và bản thu của dự án được giữ." },
+      "separator",
+      { id: "import", label: "Import Project…", testId: "import-file", onSelect: () => fileInput.current?.click(), tip: "Mở tệp dự án (.tkarranger.json) đã xuất trước đó." },
+      { id: "exportproject", label: "Export Project", testId: "export-project-menu", onSelect: exportProjectFile, disabled: !project, off: needProject, tip: "Tải về tệp dự án (.tkarranger.json) để sao lưu hoặc chuyển máy." },
       "separator",
       { id: "exportaudio", label: "Export Audio (WAV / MP3)…", testId: "export-menu", onSelect: () => setDialog("export"), disabled: !project, off: needProject, tip: "Mở hộp xuất âm thanh WAV hoặc MP3." },
       { id: "exportmidi", label: "Export MIDI…", testId: "export-midi-menu", onSelect: () => setDialog("export"), disabled: !project, off: needProject, tip: "Mở hộp xuất MIDI (nhạc đệm và phần biểu diễn)." },
@@ -1034,7 +1021,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       { id: "simple", label: "Simple Mode", testId: "menu-view-simple", checked: simple, onSelect: () => changeMode("simple"), tip: "Giao diện gọn cho người mới." },
       { id: "studio", label: "Studio Mode", testId: "menu-view-studio", checked: !simple, onSelect: () => changeMode("studio"), tip: "Giao diện đầy đủ: Timeline, Pattern, Piano Roll, Mixer." },
       "separator",
-      { id: "browser", label: browserOpen ? "Hide Style Browser" : "Show Style Browser", testId: "menu-view-browser", onSelect: toggleBrowser, tipTitle: "Style Browser", tip: "Hiện hoặc ẩn thư viện Style và danh sách dự án." },
       { id: "mixer", label: mixerOpen ? "Hide Mixer" : "Show Mixer", testId: "menu-view-mixer", onSelect: toggleMixer, tipTitle: "Mixer", tip: "Hiện hoặc ẩn Mixer." },
       "separator",
       { id: "light", label: "Light Mode", testId: "menu-view-light", checked: ui.theme === "light", onSelect: () => ui.setTheme("light"), tip: "Giao diện sáng." },
@@ -1045,23 +1031,22 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       { id: "audiosetup", label: "Audio Setup…", testId: "menu-audio-setup", onSelect: () => openRecordSetup("audio"), tip: "Cho phép micro và chọn thiết bị thu âm." },
     ] },
     { id: "help", label: "Help", items: [
-      { id: "guide", label: "Hướng dẫn nhanh", testId: "menu-help-guide", onSelect: () => setDialog("help"), tipTitle: "Quick Guide", tip: "Các bước dùng Studio và ý nghĩa các nút chính." },
+      { id: "guide", label: "Quick Guide", testId: "menu-help-guide", onSelect: () => setDialog("help"), tipTitle: "Quick Guide", tip: "Các bước dùng Studio và ý nghĩa các nút chính." },
     ] },
   ];
 
   const welcome = <div className="as-welcome" data-testid="studio-welcome">
-    <h2>Bắt đầu một bài đệm</h2>
-    <ol><li>Chọn một Style trong <b>Thư viện Style</b> (nghe thử bằng ▶).</li><li>Nhập vòng hợp âm theo từng ô.</li><li>Sắp các đoạn Intro, Main, Fill, Outro.</li><li>Bấm <b>Phát</b>, chỉnh Mixer, rồi <b>Lưu</b>.</li></ol>
-    <p className="as-hint">{storageNotice}</p>
-    <div className="as-row"><button type="button" className="as-ghost" onClick={openList}>Mở dự án đã lưu…</button>
-      {layout !== "wide" && <button type="button" className="as-primary" onClick={() => layout === "narrow" ? setPane("library") : setDrawer("library")}>Mở Thư viện Style</button>}</div>
+    <h2>Start a project</h2>
+    <p className="as-hint">Chọn một Style để bắt đầu, hoặc mở dự án đã lưu.</p>
+    <div className="as-row"><button type="button" className="as-primary" data-testid="welcome-load-style" onClick={() => setDialog("styles")}>Load Style…</button>
+      <button type="button" className="as-ghost" data-testid="welcome-open" onClick={openList}>Open Project…</button></div>
   </div>;
 
   // When the pinned revision cannot be loaded the editors have no Style to work with; the student's own work is still shown, read-only.
   const keptWork = project && <div className="as-kept" data-testid="kept-work">
-    <h2>Bài của bạn (chỉ xem)</h2>
+    <h2>Your project (read-only)</h2>
     <p className="as-hint">Nhịp {meterLabel(project.style.meter)} · {project.tempoBpm} BPM · Dịch giọng {project.transposeSemitones > 0 ? "+" : ""}{project.transposeSemitones} ·
-      {project.harmonyMode === "global" ? " Vòng chung (Global)" : " Theo đoạn (Section)"}</p>
+      {project.harmonyMode === "global" ? " Global Chords" : " Section Chords"}</p>
     {project.harmonyMode === "global"
       ? <p className="as-kept-chords"><b>Vòng hợp âm:</b> <code>{barsToText(project.globalProgression) || "—"}</code></p>
       : null}
@@ -1069,13 +1054,15 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       <b>{sectionLabels[section.type]}</b> · {section.bars !== undefined ? `${section.bars} ô` : "1 ô"}{section.repeat > 1 ? ` ×${section.repeat}` : ""}
       {project.harmonyMode === "section" && section.progression.length > 0 && <> · <code>{barsToText(section.progression)}</code></>}
       <span className="as-sr"> (đoạn {index + 1})</span></li>)}</ol>
-    <p className="as-hint">Chọn một Style trong thư viện để tiếp tục: vòng hợp âm được giữ khi nhịp giống nhau.</p>
+    <p className="as-hint">Chọn Style qua File ▸ Load Style để tiếp tục: vòng hợp âm được giữ khi nhịp giống nhau.</p>
   </div>;
 
-  const activePane: Pane = simple && (pane === "timeline" || pane === "editor") ? "harmony" : pane;
+  const activePane: Pane = simple && pane === "editor" ? "harmony" : pane;
   const workspace = simple
-    ? <>{harmonyPanel}{pads}{layout === "narrow" && activePane !== "harmony" ? null : <>{performancePanel}{audioPanel}</>}
-      {layout !== "narrow" && <details className="as-simple-mixer" data-testid="simple-mixer" open={simpleMixer} onToggle={event => setSimpleMixer(event.currentTarget.open)}><summary>Mixer <small>thu gọn · bấm để mở</small></summary>{mixerPanel}</details>}</>
+    ? (layout === "narrow"
+      ? (activePane === "harmony" ? <>{harmonyPanel}{pads}{performancePanel}{audioPanel}</> : activePane === "timeline" ? timelinePanel : null)
+      : <>{harmonyPanel}{timelinePanel}{pads}{performancePanel}{audioPanel}
+        <details className="as-simple-mixer" data-testid="simple-mixer" open={simpleMixer} onToggle={event => setSimpleMixer(event.currentTarget.open)}><summary>Mixer</summary>{mixerPanel}</details></>)
     : layout === "narrow"
       ? (activePane === "harmony" ? <>{harmonyPanel}{performancePanel}{audioPanel}</> : activePane === "timeline" ? timelinePanel : activePane === "editor" ? editorPane : null)
       : <>
@@ -1104,51 +1091,44 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
 
   return <div className={`arranger-studio as-${layout}`} ref={setRoot} data-layout={layout} data-theme={ui.theme} data-ui-mode={ui.mode} data-testid="arranger-studio">
     <TooltipLayer />
-    <header className="as-toolbar">
-      {homeHref && <Link href={homeHref} className="as-home" data-testid="studio-home" title="Về trang chủ THAIKEYBOARD"
-        onClick={event => { if (!confirmLeave()) event.preventDefault(); }}>← Trang chủ</Link>}
-      <div className="as-brand"><span className="as-logo" aria-hidden="true">♪</span><span><b>Arranger Studio</b><small>THAIKEYBOARD</small></span></div>
-      {project ? <input ref={titleInput} className="as-title" aria-label="Tên dự án" data-testid="project-title" value={project.title} maxLength={120}
-        onChange={event => edit(current => ({ ...current, title: event.target.value }))} /> : <span className="as-title as-muted">Chưa có dự án</span>}
-      <MenuBar menus={menus} />
-      <span className={`as-save-state${dirty ? " is-dirty" : ""}`} data-testid="save-state" data-state={!project ? "none" : dirty ? "unsaved" : "saved"} data-tip={!project ? undefined : dirty ? "Unsaved" : "Saved"}
-        data-tip-body={!project ? undefined : dirty ? "Có thay đổi chưa lưu. Bấm Save để lưu vào thiết bị này." : storageNotice}>{!project ? "" : dirty ? "● Unsaved" : "✓ Saved"}</span>
-      <button type="button" className="as-primary as-save" data-testid="save-project" aria-label="Lưu dự án" disabled={!project || !document} data-tip="Save" data-tip-off={needProject} data-tip-body="Lưu dự án vào thiết bị này." onClick={() => save()}>Save</button>
-      <ModeSwitch mode={ui.mode} onMode={changeMode} />
-      <ThemeButton theme={ui.theme} onTheme={ui.setTheme} />
+    <header className="as-toolbar" data-testid="toolbar">
+      <div className="as-head-left">
+        {homeHref && <Link href={homeHref} className="as-home" data-testid="studio-home" aria-label="Home" data-tip="Home" data-tip-body="Về trang chủ THAIKEYBOARD."
+          onClick={event => { if (!confirmLeave()) event.preventDefault(); }}><span className="as-logo" aria-hidden="true">♪</span></Link>}
+        <MenuBar menus={menus} />
+      </div>
+      <div className="as-head-center">
+        {project ? <input ref={titleInput} className="as-title" aria-label="Project name" data-testid="project-title" value={project.title} maxLength={120}
+          onChange={event => edit(current => ({ ...current, title: event.target.value }))} /> : <span className="as-title as-muted" data-testid="project-title-empty">Untitled</span>}
+        <span className={`as-save-state${dirty ? " is-dirty" : ""}`} data-testid="save-state" data-state={!project ? "none" : dirty ? "unsaved" : "saved"} data-tip={!project ? undefined : dirty ? "Unsaved" : "Saved"}
+          data-tip-body={!project ? undefined : dirty ? "Có thay đổi chưa lưu. Bấm Save để lưu vào thiết bị này." : storageNotice}>{!project ? "" : dirty ? "● Unsaved" : "✓ Saved"}</span>
+      </div>
+      <div className="as-head-right">
+        <button type="button" className="as-primary as-save" data-testid="save-project" aria-label="Save" disabled={!project || !document} data-tip="Save" data-tip-off={needProject} data-tip-body="Lưu dự án vào thiết bị này." onClick={() => save()}>Save</button>
+        <ModeSwitch mode={ui.mode} onMode={changeMode} />
+        <ThemeButton theme={ui.theme} onTheme={ui.setTheme} />
+      </div>
       <input ref={fileInput} type="file" accept=".json,application/json" hidden data-testid="import-input" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} />
-      {layout === "medium" && <nav className="as-actions" aria-label="Khu vực">
-        <button type="button" aria-pressed={drawer === "library"} onClick={() => setDrawer(drawer === "library" ? undefined : "library")}>Thư viện</button>
-        {!simple && <button type="button" aria-pressed={drawer === "mixer"} onClick={() => setDrawer(drawer === "mixer" ? undefined : "mixer")}>Mixer</button>}
-      </nav>}
-      {who && <span className="as-who">{who}</span>}
     </header>
     {notice && <div className={`as-notice is-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"} data-testid="studio-notice">
-      <span>{notice.text}</span><button type="button" className="as-ghost" aria-label="Đóng thông báo" onClick={() => setNotice(undefined)}>✕</button></div>}
-    {previewing && <div className="as-notice is-info" role="status" data-testid="preview-status"><span>Đang nghe thử “{preview.name}” (Main, mix của Style).</span>
-      <button type="button" className="as-ghost" onClick={stopPreview}>Dừng nghe thử</button></div>}
-    {layout === "narrow" && <div className="as-tabs" role="tablist" aria-label="Khu vực" style={{ gridTemplateColumns: `repeat(${simple ? 3 : 5}, 1fr)` }}>
-      {(simple ? ["library", "harmony", "mixer"] as const : ["library", "harmony", "timeline", "editor", "mixer"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={activePane === item} data-testid={`tab-${item}`}
-        onClick={() => setPane(item)}>{{ library: "Style", harmony: "Hòa âm", timeline: "Cấu trúc", editor: "Pattern", mixer: "Mixer" }[item]}</button>)}
+      <span>{notice.text}</span><button type="button" className="as-ghost" aria-label="Close" onClick={() => setNotice(undefined)}>✕</button></div>}
+    {layout === "narrow" && <div className="as-tabs" role="tablist" aria-label="Areas" style={{ gridTemplateColumns: `repeat(${simple ? 3 : 4}, 1fr)` }}>
+      {(simple ? ["harmony", "timeline", "mixer"] as const : ["harmony", "timeline", "editor", "mixer"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={activePane === item} data-testid={`tab-${item}`}
+        onClick={() => setPane(item)}>{{ harmony: "Chords", timeline: "Timeline", editor: "Pattern", mixer: "Mixer" }[item]}</button>)}
     </div>}
-    <div className="as-body" data-ui-mode={ui.mode} data-collapsed-library={collapsed.library} data-collapsed-mixer={collapsed.mixer}>
-      {layout === "wide" && <aside className={`as-side as-left${collapsed.library ? " is-collapsed" : ""}`} aria-label="Thư viện Style">
-        <button type="button" className="as-collapse" data-testid="toggle-library" aria-expanded={!collapsed.library} aria-label={collapsed.library ? "Mở cột Thư viện" : "Thu gọn cột Thư viện"}
-          onClick={() => setCollapsed(current => ({ ...current, library: !current.library }))}>{collapsed.library ? "Thư viện ›" : "‹"}</button>
-        {!collapsed.library && leftPanel}
-      </aside>}
-      <main className="as-center" aria-label="Hòa âm và cấu trúc">
-        {layout === "narrow" && activePane === "library" ? leftPanel : layout === "narrow" && activePane === "mixer" ? mixerPanel : center}
+    <div className="as-body" data-ui-mode={ui.mode} data-collapsed-mixer={collapsed.mixer}>
+      <main className="as-center" aria-label="Chords and timeline">
+        {layout === "narrow" && activePane === "mixer" ? mixerPanel : center}
       </main>
       {layout === "wide" && !simple && <aside className={`as-side as-right${collapsed.mixer ? " is-collapsed" : ""}`} aria-label="Mixer">
-        <button type="button" className="as-collapse" data-testid="toggle-mixer" aria-expanded={!collapsed.mixer} aria-label={collapsed.mixer ? "Mở cột Mixer" : "Thu gọn cột Mixer"}
+        <button type="button" className="as-collapse" data-testid="toggle-mixer" aria-expanded={!collapsed.mixer} aria-label={collapsed.mixer ? "Show Mixer" : "Hide Mixer"}
           onClick={() => setCollapsed(current => ({ ...current, mixer: !current.mixer }))}>{collapsed.mixer ? "‹ Mixer" : "›"}</button>
         {!collapsed.mixer && mixerPanel}
       </aside>}
       {layout === "medium" && drawer && <div className="as-drawer-backdrop" onClick={() => setDrawer(undefined)} aria-hidden="true" />}
-      {layout === "medium" && drawer && <aside className={`as-drawer as-drawer-${drawer}`} aria-label={drawer === "library" ? "Thư viện Style" : "Mixer"}>
-        <button type="button" className="as-ghost as-drawer-close" aria-label="Đóng" onClick={() => setDrawer(undefined)}>✕</button>
-        {drawer === "library" ? leftPanel : mixerPanel}
+      {layout === "medium" && drawer && <aside className="as-drawer as-drawer-mixer" aria-label="Mixer">
+        <button type="button" className="as-ghost as-drawer-close" aria-label="Close" onClick={() => setDrawer(undefined)}>✕</button>
+        {mixerPanel}
       </aside>}
     </div>
     <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !take && !audioRec} reason={take ? "Đang ghi phần biểu diễn." : audioRec ? "Đang thu âm." : reason}
@@ -1158,17 +1138,26 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       tempo={project?.tempoBpm ?? 0} onTempo={bpm => edit(current => ({ ...current, tempoBpm: bpm }))}
       metronome={!!project?.metronome} onMetronome={on => edit(current => ({ ...current, metronome: on }))}
       countIn={project?.countInBars ?? 0} onCountIn={bars => edit(current => ({ ...current, countInBars: bars }))}
-      section={shown ? `${shown.sectionLabel}${shown.pass > 1 ? ` (lần ${shown.pass})` : ""}` : undefined} chord={shown?.harmonic ? shown.chord : shown ? "Empty" : undefined}
+      section={shown ? `${shown.sectionLabel}${shown.pass > 1 ? ` (pass ${shown.pass})` : ""}` : undefined} chord={shown?.harmonic ? shown.chord : shown ? "Empty" : undefined}
       bar={shown?.bar} beat={shown?.beat} idleReadout={!position}
       seconds={score && project && source.current === "project" ? snapshot.tick * durationSeconds(score, project.tempoBpm) / score.durationTicks : 0} totalSeconds={totalSeconds}
       progress={score && source.current === "project" ? Math.min(1, snapshot.tick / score.durationTicks) : 0} onSeek={seek}
       workstation={{ transpose: project?.transposeSemitones ?? 0, onTranspose: value => edit(current => ({ ...current, transposeSemitones: value })), recMidi, recAudio, onExport: () => setDialog("export") }} />
     {snapshot.error && source.current === "project" && <p className="as-error as-player-error" role="alert" data-testid="player-error">{snapshot.error}</p>}
+    {dialog === "styles" && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-styles-title" data-testid="styles-dialog">
+      <div className="as-dialog-card as-style-dialog">
+        <div className="as-panel-head"><h2 id="as-styles-title">Load Style</h2>
+          <button type="button" className="as-ghost" data-testid="styles-close" aria-label="Close" onClick={() => { if (preview) stopPreview(); setDialog(undefined); }}>✕</button></div>
+        {previewing && <p className="as-preview-line" role="status" data-testid="preview-status"><span>Previewing “{preview.name}”</span>
+          <button type="button" className="as-ghost" onClick={stopPreview}>Stop</button></p>}
+        {libraryPanel}
+      </div>
+    </div>}
     {dialog === "help" && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-help-title" data-testid="help-dialog">
       <div className="as-dialog-card as-help">
-        <h2 id="as-help-title">Hướng dẫn nhanh</h2>
+        <h2 id="as-help-title">Quick Guide</h2>
         <ol>
-          <li><b>Chọn Style</b> ở cột trái (View → Style Browser). Bấm ▶ trong danh sách để nghe thử.</li>
+          <li><b>Chọn Style</b> bằng File → Load Style. Bấm Preview trong danh sách để nghe thử.</li>
           <li><b>Nhập hợp âm</b> cho từng ô nhịp, hoặc gõ cả vòng bằng Quick Entry, ví dụ <code>C | Am | F | G7</code>.</li>
           <li><b>Chọn Section</b>: Intro, Main A, Fill A, Main B, Fill B, Outro. Bấm một Section để nghe và chỉnh đoạn đó.</li>
           <li>Bấm <b>▶ Play</b>. Chỉnh <b>Tempo</b> (tốc độ), <b>Transpose</b> (dịch giọng theo nửa cung), bật <b>Metronome</b> hoặc <b>Count-in</b> nếu cần.</li>
@@ -1180,45 +1169,45 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
         <h3>Simple Mode và Studio Mode</h3>
         <p><b>Simple Mode</b> chỉ giữ những gì cần để chọn Style, nhập hợp âm, phát và thu. <b>Studio Mode</b> thêm Timeline, Pattern, Piano Roll và Mixer. Đổi chế độ không làm mất dữ liệu hay dừng nhạc.</p>
         <p className="as-hint">Rê chuột vào một nút (hoặc nhấn giữ trên màn hình cảm ứng) để xem giải thích.</p>
-        <div className="as-dialog-actions"><button type="button" className="as-primary" data-testid="help-close" onClick={() => setDialog(undefined)}>Đã hiểu</button></div>
+        <div className="as-dialog-actions"><button type="button" className="as-primary" data-testid="help-close" onClick={() => setDialog(undefined)}>Got it</button></div>
       </div>
     </div>}
     {dialog === "open" && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-open-title" data-testid="open-dialog">
       <div className="as-dialog-card">
-        <div className="as-panel-head"><h2 id="as-open-title">Dự án của bạn</h2><button type="button" className="as-ghost" aria-label="Đóng" onClick={() => setDialog(undefined)}>✕</button></div>
+        <div className="as-panel-head"><h2 id="as-open-title">Open Project</h2><button type="button" className="as-ghost" aria-label="Close" onClick={() => setDialog(undefined)}>✕</button></div>
         <p className="as-hint">{storageNotice}</p>
         {list.length === 0 ? <p className="as-empty">Chưa có dự án nào trên thiết bị này.</p> : <ul className="as-project-list">
           {list.map(item => <li key={item.id} data-project-id={item.id}>
-            <span><b>{item.title}</b><small>{item.styleName} · bản {item.styleRevision} · {new Date(item.updatedAt).toLocaleString("vi-VN")}</small></span>
-            <button type="button" className="as-primary" aria-label={`Mở ${item.title}`} onClick={() => openProject(item.id)}>Mở</button>
-            <button type="button" className="as-ghost" aria-label={`Xóa ${item.title}`} onClick={() => removeProject(item)}>Xóa</button>
+            <span><b>{item.title}</b><small>{item.styleName} · Rev {item.styleRevision} · {new Date(item.updatedAt).toLocaleString("vi-VN")}</small></span>
+            <button type="button" className="as-primary" aria-label={`Open ${item.title}`} onClick={() => openProject(item.id)}>Open</button>
+            <button type="button" className="as-ghost" aria-label={`Delete ${item.title}`} onClick={() => removeProject(item)}>Delete</button>
           </li>)}
         </ul>}
       </div>
     </div>}
     {dialog === "export" && project && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-export-title" data-testid="export-dialog">
       <div className="as-dialog-card">
-        <div className="as-panel-head"><h2 id="as-export-title">Xuất</h2><button type="button" className="as-ghost" aria-label="Đóng" onClick={() => setDialog(undefined)}>✕</button></div>
+        <div className="as-panel-head"><h2 id="as-export-title">Export</h2><button type="button" className="as-ghost" aria-label="Close" onClick={() => setDialog(undefined)}>✕</button></div>
         <p className="as-hint">Xuất <b>nhạc đệm</b> của dự án theo hòa âm, cấu trúc, tempo và mixer hiện tại. Nhạc đệm không chứa phần bạn chơi; phần biểu diễn MIDI có nút xuất riêng bên dưới.</p>
         <fieldset className="as-export-format" data-testid="export-format" disabled={!!busy}>
-          <legend>Định dạng âm thanh</legend>
-          <label><input type="radio" name="as-export-format" value="wav" data-testid="export-format-wav" checked={audioFormat === "wav"} onChange={() => setAudioFormat("wav")} /> WAV <small>(không nén, 16-bit)</small></label>
+          <legend>Audio format</legend>
+          <label><input type="radio" name="as-export-format" value="wav" data-testid="export-format-wav" checked={audioFormat === "wav"} onChange={() => setAudioFormat("wav")} /> WAV <small>(lossless, 16-bit)</small></label>
           <label><input type="radio" name="as-export-format" value="mp3" data-testid="export-format-mp3" checked={audioFormat === "mp3"} onChange={() => setAudioFormat("mp3")} /> MP3 <small>({mp3Kbps} kbps, nhỏ hơn khoảng 7 lần)</small></label>
         </fieldset>
         <div className="as-export-list">
-          <button type="button" data-testid="export-wav" disabled={!score || !!busy} onClick={() => void exportWav()}>{busy || `Âm thanh ${formatLabel[audioFormat]} (nhạc đệm)`}</button>
-          <button type="button" data-testid="export-midi" disabled={!score} onClick={() => exportMid()}>MIDI (nhạc đệm, .mid)</button>
+          <button type="button" data-testid="export-wav" disabled={!score || !!busy} onClick={() => void exportWav()}>{busy || `${formatLabel[audioFormat]} · backing`}</button>
+          <button type="button" data-testid="export-midi" disabled={!score} onClick={() => exportMid()}>MIDI · backing (.mid)</button>
           {performance?.notes.length ? <>
-            <button type="button" data-testid="export-wav-both" disabled={!fullScore || !!busy} onClick={() => void exportWav("both")}>{busy || `${formatLabel[audioFormat]} nhạc đệm + biểu diễn`}</button>
-            <button type="button" data-testid="export-wav-performance" disabled={!fullScore || !!busy} onClick={() => void exportWav("performance")}>{busy || `${formatLabel[audioFormat]} chỉ phần biểu diễn`}</button>
-            <button type="button" data-testid="export-midi-both" disabled={!fullScore} onClick={() => exportMid("both")}>MIDI nhạc đệm + biểu diễn</button>
-            <button type="button" data-testid="export-midi-performance" disabled={!fullScore} onClick={() => exportMid("performance")}>MIDI chỉ phần biểu diễn</button>
+            <button type="button" data-testid="export-wav-both" disabled={!fullScore || !!busy} onClick={() => void exportWav("both")}>{busy || `${formatLabel[audioFormat]} · backing + performance`}</button>
+            <button type="button" data-testid="export-wav-performance" disabled={!fullScore || !!busy} onClick={() => void exportWav("performance")}>{busy || `${formatLabel[audioFormat]} · performance only`}</button>
+            <button type="button" data-testid="export-midi-both" disabled={!fullScore} onClick={() => exportMid("both")}>MIDI · backing + performance</button>
+            <button type="button" data-testid="export-midi-performance" disabled={!fullScore} onClick={() => exportMid("performance")}>MIDI · performance only</button>
           </> : null}
           {audioTake && takeClip ? <>
-            <button type="button" data-testid="export-wav-all" disabled={!heardScore || !!busy} onClick={() => void exportWav("all")}>{busy || `${formatLabel[audioFormat]} ${performance?.notes.length ? "toàn bộ (nhạc đệm + biểu diễn + bản thu)" : "nhạc đệm + bản thu"}`}</button>
-            <button type="button" data-testid="export-wav-take" disabled={!heardScore || !!busy} onClick={() => void exportWav("take")}>{busy || `${formatLabel[audioFormat]} chỉ bản thu`}</button>
+            <button type="button" data-testid="export-wav-all" disabled={!heardScore || !!busy} onClick={() => void exportWav("all")}>{busy || `${formatLabel[audioFormat]} · ${performance?.notes.length ? "everything (backing + performance + take)" : "backing + take"}`}</button>
+            <button type="button" data-testid="export-wav-take" disabled={!heardScore || !!busy} onClick={() => void exportWav("take")}>{busy || `${formatLabel[audioFormat]} · take only`}</button>
           </> : null}
-          <button type="button" data-testid="export-project" onClick={exportProjectFile}>Tệp dự án (.tkarranger.json)</button>
+          <button type="button" data-testid="export-project" onClick={exportProjectFile}>Project file (.tkarranger.json)</button>
         </div>
         {audioTake && !takeClip && <p className="as-warn" data-testid="export-take-note">Bản thu chưa xuất được: {tempoNote ?? (takeReady ? "" : "âm thanh của bản thu không có trên thiết bị này.")}</p>}
         <p className="as-hint">Định dạng chọn ở trên áp dụng cho mọi nút âm thanh; MIDI và tệp dự án không đổi. MIDI không chứa bản thu âm thanh.</p>

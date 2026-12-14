@@ -13,35 +13,36 @@ export interface TipInfo {
 }
 type Entry = Omit<TipInfo, "hold">;
 
-const noProject = "Chưa có dự án. Chọn một Style trong thư viện để bắt đầu.";
+const noProject = "Chưa có dự án. Chọn File ▸ Load Style để bắt đầu.";
 
 /** By `data-testid`: the controls of the Studio, the Style Manager, the Import Lab and the Style Editor. */
 export const tipsByTestId: Readonly<Record<string, Entry>> = {
   // — menu bar
   "menu-file": { title: "File", body: "Dự án: mới, mở, lưu, nhập/xuất tệp, xuất âm thanh và MIDI." },
   "menu-edit": { title: "Edit", body: "Các thao tác chỉnh sửa đang có trên dự án này." },
-  "menu-view": { title: "View", body: "Chế độ Simple/Studio, thư viện Style, Mixer và giao diện sáng/tối." },
+  "menu-view": { title: "View", body: "Chế độ Simple/Studio, Mixer và giao diện sáng/tối." },
+  "menu-load-style": { title: "Load Style", body: "Mở thư viện Style để tìm, nghe thử và chọn Style cho dự án." },
+  "welcome-load-style": { title: "Load Style", body: "Mở thư viện Style để chọn Style bắt đầu." },
+  "welcome-open": { title: "Open Project", body: "Mở một dự án đã lưu trên thiết bị này." },
+  "styles-close": { title: "Close", body: "Đóng thư viện Style." },
   "menu-tools": { title: "Tools", body: "Cài đặt đàn MIDI và micro để thu." },
   "menu-help": { title: "Help", body: "Hướng dẫn sử dụng ngắn." },
   "new-project": { title: "New Project", body: "Tạo dự án trống mới. Dự án hiện tại được hỏi lưu nếu chưa lưu." },
   "open-project": { title: "Open Project", body: "Mở một dự án đã lưu trên thiết bị này." },
   "save-project": { title: "Save Project", body: "Lưu dự án vào thiết bị này.", off: noProject },
   "save-copy": { title: "Save Project As", body: "Lưu thành một bản sao mới, giữ nguyên bản hiện có.", off: noProject },
-  "import-file": { title: "Import Project File", body: "Mở một tệp dự án (.tkarranger.json) đã xuất trước đó." },
-  "export-project-menu": { title: "Export Project File", body: "Tải về tệp dự án (.tkarranger.json) để sao lưu hoặc chuyển sang máy khác.", off: noProject },
+  "import-file": { title: "Import Project", body: "Mở một tệp dự án (.tkarranger.json) đã xuất trước đó." },
+  "export-project-menu": { title: "Export Project", body: "Tải về tệp dự án (.tkarranger.json) để sao lưu hoặc chuyển sang máy khác.", off: noProject },
   "export-menu": { title: "Export", body: "Xuất âm thanh (WAV / MP3), MIDI hoặc tệp dự án.", off: noProject },
   "export-audio-menu": { title: "Export Audio (WAV / MP3)", body: "Mở hộp xuất âm thanh: nhạc đệm, phần biểu diễn và bản thu.", off: noProject },
   "export-midi-menu": { title: "Export MIDI", body: "Mở hộp xuất MIDI: nhạc đệm và phần biểu diễn.", off: noProject },
   "studio-home": { title: "Home", body: "Về trang chủ THAIKEYBOARD. Nếu chưa lưu, bạn sẽ được hỏi trước." },
   "project-title": { title: "Project Name", body: "Tên dự án. Gõ để đổi tên." },
   "save-state": { title: "Project Status", body: "Saved: đã lưu trên thiết bị này. Unsaved: có thay đổi chưa lưu." },
-  "mode-simple-ui": { title: "Simple Mode", body: "Giao diện gọn cho người mới: chọn Style, nhập hợp âm, phát và thu." },
-  "mode-studio-ui": { title: "Studio Mode", body: "Giao diện đầy đủ: Timeline, Pattern, Piano Roll và Mixer." },
+  "mode-simple-ui": { title: "Simple Mode", body: "Giao diện gọn: hợp âm, Timeline và phát. Vẫn đủ công cụ chỉnh cấu trúc." },
+  "mode-studio-ui": { title: "Studio Mode", body: "Không gian đầy đủ: thêm Pattern, Piano Roll và Mixer bên cạnh." },
   "theme-toggle": { title: "Light / Dark Mode", body: "Đổi giao diện sáng hoặc tối. Lưu theo thiết bị." },
-  "toggle-library": { title: "Style Browser", body: "Thu gọn hoặc mở cột thư viện Style và dự án." },
   "toggle-mixer": { title: "Mixer", body: "Thu gọn hoặc mở cột Mixer." },
-  "lefttab-styles": { title: "Style Browser", body: "Danh sách Style đã xuất bản. Nghe thử bằng nút ▶." },
-  "lefttab-projects": { title: "Projects", body: "Các dự án đã lưu trên thiết bị này." },
   // — transport
   "play": { title: "Play", body: "Phát bài từ vị trí hiện tại.", off: "Chưa có dự án hoặc đang có lỗi cần sửa." },
   "pause": { title: "Pause", body: "Tạm dừng, giữ nguyên vị trí." },
@@ -58,8 +59,8 @@ export const tipsByTestId: Readonly<Record<string, Entry>> = {
   "now-position": { title: "Position", body: "Vị trí hiện tại: ô nhịp (Bar) và phách (Beat)." },
   "now-time": { title: "Time", body: "Thời gian đã phát / tổng thời lượng của bài." },
   // — chords
-  "mode-global": { title: "Global Chords", body: "Một vòng hợp âm chạy liên tục xuyên suốt các Section có dùng hòa âm." },
-  "mode-section": { title: "Section Chords", body: "Mỗi Section dùng vòng hợp âm riêng của nó." },
+  "mode-global": { title: "Global Chords", body: "Vòng hợp âm chạy liên tục theo toàn bộ Timeline." },
+  "mode-section": { title: "Section Chords", body: "Thiết lập vòng hợp âm riêng cho từng Section." },
   "add-bar": { title: "Add Bar", body: "Thêm một ô nhịp vào cuối vòng hợp âm." },
   "quick-open": { title: "Quick Entry", body: "Gõ cả vòng hợp âm bằng chữ, ví dụ C | Am | F | G7." },
   "quick-apply": { title: "Apply Chords", body: "Áp dụng chuỗi hợp âm vừa gõ." },
@@ -107,7 +108,7 @@ const byName: readonly (readonly [RegExp, Entry])[] = [
   [/^Dừng phát nhanh|^Dừng nghe liên tục/, { title: "Stop", body: "Dừng phát." }],
   [/^Phát lại từ đầu/, { title: "Restart", body: "Phát lại từ đầu." }],
   [/^Phát chuỗi section/, { title: "Play Sequence", body: "Phát liên tục chuỗi Section để kiểm tra chuyển đoạn và hòa âm." }],
-  [/^(Giảm|Tăng) tempo/, { title: "Tempo", body: "Giảm hoặc tăng 1 BPM." }],
+  [/^(Giảm|Tăng) tempo|^Tempo (down|up)/, { title: "Tempo", body: "Giảm hoặc tăng 1 BPM." }],
   [/^Tempo/, { title: "Tempo", body: "Tốc độ phát, tính bằng BPM." }],
   [/^Volume/, { title: "Volume", body: "Âm lượng của track, tính bằng dB. 0 dB là mức gốc." }],
   [/^Pan/, { title: "Pan", body: "Vị trí trái–phải của track. 0 là giữa." }],
@@ -122,10 +123,10 @@ const byName: readonly (readonly [RegExp, Entry])[] = [
   [/^Mở Style trong kho/, { title: "Open from Library", body: "Mở một Style đã có trong kho." }],
   [/^Hủy đo/, { title: "Cancel", body: "Dừng việc đo đang chạy." }],
   [/^Thử lại$/, { title: "Retry", body: "Thử lại thao tác vừa lỗi." }],
-  [/^(Đóng|Đóng thông báo)$/, { title: "Close", body: "Đóng." }],
-  [/^Làm mới/, { title: "Refresh", body: "Tải lại danh sách." }],
-  [/^(Giảm|Hạ) nửa cung|^Giảm giọng/, { title: "Transpose −1", body: "Hạ giọng cả bài 1 nửa cung." }],
-  [/^(Tăng|Nâng) nửa cung|^Tăng giọng/, { title: "Transpose +1", body: "Nâng giọng cả bài 1 nửa cung." }],
+  [/^(Đóng|Đóng thông báo|Close)$/, { title: "Close", body: "Đóng." }],
+  [/^(Làm mới|Refresh)/, { title: "Refresh", body: "Tải lại danh sách." }],
+  [/^(Giảm|Hạ) nửa cung|^Giảm giọng|^Transpose down/, { title: "Transpose −1", body: "Hạ giọng cả bài 1 nửa cung." }],
+  [/^(Tăng|Nâng) nửa cung|^Tăng giọng|^Transpose up/, { title: "Transpose +1", body: "Nâng giọng cả bài 1 nửa cung." }],
   [/^Kết nối đàn MIDI/, { title: "Connect MIDI", body: "Cho phép trình duyệt dùng đàn MIDI." }],
 ];
 

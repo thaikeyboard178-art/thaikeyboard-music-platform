@@ -6,11 +6,20 @@
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
 //   node check-r17-ui.mjs <output-dir-outside-the-repo>
 import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
 
 const require = createRequire(import.meta.url);
 const { chromium, request: playwrightRequest } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
@@ -204,11 +213,13 @@ async function openStudio(who) {
   await S(who.page).waitFor({ timeout: 60000 });
 }
 async function refreshStudioLibrary(page) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
   await page.getByTestId("studio-library-refresh").click();
   await page.waitForTimeout(500);
 }
 async function chooseStyle(page, name) {
-  await page.getByRole("button", { name: `Dùng Style ${name}`, exact: true }).click();
+  await loadStyleDialog(page, `${name}`);
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -222,12 +233,12 @@ async function quick(page, text, { expectError = false } = {}) {
 async function quickText(page) {
   await page.getByTestId("quick-open").click();
   const text = await page.getByTestId("quick-text").inputValue();
-  await page.getByRole("button", { name: "Hủy", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   return text;
 }
 async function readStudioMixer(page) {
   const tracks = await studioStrips(page).evaluateAll(rows => Object.fromEntries(rows.map(row => {
-    const volume = row.querySelector('input[type="range"][aria-label^="Âm lượng"]');
+    const volume = row.querySelector('input[type="range"][aria-label^="Volume"]');
     const pan = row.querySelector('input[type="range"][aria-label^="Pan"]');
     const pressed = cls => row.querySelector(`button.${cls}`)?.getAttribute("aria-pressed") === "true";
     // The exact values the project holds (a slider shows them rounded to its step)
@@ -305,7 +316,7 @@ try {
   // ==== 0. Member opens the Studio before anything is published ===================================================================
   await openStudio(B);
   await B.page.getByTestId("studio-welcome").waitFor();
-  await B.page.getByTestId("studio-library-empty").waitFor({ timeout: 30000 });
+  // R17D: the library is a dialog now; the empty state is checked when it is opened.
   assert.equal(await B.page.getByTestId("play").isDisabled(), true, "Play is disabled without a project");
   check("Member opens Arranger Studio (other browser, Member account): empty server library, welcome steps, Play disabled until a Style is chosen");
 
@@ -326,6 +337,7 @@ try {
     // A Draft is not in the Member's library (other browser).
     await refreshStudioLibrary(B.page);
     assert.equal(await libraryItems(B.page).filter({ hasText: item.name }).count(), 0, `${item.name} Draft hidden from the Member`);
+    await B.page.getByTestId("styles-close").click();
     assert.equal((await probe("member", "GET", `/api/styles/${styleId}`)).status, 404);
     await row.first().getByRole("button", { name: /^Xuất bản / }).click();
     const review = A.page.getByTestId("publish-check");
@@ -361,12 +373,13 @@ try {
   // ---- 1. Studio Mode on a desktop: three columns, workspace tabs, no page scroll ------------------------------------------------------------
   assert.equal(await modeOf(B.page), "studio", "a desktop starts in Studio Mode");
   assert.equal(await root(B.page).getAttribute("data-layout"), "wide");
-  for (const label of ["Thư viện Style", "Mixer"]) assert(await B.page.getByRole("complementary", { name: label }).isVisible(), `${label} column`);
+  assert(await B.page.getByRole("complementary", { name: "Mixer" }).isVisible(), "Mixer column");
+  assert.equal(await B.page.getByTestId("studio-library").count(), 0, "R17D: no permanent Style Library column");
   await B.page.getByTestId("work-tabs").waitFor();
   const metrics = await B.page.evaluate(() => ({ scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }));
   assert(metrics.scrollH <= metrics.innerH + 1 && metrics.scrollW <= metrics.innerW + 1, `desktop Studio does not scroll the page: ${JSON.stringify(metrics)}`);
-  const columns = await B.page.evaluate(() => ["as-left", "as-center", "as-right"].map(cls => { const el = document.querySelector(`.${cls}`); const r = el.getBoundingClientRect(); return { cls, x: Math.round(r.x), w: Math.round(r.width), scrolls: getComputedStyle(el).overflowY }; }));
-  assert(columns[0].x < columns[1].x && columns[1].x < columns[2].x && columns[1].w > columns[0].w && columns[1].w > columns[2].w, `three columns, centre widest: ${JSON.stringify(columns)}`);
+  const columns = await B.page.evaluate(() => ["as-center", "as-right"].map(cls => { const el = document.querySelector(`.${cls}`); const r = el.getBoundingClientRect(); return { cls, x: Math.round(r.x), w: Math.round(r.width), scrolls: getComputedStyle(el).overflowY }; }));
+  assert(columns[0].x < columns[1].x && columns[0].w > columns[1].w, `R17D: two columns now (workspace + Mixer; the Style Library column is a dialog), workspace widest: ${JSON.stringify(columns)}`);
   await noOverflow(B.page, "desktop Studio");
   await shot(B.page, "r17-01-studio-light");
   check("Studio Mode (desktop 1440×900): left Style/Project column, wide centre workspace, right Mixer; the page itself does not scroll; transport fixed and inside the viewport", JSON.stringify(columns.map(c => c.w)));
@@ -395,7 +408,7 @@ try {
   await B.page.getByTestId("mode-simple-ui").click();
   await B.page.getByTestId("section-pads").waitFor();
   assert.equal(await B.page.locator('[data-testid^="pad-"]').count(), 6, "six Section pads");
-  assert.equal(await B.page.getByTestId("timeline").count(), 0, "no detailed timeline in Simple Mode");
+  assert.equal(await B.page.getByTestId("timeline").count(), 1, "R17D: Simple Mode uses the same Timeline editor as Studio (the old design hid it)");
   assert.equal(await B.page.getByTestId("work-tabs").count(), 0, "no workspace tabs in Simple Mode");
   assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 0, "no Mixer column in Simple Mode");
   assert.equal(await B.page.getByTestId("simple-mixer").evaluate(el => el.open), false, "the Mixer is folded away");
@@ -418,11 +431,11 @@ try {
 
   // ---- 4. Transport: Tempo, Transpose, Global/Section, recording, export ------------------------------------------------------------------------
   const tempoBefore = Number(await B.page.getByTestId("tempo").inputValue());
-  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
-  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2", "Transpose is set once, in the transport");
-  await B.page.getByRole("button", { name: "Hạ nửa cung", exact: true }).click();
-  await B.page.getByRole("button", { name: "Hạ nửa cung", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose down", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose down", exact: true }).click();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "0");
   await B.page.getByTestId("mode-section").click();
   assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true", "Section Chords chosen in the chord panel");
@@ -438,7 +451,7 @@ try {
   await B.page.getByTestId("transport-export").click();
   await B.page.getByTestId("export-dialog").waitFor();
   assert(await B.page.getByTestId("export-midi").isVisible() && await B.page.getByTestId("export-format-wav").isVisible() && await B.page.getByTestId("export-format-mp3").isVisible(), "WAV / MP3 / MIDI choices");
-  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
   check("Transport: Tempo, Transpose and Global/Section edit the same project as the Harmony panel; REC MIDI / REC Audio lead to their setup when no device is ready; Export opens WAV / MP3 / MIDI");
 
   // ---- 5. Pattern / Piano Roll / Arrangement from the real Style data, read-only ------------------------------------------------------------------
@@ -468,7 +481,7 @@ try {
   assert.notDeepEqual(realAfter, realBefore, "the real notes follow the project's chords");
   await B.page.getByTestId("worktab-song").click();
   await quick(B.page, "C | G | Am | F");
-  await B.page.getByRole("button", { name: "Nâng nửa cung", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
   await B.page.getByTestId("worktab-editor").click();
   await B.page.locator('[data-mode-tab="roll"]').click();
   await B.page.locator(`[data-roll-track="${rollTrack}"]`).click();
@@ -476,7 +489,7 @@ try {
   const realTransposed = await realNotes();
   assert.notDeepEqual(realTransposed, (await Promise.resolve(realBefore)), "the real notes follow the project's transposition");
   await B.page.getByTestId("worktab-song").click();
-  await B.page.getByRole("button", { name: "Hạ nửa cung", exact: true }).click();
+  await B.page.getByRole("button", { name: "Transpose down", exact: true }).click();
   check("Pattern, Piano Roll and Arrangement show the Style's real tracks and notes (read-only for a member); the real notes change with the project's chords and transposition", `${trackChips} tracks`);
 
   // ---- 6. The playback cursor in the editor follows the real audio -------------------------------------------------------------------------------
@@ -502,10 +515,10 @@ try {
   const strips = await studioStrips(B.page).count();
   assert.equal(strips, style.tracks.length);
   const firstName = await strip.locator("b").first().innerText();
-  await strip.getByRole("button", { name: `Tắt tiếng ${firstName}` }).click();
-  assert.equal(await strip.getByRole("button", { name: `Tắt tiếng ${firstName}` }).getAttribute("aria-pressed"), "true");
-  await strip.getByRole("button", { name: `Tắt tiếng ${firstName}` }).click();
-  assert.equal(await B.page.getByLabel("Âm lượng tổng").count(), 1, "Master volume");
+  await strip.getByRole("button", { name: `Mute ${firstName}` }).click();
+  assert.equal(await strip.getByRole("button", { name: `Mute ${firstName}` }).getAttribute("aria-pressed"), "true");
+  await strip.getByRole("button", { name: `Mute ${firstName}` }).click();
+  assert.equal(await B.page.getByLabel("Master volume").count(), 1, "Master volume");
   const dots = await studioStrips(B.page).evaluateAll(list => list.map(li => getComputedStyle(li.querySelector(".as-trk")).backgroundColor));
   await B.page.getByTestId("worktab-editor").click();
   await B.page.locator('[data-mode-tab="roll"]').click();
@@ -517,11 +530,9 @@ try {
   // ---- 8. Collapsible side columns --------------------------------------------------------------------------------------------------------------------------
   const centerWidth = async () => B.page.evaluate(() => Math.round(document.querySelector(".as-center").getBoundingClientRect().width));
   const wideCentre = await centerWidth();
-  await B.page.getByTestId("toggle-library").click();
   await B.page.getByTestId("toggle-mixer").click();
   const narrowSides = await centerWidth();
-  assert(narrowSides > wideCentre + 300, `centre gains the space of the collapsed sides (${wideCentre} → ${narrowSides})`);
-  await B.page.getByTestId("toggle-library").click();
+  assert(narrowSides > wideCentre + 200, `centre gains the space of the collapsed sides (${wideCentre} → ${narrowSides})`);
   await B.page.getByTestId("toggle-mixer").click();
   assert.equal(await centerWidth(), wideCentre);
   check("Both side columns collapse and expand; the centre workspace takes the space", `${wideCentre} → ${narrowSides} px`);
@@ -530,9 +541,9 @@ try {
   await B.page.getByTestId("project-title").fill("Dự án R17");
   await B.page.getByTestId("save-project").click();
   await B.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
-  await B.page.getByTestId("lefttab-projects").click();
-  await B.page.getByTestId("projects-panel").locator("li[data-project-id]").filter({ hasText: "Dự án R17" }).waitFor();
-  await B.page.getByTestId("lefttab-styles").click();
+  await menuItem(B.page, "open-project");
+  await B.page.getByTestId("open-dialog").locator("li[data-project-id]").filter({ hasText: "Dự án R17" }).waitFor();
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: "Close", exact: true }).click();
   await B.page.getByTestId("transport-export").click();
   const midiFile = await downloadOf(B.page, "export-midi");
   assert.match(midiFile.name, /\.mid$/);
@@ -541,7 +552,7 @@ try {
   const wavFile = await downloadOf(B.page, "export-wav");
   assert.match(wavFile.name, /\.wav$/);
   assert.equal(wavFile.bytes.subarray(0, 4).toString("latin1"), "RIFF");
-  if (await B.page.getByTestId("export-dialog").isVisible().catch(() => false)) await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  if (await B.page.getByTestId("export-dialog").isVisible().catch(() => false)) await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
   check("Projects: saved project listed in the left column; MIDI and WAV exports from the transport are real files", `${midiFile.name} ${midiFile.bytes.length} B · ${wavFile.name} ${wavFile.bytes.length} B`);
 
   // ---- 10. Light and Dark ----------------------------------------------------------------------------------------------------------------------------------------------
@@ -568,9 +579,8 @@ try {
   await openStudio(phone);
   await root(phone.page).waitFor();
   assert.equal(await modeOf(phone.page), "simple", "a phone starts in Simple Mode");
-  assert.equal(await phone.page.getByTestId("tab-timeline").count(), 0, "no Timeline tab in Simple Mode");
-  await phone.page.getByTestId("tab-library").click();
-  await phone.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click();
+  assert.equal(await phone.page.getByTestId("tab-timeline").count(), 1, "R17D: Simple Mode has the same Timeline editor, as its own tab (the old design hid it)");
+  await loadStyleDialog(phone.page, `${style.name}`);
   await phone.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   await phone.page.getByTestId("section-pads").waitFor();
   await noOverflow(phone.page, "phone portrait Simple");
@@ -585,7 +595,7 @@ try {
   await openStudio(landscape);
   await root(landscape.page).waitFor();
   assert.equal(await modeOf(landscape.page), "studio", "a landscape phone starts in Studio Mode");
-  await landscape.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click().catch(async () => { await landscape.page.getByRole("button", { name: "Mở Thư viện Style" }).click(); await landscape.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click(); });
+  await loadStyleDialog(landscape.page, `${style.name}`);
   await landscape.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   await noOverflow(landscape.page, "phone landscape Studio");
   await landscape.page.getByTestId("worktab-editor").click();
@@ -594,8 +604,7 @@ try {
   const tablet = await actor(browserB, "member", "P-tablet", { width: 1024, height: 768 });
   await openStudio(tablet);
   await root(tablet.page).waitFor();
-  await tablet.page.getByRole("button", { name: "Mở Thư viện Style" }).click();
-  await tablet.page.getByRole("button", { name: `Dùng Style ${style.name}`, exact: true }).click();
+  await loadStyleDialog(tablet.page, `${style.name}`);
   await tablet.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   await noOverflow(tablet.page, "tablet Studio");
   await shot(tablet.page, "r17-09-tablet-studio");

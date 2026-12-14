@@ -10,11 +10,26 @@
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
 //   node check-r08-integration.mjs <output-dir-outside-the-repo>
 import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, openSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+async function libraryShows(page) {
+  await menuItem(page, "menu-load-style");
+  await page.locator('[data-testid="studio-library"] li[data-style-id]').filter({ hasText: "Fixture Pop R08" }).waitFor({ timeout: 30000 });
+  await page.getByTestId("styles-close").click();
+}
+
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
@@ -241,9 +256,7 @@ try {
   await banner(member.page).getByRole("link").click();
   await S(member.page).waitFor({ timeout: 60000 });
   assert.equal(new URL(member.page.url()).pathname, studioPath);
-  const item = member.page.locator('[data-testid="studio-library"] li[data-style-id]').filter({ hasText: "Fixture Pop R08" });
-  await item.waitFor({ timeout: 30000 });
-  await member.page.getByRole("button", { name: "Dùng Style Fixture Pop R08", exact: true }).click();
+  await loadStyleDialog(member.page, "Fixture Pop R08");
   await member.page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R08" }).waitFor({ timeout: 30000 });
   await chords(member.page, "C | Am | F | G");
   await play(member.page);
@@ -264,7 +277,7 @@ try {
   // Declining the question keeps the student in the Studio.
   await banner(member.page).getByRole("link").click();
   await S(member.page).waitFor();
-  await member.page.getByRole("button", { name: "Dùng Style Fixture Pop R08", exact: true }).click();
+  await loadStyleDialog(member.page, "Fixture Pop R08");
   await member.page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R08" }).waitFor({ timeout: 30000 });
   member.page.removeAllListeners("dialog");
   member.page.once("dialog", dialog => void dialog.dismiss());
@@ -280,7 +293,7 @@ try {
   await S(member.page).waitFor({ timeout: 60000 });
   await member.page.reload();
   await S(member.page).waitFor({ timeout: 60000 });
-  await member.page.locator('[data-testid="studio-library"] li[data-style-id]').filter({ hasText: "Fixture Pop R08" }).waitFor({ timeout: 30000 });
+  await libraryShows(member.page);
   await shot(member.page, "r08-studio-direct");
   check("Member: a direct visit and a reload of /arranger-studio open the Studio with the server library");
 
@@ -289,7 +302,7 @@ try {
     const who = await actor(browser, kind, `${kind}-studio`);
     await who.page.goto(`${origin}${studioPath}`);
     await S(who.page).waitFor({ timeout: 60000 });
-    await who.page.locator('[data-testid="studio-library"] li[data-style-id]').filter({ hasText: "Fixture Pop R08" }).waitFor({ timeout: 30000 });
+    await libraryShows(who.page);
     await who.context.close();
   }
   check("Teacher and Admin accounts open the Studio with the same published library");

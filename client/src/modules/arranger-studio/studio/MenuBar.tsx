@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /** R17B · the Studio's main menu. Only real actions are listed; a menu with nothing real to offer is not shown. */
 export interface MenuItem {
@@ -23,12 +24,13 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
   const [open, setOpen] = useState<string>();
   const [anchor, setAnchor] = useState<{ left: number; top: number }>();
   const root = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const wantFirst = useRef(false);
   const shown = props.menus.filter(menu => menu.items.some(item => item !== "separator"));
 
   useEffect(() => {
     if (!open) return undefined;
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(undefined); };
+    const outside = (event: PointerEvent) => { const target = event.target as Node; if (!root.current?.contains(target) && !list.current?.contains(target)) setOpen(undefined); };
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
   }, [open]);
@@ -43,12 +45,14 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
     if (id && from) { const box = from.getBoundingClientRect(); setAnchor({ left: Math.max(4, Math.min(box.left, window.innerWidth - 250)), top: box.bottom + 2 }); }
     setOpen(id);
   };
+  // The list is drawn inside the Studio root (not inside the header), so no panel, overflow or stacking context of the layout can hide it.
+  const portalTarget = () => root.current?.closest<HTMLElement>(".arranger-studio") ?? undefined;
   const focusItem = (menuId: string, which: "first" | "last" | "next" | "prev") => {
-    const list = Array.from(root.current?.querySelectorAll<HTMLElement>(`[data-menu="${menuId}"] .as-menu-list [role^="menuitem"]:not(:disabled)`) ?? []);
-    if (!list.length) return;
-    const at = list.indexOf(document.activeElement as HTMLElement);
-    const index = which === "first" ? 0 : which === "last" ? list.length - 1 : which === "next" ? (at + 1) % list.length : (at <= 0 ? list.length - 1 : at - 1);
-    list[index]?.focus();
+    const items = Array.from(list.current?.querySelectorAll<HTMLElement>(`[role^="menuitem"]:not(:disabled)`) ?? []);
+    if (!items.length) return;
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const index = which === "first" ? 0 : which === "last" ? items.length - 1 : which === "next" ? (at + 1) % items.length : (at <= 0 ? items.length - 1 : at - 1);
+    items[index]?.focus();
   };
   const move = (menuId: string, step: 1 | -1) => {
     const at = shown.findIndex(menu => menu.id === menuId);
@@ -57,7 +61,7 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
   };
   const back = (menuId: string) => { setOpen(undefined); root.current?.querySelector<HTMLElement>(`[data-testid="menu-${menuId}"]`)?.focus(); };
 
-  return <div className="as-menubar" role="menubar" aria-label="Menu chính" ref={root} data-testid="menubar">
+  return <div className="as-menubar" role="menubar" aria-label="Main menu" ref={root} data-testid="menubar">
     {shown.map(menu => <div key={menu.id} className="as-menu" data-menu={menu.id}>
       <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={open === menu.id} data-testid={`menu-${menu.id}`} className={open === menu.id ? "is-open" : ""}
         onClick={event => openAt(open === menu.id ? undefined : menu.id, event.currentTarget)}
@@ -68,7 +72,7 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
           else if (event.key === "ArrowLeft") move(menu.id, -1);
           else if (event.key === "Escape") setOpen(undefined);
         }}>{menu.label}</button>
-      {open === menu.id && <div className="as-menu-list" role="menu" aria-label={menu.label} data-testid={`menu-list-${menu.id}`} style={anchor ? { left: anchor.left, top: anchor.top } : undefined}
+      {open === menu.id && portalTarget() && createPortal(<div className="as-menu-list" ref={list} data-menu={menu.id} role="menu" aria-label={menu.label} data-testid={`menu-list-${menu.id}`} style={anchor ? { left: anchor.left, top: anchor.top } : undefined}
         onKeyDown={event => {
           if (event.key === "ArrowDown") { event.preventDefault(); focusItem(menu.id, "next"); }
           else if (event.key === "ArrowUp") { event.preventDefault(); focusItem(menu.id, "prev"); }
@@ -85,7 +89,7 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
             data-tip={item.tipTitle ?? item.label.replace(/…$/, "")} data-tip-body={item.tip} data-tip-off={item.off}
             onClick={() => { setOpen(undefined); item.onSelect(); }}>
             <span className="as-menu-mark" aria-hidden="true">{item.checked ? "●" : ""}</span>{item.label}</button>)}
-      </div>}
+      </div>, portalTarget()!)}
     </div>)}
   </div>;
 }

@@ -19,6 +19,14 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
+
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
 const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
@@ -291,7 +299,7 @@ const S = page => page.getByTestId("arranger-studio");
 async function openStudioWithStyle(page) {
   await page.goto(`${origin}/arranger-studio`);
   await S(page).waitFor({ timeout: 60000 });
-  await page.getByRole("button", { name: "Dùng Style Fixture Pop R12", exact: true }).click({ timeout: 30000 });
+  await loadStyleDialog(page, "Fixture Pop R12", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R12" }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -347,9 +355,9 @@ function wavOnset(bytes, threshold = 0.02) {
   return { rate, firstSeconds: first < 0 ? undefined : first / rate, peak, seconds: (bytes.length - 44) / 2 / channels / rate };
 }
 async function seekToBar(page, bar) {
-  const totalBars = await page.evaluate(() => Number(/Tổng: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
+  const totalBars = await page.evaluate(() => Number(/Total: (\d+)/.exec(document.body.innerText)?.[1] ?? 0));
   const value = Math.ceil((bar - 1) * 1000 / totalBars) + 1;
-  await page.getByLabel("Vị trí trong bài").evaluate((element, v) => {
+  await page.getByLabel("Song position").evaluate((element, v) => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, String(v));
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
@@ -405,14 +413,14 @@ try {
   await banner.waitFor({ timeout: 60000 });
   await banner.getByRole("link").click();
   await S(B.page).waitFor({ timeout: 60000 });
-  await B.page.getByRole("button", { name: "Dùng Style Fixture Pop R12", exact: true }).click({ timeout: 30000 });
+  await loadStyleDialog(B.page, "Fixture Pop R12", { timeout: 30000 });
   await B.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
   await chords(B.page, "C | Am | F | G");
   await B.page.getByTestId("tempo").fill("90");
   await B.page.getByTestId("tempo").blur();
-  await B.page.getByRole("button", { name: "Nâng nửa cung" }).click();
-  await B.page.getByRole("button", { name: "Hạ nửa cung" }).click();
-  await B.page.getByRole("button", { name: "Hạ nửa cung" }).click();
+  await B.page.getByRole("button", { name: "Transpose up" }).click();
+  await B.page.getByRole("button", { name: "Transpose down" }).click();
+  await B.page.getByRole("button", { name: "Transpose down" }).click();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "-1");
   await B.page.getByTestId("project-title").fill("Bài hành trình R12").catch(() => undefined);
   check("Member: Home banner → Studio → Style, chords C | Am | F | G, tempo 90, transpose −1");
@@ -425,7 +433,7 @@ try {
   // As in R09: record from the top, play in bars 2 and 3.
   if (await B.page.getByTestId("stop").isEnabled()) await B.page.getByTestId("stop").click();
   await B.page.getByTestId("record").click();
-  await B.page.getByTestId("record").filter({ hasText: "Dừng ghi" }).waitFor();
+  await B.page.getByTestId("record").filter({ hasText: "Stop recording" }).waitFor();
   assert(await B.page.getByTestId("audio-record").isDisabled(), "no microphone recording while the MIDI performance records");
   await waitForBar(B.page, 2, 1);
   await B.page.waitForTimeout(100);
@@ -438,16 +446,16 @@ try {
   await B.page.waitForTimeout(400);
   await B.page.evaluate(() => { for (const key of [64, 67, 71]) window.__midiSend([0x80, key, 0]); });
   await B.page.getByTestId("record").click();
-  await B.page.getByTestId("performance-summary").filter({ hasText: /^4 nốt · ô 2–3$/ }).waitFor({ timeout: 15000 })
+  await B.page.getByTestId("performance-summary").filter({ hasText: /^4 notes · bars 2–3$/ }).waitFor({ timeout: 15000 })
     .catch(async error => { throw new Error(`${error.message}\nsummary: ${await B.page.getByTestId("performance-summary").innerText()}`); });
 
   await seekToBar(B.page, 2);
   await B.page.getByTestId("audio-record").click();
-  await B.page.getByTestId("audio-record").filter({ hasText: "Dừng thu" }).waitFor();
+  await B.page.getByTestId("audio-record").filter({ hasText: "Stop" }).waitFor();
   assert(await B.page.getByTestId("record").isDisabled(), "no MIDI recording while the microphone records");
   await waitForBar(B.page, 4, 1);
   await B.page.getByTestId("audio-record").click();
-  await B.page.getByTestId("audio-summary").filter({ hasText: /^Bản thu 0:0[4-6] · từ ô 2 · 90 BPM$/ }).waitFor({ timeout: 15000 });
+  await B.page.getByTestId("audio-summary").filter({ hasText: /^Take 0:0[4-6] · from bar 2 · 90 BPM$/ }).waitFor({ timeout: 15000 });
   const strips = await B.page.locator('[data-testid="studio-mixer"] li[data-track-id]').evaluateAll(items => items.map(item => item.getAttribute("data-track-id")));
   assert(strips.includes("performance") && strips.includes("audio-take"), `both recordings have a mixer strip: ${strips}`);
   check("A MIDI performance (4 notes, bars 2–3) and a microphone take (bars 2–3) in the same project; each recording locks the other; both have mixer strips",
@@ -467,9 +475,9 @@ try {
   await B.page.reload();
   await S(B.page).waitFor({ timeout: 60000 });
   await menuItem(B.page, "open-project");
-  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
-  await B.page.getByTestId("audio-summary").filter({ hasText: "từ ô 2" }).waitFor({ timeout: 30000 });
-  await B.page.getByTestId("performance-summary").filter({ hasText: /4 nốt/ }).waitFor();
+  await B.page.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
+  await B.page.getByTestId("audio-summary").filter({ hasText: "from bar 2" }).waitFor({ timeout: 30000 });
+  await B.page.getByTestId("performance-summary").filter({ hasText: /4 notes/ }).waitFor();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "-1");
   await shot(B.page, "r12-project");
   report.observations.project = { title: stored.title, transposeSemitones: stored.transposeSemitones, tempoBpm: stored.tempoBpm, notes: stored.performance.notes.length,
@@ -481,9 +489,9 @@ try {
   const wavAll = await downloadOf(B.page, "export-wav-all");
   assert.match(wavAll.name, /-toan-bo\.wav$/);
   await menuItem(B.page, "export-menu");
-  assert.match(await B.page.getByTestId("export-wav-all").innerText(), /toàn bộ \(nhạc đệm \+ biểu diễn \+ bản thu\)/);
+  assert.match(await B.page.getByTestId("export-wav-all").innerText(), /everything \(backing \+ performance \+ take\)/);
   await B.page.getByTestId("export-format-mp3").check();
-  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Đóng" }).click();
+  await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
   const mp3All = await downloadOf(B.page, "export-wav-all");
   assert.match(mp3All.name, /-toan-bo\.mp3$/);
   const compared = await decodeAndCompare(B.page, mp3All.bytes, wavAll.bytes);

@@ -3,7 +3,7 @@
 //   - The AI button sits next to the Style; creativity Nhẹ/Vừa/Cao, default Vừa.
 //   - Generating while the music plays does not stop it; the candidate takes over at the same position; A/B with the original.
 //   - Sinh lại gives another candidate; Hủy drops it and leaves the project untouched; Sử dụng saves it with the project only.
-//   - Reload: the variant reopens; MIDI export follows the variant; "Về Style gốc" brings the original back exactly.
+//   - Reload: the variant reopens; MIDI export follows the variant; "Back to original" brings the original back exactly.
 //   - The library Style is never changed.
 //
 //   pnpm build:sites; ARRANGER_CORE_SOUND_ASSETS=<03D sample dir> ARRANGER_MINIFLARE_DIR=<dir> ARRANGER_PLAYWRIGHT_MODULE=... ARRANGER_CHROMIUM=/opt/pw-browsers/chromium \
@@ -15,6 +15,14 @@ import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
@@ -214,7 +222,7 @@ const S = page => page.getByTestId("arranger-studio");
 async function openStudioWithStyle(page) {
   await page.goto(`${origin}/arranger-studio`);
   await S(page).waitFor({ timeout: 60000 });
-  await page.getByRole("button", { name: "Dùng Style Fixture Pop R16", exact: true }).click({ timeout: 30000 });
+  await loadStyleDialog(page, "Fixture Pop R16", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R16" }).waitFor({ timeout: 30000 });
   await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
 }
@@ -327,8 +335,8 @@ try {
   await p.reload();
   await S(p).waitFor({ timeout: 60000 });
   await menuItem(p, "open-project");
-  await p.getByTestId("open-dialog").getByRole("button", { name: /^Mở / }).first().click();
-  await p.getByTestId("style-banner").filter({ hasText: "biến thể AI" }).waitFor({ timeout: 30000 });
+  await p.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
+  await p.getByTestId("style-banner").filter({ hasText: "AI variant" }).waitFor({ timeout: 30000 });
   await p.getByTestId("ai-open").click();
   await p.getByTestId("ai-saved").waitFor();
   const reopenedMid = readMidi((await downloadOf(p, "export-midi")).bytes);

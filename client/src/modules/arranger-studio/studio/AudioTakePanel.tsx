@@ -37,40 +37,40 @@ export function AudioTakePanel(props: AudioTakePanelProps) {
   const db = levelDb(props.level);
   return <section className="as-performance as-audio-take" aria-labelledby="as-audio-title" data-testid="audio-panel">
     <div className="as-panel-head">
-      <h2 id="as-audio-title">Thu âm (micro / audio interface)</h2>
+      <h2 id="as-audio-title">Audio Recording</h2>
       <span className="as-muted" data-testid="audio-summary">{props.recording ? `● Đang thu · ${formatTime(props.recordedSeconds)}`
         : !take ? "Chưa có bản thu."
-          : `Bản thu ${formatTime(takeSeconds(take))} · từ ô ${Math.floor(Math.max(0, take.startTick) / props.barTicks) + 1} · ${take.tempoBpm} BPM`}</span>
+          : `Take ${formatTime(takeSeconds(take))} · from bar ${Math.floor(Math.max(0, take.startTick) / props.barTicks) + 1} · ${take.tempoBpm} BPM`}</span>
     </div>
     <p className="as-hint">Thu giọng hát hoặc nhạc cụ qua micro hay audio interface, cùng lúc với nhạc đệm, thành một track âm thanh riêng. Dùng tai nghe khi thu để tiếng nhạc đệm không lọt vào micro.</p>
     {input.status === "unsupported" ? <p className="as-warn" data-testid="audio-unsupported">Trình duyệt này không thu âm được (thiếu getUserMedia hoặc AudioWorklet). Hãy dùng Chrome, Edge, Firefox hoặc Safari bản mới.</p>
       : input.status !== "ready" ? <div className="as-row as-performance-connect">
-        <button type="button" data-testid="audio-connect" disabled={input.status === "asking"} onClick={() => void input.connect()}>{input.status === "asking" ? "Đang hỏi quyền…" : "Cho phép micro"}</button>
+        <button type="button" data-testid="audio-connect" disabled={input.status === "asking"} onClick={() => void input.connect()}>{input.status === "asking" ? "Asking permission…" : "Allow microphone"}</button>
         {input.status === "denied" && <span className="as-error" role="alert" data-testid="audio-denied">Không mở được micro{input.error ? ` (${input.error})` : ""}. Cho phép micro cho trang này trong cài đặt trình duyệt, kiểm tra thiết bị đã cắm, rồi thử lại.</span>}
       </div>
       : <div className="as-performance-grid">
-        <label><span>Thiết bị thu</span>
-          <select aria-label="Thiết bị thu" data-testid="audio-device" value={input.deviceId} disabled={props.recording} onChange={event => void input.setDeviceId(event.target.value)}>
-            {input.devices.length === 0 && <option value={input.deviceId}>{input.deviceName || "Micro mặc định"}</option>}
+        <label><span>Input device</span>
+          <select aria-label="Input device" data-testid="audio-device" value={input.deviceId} disabled={props.recording} onChange={event => void input.setDeviceId(event.target.value)}>
+            {input.devices.length === 0 && <option value={input.deviceId}>{input.deviceName || "Default microphone"}</option>}
             {input.devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
           </select>
         </label>
-        <label><span>Bù trễ khi thu (ms)</span>
-          <input type="number" aria-label="Bù trễ khi thu (ms)" data-testid="audio-latency" min={takeLatencyRangeMs[0]} max={takeLatencyRangeMs[1]} step={1} value={props.latencyMs} disabled={props.recording}
+        <label><span>Record offset (ms)</span>
+          <input type="number" aria-label="Record offset (ms)" data-testid="audio-latency" min={takeLatencyRangeMs[0]} max={takeLatencyRangeMs[1]} step={1} value={props.latencyMs} disabled={props.recording}
             onChange={event => { const value = Math.round(Number(event.target.value)); if (value >= takeLatencyRangeMs[0] && value <= takeLatencyRangeMs[1]) props.onLatency(value); }} />
         </label>
-        {props.recording && <div className="as-input-level"><span>Mức vào</span>
-          <div className="as-input-meter" role="meter" aria-label="Mức tín hiệu micro" aria-valuemin={-60} aria-valuemax={0} aria-valuenow={Math.round(db)} data-testid="audio-level">
+        {props.recording && <div className="as-input-level"><span>Input level</span>
+          <div className="as-input-meter" role="meter" aria-label="Input level" aria-valuemin={-60} aria-valuemax={0} aria-valuenow={Math.round(db)} data-testid="audio-level">
             <i style={{ width: `${(db + 60) / 60 * 100}%` }} className={db > -1 ? "is-hot" : ""} /></div>
         </div>}
       </div>}
     <div className="as-row as-performance-actions">
       {input.status === "ready" && <button type="button" className={props.recording ? "as-record is-recording" : "as-record"} data-testid="audio-record" aria-pressed={props.recording}
-        disabled={!props.recording && (!input.stream || !!props.blocked)} title={props.blocked} onClick={props.onRecord}>{props.recording ? "■ Dừng thu" : take ? "● Thu lại" : "● Thu"}</button>}
+        disabled={!props.recording && (!input.stream || !!props.blocked)} title={props.blocked} onClick={props.onRecord}>{props.recording ? "■ Stop" : take ? "● Record again" : "● Record"}</button>}
       {take && <>
         <button type="button" className="as-ghost" data-testid="audio-nudge-earlier" disabled={props.recording} onClick={() => props.onNudge(-10)} title="Dời bản thu sớm hơn 10 ms">−10 ms</button>
         <button type="button" className="as-ghost" data-testid="audio-nudge-later" disabled={props.recording} onClick={() => props.onNudge(10)} title="Dời bản thu muộn hơn 10 ms">+10 ms</button>
-        <button type="button" className="as-ghost" data-testid="audio-clear" disabled={props.recording} onClick={props.onClear}>Xóa bản thu</button>
+        <button type="button" className="as-ghost" data-testid="audio-clear" disabled={props.recording} onClick={props.onClear}>Delete audio take</button>
       </>}
     </div>
     {take && props.audio === "missing" && <p className="as-warn" data-testid="audio-missing">Âm thanh của bản thu không có trên thiết bị này (bản thu chỉ lưu trong trình duyệt đã thu). Thu lại hoặc xóa bản thu.</p>}
