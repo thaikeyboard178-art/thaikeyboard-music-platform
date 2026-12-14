@@ -639,7 +639,8 @@
 .arranger-studio.as-narrow .as-lcd-time .as-now-time small { font-size: 10px; }
 /* Long readouts ("No project", "Count-in", a slash chord) shrink instead of being cut */
 .arranger-studio .as-lcd-chord .as-now-chord[data-long] { font-size: 14px; line-height: 1.5; }
-.arranger-studio.as-narrow .as-lcd-chord { flex: 1.15 1 0; }
+.arranger-studio.as-narrow .as-lcd-chord { flex: 1.15 1 0; padding-inline: 3px; }
+.arranger-studio.as-narrow .as-lcd-chord .as-now-chord { white-space: normal; overflow-wrap: anywhere; }
 .arranger-studio.as-narrow .as-lcd-chord .as-now-chord[data-long] { font-size: 11.5px; letter-spacing: -.03em; }
 .arranger-studio.as-narrow .as-lcd-pos { flex: 1.45 1 0; }
 .arranger-studio.as-narrow .as-lcd-time { flex: 1.25 1 0; }

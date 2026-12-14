@@ -46,3 +46,9 @@ Các lần chạy lại: `check-r17b-ux` 13/13, Arranger Vitest 538 (+3 bỏ qua
 Mới: `ui/Tooltip.tsx`, `ui/tips.ts`, `ui/tooltip.css`, `ui/tips.test.ts`, `studio/MenuBar.tsx`, `tools/check-r17b-ux.mjs`, `tools/studio-menu.mjs`.
 Sửa (Module 5): `studio/ArrangerStudio.tsx`, `TransportBar.tsx`, `ChordEditor.tsx`, `studio.css`, `style-manager/StyleManager.tsx`, `style-manager/TransportDock.tsx`, `style-manager/workbench.css`, `style-import-lab/StyleImportLab.tsx`, các test cũ nêu ở mục 3.
 Không chạm file dùng chung ngoài Module 5, không đổi hạ tầng.
+
+## 7. Sửa bố cục ô CHORD trên điện thoại
+
+- Khi thử checkpoint `77644a3` trên Chromium ở 390×844, dòng “No project” cần 57 px nhưng ô CHORD chỉ có 55 px. `check-r17b-ux` dừng ở 12/13. Bản sửa giảm đệm ngang của ô CHORD trong bố cục hẹp và cho phép hợp âm dài xuống dòng. CSS desktop và logic Transport giữ nguyên.
+- Hồi quy toàn hệ thống của checkpoint `77644a3` ghi nhận 2.134 bài đạt, 3 bỏ qua, 1 lỗi ở `client/src/app/ChordRouter.test.tsx` khi mở Nhận diện hợp âm từ trang chủ. Cùng ca này cũng lỗi khi chạy riêng trên baseline R17 (`4b02654`). Không sửa Module 3.
+- Sau bản sửa, chạy lại nguyên bộ `check-r17b-ux`: **13/13 đạt**, 0 lỗi console. Quét ô CHORD với “No project”, “Count-in” và hợp âm slash dài trên 7 viewport dọc (320–430 px), 3 viewport ngang (740×360, 844×390, 932×430) và desktop 1440×900. Nội dung ô CHORD hiển thị đủ trên mobile, không tràn ngang toàn trang. TypeScript và build Sites đạt, smoke 5/5, Arranger Vitest 538 đạt và 3 bỏ qua. Bộ hồi quy toàn hệ thống không chạy lại sau thay đổi CSS.
