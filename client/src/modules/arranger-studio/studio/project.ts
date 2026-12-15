@@ -21,10 +21,11 @@ import { describeSections, meterBarTicks, meterUnitTicks, sectionLabels, section
 import { neutralMix, persistentMixer } from "../style-library/mixer-state";
 import { readStoredVariant, type StyleVariantProposal } from "../ai-style/proposal";
 import { readAudioTake, type ProjectAudioTake } from "./audio-take";
-import { readPerformance, type ProjectPerformance } from "./performance";
+import { readPerformance } from "./performance";
+import { migrateV1, readTrackSet, type Clip, type RecTrack } from "./tracks";
 
 export const projectFormat = "thaikeyboard-arranger-project";
-export const projectSchemaVersion = 1;
+export const projectSchemaVersion = 2;
 export const maxRepeat = 16;
 export const maxMainBars = 64;
 export const maxBarsInProgression = 128;
@@ -84,10 +85,10 @@ export interface StudioProject {
   readonly loop: { readonly mode: LoopMode; readonly sectionId?: string };
   readonly metronome: boolean;
   readonly countInBars: 0 | 1 | 2;
-  /** The student's MIDI performance (R09): a separate track over the accompaniment. It never takes part in the harmony. */
-  readonly performance?: ProjectPerformance;
-  /** The student's audio take (R10): its description only; the samples stay in this browser (take-storage.ts). */
-  readonly audioTake?: ProjectAudioTake;
+  /** The student's recording tracks (R18), in track order. They never take part in the harmony. */
+  readonly recTracks: readonly RecTrack[];
+  /** Clips on those tracks: MIDI notes, or a reference to audio samples (kept in take-storage.ts; a project file carries them too). */
+  readonly clips: readonly Clip[];
   /** The student's AI variant of the pinned Style (R16): the compact proposal; the Style is rebuilt from it and the pinned base when the project opens. */
   readonly variant?: StyleVariantProposal;
 }
@@ -298,7 +299,7 @@ export function createProject(choice: PublishedChoice, now: string, title?: stri
     style: { styleId: choice.styleId, revision: choice.revision, name: document.meta.name, categoryName: choice.categoryName, meter: { ...document.meta.meter },
       ...(choice.contentHash ? { contentHash: choice.contentHash } : {}) },
     tempoBpm: document.meta.defaultTempoBpm, transposeSemitones: 0, harmonyMode: "global", globalProgression,
-    sections: defaultSections(document.style, globalProgression.length, kind), ...startSettings(kind), metronome: false,
+    sections: defaultSections(document.style, globalProgression.length, kind), ...startSettings(kind), metronome: false, recTracks: [], clips: [],
   };
 }
 
@@ -559,7 +560,7 @@ function readMix(value: unknown): MixerSettings | undefined {
 /** Validates a project read from storage or from a file. Solo is always dropped. Unknown fields are ignored. */
 export function readProject(value: unknown): StudioProject {
   if (!isRecord(value) || value.format !== projectFormat) throw new Error("Đây không phải tệp dự án Arranger Studio.");
-  if (value.schemaVersion !== projectSchemaVersion) throw new Error("Phiên bản tệp dự án chưa được hỗ trợ.");
+  if (value.schemaVersion !== 1 && value.schemaVersion !== projectSchemaVersion) throw new Error("This project file version is not supported.");
   const style = value.style;
   if (!isText(value.id, 80) || !value.id || !isText(value.title, 120) || !isText(value.createdAt, 40) || !isText(value.updatedAt, 40) || !isRecord(style) ||
       !isText(style.styleId, 120) || !isInt(style.revision, 1, 1e9) || !isText(style.name, 200) || !isText(style.categoryName, 200) || !isRecord(style.meter) ||
@@ -582,8 +583,10 @@ export function readProject(value: unknown): StudioProject {
   const loop = isRecord(value.loop) && (value.loop.mode === "off" || value.loop.mode === "song" || value.loop.mode === "section") ? value.loop : { mode: "off" };
   const countIn = value.countInBars === 1 || value.countInBars === 2 ? value.countInBars : 0;
   const mixer = readMix(value.mixer);
-  const performance = readPerformance(value.performance, isPerformanceInstrument);
-  const audioTake = readAudioTake(value.audioTake);
+  // Schema 1 (R17 and earlier): one MIDI performance and one audio take become a MIDI track and an Audio track, nothing is lost.
+  const tracks = value.schemaVersion === 1
+    ? migrateV1(readPerformance(value.performance, isPerformanceInstrument), readAudioTake(value.audioTake))
+    : readTrackSet(value, isPerformanceInstrument);
   const variant = readStoredVariant(value.variant, style.styleId);
   return {
     format: projectFormat, schemaVersion: projectSchemaVersion, id: value.id, title: value.title, createdAt: value.createdAt, updatedAt: value.updatedAt,
@@ -594,8 +597,7 @@ export function readProject(value: unknown): StudioProject {
     ...(mixer ? { mixer } : {}),
     loop: { mode: loop.mode as LoopMode, ...(loop.mode === "section" && isText(loop.sectionId, 80) && ids.has(loop.sectionId) ? { sectionId: loop.sectionId } : {}) },
     metronome: value.metronome === true, countInBars: countIn,
-    ...(performance ? { performance } : {}),
-    ...(audioTake ? { audioTake } : {}),
+    recTracks: tracks.recTracks, clips: tracks.clips,
     ...(variant ? { variant } : {}),
   };
 }

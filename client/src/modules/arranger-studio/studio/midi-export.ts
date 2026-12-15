@@ -133,6 +133,10 @@ export function exportMidi(input: MidiExportInput): MidiExportResult {
   let notes = 0;
   let channel = 0;
   for (const track of score.style.tracks) {
+    if (track.role === "audio") {
+      leftOut.push(`${track.label ?? track.id} (Audio cannot be exported as MIDI)`);
+      continue;
+    }
     const mix = mixer.tracks[track.id];
     if (mix && (mix.mute || (anySolo && !mix.solo))) {
       leftOut.push(track.label ?? track.id);

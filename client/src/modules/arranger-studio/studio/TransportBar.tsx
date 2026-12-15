@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
 import type { PlayerPhase } from "../player";
+import { t, useLang } from "./i18n";
+import { keyLabel } from "./key-store";
 import { formatTime, tempoRange, transposeRange, type LoopMode } from "./project";
 
 export interface TransportBarProps {
@@ -35,18 +36,19 @@ export interface TransportBarProps {
   readonly workstation?: {
     readonly transpose: number;
     readonly onTranspose: (semitones: number) => void;
-    readonly recMidi: RecordButton;
-    readonly recAudio: RecordButton;
+    /** The one Record button (Studio only). Undefined in Simple Mode: no recording tools there. */
+    readonly record?: RecordButton;
     readonly onExport: () => void;
   };
 }
 
-export type RecordStatus = "offline" | "ready" | "recording" | "has-take";
+export type RecordStatus = "offline" | "ready" | "recording";
 
 export interface RecordButton {
-  readonly kind: "midi" | "audio";
-  /** Chưa kết nối thiết bị · Sẵn sàng thu · Đang thu · Đã có bản thu. */
+  /** No armed track · Ready to record · Recording. */
   readonly status: RecordStatus;
+  /** Names of the armed tracks, shown under the button. */
+  readonly armedText?: string;
   /** Real elapsed recording time, shown next to REC while recording. */
   readonly elapsed?: string;
   /** What the button does now and why it may not (the tooltip body). */
@@ -55,73 +57,68 @@ export interface RecordButton {
   /** Why the button is disabled (shown by the tooltip). */
   readonly off?: string;
   readonly onClick: () => void;
-  /** Opens the panel that holds the take: listen, nudge, delete, record again. */
-  readonly onShowTake?: () => void;
 }
 
-const phaseText: Readonly<Record<PlayerPhase, string>> = { stopped: "Stopped", loading: "Loading…", playing: "Playing", paused: "Paused" };
-const statusText: Readonly<Record<RecordStatus, string>> = { offline: "Not connected", ready: "Ready", recording: "Recording", "has-take": "Take recorded" };
+const phaseText: Readonly<Record<PlayerPhase, string>> = { stopped: t("Stopped"), loading: t("Loading…"), playing: t("Playing"), paused: t("Paused") };
+const statusText: Readonly<Record<RecordStatus, string>> = { offline: t("No armed track"), ready: t("Ready"), recording: "Recording" };
 
 /** Fixed at the bottom on every screen size: Play/Stop and where the music is stay reachable. Groups: Play · Chord/Position/Time · Tempo · Transpose · Loop/Metro/Count-in · Rec · Export. */
 export function TransportBar(props: TransportBarProps) {
   const busy = props.phase === "playing" || props.phase === "loading";
   const ws = props.workstation;
   const shownChord = props.countingIn ? "Count-in" : props.chord ?? (props.hasProject ? "No chord" : "No project");
-  return <footer className="as-transport" aria-label="Transport controls" data-testid="studio-transport" data-phase={props.phase}>
-    <input className="as-seek" type="range" min={0} max={1000} step={1} value={Math.round(props.progress * 1000)} aria-label="Song position" data-tip="Seek" data-tip-body="Kéo để chuyển đến vị trí khác trong bài."
+  return <footer className="as-transport" aria-label={t("Transport controls")} data-testid="studio-transport" data-phase={props.phase}>
+    <input className="as-seek" type="range" min={0} max={1000} step={1} value={Math.round(props.progress * 1000)} aria-label={t("Song position")} data-tip="Seek" data-tip-body="Kéo để chuyển đến vị trí khác trong bài."
       disabled={!props.canPlay} onChange={event => props.onSeek(Number(event.target.value) / 1000)} />
     <div className="as-transport-row">
-      <div className="as-buttons as-tgroup" role="group" aria-label="Play, Pause, Stop">
-        <button type="button" className={`as-play${props.phase === "playing" ? " is-on" : ""}`} data-testid="play" aria-label="Play" disabled={busy || !props.canPlay} data-tip-off={props.reason} onClick={props.onPlay}>▶</button>
-        <button type="button" className="as-pause" data-testid="pause" aria-label="Pause" disabled={!busy} onClick={props.onPause}>❚❚</button>
-        <button type="button" className="as-stop" data-testid="stop" aria-label="Stop" disabled={props.phase === "stopped" && props.progress === 0} onClick={props.onStop}>■</button>
+      <div className="as-buttons as-tgroup" role="group" aria-label={t("Play, Pause, Stop")}>
+        <button type="button" className={`as-play${props.phase === "playing" ? " is-on" : ""}`} data-testid="play" data-tip-keys={keyLabel("play") || undefined} aria-label={t("Play")} disabled={busy || !props.canPlay} data-tip-off={props.reason} onClick={props.onPlay}>▶</button>
+        <button type="button" className="as-pause" data-testid="pause" aria-label={t("Pause")} disabled={!busy} onClick={props.onPause}>❚❚</button>
+        <button type="button" className="as-stop" data-testid="stop" aria-label={t("Stop")} disabled={props.phase === "stopped" && props.progress === 0} onClick={props.onStop}>■</button>
       </div>
       <div className="as-readout" role="status" aria-live="off" data-testid="now-playing">
-        <div className="as-lcd as-lcd-chord"><span className="as-tlabel">Chord</span>
+        <div className="as-lcd as-lcd-chord"><span className="as-tlabel">{t("Chord")}</span>
           <b className="as-now-chord" data-testid="now-chord" data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined}>{shownChord}</b>
           <small className="as-now-section" data-testid="now-section">{props.section ?? (props.hasProject ? "Section" : "")}</small></div>
-        <div className="as-lcd as-lcd-pos"><span className="as-tlabel">Position</span>
+        <div className="as-lcd as-lcd-pos"><span className="as-tlabel">{t("Position")}</span>
           <b className="as-now-pos" data-testid="now-position" data-idle={props.idleReadout || undefined}>{props.bar ? `Bar ${props.bar} : Beat ${props.beat}` : phaseText[props.phase]}</b>
-          <small>Bar : Beat</small></div>
-        <div className="as-lcd as-lcd-time"><span className="as-tlabel">Time</span>
+          <small>{t("Bar : Beat")}</small></div>
+        <div className="as-lcd as-lcd-time"><span className="as-tlabel">{t("Time")}</span>
           <b className="as-now-time" data-testid="now-time">{formatTime(props.seconds)}<small> / {props.totalSeconds !== undefined ? formatTime(props.totalSeconds) : "0:00"}</small></b>
-          <small>{props.phase === "playing" ? "Playing" : props.phase === "paused" ? "Paused" : props.phase === "loading" ? "Loading" : "Stopped"}</small></div>
+          <small>{props.phase === "playing" ? t("Playing") : props.phase === "paused" ? t("Paused") : props.phase === "loading" ? "Loading" : t("Stopped")}</small></div>
       </div>
       <div className="as-controls">
         <fieldset className="as-settings" disabled={!props.hasProject}>
-          <div className="as-tgroup as-tg-tempo"><span className="as-tlabel">Tempo</span>
-            <div className="as-tempo" role="group" aria-label="Tempo">
-              <button type="button" aria-label="Tempo down" onClick={() => props.onTempo(Math.max(tempoRange[0], props.tempo - 1))}>−</button>
-              <input type="number" min={tempoRange[0]} max={tempoRange[1]} aria-label="Tempo (BPM)" data-testid="tempo" value={props.hasProject ? props.tempo : ""} placeholder="BPM"
+          <div className="as-tgroup as-tg-tempo"><span className="as-tlabel">{t("Tempo")}</span>
+            <div className="as-tempo" role="group" aria-label={t("Tempo")}>
+              <button type="button" aria-label={t("Tempo down")} onClick={() => props.onTempo(Math.max(tempoRange[0], props.tempo - 1))}>−</button>
+              <input type="number" min={tempoRange[0]} max={tempoRange[1]} aria-label={t("Tempo (BPM)")} data-testid="tempo" value={props.hasProject ? props.tempo : ""} placeholder={t("BPM")}
                 onChange={event => { const value = Math.round(Number(event.target.value)); if (value >= tempoRange[0] && value <= tempoRange[1]) props.onTempo(value); }} />
-              <button type="button" aria-label="Tempo up" onClick={() => props.onTempo(Math.min(tempoRange[1], props.tempo + 1))}>+</button>
-              <span>BPM</span>
+              <button type="button" aria-label={t("Tempo up")} onClick={() => props.onTempo(Math.min(tempoRange[1], props.tempo + 1))}>+</button>
+              <span>{t("BPM")}</span>
             </div></div>
-          {ws && <div className="as-tgroup as-tg-transpose"><span className="as-tlabel">Transpose</span>
-            <div className="as-tempo as-tr-transpose" role="group" aria-label="Transpose" data-tip="Transpose" data-tip-body="Dịch giọng cả bài theo nửa cung (bán cung). Tiếng trống không đổi.">
-              <button type="button" aria-label="Transpose down" disabled={ws.transpose <= transposeRange[0]} onClick={() => ws.onTranspose(ws.transpose - 1)}>−</button>
-              <output data-testid="transpose-value" aria-label="Current Transpose">{ws.transpose > 0 ? `+${ws.transpose}` : ws.transpose}</output>
-              <button type="button" aria-label="Transpose up" disabled={ws.transpose >= transposeRange[1]} onClick={() => ws.onTranspose(ws.transpose + 1)}>+</button>
-              <span>st</span>
+          {ws && <div className="as-tgroup as-tg-transpose"><span className="as-tlabel">{t("Transpose")}</span>
+            <div className="as-tempo as-tr-transpose" role="group" aria-label={t("Transpose")} data-tip="Transpose" data-tip-body="Dịch giọng cả bài theo nửa cung (bán cung). Tiếng trống không đổi.">
+              <button type="button" aria-label={t("Transpose down")} disabled={ws.transpose <= transposeRange[0]} onClick={() => ws.onTranspose(ws.transpose - 1)}>−</button>
+              <output data-testid="transpose-value" aria-label={t("Current Transpose")}>{ws.transpose > 0 ? `+${ws.transpose}` : ws.transpose}</output>
+              <button type="button" aria-label={t("Transpose up")} disabled={ws.transpose >= transposeRange[1]} onClick={() => ws.onTranspose(ws.transpose + 1)}>+</button>
+              <span>{t("st")}</span>
             </div></div>}
-          <div className="as-tgroup as-tg-play"><span className="as-tlabel">Loop</span>
-            <select aria-label="Loop mode" data-testid="loop-mode" value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
-              <option value="off">Off</option><option value="song">Song</option>
+          <div className="as-tgroup as-tg-play"><span className="as-tlabel">{t("Loop")}</span>
+            <select aria-label={t("Loop mode")} data-testid="loop-mode" data-tip-keys={keyLabel("loop") || undefined} value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
+              <option value="off">{t("Off")}</option><option value="song">{t("Song")}</option>
               <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ? `Section: ${props.loopSectionLabel}` : "Selected Section"}</option></select></div>
-          <div className="as-tgroup as-tg-metro"><span className="as-tlabel">Metronome</span>
-            <button type="button" className="as-toggle" aria-pressed={props.metronome} data-testid="metronome" onClick={() => props.onMetronome(!props.metronome)}>{props.metronome ? "On" : "Off"}</button></div>
-          <div className="as-tgroup as-tg-count"><span className="as-tlabel">Count-in</span>
-            <select aria-label="Count-in" data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
-              <option value={0}>Off</option><option value={1}>1 bar</option><option value={2}>2 bars</option></select></div>
+          <div className="as-tgroup as-tg-metro"><span className="as-tlabel">{t("Metronome")}</span>
+            <button type="button" className="as-toggle" aria-pressed={props.metronome} data-testid="metronome" data-tip-keys={keyLabel("metronome") || undefined} onClick={() => props.onMetronome(!props.metronome)}>{props.metronome ? "On" : "Off"}</button></div>
+          <div className="as-tgroup as-tg-count"><span className="as-tlabel">{t("Count-in")}</span>
+            <select aria-label={t("Count-in")} data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
+              <option value={0}>{t("Off")}</option><option value={1}>1 bar</option><option value={2}>2 bars</option></select></div>
         </fieldset>
         {ws && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
-          <div className="as-tgroup as-tg-rec"><span className="as-tlabel">Recording</span>
-            <div className="as-rec-pair">
-              <RecButton data={ws.recMidi} testId="transport-rec-midi" label="REC MIDI" icon={<KeyboardIcon />} />
-              <RecButton data={ws.recAudio} testId="transport-rec-audio" label="REC AUDIO" icon={<MicIcon />} />
-            </div></div>
-          <div className="as-tgroup as-tg-export"><span className="as-tlabel">Export</span>
-            <button type="button" data-testid="transport-export" aria-label="Export audio or MIDI" onClick={ws.onExport}>⤓ Export</button></div>
+          {ws.record && <div className="as-tgroup as-tg-rec"><span className="as-tlabel">{t("Recording")}</span>
+            <div className="as-rec-pair"><RecButton data={ws.record} testId="record" label="Record" /></div></div>}
+          <div className="as-tgroup as-tg-export"><span className="as-tlabel">{t("Export")}</span>
+            <button type="button" data-testid="transport-export" aria-label={t("Export audio or MIDI")} onClick={ws.onExport}>⤓ Export</button></div>
         </fieldset>}
       </div>
     </div>
@@ -129,19 +126,14 @@ export function TransportBar(props: TransportBarProps) {
   </footer>;
 }
 
-function RecButton({ data, testId, label, icon }: { readonly data: RecordButton; readonly testId: string; readonly label: string; readonly icon: ReactNode }) {
+function RecButton({ data, testId, label }: { readonly data: RecordButton; readonly testId: string; readonly label: string }) {
   const recording = data.status === "recording";
   return <span className={`as-rec-wrap is-${data.status}`} data-status={data.status}>
-    <button type="button" className={`as-rec${recording ? " is-on" : ""}`} data-testid={testId} aria-pressed={recording} aria-label={label} disabled={data.disabled}
-      data-tip={recording ? `Stop ${label}` : label} data-tip-body={recording ? "Dừng thu và giữ lại bản thu." : data.note} data-tip-off={data.off} onClick={data.onClick}>
-      <span className="as-rec-dot" aria-hidden="true">●</span>{icon}<b>{label}</b>
-      {recording && <span className="as-rec-live" data-testid={`${testId}-live`}><i>REC</i><time>{data.elapsed ?? "0:00"}</time></span>}
+    <button type="button" className={`as-rec${recording ? " is-on" : ""}`} data-testid={testId} data-tip-keys={keyLabel("record") || undefined} aria-pressed={recording} aria-label={label} disabled={data.disabled}
+      data-tip={recording ? "Stop Recording" : label} data-tip-body={recording ? "Stops recording and keeps the new clip." : data.note} data-tip-off={data.off} onClick={data.onClick}>
+      <span className="as-rec-dot" aria-hidden="true">●</span><b>{label}</b>
+      {recording && <span className="as-rec-live" data-testid="record-live"><i>{t("REC")}</i><time>{data.elapsed ?? "0:00"}</time></span>}
     </button>
-    {data.status === "has-take" && data.onShowTake
-      ? <button type="button" className="as-rec-state as-ghost" data-testid={`${testId}-take`} data-tip="Take" data-tip-body="Mở phần chứa bản thu để nghe lại (Play), dời nhịp, xóa hoặc thu lại." onClick={data.onShowTake}>{statusText["has-take"]} ›</button>
-      : <small className="as-rec-state" data-testid={`${testId}-state`}>{statusText[data.status]}</small>}
+    <small className="as-rec-state" data-testid="record-state" data-status={data.status}>{recording || !data.armedText ? statusText[data.status] : data.armedText}</small>
   </span>;
 }
-
-const KeyboardIcon = () => <svg className="as-rec-icon" viewBox="0 0 20 14" width="16" height="12" aria-hidden="true" focusable="false"><rect x=".75" y=".75" width="18.5" height="12.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M5 1v12M10 1v12M15 1v12" stroke="currentColor" strokeWidth="1.2" /><path d="M3.6 1v6.5h2.8V1M8.6 1v6.5h2.8V1M13.6 1v6.5h2.8V1" fill="currentColor" /></svg>;
-const MicIcon = () => <svg className="as-rec-icon" viewBox="0 0 14 18" width="12" height="15" aria-hidden="true" focusable="false"><rect x="4.5" y=".75" width="5" height="9.5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.5" /><path d="M1.5 8.5a5.5 5.5 0 0 0 11 0M7 14v3M4 17.25h6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>;

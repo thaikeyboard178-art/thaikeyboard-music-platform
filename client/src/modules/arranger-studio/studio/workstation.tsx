@@ -4,6 +4,7 @@
  * calls back into the one ArrangerStudio state, so switching mode or theme never restarts the player or changes the project.
  */
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { t, useLang } from "./i18n";
 import { sectionTypes } from "../model";
 import type { StudioSectionType } from "../model";
 import type { Arrangement } from "../arrangement";
@@ -47,9 +48,9 @@ export function useUiPrefs(narrow: boolean) {
 }
 
 export function ModeSwitch({ mode, onMode }: { readonly mode: UiMode; readonly onMode: (mode: UiMode) => void }) {
-  return <div className="as-segmented as-mode-switch" role="group" aria-label="Interface mode" data-testid="ui-mode">
-    <button type="button" aria-pressed={mode === "simple"} data-testid="mode-simple-ui" data-tip="Simple" data-tip-body="Giao diện gọn: hợp âm, Timeline và phát. Vẫn đủ công cụ chỉnh cấu trúc." onClick={() => onMode("simple")}>Simple</button>
-    <button type="button" aria-pressed={mode === "studio"} data-testid="mode-studio-ui" data-tip="Studio" data-tip-body="Không gian đầy đủ: thêm Pattern, Piano Roll và Mixer bên cạnh." onClick={() => onMode("studio")}>Studio</button>
+  return <div className="as-segmented as-mode-switch" role="group" aria-label={t("Interface mode")} data-testid="ui-mode">
+    <button type="button" aria-pressed={mode === "simple"} data-testid="mode-simple-ui" data-tip="Simple" data-tip-body="Giao diện gọn: hợp âm, Timeline và phát. Vẫn đủ công cụ chỉnh cấu trúc." onClick={() => onMode("simple")}>{t("Simple")}</button>
+    <button type="button" aria-pressed={mode === "studio"} data-testid="mode-studio-ui" data-tip="Studio" data-tip-body="Không gian đầy đủ: thêm Pattern, Piano Roll và Mixer bên cạnh." onClick={() => onMode("studio")}>{t("Studio")}</button>
   </div>;
 }
 
@@ -67,7 +68,7 @@ export function SectionPads({ entries, capabilities, selected, playingSection, o
   readonly playingSection?: string;
   readonly onPick: (type: StudioSectionType, existingId?: string) => void;
 }) {
-  return <div className="as-pads" role="group" aria-label="Section pads" data-testid="section-pads">
+  return <div className="as-pads" role="group" aria-label={t("Section pads")} data-testid="section-pads">
     {sectionTypes.map(type => {
       const instances = entries.filter(entry => entry.section.type === type);
       const capability = capabilities.find(item => item.type === type);
@@ -90,7 +91,7 @@ export function WorkTabs({ tab, onTab }: { readonly tab: WorkTab; readonly onTab
     { id: "song", label: "Chords & Timeline", title: "Chord Progression, Song Structure, thu MIDI và Audio" },
     { id: "editor", label: "Pattern · Piano Roll · Arrangement", title: "Dữ liệu thật của Style: Channel Rack, Piano Roll, Velocity, Arrangement" },
   ];
-  return <div className="as-worktabs" role="tablist" aria-label="Workspace" data-testid="work-tabs">
+  return <div className="as-worktabs" role="tablist" aria-label={t("Workspace")} data-testid="work-tabs">
     {items.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} data-testid={`worktab-${item.id}`} title={item.title} onClick={() => onTab(item.id)}>{item.label}</button>)}
   </div>;
 }
@@ -111,8 +112,8 @@ export function EditorPane({ playback, styleId, chords, tempoBpm, busy, instrume
   readonly section?: StudioSectionType;
 }) {
   return <div className="as-editor-pane" data-testid="editor-pane">
-    <p className="as-hint as-editor-note">Dữ liệu thật của Style đang dùng, theo hợp âm, tempo và giọng của dự án. Chỉ xem: Style trong thư viện không bị sửa từ đây.</p>
-    <Suspense fallback={<p className="as-muted" role="status">Opening Pattern and Piano Roll…</p>}>
+    <p className="as-hint as-editor-note">{t("Dữ liệu thật của Style đang dùng, theo hợp âm, tempo và giọng của dự án. Chỉ xem: Style trong thư viện không bị sửa từ đây.")}</p>
+    <Suspense fallback={<p className="as-muted" role="status">{t("Opening Pattern and Piano Roll…")}</p>}>
       <StyleEditorLazy playback={playback} styleId={styleId} chords={chords} tempoBpm={tempoBpm} busy={busy} instrumentName={instrumentName} playing={playing}
         onPlaySection={onPlaySection} onStop={onStop} {...(section ? { section } : {})} />
     </Suspense>

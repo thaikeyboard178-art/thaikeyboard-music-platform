@@ -1,3 +1,6 @@
+// SUPERSEDED BY R18 (not in the regression): this check drives the R09–R12 design — separate REC MIDI / REC AUDIO buttons and the single-take
+// Performance / Audio panels — which R18 replaced by one common Record button, Recording Tracks and Clips. Its coverage now lives in
+// check-r18-multitrack.mjs (see docs/arranger-studio/audits/MT-05V2-R18-AUDIT.md, section "Old Chromium checks"). Kept for history; it fails on the R18 UI.
 // MT-05V2.R11 acceptance in Chromium: MP3 export from the Arranger Studio of the main app (/arranger-studio), on the integrated
 // development environment (real main client + Worker + D1 test bed, one origin).
 //

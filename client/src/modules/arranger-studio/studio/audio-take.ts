@@ -95,8 +95,8 @@ export function mixerOnlyTake(mixer: MixerSettings): MixerSettings {
 const gainFromDb = (db: number) => 10 ** (db / 20);
 
 /** How loud the take is in a mix: 0 when muted or silenced by another strip's Solo. Equal-power pan, as the engine's StereoPanner. */
-export function takeGains(mixer: MixerSettings): { left: number; right: number } {
-  const strip = mixer.tracks[audioTrackId];
+export function takeGains(mixer: MixerSettings, trackId: string = audioTrackId): { left: number; right: number } {
+  const strip = mixer.tracks[trackId];
   if (!strip) return { left: 0, right: 0 };
   const anySolo = Object.values(mixer.tracks).some(mix => mix.solo && !mix.mute);
   if (strip.mute || (anySolo && !strip.solo)) return { left: 0, right: 0 };

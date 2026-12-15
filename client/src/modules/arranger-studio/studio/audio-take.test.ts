@@ -119,7 +119,8 @@ describe("capturing a take (R10)", () => {
     expect((await store.keys()).sort()).toEqual(["a", "b", "c"]);
   });
 
-  it("reads a project with an audio take; an R09 project without one is unchanged", async () => {
+  // R18: a schema 1 project's single audio take becomes an Audio track with one clip (same asset id); the checks of the old take stay.
+  it("reads a schema 1 project with an audio take as an Audio track and clip; one without a take has no tracks", async () => {
     const { projectFormat, readProject } = await import("./project");
     const base = {
       format: projectFormat, schemaVersion: 1, id: "p", title: "R10", createdAt: "2026-12-11T00:00:00.000Z", updatedAt: "2026-12-11T00:00:00.000Z",
@@ -127,8 +128,12 @@ describe("capturing a take (R10)", () => {
       harmonyMode: "global", globalProgression: [{ chords: [{ symbol: "C", position: 1 }] }], sections: [{ id: "m", type: "main-a", bars: 4, repeat: 1, progression: [] }],
       loop: { mode: "off" }, metronome: false, countInBars: 0,
     };
-    expect("audioTake" in readProject(base)).toBe(false);
-    expect(readProject({ ...base, audioTake: take }).audioTake).toEqual(take);
+    expect(readProject(base).recTracks).toEqual([]);
+    const migrated = readProject({ ...base, audioTake: take });
+    expect(migrated.recTracks).toHaveLength(1);
+    const [clip] = migrated.clips;
+    expect(clip.kind === "audio" && [clip.assetId, clip.startTick, clip.frames, clip.sampleRate, clip.tempoBpm]).toEqual([take.id, take.startTick, take.frames, take.sampleRate, take.tempoBpm]);
+    expect(migrated.recTracks[0].mix).toEqual(take.mix);
     expect(() => readProject({ ...base, audioTake: { ...take, sampleRate: 3 } })).toThrow(/Bản thu/);
   });
 });

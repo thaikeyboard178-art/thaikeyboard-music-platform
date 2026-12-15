@@ -3,7 +3,7 @@
  * A project keeps only the take's description (audio-take.ts); the samples are stored here as 16-bit PCM, keyed by take id.
  * Nothing is sent to a server. Clearing the site's data deletes the takes; the screen says so.
  */
-export const takeStorageNotice = "Bản thu được lưu trong trình duyệt trên thiết bị này (IndexedDB), không lưu lên máy chủ và không nằm trong tệp dự án. Xuất WAV hoặc MP3 để giữ bản thu.";
+export const takeStorageNotice = "Recordings are kept in this browser on this device (IndexedDB), not on the server. Export Project (File menu) includes them in the project file; export WAV or MP3 to keep the sound.";
 
 const databaseName = "thaikeyboard-arranger-takes";
 const storeName = "takes";

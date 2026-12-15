@@ -131,6 +131,8 @@ async function actor(browser, kind, label, viewport = { width: 1440, height: 900
   const context = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   if (kind) await context.addCookies([{ name: "tk-test-user", value: kind, url: origin }]);
   await context.addInitScript(instrumentAudio);
+  // R18: the Studio is English by default; this check reads the Vietnamese sign-in gate, so it selects Tiếng Việt first.
+  await context.addInitScript(() => { try { localStorage.setItem("thaikeyboard.arranger-studio.lang.v1", "vi"); } catch { /* none */ } });
   const page = await context.newPage();
   watch(page, label);
   const requests = [];

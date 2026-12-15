@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { t, useLang } from "./i18n";
 
 /** R17B · the Studio's main menu. Only real actions are listed; a menu with nothing real to offer is not shown. */
 export interface MenuItem {
@@ -16,11 +17,14 @@ export interface MenuItem {
   readonly tip?: string;
   /** English tooltip heading, when it differs from the label. */
   readonly tipTitle?: string;
+  /** The key that runs this item, as written for the person ("Ctrl+S"); shown at the right and in the tooltip. */
+  readonly keys?: string;
 }
 export type MenuEntry = MenuItem | "separator";
 export interface Menu { readonly id: string; readonly label: string; readonly items: readonly MenuEntry[] }
 
 export function MenuBar(props: { readonly menus: readonly Menu[] }) {
+  useLang();
   const [open, setOpen] = useState<string>();
   const [anchor, setAnchor] = useState<{ left: number; top: number }>();
   const root = useRef<HTMLDivElement>(null);
@@ -61,7 +65,7 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
   };
   const back = (menuId: string) => { setOpen(undefined); root.current?.querySelector<HTMLElement>(`[data-testid="menu-${menuId}"]`)?.focus(); };
 
-  return <div className="as-menubar" role="menubar" aria-label="Main menu" ref={root} data-testid="menubar">
+  return <div className="as-menubar" role="menubar" aria-label={t("Main menu")} ref={root} data-testid="menubar">
     {shown.map(menu => <div key={menu.id} className="as-menu" data-menu={menu.id}>
       <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded={open === menu.id} data-testid={`menu-${menu.id}`} className={open === menu.id ? "is-open" : ""}
         onClick={event => openAt(open === menu.id ? undefined : menu.id, event.currentTarget)}
@@ -71,8 +75,8 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
           else if (event.key === "ArrowRight") move(menu.id, 1);
           else if (event.key === "ArrowLeft") move(menu.id, -1);
           else if (event.key === "Escape") setOpen(undefined);
-        }}>{menu.label}</button>
-      {open === menu.id && portalTarget() && createPortal(<div className="as-menu-list" ref={list} data-menu={menu.id} role="menu" aria-label={menu.label} data-testid={`menu-list-${menu.id}`} style={anchor ? { left: anchor.left, top: anchor.top } : undefined}
+        }}>{t(menu.label)}</button>
+      {open === menu.id && portalTarget() && createPortal(<div className="as-menu-list" ref={list} data-menu={menu.id} role="menu" aria-label={t(menu.label)} data-testid={`menu-list-${menu.id}`} style={anchor ? { left: anchor.left, top: anchor.top } : undefined}
         onKeyDown={event => {
           if (event.key === "ArrowDown") { event.preventDefault(); focusItem(menu.id, "next"); }
           else if (event.key === "ArrowUp") { event.preventDefault(); focusItem(menu.id, "prev"); }
@@ -86,9 +90,9 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
         {menu.items.map((item, index) => item === "separator"
           ? <hr key={`sep-${index}`} role="separator" />
           : <button key={item.id} type="button" role={item.checked === undefined ? "menuitem" : "menuitemradio"} aria-checked={item.checked} disabled={item.disabled} data-testid={item.testId}
-            data-tip={item.tipTitle ?? item.label.replace(/…$/, "")} data-tip-body={item.tip} data-tip-off={item.off}
+            data-tip={t(item.tipTitle ?? item.label.replace(/…$/, ""))} data-tip-body={item.tip ? t(item.tip) : undefined} data-tip-off={item.off ? t(item.off) : undefined} data-tip-keys={item.keys || undefined}
             onClick={() => { setOpen(undefined); item.onSelect(); }}>
-            <span className="as-menu-mark" aria-hidden="true">{item.checked ? "●" : ""}</span>{item.label}</button>)}
+            <span className="as-menu-mark" aria-hidden="true">{item.checked ? "●" : ""}</span>{t(item.label)}{item.keys && <kbd className="as-menu-keys">{item.keys}</kbd>}</button>)}
       </div>, portalTarget()!)}
     </div>)}
   </div>;

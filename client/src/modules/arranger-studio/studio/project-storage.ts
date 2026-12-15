@@ -6,6 +6,8 @@
  * a file, which is how a student moves it to another device. Nothing here talks to a server.
  */
 import { projectFormat, readProject, storedProject, type StudioProject } from "./project";
+import { fromPcm16, toPcm16, type TakeStore } from "./take-storage";
+import { usedAssets } from "./tracks";
 
 export const storageNotice = "Dự án được lưu trong trình duyệt trên thiết bị này — chưa lưu lên máy chủ. Dùng “Xuất tệp dự án” để mang sang máy khác.";
 
@@ -106,4 +108,54 @@ export function readProjectFile(text: string, newId: string, now: string): Studi
     throw new Error("Đây không phải tệp dự án Arranger Studio.");
   }
   return { ...readProject(value), id: newId, updatedAt: now };
+}
+
+// ---- project files that carry their audio (R18) -----------------------------------------------------------------------------
+
+/** The audio of a project file: 16-bit PCM as base64, by asset id. A file made here opens on any device with all of its audio. */
+export interface FileAsset { readonly sampleRate: number; readonly pcm16: string }
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(binary);
+}
+
+export function base64ToBytes(text: string): Uint8Array {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let at = 0; at < binary.length; at++) bytes[at] = binary.charCodeAt(at);
+  return bytes;
+}
+
+/** A project file with every audio clip's samples inside. An asset missing from this device is listed in `missing`, never skipped silently. */
+export async function projectFileWithAssets(project: StudioProject, takes: Pick<TakeStore, "get"> | undefined): Promise<{ text: string; missing: string[]; assets: number }> {
+  const assets: Record<string, FileAsset> = {};
+  const missing: string[] = [];
+  for (const id of usedAssets(project.clips)) {
+    const found = takes ? await takes.get(id).catch(() => undefined) : undefined;
+    if (!found) { missing.push(id); continue; }
+    const pcm = toPcm16(found.samples);
+    assets[id] = { sampleRate: found.sampleRate, pcm16: bytesToBase64(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)) };
+  }
+  const body = { ...storedProject(project), assets };
+  return { text: `${JSON.stringify(body)}\n`, missing, assets: Object.keys(assets).length };
+}
+
+/** Opens a project file (version 1 or 2) and puts its audio back into this device's take store. Returns the project and any audio the file lacked. */
+export async function readProjectFileWithAssets(text: string, newId: string, now: string, takes: Pick<TakeStore, "put" | "get"> | undefined): Promise<{ project: StudioProject; missing: string[] }> {
+  const project = readProjectFile(text, newId, now);
+  const raw = (JSON.parse(text) as { assets?: Record<string, FileAsset> }).assets ?? {};
+  const missing: string[] = [];
+  for (const id of usedAssets(project.clips)) {
+    const asset = raw[id];
+    if (asset && typeof asset.pcm16 === "string" && Number.isSafeInteger(asset.sampleRate)) {
+      const bytes = base64ToBytes(asset.pcm16);
+      const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
+      if (takes) await takes.put(id, fromPcm16(pcm), asset.sampleRate);
+    } else if (!takes || !(await takes.get(id).catch(() => undefined))) {
+      missing.push(id);
+    }
+  }
+  return { project, missing };
 }

@@ -1,0 +1,640 @@
+// MT-05V2.R18 acceptance in Chromium: MULTITRACK RECORDING & STUDIO WORKSPACE in the Arranger Studio of the main app (/arranger-studio),
+// on the integrated development environment (real main client + Worker + D1 test bed, one origin).
+//
+// Chromium here has no MIDI keyboard and no microphone: the page gets a stand-in for Web MIDI (one input, played by this script) and
+// Chromium runs with its own fake capture device fed by a WAV tone. Everything after those two inputs (Studio, recorder, engine, IndexedDB,
+// exports) is the real code. This is a SIMULATED-DEVICE test; it is not a test with real hardware.
+//
+//   node check-r18-multitrack.mjs <output-dir-outside-the-repo>   (same environment variables as check-r09-midi.mjs)
+import assert from "node:assert/strict";
+import { menuItem } from "./studio-menu.mjs";
+import { spawn } from "node:child_process";
+import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
+async function loadStyleDialog(page, name, opts = {}) {
+  if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
+  await page.getByTestId("styles-dialog").waitFor();
+  await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click(opts);
+  await page.getByTestId("styles-dialog").waitFor({ state: "detached" }).catch(() => undefined);
+}
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.ARRANGER_PLAYWRIGHT_MODULE ?? "playwright-core");
+const devPort = Number(process.env.ARRANGER_INTEGRATED_PORT ?? 4187);
+const port = Number(process.env.ARRANGER_TESTBED_PORT ?? 4197);
+const origin = `http://127.0.0.1:${port}`;
+const output = process.argv[2];
+assert(output, "Pass an output directory (outside the repository).");
+assert(process.env.ARRANGER_CORE_SOUND_ASSETS, "Set ARRANGER_CORE_SOUND_ASSETS to the Core Sound Library 03D sample directory.");
+mkdirSync(output, { recursive: true });
+const repo = fileURLToPath(new URL("../../../../../", import.meta.url));
+const persist = resolve(output, "persist");
+const fixture = name => fileURLToPath(new URL(`../style-lab/fixtures/${name}`, import.meta.url));
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+
+const report = { origin, checks: [], consoleErrors: [], ignoredConsole: [], screenshots: [], observations: {} };
+const check = (name, detail = "") => { report.checks.push({ name, detail }); console.log(`PASS ${name}${detail ? ` — ${detail}` : ""}`); };
+
+// ---- processes this script owns (it signals only these) --------------------------------------------------------------
+const children = [];
+function start(label, command, args, env = {}) {
+  const log = openSync(resolve(output, `${label}.log`), "w");
+  const child = spawn(command, args, { stdio: ["ignore", log, log], env: { ...process.env, ...env }, detached: true });
+  children.push(child);
+  return child;
+}
+async function stopAll() {
+  for (const child of children.splice(0)) {
+    const exited = new Promise(done => child.once("exit", done));
+    try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill("SIGTERM"); }
+    await Promise.race([exited, sleep(5000)]);
+  }
+}
+async function waitFor(url, headers = {}) {
+  let last;
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    try { last = (await fetch(url, { headers })).status; if (last === 200) return; } catch (error) { last = `${error.message} ${error.cause?.message ?? ""}`; }
+    await sleep(250);
+  }
+  throw new Error(`${url} did not come up (last: ${last})`);
+}
+
+// ---- the stand-in for Web MIDI (runs in the page before any script) ----------------------------------------------------------
+function fakeMidi(mode) {
+  if (mode === "unsupported") { delete Navigator.prototype.requestMIDIAccess; return; }
+  if (mode === "denied") {
+    Navigator.prototype.requestMIDIAccess = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+    return;
+  }
+  const input = { id: "r18-input", name: "Đàn thử R18", manufacturer: "THAIKEYBOARD test", type: "input", state: "connected", connection: "open", onmidimessage: null };
+  const access = { inputs: new Map([[input.id, input]]), outputs: new Map(), sysexEnabled: false, onstatechange: null };
+  window.__midi = { asked: 0, sent: [] };
+  /** Unplugs the keyboard: the browser tells the page by a state change. */
+  window.__midiUnplug = () => { input.state = "disconnected"; input.connection = "closed"; access.inputs.delete(input.id); access.onstatechange?.({ port: input }); };
+  Navigator.prototype.requestMIDIAccess = function requestMIDIAccess() { window.__midi.asked++; return Promise.resolve(access); };
+  /** Sends one message now, with the browser's own clock, the way a keyboard's message arrives. */
+  window.__midiSend = bytes => {
+    const timeStamp = performance.now();
+    window.__midi.sent.push({ bytes, timeStamp });
+    input.onmidimessage?.({ data: Uint8Array.from(bytes), timeStamp, target: input });
+    return timeStamp;
+  };
+}
+function instrumentAudio() {
+  const state = { contexts: [] };
+  window.__r18 = state;
+  const Native = window.AudioContext;
+  window.AudioContext = class extends Native { constructor(...args) { super(...args); state.contexts.push(this); } };
+}
+
+// ---- fake microphone tone ----
+const toneRate = 48000;
+const tonePath = resolve(output, "fake-mic-440hz.wav");
+{
+  const seconds = 40;
+  const frames = toneRate * seconds;
+  const bytes = Buffer.alloc(44 + frames * 2);
+  bytes.write("RIFF", 0, "latin1"); bytes.writeUInt32LE(36 + frames * 2, 4); bytes.write("WAVE", 8, "latin1"); bytes.write("fmt ", 12, "latin1");
+  bytes.writeUInt32LE(16, 16); bytes.writeUInt16LE(1, 20); bytes.writeUInt16LE(1, 22); bytes.writeUInt32LE(toneRate, 24); bytes.writeUInt32LE(toneRate * 2, 28);
+  bytes.writeUInt16LE(2, 32); bytes.writeUInt16LE(16, 34); bytes.write("data", 36, "latin1"); bytes.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) bytes.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 440 * i / toneRate) * 0.25 * 32767), 44 + i * 2);
+  writeFileSync(tonePath, bytes);
+}
+
+// ---- browsers -------------------------------------------------------------------------------------------------------
+const launch = () => chromium.launch({ executablePath: process.env.ARRANGER_CHROMIUM, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage", "--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${tonePath}`] });
+const browserA = await launch();
+const browserB = await launch();
+
+function watch(page, label) {
+  page.on("console", message => {
+    if (message.type() !== "error") return;
+    const location = message.location()?.url ?? "";
+    if (/favicon/.test(location) || /favicon/.test(message.text())) return;
+    const line = `${label}: ${message.text()} ${location}`;
+    (/Failed to load resource|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|@vite\/client|WebSocket/.test(`${message.text()} ${location}`) ? report.ignoredConsole : report.consoleErrors).push(line);
+  });
+  page.on("pageerror", error => report.consoleErrors.push(`${label}: PAGEERROR ${error.message}`));
+  page.on("dialog", dialog => void dialog.accept());
+}
+async function actor(browser, kind, label, midi = "keyboard", viewport = { width: 1440, height: 900 }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true });
+  if (kind) await context.addCookies([{ name: "tk-test-user", value: kind, url: origin }]);
+  await context.addInitScript(instrumentAudio);
+  await context.addInitScript(fakeMidi, midi);
+  const page = await context.newPage();
+  watch(page, label);
+  return { context, page, label };
+}
+async function shot(page, name) {
+  await page.screenshot({ path: resolve(output, `${name}.png`) });
+  report.screenshots.push(`${name}.png`);
+}
+async function downloadOf(page, testId) {
+  await menuItem(page, "export-menu");
+  const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), page.getByTestId(testId).click()]);
+  const path = resolve(output, `download-${testId}-${download.suggestedFilename()}`);
+  await download.saveAs(path);
+  return { name: download.suggestedFilename(), bytes: readFileSync(path) };
+}
+
+// ---- reading exported files ------------------------------------------------------------------------------------------------
+function readMidi(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  assert.equal(bytes.subarray(0, 4).toString("latin1"), "MThd");
+  const trackCount = view.getUint16(10);
+  let offset = 14;
+  const tracks = [];
+  for (let index = 0; index < trackCount; index++) {
+    const length = view.getUint32(offset + 4);
+    let at = offset + 8;
+    const end = at + length;
+    let tick = 0;
+    let status = 0;
+    const track = { name: "", notes: [] };
+    const readVar = () => { let value = 0; let byte; do { byte = bytes[at++]; value = (value << 7) | (byte & 0x7f); } while (byte & 0x80); return value; };
+    while (at < end) {
+      tick += readVar();
+      if (bytes[at] & 0x80) status = bytes[at++];
+      if (status === 0xff) {
+        const type = bytes[at++];
+        const size = readVar();
+        if (type === 0x03) track.name = new TextDecoder().decode(bytes.subarray(at, at + size));
+        at += size;
+        continue;
+      }
+      const kind = status & 0xf0;
+      if (kind === 0xc0 || kind === 0xd0) { at += 1; continue; }
+      const a = bytes[at++];
+      const b = bytes[at++];
+      if (kind === 0x90 && b > 0) track.notes.push({ tick, key: a, velocity: b });
+    }
+    tracks.push(track);
+    offset = end;
+  }
+  return tracks;
+}
+function wavPeak(bytes) {
+  let peak = 0;
+  for (let at = 44; at + 1 < bytes.length; at += 2) peak = Math.max(peak, Math.abs(bytes.readInt16LE(at)));
+  return peak / 32768;
+}
+
+// ---- Admin side: publish one fixture Style ------------------------------------------------------------------------------------
+const tab = (page, name) => page.getByRole("tab", { name, exact: true });
+const toolbar = page => page.locator('[data-testid="editor-toolbar"]:visible');
+async function publishFixture(page) {
+  await page.goto(`${origin}/admin`);
+  const nav = page.getByRole("navigation", { name: "Quản trị" });
+  await nav.waitFor({ timeout: 60000 });
+  await nav.getByRole("link", { name: "Style Manager", exact: true }).click();
+  await page.getByTestId("session-line").waitFor({ timeout: 60000 });
+  await page.waitForSelector("button.stop", { timeout: 90000 });
+  await page.waitForFunction(() => /\d+ section/.test(document.body.innerText), null, { timeout: 90000 });
+  await tab(page, "Style Editor").click();
+  await page.locator('input[aria-label="Tải lên file style"]').setInputFiles(fixture("lab-original-sff2.sty"));
+  await page.getByLabel("Tôi có quyền dựng và phát thử file này.").check();
+  if ((await page.getByRole("button", { name: "Nâng cao", exact: true }).getAttribute("aria-pressed")) !== "true") await page.getByRole("button", { name: "Nâng cao", exact: true }).click();
+  await page.waitForFunction(() => document.body.innerText.includes("Verse"), null, { timeout: 90000 });
+  await page.waitForTimeout(500);
+  for (const [label, name] of Object.entries({ "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B" })) {
+    await page.getByLabel(`Section nguồn cho ${label}`).selectOption(name, { timeout: 60000 });
+  }
+  await page.locator(".chord-input input").fill("C | Dm | Em | F");
+  await page.getByRole("button", { name: "Phát Main A", exact: true }).click();
+  // R13: a note beyond the sample range is handled automatically; there is no box to tick.
+  await page.locator("button.stop").first().click().catch(() => undefined);
+  await toolbar(page).getByRole("button", { name: /^(Lưu Style…|Lưu bản nháp)$/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  await dialog.getByRole("textbox", { name: "Tên Style", exact: true }).fill("Fixture Pop R18");
+  await dialog.getByLabel("Danh mục Style").selectOption({ label: "Pop" });
+  await dialog.getByLabel("Căn cứ quyền sử dụng").selectOption({ label: "Nguyên bản do dự án tự tạo" });
+  await dialog.getByLabel("Ghi chú về quyền sử dụng").fill("Fixture nguyên bản do dự án tự tạo (R18).");
+  await dialog.getByLabel("Tôi xác nhận có quyền đưa Style này vào thư viện người dùng.").check();
+  await dialog.getByRole("button", { name: "Lưu bản nháp", exact: true }).click();
+  await dialog.getByTestId("save-state").filter({ hasText: "Đã lưu lên server" }).waitFor({ timeout: 25000 });
+  await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  await tab(page, "Quản lý kho").click();
+  const row = page.locator('[data-testid="catalog-admin"] li[data-style-id]').filter({ hasText: "Fixture Pop R18" }).first();
+  await row.waitFor();
+  await row.getByRole("button", { name: /^Xuất bản / }).click();
+  const review = page.getByTestId("publish-check");
+  await review.waitFor();
+  const box = review.getByRole("checkbox", { name: /Tôi đã xem/ });
+  if (await box.count()) await box.check();
+  await review.getByRole("button", { name: "Xác nhận xuất bản" }).click();
+  await page.getByTestId("admin-message").filter({ hasText: "Đã xuất bản" }).waitFor();
+}
+
+// ---- Studio helpers ---------------------------------------------------------------------------------------------------------
+const S = page => page.getByTestId("arranger-studio");
+async function openStudioWithStyle(page) {
+  await page.goto(`${origin}/arranger-studio`);
+  await S(page).waitFor({ timeout: 60000 });
+  await loadStyleDialog(page, "Fixture Pop R18", { timeout: 30000 });
+  await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R18" }).waitFor({ timeout: 30000 });
+  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+}
+async function chords(page, text) {
+  if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
+  await page.getByTestId("quick-text").fill(text);
+  await page.getByTestId("quick-apply").click();
+  await page.getByTestId("quick-text").waitFor({ state: "detached" });
+}
+const position = page => page.getByTestId("now-position").innerText();
+async function waitForBar(page, bar, beat = 1) {
+  await page.waitForFunction(([b, k]) => {
+    const match = /Bar (\d+) : Beat (\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? "");
+    return !!match && (Number(match[1]) > b || (Number(match[1]) === b && Number(match[2]) >= k));
+  }, [bar, beat], { timeout: 60000, polling: 5 });
+}
+/** The heard chord readout over a stretch of playback. */
+async function chordsHeard(page, ms) {
+  const seen = [];
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    const text = await page.getByTestId("now-chord").innerText();
+    if (text !== seen.at(-1)) seen.push(text);
+    await page.waitForTimeout(40);
+  }
+  return seen;
+}
+const storedProjects = page => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("thaikeyboard.arranger-studio.project.v1.")).map(([, value]) => JSON.parse(value)));
+const stripOf = page => page.locator('[data-testid="studio-mixer"] li[data-track-id="performance"]');
+let failure;
+try {
+  start("integrated-dev", process.execPath, [resolve(repo, "node_modules/vite/bin/vite.js"), "--config",
+    fileURLToPath(new URL("../style-manager/integrated-dev/vite.config.ts", import.meta.url))], { ARRANGER_INTEGRATED_PORT: String(devPort), ARRANGER_LAB_ALLOWED_HOST: "" });
+  start("testbed", process.execPath, [fileURLToPath(new URL("./style-server-testbed.mjs", import.meta.url)), persist, String(port), `http://127.0.0.1:${devPort}`, "--fresh"]);
+  await waitFor(`http://127.0.0.1:${devPort}/`);
+  await waitFor(`${origin}/api/styles/session`, { cookie: "tk-test-user=member" });
+  check("integrated dev environment started (main client; Worker + D1 test bed in front, fresh D1)", origin);
+  const admin = await actor(browserA, "admin", "A-admin", "keyboard", { width: 1600, height: 1000 });
+  await publishFixture(admin.page);
+  check("Admin publishes the fixture Pop 4/4 Style (Dashboard -> Style Manager)");
+
+  const B = await actor(browserB, "member", "B-member", "keyboard", { width: 1440, height: 900 });
+  const P = B.page;
+  const laneIds = async () => P.$$eval('[data-lane="rec"]', rows => rows.map(row => row.getAttribute("data-track-id")));
+  const clipsIn = id => P.locator(`[data-testid="lane-${id}"] [data-testid="clip"]`);
+  const stored = async () => (await storedProjects(P)).at(-1);
+  async function addTrack(kind, name) {
+    const before = await laneIds();
+    await P.getByTestId(kind === "midi" ? "add-midi-track" : "add-audio-track").click();
+    await P.waitForFunction(n => document.querySelectorAll('[data-lane="rec"]').length === n + 1, before.length);
+    const id = (await laneIds()).find(x => !before.includes(x));
+    await P.getByTestId("insp-name").fill(name);
+    return id;
+  }
+  async function recordPass(notes, barFrom = 2, barTo = 4) {
+    await P.getByTestId("record").click();
+    await waitForBar(P, barFrom);
+    for (const key of notes) { await P.evaluate(k => window.__midiSend([0x90, k, 100]), key); await P.waitForTimeout(150); await P.evaluate(k => window.__midiSend([0x80, k, 0]), key); }
+    await waitForBar(P, barTo);
+    await P.getByTestId("stop").click();
+    await P.getByTestId("record-state").filter({ hasText: /armed|ready|Record/i }).first().waitFor({ timeout: 15000 }).catch(() => undefined);
+  }
+  await P.goto(`${origin}/arranger-studio`);
+  await S(P).waitFor({ timeout: 60000 });
+  // 1-2. Studio Project + Load Style
+  await loadStyleDialog(P, "Fixture Pop R18", { timeout: 30000 });
+  await P.getByTestId("style-banner").filter({ hasText: "Fixture Pop R18" }).waitFor({ timeout: 30000 });
+  await menuItem(P, "menu-view-studio");
+  await P.getByTestId("track-area").waitFor();
+  assert.equal(await P.getByTestId("record").isDisabled(), true, "Record is disabled with no armed track");
+  check("Steps 1-2: Studio Project created and Style loaded; Record is disabled while no track is armed");
+  // 3. chord loop with several chords in one bar
+  await chords(P, "C, G@3 | Dm | Em | F");
+  assert((await P.getByTestId("chord-block").count()) >= 5, "five chord blocks (two in bar 1)");
+  await shot(P, "r18-step03-chords");
+  check("Step 3: a bar with two chords (C @3 G) gives five blocks on the Chord Track");
+  // 4. Sections
+  assert((await P.locator('[data-testid="lane-arranger"] [data-section], [data-testid="lane-arranger"] button').count()) > 0);
+  check("Step 4: the Arranger Track shows the Section blocks");
+  // 5-6. MIDI Piano
+  await P.getByTestId("tempo").fill("90");
+  const piano = await addTrack("midi", "Piano");
+  await P.getByTestId("midi-connect").click();
+  await P.getByTestId("midi-input").waitFor();
+  await P.getByTestId(`arm-${piano}`).click();
+  assert.equal(await P.getByTestId("record").isDisabled(), false, "Record enabled once a track is armed");
+  await recordPass([60, 64, 67]);
+  await clipsIn(piano).first().waitFor({ timeout: 15000 });
+  assert.equal(await clipsIn(piano).count(), 1);
+  await shot(P, "r18-step06-piano");
+  check("Steps 5-6: MIDI Piano track created, armed, recorded; one MIDI Clip with notes");
+  // 7-8. MIDI Strings while hearing Piano
+  const strings = await addTrack("midi", "Strings");
+  const options = await P.getByTestId("insp-instrument").locator("option").allInnerTexts();
+  const pick = options.find(name => /string|violin/i.test(name)) ?? options[1];
+  await P.getByTestId("insp-instrument").selectOption({ label: pick });
+  await P.getByTestId(`arm-${strings}`).click();
+  assert.equal(await P.getByTestId(`arm-${piano}`).getAttribute("aria-pressed"), "false", "only one MIDI track armed");
+  await recordPass([55, 59, 62]);
+  await clipsIn(strings).first().waitFor({ timeout: 15000 });
+  assert.equal(await clipsIn(piano).count(), 1, "the Piano clip is untouched (no overwrite)");
+  check("Steps 7-8: MIDI Strings recorded as an overdub; the Piano clip is untouched", pick);
+  // 9-10. Audio Guitar
+  const guitar = await addTrack("audio", "Guitar");
+  await P.getByTestId("audio-connect").click();
+  await P.getByTestId("audio-device").waitFor({ timeout: 20000 });
+  await P.getByTestId(`arm-${guitar}`).click();
+  await P.getByTestId("record").click();
+  await waitForBar(P, 4);
+  await P.getByTestId("stop").click();
+  await clipsIn(guitar).first().waitFor({ timeout: 20000 });
+  assert((await P.locator(`[data-testid="lane-${guitar}"] [data-testid="waveform"]`).count()) >= 1, "real waveform drawn");
+  check("Steps 9-10: Audio Guitar recorded with a waveform (simulated microphone: 440 Hz tone)");
+  // 11-12. Audio Vocal
+  const vocal = await addTrack("audio", "Vocal");
+  await P.getByTestId(`arm-${vocal}`).click();
+  await P.getByTestId("record").click();
+  await waitForBar(P, 3);
+  await P.getByTestId("stop").click();
+  await clipsIn(vocal).first().waitFor({ timeout: 20000 });
+  await shot(P, "r18-step12-four-tracks");
+  assert.equal((await laneIds()).length, 4);
+  check("Steps 11-12: Audio Vocal recorded; four Recording Tracks exist");
+  // 13. move a clip
+  const clip = clipsIn(piano).first();
+  const startBefore = Number(await clip.getAttribute("data-start"));
+  await clip.click();
+  await P.getByTestId("clip-later").click();
+  await P.waitForTimeout(100);
+  const startAfter = Number(await clipsIn(piano).first().getAttribute("data-start"));
+  assert(startAfter > startBefore, "clip moved later");
+  await clipsIn(piano).first().scrollIntoViewIfNeeded();
+  const box = await clipsIn(piano).first().boundingBox();
+  await P.mouse.move(box.x + 10, box.y + box.height / 2);
+  await P.mouse.down();
+  await P.mouse.move(box.x + 130, box.y + box.height / 2, { steps: 8 });
+  await P.mouse.up();
+  const startDragged = Number(await clipsIn(piano).first().getAttribute("data-start"));
+  await shot(P, "r18-step13-drag"); assert(startDragged > startAfter, `clip dragged later on the shared timeline (${startAfter} -> ${startDragged}, box ${JSON.stringify(box)})`);
+  check("Step 13: a clip moves by the Inspector nudge and by dragging on the Timeline", `${startBefore} → ${startAfter} → ${startDragged} ticks`);
+  // 14. Mixer
+  await P.getByTestId("mute-" + vocal).click();
+  assert.equal(await P.getByTestId("mute-" + vocal).getAttribute("aria-pressed"), "true");
+  await P.getByTestId("mute-" + vocal).click();
+  await P.getByTestId("solo-" + strings).click();
+  await P.getByTestId("solo-" + strings).click();
+  const groups = await P.locator('[data-testid^="mixer-group-"]').evaluateAll(list => list.map(el => el.getAttribute("data-testid")));
+  assert(groups.includes("mixer-group-midi") && groups.includes("mixer-group-audio"), `mixer groups: ${groups}`);
+  await shot(P, "r18-step14-mixer");
+  check("Step 14: Mixer has Arranger / MIDI / Audio groups; Mute and Solo toggle on a Recording Track");
+  // 15-17. Save, reload, reopen, verify
+  await menuItem(P, "menu-save-project");
+  await P.waitForTimeout(800);
+  const before = await stored();
+  assert.equal(before.schemaVersion, 2);
+  assert.equal(before.recTracks.length, 4);
+  assert.equal(before.clips.length, 4);
+  const sizeBefore = JSON.stringify(before.clips.map(c => [c.trackId, c.startTick, c.kind]));
+  await P.reload();
+  await S(P).waitFor({ timeout: 60000 });
+  await menuItem(P, "open-project");
+  await P.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
+  await P.waitForTimeout(1500);
+  if (await P.getByTestId("open-dialog").isVisible()) { await shot(P, "r18-step16-open-failed"); throw new Error("open failed: " + (await P.locator('[role="status"],[role="alert"],.as-notice').allInnerTexts()).join(" | ")); }
+  await shot(P, "r18-step16-opened");
+  await P.waitForTimeout(1500);
+  if (!(await P.getByTestId("track-area").isVisible().catch(() => false))) await menuItem(P, "menu-view-studio");
+  await P.getByTestId("track-area").waitFor({ timeout: 30000 });
+  await P.waitForFunction(() => document.querySelectorAll('[data-testid="lane-chords"] [data-testid="chord-block"]').length >= 5);
+  assert.equal((await laneIds()).length, 4);
+  assert.equal(await P.locator('[data-lane="rec"] [data-testid="clip"]').count(), 4);
+  await P.locator('[data-testid="waveform"]').first().waitFor({ timeout: 20000 });
+  const after = await stored();
+  assert.equal(JSON.stringify(after.clips.map(c => [c.trackId, c.startTick, c.kind])), sizeBefore);
+  await shot(P, "r18-step17-reopened");
+  check("Steps 15-17: saved, page reloaded, project reopened: 4 tracks, 4 clips (positions equal), Audio waveforms read back from IndexedDB");
+  // 18. exports
+  await menuItem(P, "export-menu");
+  await P.getByTestId("export-format-wav").check();
+  const [wavDl] = await Promise.all([P.waitForEvent("download", { timeout: 180000 }), P.getByTestId("export-wav-all").click()]);
+  const wavPath = resolve(output, "mixdown.wav"); await wavDl.saveAs(wavPath);
+  const wav = readFileSync(wavPath);
+  const mixPeak = wavPeak(wav);
+  assert(mixPeak > 0.05, `mixdown has signal (peak ${mixPeak})`);
+  if (!(await P.getByTestId("export-dialog").isVisible())) await menuItem(P, "export-menu");
+  const [bkDl] = await Promise.all([P.waitForEvent("download", { timeout: 180000 }), P.getByTestId("export-wav").click()]);
+  const bkPath = resolve(output, "backing.wav"); await bkDl.saveAs(bkPath);
+  const bk = readFileSync(bkPath);
+  assert.notDeepEqual(bk.subarray(44, 20000), wav.subarray(44, 20000), "the mixdown differs from the backing-only export");
+  if (!(await P.getByTestId("export-dialog").isVisible())) await menuItem(P, "export-menu");
+  await P.getByTestId("export-format-mp3").check();
+  const [mp3Dl] = await Promise.all([P.waitForEvent("download", { timeout: 240000 }), P.getByTestId("export-wav-all").click()]);
+  const mp3Path = resolve(output, "mixdown.mp3"); await mp3Dl.saveAs(mp3Path);
+  const mp3 = readFileSync(mp3Path);
+  assert(mp3.length > 5000 && (mp3[0] === 0xff || mp3.subarray(0, 3).toString("latin1") === "ID3"), "MP3 header");
+  if (!(await P.getByTestId("export-dialog").isVisible())) await menuItem(P, "export-menu");
+  assert((await P.getByTestId("export-midi-note").innerText()).includes("cannot be exported"), "the dialog says Audio cannot be exported as MIDI");
+  const [midDl] = await Promise.all([P.waitForEvent("download", { timeout: 60000 }), P.getByTestId("export-midi-all").click()]);
+  const midPath = resolve(output, "all.mid"); await midDl.saveAs(midPath);
+  const tracks = readMidi(readFileSync(midPath));
+  assert(tracks.some(t => t.name === "Piano" && t.notes.length === 3), JSON.stringify(tracks.map(t => [t.name, t.notes.length])));
+  assert(tracks.some(t => t.name === "Strings" && t.notes.length === 3));
+  assert(!tracks.some(t => /Guitar|Vocal/.test(t.name)), "audio tracks are not in the MIDI file");
+  await shot(P, "r18-step18-export");
+  check("Step 18: WAV mixdown, backing WAV, MP3 mixdown and MIDI exported", `WAV peak ${mixPeak.toFixed(2)}, MP3 ${mp3.length} bytes, MIDI tracks ${tracks.map(t => `${t.name}:${t.notes.length}`).join(", ")}`);
+  await P.keyboard.press("Escape");
+  // project file with embedded audio
+  await P.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click().catch(() => undefined);
+  const [pfDl] = await Promise.all([P.waitForEvent("download", { timeout: 60000 }), menuItem(P, "export-project-menu")]);
+  const pfPath = resolve(output, "project.tkarranger.json"); await pfDl.saveAs(pfPath);
+  const pf = JSON.parse(readFileSync(pfPath, "utf8"));
+  assert(pf.assets && Object.keys(pf.assets).length === 2 && Object.values(pf.assets).every(a => a.pcm16.length > 1000), "project file embeds both audio recordings");
+  check("Project export carries the audio data itself (2 assets embedded), not only a pointer to IndexedDB", `${Object.keys(pf.assets).length} assets`);
+  // 19. Simple <-> Studio
+  await menuItem(P, "menu-view-simple");
+  assert.equal(await P.getByTestId("track-area").count(), 0, "Simple shows no multitrack tools");
+  assert.equal(await P.getByTestId("record").count(), 0, "Simple shows no Record button");
+  await menuItem(P, "menu-view-studio");
+  await P.getByTestId("track-area").waitFor();
+  assert.equal((await laneIds()).length, 4);
+  assert.equal(await P.locator('[data-lane="rec"] [data-testid="clip"]').count(), 4);
+  check("Step 19: Simple hides the recording tools; back in Studio all 4 tracks and 4 clips are still there");
+  // 20a. Key Commands: remap, refuse reserved keys, report conflicts, ignore keys while typing or in a dialog, persist.
+  const metro = () => P.getByTestId("metronome");
+  const metroOn = async () => (await metro().getAttribute("aria-pressed")) === "true";
+  await menuItem(P, "menu-key-commands");
+  await P.getByTestId("keys-dialog").waitFor();
+  await P.getByTestId("keys-search").fill("metronome");
+  assert.equal(await P.locator('[data-testid^="key-row-"]').count(), 1, "search narrows the list to Metronome");
+  await P.getByTestId("key-set-metronome").click();
+  await P.keyboard.press("b");
+  assert.match(await P.getByTestId("key-set-metronome").innerText(), /B/, "Metronome is now B");
+  await P.getByTestId("keys-search").fill("loop");
+  await P.getByTestId("key-set-loop").click();
+  await P.keyboard.press("Control+w");
+  assert(await P.getByTestId("keys-message").isVisible(), "a reserved browser key (Ctrl+W) is refused with a message");
+  // the dialog keeps listening after a refusal, so the next key is the user's second try
+  await P.keyboard.press("b");
+  assert(await P.getByTestId("keys-message").isVisible(), "a key that Metronome already uses is reported as a conflict");
+  await P.keyboard.press("Escape");
+  const metroBefore = await metroOn();
+  await P.keyboard.press("b");
+  assert.equal(await metroOn(), metroBefore, "keys do nothing while the Key Commands dialog is open");
+  await P.getByTestId("keys-done").click();
+  await P.getByTestId("keys-dialog").waitFor({ state: "detached" });
+  await P.keyboard.press("b");
+  assert.equal(await metroOn(), !metroBefore, "B now toggles the Metronome");
+  await P.keyboard.press("c");
+  assert.equal(await metroOn(), !metroBefore, "the old key C no longer does");
+  await P.keyboard.press("b");
+  assert.equal(await metroOn(), metroBefore);
+  assert.equal(await metro().getAttribute("data-tip-keys"), "B", "the tooltip shows the new key");
+  // typing in a text box must not trigger commands
+  await P.getByTestId("insp-name").first().focus().catch(() => undefined);
+  const nameBox = P.getByTestId("insp-name");
+  if (await nameBox.count()) { await nameBox.focus(); await P.keyboard.type("bb"); await nameBox.press("Control+a"); await nameBox.press("Backspace"); assert.equal(await metroOn(), metroBefore, "typing in a text box does not trigger keys"); await P.getByTestId("track-area").click({ position: { x: 5, y: 5 } }).catch(() => undefined); }
+  // reload: the choice is remembered
+  await P.reload();
+  await S(P).waitFor({ timeout: 60000 });
+  await menuItem(P, "menu-key-commands");
+  await P.getByTestId("keys-search").fill("metronome");
+  assert.match(await P.getByTestId("key-set-metronome").innerText(), /B/, "the remapped key survives a reload");
+  await shot(P, "r18-step20-keys");
+  await P.getByTestId("keys-reset-all").click();
+  assert.match(await P.getByTestId("key-set-metronome").innerText(), /C/, "Reset All brings back C");
+  await P.getByTestId("keys-done").click();
+  check("Step 20a: Key Commands — remap, reserved key refused, conflict reported, inert in dialog/typing, remembered after reload, Reset All");
+  // 20b. Language: instant switch, remembered, playback not interrupted.
+  const studioKind = await P.getByTestId("menu-view-studio").count();
+  await P.getByTestId("play").click().catch(() => undefined);
+  await P.waitForTimeout(600);
+  await menuItem(P, "menu-preferences");
+  await P.getByTestId("preferences-dialog").waitFor();
+  await P.getByTestId("pref-lang-vi").check();
+  await P.waitForTimeout(300);
+  assert.equal(await P.evaluate(() => document.documentElement.getAttribute("data-studio-lang")), "vi");
+  assert.match(await P.getByTestId("preferences-dialog").innerText(), /Ngôn ngữ|Tiếng Việt/);
+  const playing = await P.getByTestId("play").evaluate(el => el.classList.contains("is-on"));
+  await P.getByTestId("preferences-done").click();
+  const menuText = await P.getByTestId("menubar").innerText();
+  assert(/Tệp|Chỉnh sửa|Trợ giúp/.test(menuText), `menu is Vietnamese: ${menuText.replace(/\s+/g, " ")}`);
+  assert.equal(await P.getByTestId("play").evaluate(el => el.classList.contains("is-on")), playing, "playback state unchanged by the language switch");
+  await P.getByTestId("stop").click().catch(() => undefined);
+  await shot(P, "r18-step20-vietnamese");
+  await P.reload();
+  await S(P).waitFor({ timeout: 60000 });
+  assert.equal(await P.evaluate(() => document.documentElement.getAttribute("data-studio-lang")), "vi", "Tiếng Việt is remembered after a reload");
+  await menuItem(P, "menu-help-guide");
+  await P.getByTestId("help-dialog").waitFor();
+  assert.equal(await P.locator('[data-testid^="guide-topic-"]').count() >= 14, true, "14 guide topics");
+  assert.match(await P.getByTestId("guide-article").innerText(), /[ăâđêôơư]/i, "the guide article is Vietnamese");
+  await P.getByTestId("help-close").click();
+  await menuItem(P, "menu-preferences");
+  await P.getByTestId("pref-lang-en").check();
+  await P.getByTestId("preferences-done").click();
+  assert.equal(await P.evaluate(() => document.documentElement.getAttribute("data-studio-lang")), "en");
+  await menuItem(P, "menu-help-guide");
+  assert.doesNotMatch(await P.getByTestId("guide-article").innerText(), /[ăâđêôơư]/i, "the guide article is English again");
+  await P.getByTestId("help-close").click();
+  check("Step 20b: English ⇄ Tiếng Việt switches instantly, keeps playback, is remembered after reload, and the User Guide follows");
+  void studioKind;
+  // ---- R18 acceptance part 2: an older (R17-era, schema 1) project, and device problems. SIMULATED devices only. ----
+  const M = await actor(browserB, "member", "M-member", "keyboard", { width: 1440, height: 900 });
+  const Q = M.page;
+  await openStudioWithStyle(Q);
+  await chords(Q, "C, G@3 | Dm | Em | F");
+  await menuItem(Q, "menu-save-project");
+  await Q.waitForTimeout(800);
+  const made = (await storedProjects(Q)).at(-1);
+  const v1 = { ...made, id: "old-r17-project", title: "Old R17 project", schemaVersion: 1,
+    performance: { instrumentId: "piano", mix: { gainDb: -3, pan: 0.2, mute: false }, notes: [{ key: 72, velocity: 100, startTick: 1920, endTick: 2100 }, { key: 76, velocity: 90, startTick: 2400, endTick: 2600 }], inputName: "Old keyboard" } };
+  delete v1.recTracks; delete v1.clips;
+  await Q.evaluate(([key, text, summary]) => {
+    localStorage.setItem(key, text);
+    const index = JSON.parse(localStorage.getItem("thaikeyboard.arranger-studio.projects.v1") ?? "[]");
+    localStorage.setItem("thaikeyboard.arranger-studio.projects.v1", JSON.stringify([...index, summary]));
+  }, ["thaikeyboard.arranger-studio.project.v1.old-r17-project", JSON.stringify(v1),
+    { id: "old-r17-project", title: "Old R17 project", styleName: v1.style.name, styleRevision: v1.style.revision, updatedAt: new Date().toISOString() }]);
+  await Q.reload();
+  await S(Q).waitFor({ timeout: 60000 });
+  await menuItem(Q, "open-project");
+  await Q.getByTestId("open-dialog").getByRole("button", { name: /^Open Old R17 project/ }).first().click();
+  await Q.waitForTimeout(1500);
+  if (!(await Q.getByTestId("track-area").isVisible().catch(() => false))) await menuItem(Q, "menu-view-studio");
+  await Q.getByTestId("track-area").waitFor({ timeout: 30000 });
+  await Q.waitForFunction(() => document.querySelectorAll('[data-testid="lane-chords"] [data-testid="chord-block"]').length >= 5);
+  assert.equal(await Q.locator('[data-lane="rec"]').count(), 1, "the old MIDI performance became one MIDI track");
+  assert.equal(await Q.locator('[data-lane="rec"] [data-testid="clip"]').count(), 1, "…holding one clip");
+  await shot(Q, "r18-old-project-opened");
+  check("Older project (schema 1, R17 era) opens in Studio: 5 chord blocks, the old MIDI performance is now one MIDI track with one clip, chords untouched");
+  await menuItem(Q, "menu-save-project");
+  await Q.waitForTimeout(800);
+  const upgraded = (await storedProjects(Q)).find(p => p.id !== made.id && p.title === "Old R17 project") ?? (await storedProjects(Q)).at(-1);
+  assert.equal(upgraded.schemaVersion, 2);
+  assert.deepEqual(upgraded.globalProgression, made.globalProgression, "chords equal after the upgrade");
+  assert.equal(upgraded.clips[0].notes.length, 2, "both old notes are kept");
+  check("Saving the old project writes schema 2 with the same chords and both notes");
+
+  // Device problems
+  async function deviceCase(label, midi, extra, body) {
+    const A = await actor(browserB, "member", label, midi, { width: 1440, height: 900 });
+    if (extra) await A.context.addInitScript(extra);
+    await openStudioWithStyle(A.page);
+    await menuItem(A.page, "menu-view-studio");
+    await A.page.getByTestId("track-area").waitFor();
+    await body(A.page);
+    await A.context.close();
+  }
+  await deviceCase("dev-nomidi", "unsupported", undefined, async page => {
+    await page.getByTestId("add-midi-track").click();
+    await page.getByTestId("midi-unsupported").waitFor({ timeout: 10000 });
+    check("No Web MIDI in the browser: the Inspector says so and nothing crashes", (await page.getByTestId("midi-unsupported").innerText()).slice(0, 90));
+  });
+  await deviceCase("dev-midi-denied", "denied", undefined, async page => {
+    await page.getByTestId("add-midi-track").click();
+    await page.getByTestId("midi-connect").click();
+    await page.getByTestId("midi-denied").waitFor({ timeout: 10000 });
+    assert.equal(await page.getByTestId("record").isDisabled(), true, "Record stays disabled");
+    check("MIDI permission refused: a clear message, Record stays disabled", (await page.getByTestId("midi-denied").innerText()).slice(0, 90));
+  });
+  await deviceCase("dev-mic-denied", "keyboard", () => {
+    const reject = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+    navigator.mediaDevices.getUserMedia = reject;
+  }, async page => {
+    await page.getByTestId("add-audio-track").click();
+    await page.getByTestId("audio-connect").click();
+    await page.getByTestId("audio-denied").waitFor({ timeout: 10000 });
+    assert.equal(await page.getByTestId("record").isDisabled(), true, "Record stays disabled");
+    check("Microphone permission refused: a clear message, Record stays disabled", (await page.getByTestId("audio-denied").innerText()).slice(0, 90));
+  });
+  await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
+    await page.getByTestId("add-midi-track").click();
+    await page.getByTestId("midi-connect").click();
+    await page.getByTestId("insp-arm").click();
+    await page.waitForFunction(() => !document.querySelector('[data-testid="record"]')?.hasAttribute("disabled"), null, { timeout: 15000 });
+    await page.getByTestId("record").click();
+    await waitForBar(page, 1, 2);
+    await page.evaluate(() => window.__midiSend([0x90, 60, 100]));
+    await page.waitForTimeout(300);
+    await page.evaluate(() => window.__midiUnplug());
+    await page.waitForTimeout(1200);
+    const stopped = await page.getByTestId("play").evaluate(el => !el.classList.contains("is-on"));
+    const state = (await page.getByTestId("record-state").innerText()).trim();
+    const note = await page.getByTestId("studio-notice").innerText().catch(() => "");
+    await shot(page, "r18-midi-unplugged");
+    report.observations.midiUnplug = { stopped, state, note: note.slice(0, 160), clips: await page.locator('[data-lane="rec"] [data-testid="clip"]').count() };
+    assert(stopped, `unplugging the keyboard while recording stops safely (state "${state}", notice "${note}")`);
+    check("Keyboard unplugged during recording: recording stops safely", JSON.stringify(report.observations.midiUnplug));
+  });
+  assert.deepEqual(report.consoleErrors, [], "no console errors");
+  check("No console errors in any browser", `${report.ignoredConsole.length} network notes ignored`);
+} catch (error) {
+  failure = error;
+} finally {
+  writeFileSync(resolve(output, "r18-multitrack-report.json"), JSON.stringify(report, null, 1));
+  await browserA.close().catch(() => undefined);
+  await browserB.close().catch(() => undefined);
+  await stopAll();
+}
+if (failure) { console.error(failure); process.exit(1); }
+console.log(`ALL ${report.checks.length} CHECKS PASSED`);

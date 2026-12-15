@@ -62,7 +62,7 @@ export class ArrangerPlayer {
   private click: ClickOptions = noClicks;
   private readonly clickVoices = new Set<AudioScheduledSourceNode>();
   private readonly decodedCache?: DecodedSampleCache;
-  private clip?: PlayerClip;
+  private clips: readonly PlayerClip[] = [];
 
   constructor(
     private readonly changed: () => void,
@@ -154,6 +154,40 @@ export class ArrangerPlayer {
     return this.context;
   }
 
+  /**
+   * Loads the sounds of `score` and builds its sampler WITHOUT starting the music, so a MIDI key can be heard at once (R18: an armed
+   * MIDI track sounds as you play it, before Record). It does nothing while the music plays and never reports an error: Play does.
+   */
+  async prepare(score: Arrangement, tempo: number, mix: MixerSettings): Promise<void> {
+    if (this.phase === "playing" || this.phase === "loading") return;
+    const request = this.epoch;
+    try {
+      const context = this.ensureContext();
+      await context.resume();
+      const ref = score.style.soundPack;
+      const pack = this.resolveSoundPack(ref);
+      if (!pack || !sameRef(ref, pack) || context.state !== "running") return;
+      const instruments = requiredInstruments(score);
+      const key = JSON.stringify([ref.id, ref.revision, instruments]);
+      if (this.bank?.key !== key) this.bank = { key, pending: loadSoundBank(context, pack, instruments, this.decodedCache) };
+      const load = this.bank;
+      const bank = await load.pending.catch(() => undefined);
+      if (!bank || request !== this.epoch || (this.phase as string) === "playing" || (this.phase as string) === "loading") return;
+      this.score = score;
+      this.tempo = tempo;
+      this.mix = mix;
+      if (!this.sampler || this.samplerStyle !== score.style || this.loaded !== bank) {
+        this.sampler?.dispose();
+        this.sampler = new Sampler(context, bank, score.style.tracks, mix);
+        this.samplerStyle = score.style;
+      }
+      this.loaded = bank;
+      this.sampler.setMix(mix);
+    } catch {
+      // Play reports real errors; preparing is only a convenience.
+    }
+  }
+
   /** The audio context of this player, running (R10 records the microphone in it, on the music's own clock). */
   async audioContext(): Promise<AudioContext> {
     const context = this.ensureContext();
@@ -181,8 +215,13 @@ export class ArrangerPlayer {
 
   /** The recorded clip that plays with the song (R10), or none. Takes effect at once while playing. */
   setClip(clip: PlayerClip | undefined): void {
-    if (clip === this.clip) return;
-    this.clip = clip;
+    this.setClips(clip ? [clip] : []);
+  }
+
+  /** Every recorded clip that plays with the song (R18): several clips per track, several tracks. Takes effect at once while playing. */
+  setClips(clips: readonly PlayerClip[]): void {
+    if (clips.length === this.clips.length && clips.every((clip, index) => clip === this.clips[index])) return;
+    this.clips = clips;
     if (this.run) {
       this.position = this.currentTick;
       this.startRun();
@@ -242,8 +281,8 @@ export class ArrangerPlayer {
         this.timingBins[Math.min(100, Math.ceil((when - planned) * 1000))]++;
         this.played++;
       }
-      const clip = this.clip;
-      if (clip && this.score?.style.tracks.some(track => track.id === clip.trackId)) {
+      for (const clip of this.clips) {
+        if (!this.score?.style.tracks.some(track => track.id === clip.trackId)) continue;
         for (const piece of clipPieces(run.schedule, clip.startTick, clip.endTick, run.queued, through)) {
           const planned = run.anchor + piece.elapsed * run.secondsPerTick;
           const when = Math.max(planned, context.currentTime + 0.001);

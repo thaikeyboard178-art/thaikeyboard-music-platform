@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { t, useLang } from "./i18n";
 import { meterLabel } from "../style-library/document";
 import type { CategoryCount, PublishedSummary } from "../style-library/model";
 import type { UserCatalogStore } from "../style-library/store";
@@ -50,17 +51,17 @@ export function StudioLibrary({ catalog, currentStyleId, previewing, onPreview, 
 
   return <div className="as-library" data-testid="studio-library">
     <div className="as-library-search">
-      <input className="as-search" type="search" aria-label="Search Styles" placeholder="Search name, description, tag…" value={query} onChange={event => setQuery(event.target.value)} />
-      <button type="button" className="as-ghost" data-testid="studio-library-refresh" onClick={() => void refresh()} aria-label="Refresh" data-tip="Refresh" data-tip-body="Tải lại danh sách Style đã xuất bản.">↻</button>
+      <input className="as-search" type="search" aria-label={t("Search Styles")} placeholder={t("Search name, description, tag…")} value={query} onChange={event => setQuery(event.target.value)} />
+      <button type="button" className="as-ghost" data-testid="studio-library-refresh" onClick={() => void refresh()} aria-label={t("Refresh")} data-tip="Refresh" data-tip-body="Tải lại danh sách Style đã xuất bản.">↻</button>
     </div>
-    <div className="as-chips" role="group" aria-label="Genres">
-      <button type="button" aria-pressed={!categoryId} onClick={() => setCategoryId("")}>All</button>
+    <div className="as-chips" role="group" aria-label={t("Genres")}>
+      <button type="button" aria-pressed={!categoryId} onClick={() => setCategoryId("")}>{t("All")}</button>
       {categories.map(({ category, styles: count }) => <button key={category.id} type="button" aria-pressed={categoryId === category.id}
         onClick={() => setCategoryId(category.id)}>{category.name}<small>{count}</small></button>)}
     </div>
     {error && <p className="as-error" role="alert" data-testid="studio-library-error">{error}</p>}
     {loaded && !error && styles.length === 0 && <p className="as-empty" data-testid="studio-library-empty">{categories.length === 0 ? "No published Styles yet." : "No matching Styles."}</p>}
-    <ul className="as-style-list" aria-label="Styles">
+    <ul className="as-style-list" aria-label={t("Styles")}>
       {styles.map(style => {
         const isPreview = previewing === style.styleId;
         return <li key={style.styleId} data-style-id={style.styleId} className={currentStyleId === style.styleId ? "is-current" : ""}>

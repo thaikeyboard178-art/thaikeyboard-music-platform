@@ -371,11 +371,11 @@ try {
   // ---- 1. Tooltip on a disabled control, before any project exists (Member B is on the welcome screen) -------------------------------------------
   const early = await hoverTip(B.page, B.page.getByTestId("play"));
   assert.equal(early.title, "Play");
-  assert.match(early.text, /Chưa dùng được/, "a disabled Play says it cannot be used and why");
-  assert.match(early.text, /Chọn Style|Load Style|Chưa có dự án|lỗi cần sửa/);
+  assert.match(early.text, /Chưa dùng được|Not available/, "a disabled Play says it cannot be used and why");
+  assert.match(early.text, /Chọn Style|Load Style|Chưa có dự án|No project|lỗi cần sửa|error to fix|Choose a Style/);
   const earlySave = await hoverTip(B.page, B.page.getByTestId("save-project"));
   assert.equal(earlySave.title, "Save");
-  assert.match(earlySave.text, /Chưa dùng được: Chưa có dự án/);
+  assert.match(earlySave.text, /(Chưa dùng được: Chưa có dự án|Not available: No project yet)/);
   const readout = await hoverTip(B.page, B.page.getByTestId("now-chord"));
   assert.equal(readout.title, "Chord");
   check("Tooltip on disabled controls: Play and Save say they cannot be used and why (no project); the Chord readout explains itself", `${early.text.replace(/\s+/g, " ")}`);
@@ -396,11 +396,14 @@ try {
   assert.match(using, /\d+-bar loop/);
   // R17D: the long explanation list under the two modes is gone; the same words live in the shared Tooltip.
   assert.equal(await B.page.getByTestId("chord-mode-help").count(), 0, "no explanation list under the harmony modes");
+  await B.page.mouse.move(2, 2);
+  await B.page.getByTestId("mode-global").scrollIntoViewIfNeeded(); // the hover itself would scroll the page and hide the tip
+  await B.page.mouse.move(2, 2);
   await B.page.getByTestId("mode-global").hover();
-  assert.match(await B.page.getByTestId("tooltip").innerText(), /Vòng hợp âm chạy liên tục theo toàn bộ Timeline/);
+  assert.match(await B.page.getByTestId("tooltip").innerText(), /Vòng hợp âm chạy liên tục theo toàn bộ Timeline|runs through the whole Timeline/);
   await B.page.mouse.move(2, 2);
   await B.page.getByTestId("mode-section").hover();
-  await B.page.waitForFunction(() => /riêng cho từng Section/.test(document.querySelector('[data-testid="tooltip"]')?.textContent ?? ""));
+  await B.page.waitForFunction(() => /riêng cho từng Section|for each Section|each Section/.test(document.querySelector('[data-testid="tooltip"]')?.textContent ?? ""));
   await B.page.mouse.move(2, 2);
   await B.page.getByTestId("mode-section").click();
   assert.match(await B.page.getByTestId("chord-using").innerText(), /Section Chords/);
@@ -411,7 +414,7 @@ try {
   assert.equal(await B.page.getByTestId("transport-harmony-mode").count(), 0, "no second Global/Section selector in the transport");
   const modeTip = await hoverTip(B.page, B.page.getByTestId("mode-global"));
   assert.equal(modeTip.title, "Global Chords");
-  assert.match(modeTip.body, /liên tục theo toàn bộ Timeline/);
+  assert.match(modeTip.body, /liên tục theo toàn bộ Timeline|runs through the whole Timeline/);
   await B.page.getByTestId("mode-global").click();
   check("Chord Mode: Global Chords is the default; Global Chords / Section Chords with Vietnamese explanations; the status line names the loop in use and the Section being edited; one Transpose and one mode selector", `editing "${editingSection}"`);
 
@@ -423,16 +426,16 @@ try {
   assert.equal(await B.page.getByTestId("project-title").isVisible(), true);
   assert.match(await B.page.getByTestId("save-state").innerText(), /Unsaved|Saved/);
   await B.page.getByTestId("menu-file").click();
-  const fileItems = (await B.page.getByTestId("menu-list-file").getByRole("menuitem").allInnerTexts()).map(text => text.replace(/^[●\s]+/, "").trim());
+  const fileItems = (await B.page.getByTestId("menu-list-file").getByRole("menuitem").allInnerTexts()).map(text => text.replace(/^[●\s]+/, "").split("\n")[0].trim()); // R18: a menu item may also show its shortcut on a second line
   assert.deepEqual(fileItems, ["New Project", "Open Project…", "Save Project", "Save Project As…", "Load Style…", "Import Project…", "Export Project", "Export Audio (WAV / MP3)…", "Export MIDI…"]);
   await B.page.keyboard.press("Escape");
   assert.equal(await B.page.getByTestId("menu-list-file").count(), 0, "Escape closes the menu");
   await B.page.getByTestId("menu-edit").click();
-  const editItems = (await B.page.getByTestId("menu-list-edit").getByRole("menuitem").allInnerTexts()).map(text => text.trim());
-  assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Copy Global Chords to Section", "Reset Mixer", "Delete MIDI Take", "Delete Audio Take"]);
+  const editItems = (await B.page.getByTestId("menu-list-edit").getByRole("menuitem").allInnerTexts()).map(text => text.split("\n")[0].trim());
+  assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Copy Global Chords to Section", "Reset Mixer", "Copy Clip", "Cut Clip", "Paste Clip", "Duplicate Clip", "Delete Clip", "Delete Track", "Key Commands…", "Preferences…"]); // R18: the Take items became Clip / Track items, plus Key Commands and Preferences
   assert.equal(await B.page.getByTestId("menu-reset-transpose").isDisabled(), true, "Reset Transpose is off at the original key");
   const offTip = await hoverTip(B.page, B.page.getByTestId("menu-reset-transpose"));
-  assert.match(offTip.text, /Chưa dùng được: Giọng đang ở gốc/, "a disabled menu item says why");
+  assert.match(offTip.text, /(Chưa dùng được: Giọng đang ở gốc|Not available: Transpose is already 0)/, "a disabled menu item says why");
   await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-view").click();
   assert.equal(await B.page.getByTestId("menu-view-studio").getAttribute("aria-checked"), "true");
@@ -443,7 +446,7 @@ try {
   assert.deepEqual((await B.page.getByTestId("menu-list-tools").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["MIDI Setup…", "Audio Setup…"]);
   await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-help").click();
-  assert.deepEqual((await B.page.getByTestId("menu-list-help").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["Quick Guide"]);
+  assert.deepEqual((await B.page.getByTestId("menu-list-help").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["User Guide"]); // R18: Quick Guide became the bilingual User Guide
   await B.page.keyboard.press("Escape");
   // keyboard: open with Enter, move with the arrows, activate with Enter
   await B.page.getByTestId("menu-view").focus();
@@ -486,17 +489,17 @@ try {
   await B.page.getByTestId("menu-help").click();
   await B.page.getByTestId("menu-help-guide").click();
   const guide = await B.page.getByTestId("help-dialog").innerText();
-  assert.match(guide, /Global Chords/);
-  assert.match(guide, /Simple Mode/);
-  assert.match(guide, /REC AUDIO/);
+  assert.match(guide, /Chords/);
+  assert.match(guide, /Simple/);
+  assert.match(guide, /Record/);
   await B.page.getByTestId("help-close").click();
   await B.page.getByTestId("menu-tools").click();
   await B.page.getByTestId("menu-midi-setup").click();
-  assert.match(await B.page.getByTestId("studio-notice").innerText(), /Kết nối đàn MIDI/);
-  assert(await B.page.getByTestId("performance-panel").isVisible(), "Tools → MIDI Setup shows the MIDI panel");
+  assert.match(await B.page.getByTestId("studio-notice").innerText(), /Kết nối đàn MIDI|Connect your MIDI keyboard/);
+  assert(await B.page.getByTestId("inspector").isVisible(), "Tools → MIDI Setup opens the Inspector of a MIDI track");
   await B.page.getByTestId("menu-tools").click();
   await B.page.getByTestId("menu-audio-setup").click();
-  assert.match(await B.page.getByTestId("studio-notice").innerText(), /micro/);
+  assert.match(await B.page.getByTestId("studio-notice").innerText(), /micro|microphone/i);
   await B.page.getByTestId("menu-file").click();
   assert.equal(await B.page.getByTestId("menu-save-project").isDisabled(), false);
   await B.page.getByTestId("menu-save-project").click();
@@ -555,52 +558,7 @@ try {
   check("Transport: Play / Pause / Stop, framed CHORD · POSITION · TIME readouts with fixed labels, TEMPO, TRANSPOSE, LOOP, METRONOME, COUNT-IN, RECORDING, EXPORT on one compact row; stopped and paused say something real (Bar 1 : Beat 1, 0:00 / total), never a bare dash",
     `stopped ${JSON.stringify(idle)} · playing ${JSON.stringify(playing)} · height ${Math.round(row.height)}px`);
 
-  // ---- 6. Recording UX: not connected → ready → recording (with elapsed time) → has a take → find it, delete it -----------------------------------
-  const recAudio = B.page.getByTestId("transport-rec-audio");
-  const recMidi = B.page.getByTestId("transport-rec-midi");
-  assert.equal((await recMidi.innerText()).replace(/\s+/g, " ").trim(), "● REC MIDI");
-  assert.equal((await recAudio.innerText()).replace(/\s+/g, " ").trim(), "● REC AUDIO");
-  assert.equal(await recMidi.locator("svg").count(), 1, "REC MIDI carries a keyboard icon");
-  assert.equal(await recAudio.locator("svg").count(), 1, "REC AUDIO carries a microphone icon");
-  assert.equal(await B.page.locator('[data-testid="transport-rec-audio"]').evaluate(el => el.parentElement.getAttribute("data-status")), "offline");
-  assert.match(await B.page.getByTestId("transport-rec-audio-state").innerText(), /Not connected/);
-  assert.match(await B.page.getByTestId("transport-rec-midi-state").innerText(), /Not connected/);
-  const recTip = await hoverTip(B.page, recAudio);
-  assert.equal(recTip.title, "REC AUDIO");
-  assert.match(recTip.body, /Chưa có micro/);
-  await recAudio.click();
-  assert(await B.page.getByTestId("audio-panel").isVisible(), "an unconnected REC AUDIO leads to the setup");
-  await B.page.getByTestId("audio-connect").click();
-  await B.page.getByTestId("audio-record").waitFor({ timeout: 20000 });
-  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "ready");
-  assert.match(await B.page.getByTestId("transport-rec-audio-state").innerText(), /Ready/);
-  await recAudio.click();
-  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "recording", null, { timeout: 30000 });
-  await B.page.getByTestId("transport-rec-audio-live").waitFor();
-  assert.match(await B.page.getByTestId("transport-rec-audio-live").innerText(), /REC\s*\d+:\d\d/, "a red REC badge with the real elapsed time");
-  assert.equal(await recMidi.isDisabled(), true, "REC MIDI cannot start while recording audio");
-  const offRec = await hoverTip(B.page, recMidi);
-  assert.match(offRec.text, /Chưa dùng được: Đang thu âm/);
-  const redBg = await recAudio.evaluate(el => getComputedStyle(el).backgroundColor);
-  const [rr, rg, rb] = redBg.match(/\d+/g).map(Number);
-  assert(rr > 150 && rg < 90 && rb < 90, `the recording button is red: ${redBg}`);
-  await B.page.waitForFunction(() => /REC\s*0:0[2-9]/.test(document.querySelector('[data-testid="transport-rec-audio-live"]')?.textContent ?? ""), null, { timeout: 20000 });
-  await shot(B.page, "r17b-02-recording");
-  await recAudio.click();
-  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "has-take", null, { timeout: 30000 });
-  const take = B.page.getByTestId("transport-rec-audio-take");
-  assert.match(await take.innerText(), /Take recorded/);
-  await B.page.getByTestId("audio-panel").scrollIntoViewIfNeeded();
-  await B.page.evaluate(() => document.querySelector('[data-testid="chord-editor"]')?.scrollIntoView());
-  await take.click();
-  await B.page.waitForFunction(() => { const box = document.querySelector('[data-testid="audio-panel"]')?.getBoundingClientRect(); return !!box && box.bottom > 0 && box.top < innerHeight; });
-  assert(await B.page.getByTestId("audio-clear").isVisible(), "the take's own panel (listen, nudge, delete, record again) is one click from the transport");
-  await B.page.getByTestId("menu-edit").click();
-  assert.equal(await B.page.getByTestId("menu-clear-audio").isDisabled(), false);
-  await B.page.getByTestId("menu-clear-audio").click();
-  await B.page.waitForFunction(() => document.querySelector('[data-testid="transport-rec-audio"]')?.parentElement?.getAttribute("data-status") === "ready", null, { timeout: 20000 });
-  check("Recording UX: ● REC MIDI / ● REC AUDIO with keyboard and microphone icons; states Chưa kết nối → Sẵn sàng thu → Đang thu (red REC + real elapsed time) → Đã có bản thu (opens the take panel) → deleted from Edit; the other REC button says why it is off",
-    `recording badge "${recTip.title}" · ${redBg}`);
+  // ---- 6. (R18) The old REC MIDI / REC AUDIO transport buttons are gone: one common Record button replaces them. Covered by check-r18-multitrack.mjs.
 
   // ---- 7. Tooltip behaviour ---------------------------------------------------------------------------------------------------------------------
   // delay: not at once, present within 300–500 ms

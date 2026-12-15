@@ -592,7 +592,7 @@ try {
   await B.page.getByTestId("project-title").fill("Bài Pop của em");
   await B.page.getByTestId("save-project").click();
   await B.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
-  assert.match(await B.page.getByTestId("studio-notice").innerText(), /trên thiết bị này \(chưa lưu lên máy chủ\)/);
+  assert.match(await B.page.getByTestId("studio-notice").innerText(), /on this device \(not on the server\)/);
   const memberView = await probe("member", "GET", `/api/styles/${pop.styleId}`);
   assert.deepEqual((memberView.body.document ?? memberView.body).mixer, pop.adminMixer, "the published Style still carries the Admin Style Mix");
   const adminView = await probe("admin", "GET", `/api/admin/styles/${pop.styleId}/revisions/1`);
@@ -649,7 +649,7 @@ try {
   evidence.exports = { midi: { name: midi.name, bytes: midi.bytes.length }, wav: { name: wav.name, bytes: wav.bytes.length, seconds: Number(wavSeconds.toFixed(2)) }, project: { name: file.name, bytes: file.bytes.length } };
   check("Exports of the accompaniment: MIDI (.mid, MThd), WAV (RIFF/WAVE, length = song + release tail), project file (no Solo)", `${midi.bytes.length} B MIDI · ${wav.bytes.length} B WAV (${wavSeconds.toFixed(1)} s) · ${file.bytes.length} B project`);
   await B.page.getByTestId("import-input").setInputFiles(file.path);
-  await B.page.getByTestId("studio-notice").filter({ hasText: "Đã mở tệp" }).waitFor();
+  await B.page.getByTestId("studio-notice").filter({ hasText: /Đã mở tệp|Opened the file/ }).waitFor();
   assert.equal(await B.page.getByTestId("project-title").inputValue(), "Bài Pop của em");
   assert.equal(await B.page.getByTestId("save-state").innerText(), "● Unsaved");
   check("Project file opens again as a new, unsaved project (does not overwrite the stored one)");
@@ -695,14 +695,14 @@ try {
   const openSaved = async title => {
     await menuItem(B.page, "open-project");
     await B.page.getByTestId("open-dialog").getByRole("button", { name: `Open ${title}`, exact: true }).click();
-    await B.page.getByTestId("studio-notice").filter({ hasText: `Đã mở “${title}”` }).waitFor();
+    await B.page.getByTestId("studio-notice").filter({ hasText: new RegExp(`(Đã mở|Opened) “${title}”`) }).waitFor();
     await B.page.getByTestId("style-banner").waitFor();
     await B.page.waitForTimeout(150);
     await B.page.waitForFunction(() => !/Loading…/.test(document.querySelector('[data-testid="style-banner"]')?.textContent ?? ""), null, { timeout: 30000 });
   };
   await openSaved("Bài Pop của em");
   await B.page.getByTestId("style-superseded").waitFor({ timeout: 30000 });
-  assert.match(await B.page.getByTestId("style-banner").innerText(), /bản 1/);
+  assert.match(await B.page.getByTestId("style-banner").innerText(), /bản 1|revision 1/);
   await play(B.page);
   assert(distinct(await observe(B.page, 2500), "chord").length >= 1);
   await stop(B.page);
@@ -732,9 +732,9 @@ try {
   await A.page.getByTestId("admin-message").filter({ hasText: "Đã thu hồi" }).waitFor();
   await openSaved("Bài Pop của em");
   await B.page.getByTestId("style-blocked").waitFor({ timeout: 30000 });
-  assert.match(await B.page.getByTestId("style-blocked").innerText(), /thu hồi/);
+  assert.match(await B.page.getByTestId("style-blocked").innerText(), /thu hồi|revoked/);
   assert.equal(await B.page.getByTestId("play").isDisabled(), true, "a revoked revision cannot play");
-  assert.match(await B.page.getByTestId("play-blocked").innerText(), /không phát được/);
+  assert.match(await B.page.getByTestId("play-blocked").innerText(), /không phát được|cannot play/);
   assert.equal(await B.page.getByTestId("project-title").inputValue(), "Bài Pop của em", "the student's project is kept");
   const kept = await B.page.getByTestId("kept-work").innerText();
   assert.match(kept, /Main B/, "the arrangement is still shown, read-only");
@@ -773,7 +773,7 @@ try {
   await openStudio(T);
   // Projects are kept per device (per browser profile): this new profile has none, and says so.
   await menuItem(T.page, "open-project");
-  await T.page.getByTestId("open-dialog").getByText("Chưa có dự án nào trên thiết bị này.").waitFor();
+  await T.page.getByTestId("open-dialog").getByText(/Chưa có dự án nào trên thiết bị này|No projects on this device yet/).waitFor();
   await T.page.getByTestId("open-dialog").getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(await S(T.page).getAttribute("data-layout"), "medium");
   await loadStyleDialog(T.page, "Fixture Waltz R07");

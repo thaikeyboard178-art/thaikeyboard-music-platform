@@ -66,7 +66,7 @@ export const tipsByTestId: Readonly<Record<string, Entry>> = {
   "quick-apply": { title: "Apply Chords", body: "Áp dụng chuỗi hợp âm vừa gõ." },
   // — recording
   "midi-connect": { title: "Connect MIDI", body: "Cho phép trình duyệt dùng đàn MIDI. Chỉ cần làm một lần." },
-  "record": { title: "Record MIDI", body: "Bắt đầu hoặc dừng ghi phần chơi MIDI.", off: "Chưa kết nối đàn MIDI hoặc chưa thể ghi." },
+  "record": { title: "Record", body: "Thu vào các track đã arm.", off: "Chưa có track nào được arm." },
   "audio-connect": { title: "Connect Microphone", body: "Cho phép trình duyệt dùng micro hoặc thiết bị âm thanh." },
   "audio-record": { title: "Record Audio", body: "Bắt đầu hoặc dừng thu âm qua micro." },
   "performance-clear": { title: "Delete MIDI Take", body: "Xóa phần biểu diễn MIDI đã ghi." },

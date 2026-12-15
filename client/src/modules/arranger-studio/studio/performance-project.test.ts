@@ -18,17 +18,24 @@ describe("project file with a MIDI performance (R09)", () => {
     expect(ids).not.toContain("latin-percussion");
   });
 
-  it("an R07 project without a performance reads exactly as before", () => {
+  // R18: a schema 1 performance becomes one MIDI track holding one clip with the same notes; nothing is lost.
+  it("an R07 project without a performance has no recording tracks", () => {
     const project = readProject(fileFormat(base));
-    expect(project.performance).toBeUndefined();
-    expect("performance" in project).toBe(false);
+    expect(project.recTracks).toEqual([]);
+    expect(project.clips).toEqual([]);
   });
 
-  it("reads, stores and reads back the performance unchanged", () => {
+  it("reads a schema 1 performance as a MIDI track and clip, stores it and reads it back unchanged", () => {
     const project = readProject(fileFormat({ ...base, performance }));
-    expect(project.performance).toEqual(performance);
+    expect(project.schemaVersion).toBe(2);
+    expect(project.recTracks).toHaveLength(1);
+    expect(project.recTracks[0]).toMatchObject({ kind: "midi", instrumentId: "piano", mix: performance.mix });
+    const clip = project.clips[0];
+    expect(clip.kind === "midi" && clip.notes.map(note => [note.key, note.velocity, clip.startTick + note.startTick, clip.startTick + note.endTick]))
+      .toEqual(performance.notes.map(note => [note.key, note.velocity, note.startTick, note.endTick]));
     const again = readProject(JSON.parse(JSON.stringify(storedProject(project as StudioProject))));
-    expect(again.performance).toEqual(performance);
+    expect(again.clips).toEqual(project.clips);
+    expect(again.recTracks).toEqual(project.recTracks);
     // The written chords are untouched by the performance.
     expect(again.globalProgression).toEqual(project.globalProgression);
   });

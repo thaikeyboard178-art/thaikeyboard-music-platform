@@ -63,12 +63,14 @@ export function useAudioInput() {
     }
   }, [open, list, close]);
 
-  const setDeviceId = useCallback(async (id: string) => {
+  const setDeviceId = useCallback(async (id: string): Promise<MediaStream | undefined> => {
     try {
-      await open(id);
+      const opened = await open(id);
       setError("");
+      return opened;
     } catch (failure) {
       setError((failure as Error)?.message ?? "");
+      return undefined;
     }
   }, [open]);
 
@@ -88,5 +90,7 @@ export function useAudioInput() {
     const latency = (track?.getSettings() as MediaTrackSettings & { latency?: number } | undefined)?.latency;
     return typeof latency === "number" && Number.isFinite(latency) && latency >= 0 && latency < 1 ? latency : 0;
   };
-  return { status, devices, deviceId, setDeviceId, deviceName, error, connect, stream: current, inputLatency };
+  /** The stream open right now, also between a state change and the next render (the recording engine needs it at once). */
+  const getStream = useCallback(() => stream.current, []);
+  return { status, devices, deviceId, setDeviceId, deviceName, error, connect, stream: current, getStream, inputLatency };
 }

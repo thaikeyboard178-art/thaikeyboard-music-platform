@@ -412,7 +412,7 @@ try {
   assert.equal(await B.page.getByTestId("work-tabs").count(), 0, "no workspace tabs in Simple Mode");
   assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 0, "no Mixer column in Simple Mode");
   assert.equal(await B.page.getByTestId("simple-mixer").evaluate(el => el.open), false, "the Mixer is folded away");
-  for (const id of ["chord-editor", "tempo", "transpose-value", "pause", "transport-rec-midi", "transport-rec-audio", "transport-export", "performance-panel", "audio-panel"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
+  for (const id of ["chord-editor", "tempo", "transpose-value", "pause", "transport-export"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
   const padStates = await B.page.locator('[data-testid^="pad-"]').evaluateAll(list => list.map(el => ({ id: el.getAttribute("data-testid"), inSong: Number(el.getAttribute("data-in-song")), disabled: el.disabled })));
   const target = padStates.find(pad => pad.inSong > 0 && !pad.disabled && pad.id !== "pad-main-a") ?? padStates.find(pad => pad.inSong > 0 && !pad.disabled);
   assert(target, `a pad of a Section in the song: ${JSON.stringify(padStates)}`);
@@ -442,17 +442,17 @@ try {
   await B.page.getByTestId("mode-global").click();
   assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true");
   assert.equal(Number(await B.page.getByTestId("tempo").inputValue()), tempoBefore);
-  await B.page.getByTestId("transport-rec-midi").click();
-  await B.page.getByTestId("performance-panel").waitFor();
-  assert(await B.page.getByTestId("performance-panel").isVisible(), "REC MIDI without a keyboard brings the recording setup into view");
-  await B.page.getByTestId("transport-rec-audio").click();
-  await B.page.getByTestId("audio-panel").waitFor();
+  // R18: the separate REC MIDI / REC AUDIO buttons are gone; a Recording Track's Inspector carries the device setup.
+  await B.page.getByTestId("add-midi-track").click();
+  await B.page.getByTestId("midi-connect").waitFor();
+  await B.page.getByTestId("add-audio-track").click();
+  await B.page.getByTestId("audio-connect").waitFor();
   await B.page.getByTestId("worktab-song").click();
   await B.page.getByTestId("transport-export").click();
   await B.page.getByTestId("export-dialog").waitFor();
   assert(await B.page.getByTestId("export-midi").isVisible() && await B.page.getByTestId("export-format-wav").isVisible() && await B.page.getByTestId("export-format-mp3").isVisible(), "WAV / MP3 / MIDI choices");
   await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
-  check("Transport: Tempo, Transpose and Global/Section edit the same project as the Harmony panel; REC MIDI / REC Audio lead to their setup when no device is ready; Export opens WAV / MP3 / MIDI");
+  check("Transport: Tempo, Transpose and Global/Section edit the same project as the Harmony panel; a MIDI / Audio Track's Inspector offers the device setup; Export opens WAV / MP3 / MIDI");
 
   // ---- 5. Pattern / Piano Roll / Arrangement from the real Style data, read-only ------------------------------------------------------------------
   await B.page.getByTestId("worktab-editor").click();
@@ -513,7 +513,7 @@ try {
   const stripHeights = await studioStrips(B.page).evaluateAll(list => list.map(el => Math.round(el.getBoundingClientRect().height)));
   assert(Math.max(...stripHeights) <= 110, `compact channel strips: ${stripHeights}`);
   const strips = await studioStrips(B.page).count();
-  assert.equal(strips, style.tracks.length);
+  assert.equal(strips, style.tracks.length + 2, "one strip per Arranger track + the MIDI and Audio Recording Tracks added above (R18)");
   const firstName = await strip.locator("b").first().innerText();
   await strip.getByRole("button", { name: `Mute ${firstName}` }).click();
   assert.equal(await strip.getByRole("button", { name: `Mute ${firstName}` }).getAttribute("aria-pressed"), "true");

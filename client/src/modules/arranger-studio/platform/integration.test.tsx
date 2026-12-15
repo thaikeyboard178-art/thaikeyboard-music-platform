@@ -4,7 +4,7 @@
 import React from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Router } from "wouter";
@@ -12,6 +12,7 @@ import { memoryLocation } from "wouter/memory-location";
 import { TrainingRouter } from "@/App";
 import { getTrainingModules } from "@/app/moduleRegistry";
 import { arrangerStudioPath } from "./paths";
+import { setLang } from "../studio/i18n";
 
 vi.mock("@/features/member/account", async load => ({ ...await load<typeof import("@/features/member/account")>(), useAccount: () => ({ status: "ready", user: null }) }));
 
@@ -31,7 +32,9 @@ function signedOut() {
   return calls;
 }
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); document.title = ""; });
+// R18: the Studio is English by default; these old assertions read the Vietnamese sign-in gate, so they select Vietnamese first.
+beforeEach(() => { setLang("vi"); });
+afterEach(() => { cleanup(); setLang("en"); localStorage.clear(); vi.unstubAllGlobals(); document.title = ""; });
 
 describe("Arranger Studio in the main app", () => {
   it("has one Home banner leading to /arranger-studio, outside the training module catalog", () => {

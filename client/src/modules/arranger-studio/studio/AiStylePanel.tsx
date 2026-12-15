@@ -1,4 +1,5 @@
 import type { Creativity, StyleVariantProposal } from "../ai-style/proposal";
+import { t, useLang } from "./i18n";
 import { creativityLabel, creativityLevels } from "../ai-style/proposal";
 import type { VariantReport } from "../ai-style/variant";
 import type { VariantState } from "../ai-style/apply";
@@ -33,8 +34,8 @@ export function AiStylePanel(props: AiStylePanelProps) {
   const { candidate, saved, savedProposal } = props;
   return <div className="as-ai-panel" data-testid="ai-panel">
     <div className="as-ai-row">
-      <b>AI Variant</b>
-      <span role="radiogroup" aria-label="Creativity" className="as-ai-levels">
+      <b>{t("AI Variant")}</b>
+      <span role="radiogroup" aria-label={t("Creativity")} className="as-ai-levels">
         {creativityLevels.map(level => <label key={level} className={props.level === level ? "on" : ""}>
           <input type="radio" name="ai-level" value={level} checked={props.level === level} disabled={props.busy} data-testid={`ai-level-${level}`}
             onChange={() => props.onLevel(level)} />{creativityLabel[level]}
@@ -51,23 +52,23 @@ export function AiStylePanel(props: AiStylePanelProps) {
     {props.error && <p className="as-error" role="alert" data-testid="ai-error">{props.error}</p>}
     {candidate && <div className="as-ai-candidate" data-testid="ai-candidate" data-hearing={props.hearOriginal ? "original" : "variant"}>
       <span>Bản thử · mức {creativityLabel[candidate.proposal.level]} · seed {candidate.proposal.seed} · khác bản gốc {percent(candidate.report.difference)} · giữ phách nhấn {percent(candidate.report.backbeatKept)}</span>
-      <span role="group" aria-label="Compare">
-        <button type="button" className={props.hearOriginal ? "" : "as-on"} data-testid="ai-hear-variant" onClick={() => props.onHearOriginal(false)}>Variant</button>
-        <button type="button" className={props.hearOriginal ? "as-on" : ""} data-testid="ai-hear-original" onClick={() => props.onHearOriginal(true)}>Original</button>
+      <span role="group" aria-label={t("Compare")}>
+        <button type="button" className={props.hearOriginal ? "" : "as-on"} data-testid="ai-hear-variant" onClick={() => props.onHearOriginal(false)}>{t("Variant")}</button>
+        <button type="button" className={props.hearOriginal ? "as-on" : ""} data-testid="ai-hear-original" onClick={() => props.onHearOriginal(true)}>{t("Original")}</button>
       </span>
       <span className="as-ai-actions">
-        <button type="button" data-testid="ai-use" onClick={props.onUse}>Use</button>
-        <button type="button" className="as-ghost" data-testid="ai-cancel" onClick={props.onCancel}>Cancel</button>
+        <button type="button" data-testid="ai-use" onClick={props.onUse}>{t("Use")}</button>
+        <button type="button" className="as-ghost" data-testid="ai-cancel" onClick={props.onCancel}>{t("Cancel")}</button>
       </span>
-      <small className="as-muted">Đang nghe thử, nhạc không bị ngắt. Style gốc trong thư viện không bị thay đổi.</small>
+      <small className="as-muted">{t("Đang nghe thử, nhạc không bị ngắt. Style gốc trong thư viện không bị thay đổi.")}</small>
     </div>}
     {saved.status === "active" && savedProposal && <div className="as-ai-saved" data-testid="ai-saved">
       <span>Dự án đang dùng biến thể AI · mức {creativityLabel[savedProposal.level]} · seed {savedProposal.seed} (lưu cùng dự án của bạn, không đưa vào thư viện chung).</span>
-      <button type="button" className="as-ghost" data-testid="ai-revert" onClick={props.onRevert}>Back to original</button>
+      <button type="button" className="as-ghost" data-testid="ai-revert" onClick={props.onRevert}>{t("Back to original")}</button>
     </div>}
     {saved.status === "invalid" && <div className="as-warn" role="alert" data-testid="ai-invalid">
       Biến thể đã lưu không còn khớp với Style này nên đang phát Style gốc ({saved.reason}).
-      <button type="button" className="as-ghost" data-testid="ai-revert" onClick={props.onRevert}>Discard variant</button>
+      <button type="button" className="as-ghost" data-testid="ai-revert" onClick={props.onRevert}>{t("Discard variant")}</button>
     </div>}
   </div>;
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { t, useLang } from "./i18n";
 import { Link } from "wouter";
 import { loginUrl } from "@/features/member/account";
 import type { SessionDto } from "../style-library/api";
@@ -32,20 +33,20 @@ export default function ArrangerStudioPage() {
     const signedOut = error.code === "unauthenticated";
     return <div className="arranger-studio as-gate" data-testid="studio-gate">
       <div className="as-welcome" style={{ margin: 24, padding: 20, background: "#fff", borderRadius: 12 }}>
-        <h2>Arranger Studio</h2>
+        <h2>{t("Arranger Studio")}</h2>
         <p className="as-error" role="alert">{error.message}</p>
         <p className="as-hint">{signedOut
           ? "Arranger Studio dùng Thư viện Style của THAIKEYBOARD, nên cần đăng nhập tài khoản THAIKEYBOARD."
           : "Thư viện Style trên máy chủ chưa trả lời. Kiểm tra kết nối rồi thử lại."}</p>
         <p style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
           {signedOut && <a className="as-primary" data-testid="studio-sign-in" href={loginUrl(arrangerStudioPath)} target="_top"
-            style={{ display: "inline-flex", alignItems: "center", padding: "6px 14px", borderRadius: 8, textDecoration: "none" }}>Đăng nhập</a>}
-          <button type="button" className={signedOut ? undefined : "as-primary"} onClick={() => setAttempt(value => value + 1)}>Thử lại</button>
-          <Link href="/" data-testid="studio-home" style={{ alignSelf: "center" }}>Về trang chủ</Link>
+            style={{ display: "inline-flex", alignItems: "center", padding: "6px 14px", borderRadius: 8, textDecoration: "none" }}>{t("Đăng nhập")}</a>}
+          <button type="button" className={signedOut ? undefined : "as-primary"} onClick={() => setAttempt(value => value + 1)}>{t("Thử lại")}</button>
+          <Link href="/" data-testid="studio-home" style={{ alignSelf: "center" }}>{t("Về trang chủ")}</Link>
         </p>
       </div>
     </div>;
   }
-  if (!session) return <div className="arranger-studio" data-testid="studio-gate"><p className="as-muted" style={{ padding: 24 }}>Đang mở Arranger Studio…</p></div>;
+  if (!session) return <div className="arranger-studio" data-testid="studio-gate"><p className="as-muted" style={{ padding: 24 }}>{t("Đang mở Arranger Studio…")}</p></div>;
   return <ArrangerStudio catalog={catalog} who={session.name} homeHref="/" />;
 }

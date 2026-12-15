@@ -542,6 +542,9 @@ try {
   assert.equal((await typesOf()).length, 0, "all Sections deleted");
   for (const type of want) await P.getByTestId(`add-${type}`).click();
   // reorder with a drag: move the last Main A to the position before Fill B
+  // R18: the Arranger Track is a lane that scrolls sideways beside the Mixer; bring its end into view first.
+  await strip.evaluate(el => { let n = el; while (n && n.scrollWidth <= n.clientWidth) n = n.parentElement; if (n) n.scrollLeft = n.scrollWidth; });
+  await P.waitForTimeout(200);
   const bl = await P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => { const r = item.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
   const sb3 = await strip.boundingBox();
   const last = bl.at(-1);
@@ -728,15 +731,17 @@ try {
   // ==== 11. Chords: no long help; tooltips ============================================================================================
   await P.getByTestId("chord-editor").waitFor();
   assert.equal(await P.getByTestId("chord-mode-help").count(), 0, "no explanation list under the harmony modes");
+  await P.getByTestId("mode-global").scrollIntoViewIfNeeded(); // the hover itself would scroll the page and hide the tip
+  await P.mouse.move(2, 2); // the page scrolled under a resting pointer: move it away so the hover really arrives
   await P.getByTestId("mode-global").hover();
   await P.getByTestId("tooltip").waitFor();
-  assert.ok((await P.getByTestId("tooltip").innerText()).includes("Vòng hợp âm chạy liên tục theo toàn bộ Timeline."), "Global Chords tooltip");
+  assert.ok((await P.getByTestId("tooltip").innerText()).includes("One chord loop that runs through the whole Timeline."), "Global Chords tooltip");
   await P.getByTestId("mode-section").hover();
-  await P.waitForFunction(() => document.querySelector('[data-testid="tooltip"]')?.textContent?.includes("riêng cho từng Section"), null, { timeout: 5000 });
-  assert.ok((await P.getByTestId("tooltip").innerText()).includes("Thiết lập vòng hợp âm riêng cho từng Section."), "Section Chords tooltip");
+  await P.waitForFunction(() => document.querySelector('[data-testid="tooltip"]')?.textContent?.includes("separate chord loop for each Section"), null, { timeout: 5000 });
+  assert.ok((await P.getByTestId("tooltip").innerText()).includes("A separate chord loop for each Section."), "Section Chords tooltip");
   await P.mouse.move(5, 5);
   const chordPanel = await P.getByTestId("chord-editor").innerText();
-  assert.ok(!/Vòng hợp âm chạy liên tục/.test(chordPanel), "the long paragraph is gone from the panel");
+  assert.ok(!/(Vòng hợp âm chạy liên tục|runs through the whole Timeline)/.test(chordPanel), "the long paragraph is gone from the panel");
   check("Chords: explanations moved into tooltips; no paragraph under the two modes", "");
 
   // ==== 12. Language scan ====================================================================================================

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { tipFor, type TipInfo } from "./tips";
+import { t, useLang } from "../studio/i18n";
 import "./tooltip.css";
 
 /**
@@ -48,6 +49,7 @@ function disabledAt(scope: Element, x: number, y: number): HTMLElement | undefin
 }
 
 export function TooltipLayer() {
+  useLang();
   const [shown, setShown] = useState<Shown>();
   const [place, setPlace] = useState<{ left: number; top: number; side: "below" | "above"; arrow: number }>();
   const bubble = useRef<HTMLDivElement>(null);
@@ -203,8 +205,8 @@ export function TooltipLayer() {
   return createPortal(
     <div ref={bubble} id="as-tooltip" role="tooltip" className="as-tip" data-testid="tooltip" data-theme={dark ? "dark" : "light"} data-side={place?.side ?? "below"} data-disabled={shown.disabled || undefined}
       style={{ left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? "visible" : "hidden", ["--as-tip-arrow" as string]: `${place?.arrow ?? 16}px` }}>
-      <div className="as-tip-head"><b>{info.title}</b>{info.keys && <kbd className="as-tip-keys" data-testid="tooltip-keys">{info.keys}</kbd>}</div>
-      {info.body && <p className="as-tip-body">{info.body}</p>}
-      {shown.disabled && <p className="as-tip-off" data-testid="tooltip-off">{info.off ? `Chưa dùng được: ${info.off}` : "Chưa dùng được lúc này."}</p>}
+      <div className="as-tip-head"><b>{t(info.title)}</b>{info.keys && <kbd className="as-tip-keys" data-testid="tooltip-keys">{info.keys}</kbd>}</div>
+      {info.body && <p className="as-tip-body">{t(info.body)}</p>}
+      {shown.disabled && <p className="as-tip-off" data-testid="tooltip-off">{info.off ? t("Not available: {reason}", { reason: t(info.off) }) : t("Not available right now.")}</p>}
     </div>, document.body);
 }

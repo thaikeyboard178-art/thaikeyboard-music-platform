@@ -19,32 +19,36 @@ export interface ExportClip {
   readonly samples: Float32Array;
   readonly sampleRate: number;
   readonly startSeconds: number;
+  /** The mixer strip of the clip's track (R18). Without it: the R10 single take strip. */
+  readonly trackId?: string;
 }
 
+type ExportClips = ExportClip | readonly ExportClip[] | undefined;
+
 /** The rendered song (44.1 kHz stereo) exactly as both audio formats hold it. */
-async function renderMix(score: Arrangement, mixer: MixerSettings, clip?: ExportClip): Promise<AudioBuffer> {
+async function renderMix(score: Arrangement, mixer: MixerSettings, clips?: ExportClips): Promise<AudioBuffer> {
   const pack = resolveLabSoundPack(score.style.soundPack);
   if (!pack) throw new Error(`Thiếu sound pack ${score.style.soundPack.id}@${score.style.soundPack.revision} của Style.`);
   const bank = await loadSoundBank(new OfflineAudioContext(2, 128, 44100), pack, requiredInstruments(score));
   const { buffer } = await renderAudition(score, bank, mixer);
-  if (clip) {
-    // The take goes through the same strip settings as in the Studio (gain, pan, Solo, master), added after the render.
+  // Every audio clip goes through the same strip settings as in the Studio (gain, pan, Solo, master), added after the render.
+  for (const clip of clips === undefined ? [] : Array.isArray(clips) ? clips as readonly ExportClip[] : [clips as ExportClip]) {
     mixTakeInto(Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index)), buffer.sampleRate,
-      clip.samples, clip.sampleRate, clip.startSeconds, takeGains(mixer));
+      clip.samples, clip.sampleRate, clip.startSeconds, clip.trackId ? takeGains(mixer, clip.trackId) : takeGains(mixer));
   }
   return buffer;
 }
 
-export async function renderWav(score: Arrangement, mixer: MixerSettings, clip?: ExportClip): Promise<{ blob: Blob; seconds: number; peak: number }> {
-  const buffer = await renderMix(score, mixer, clip);
+export async function renderWav(score: Arrangement, mixer: MixerSettings, clips?: ExportClips): Promise<{ blob: Blob; seconds: number; peak: number }> {
+  const buffer = await renderMix(score, mixer, clips);
   const { bytes, peak } = encodeWav(buffer);
   return { blob: new Blob([bytes], { type: "audio/wav" }), seconds: buffer.duration, peak };
 }
 
 /** R11: the same render as `renderWav`, as a constant-bit-rate MP3 (`mp3Kbps`). `onProgress` reports the encoding, 0..1. */
-export async function renderMp3(score: Arrangement, mixer: MixerSettings, clip?: ExportClip, onProgress?: (done: number) => void):
+export async function renderMp3(score: Arrangement, mixer: MixerSettings, clips?: ExportClips, onProgress?: (done: number) => void):
   Promise<{ blob: Blob; seconds: number; kbps: number }> {
-  const buffer = await renderMix(score, mixer, clip);
+  const buffer = await renderMix(score, mixer, clips);
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
   const { blob } = await encodeMp3(channels, buffer.sampleRate, { onProgress });
   return { blob, seconds: buffer.duration, kbps: mp3Kbps };
