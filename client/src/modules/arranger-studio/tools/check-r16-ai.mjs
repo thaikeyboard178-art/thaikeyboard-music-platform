@@ -224,7 +224,7 @@ async function openStudioWithStyle(page) {
   await S(page).waitFor({ timeout: 60000 });
   await loadStyleDialog(page, "Fixture Pop R16", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R16" }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function chords(page, text) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();

@@ -118,6 +118,32 @@ export interface TrackMix {
 export interface MixerSettings {
   readonly masterGainDb: number;
   readonly tracks: Readonly<Record<string, TrackMix>>;
+  /** R18B: the Arranger Bus, one strip for the whole backing (every Style instrument) before it reaches the Master. Absent = neutral. */
+  readonly arrangerBus?: TrackMix;
+}
+
+/** The student's own tracks (MIDI and Audio) have strips with this prefix; every other strip belongs to the Style, so to the Arranger Bus. */
+export const userStripPrefix = "rec-";
+export const isUserStrip = (stripId: string) => stripId.startsWith(userStripPrefix);
+/** Session-only Solo id of the Arranger Bus. */
+export const arrangerBusId = "@arranger-bus";
+const neutralBus: TrackMix = { gainDb: 0, pan: 0, mute: false, solo: false };
+export const arrangerBusOf = (settings: MixerSettings): TrackMix => settings.arrangerBus ?? neutralBus;
+
+/**
+ * Whether a strip is heard once Mute and Solo are applied, for the Style's instruments and the student's tracks alike (one rule for playback,
+ * WAV/MP3 and MIDI export). Solo on the Arranger Bus lets the whole backing through unless one of its instruments is soloed too, in which
+ * case only that instrument; Solo on the student's strip silences the backing unless the bus (or an instrument of it) is soloed.
+ */
+export function stripAudible(settings: MixerSettings, stripId: string, mix: TrackMix): boolean {
+  if (mix.mute) return false;
+  const bus = arrangerBusOf(settings);
+  const busSolo = bus.solo && !bus.mute;
+  let innerSolo = false;
+  let userSolo = false;
+  for (const [id, other] of Object.entries(settings.tracks)) if (other.solo && !other.mute) { if (isUserStrip(id)) userSolo = true; else innerSolo = true; }
+  if (!busSolo && !innerSolo && !userSolo) return true;
+  return isUserStrip(stripId) ? mix.solo : mix.solo || (busSolo && !innerSolo);
 }
 
 const neutralTrackMix: TrackMix = { gainDb: 0, pan: 0, mute: false, solo: false };

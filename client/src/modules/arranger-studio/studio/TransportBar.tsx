@@ -59,8 +59,8 @@ export interface RecordButton {
   readonly onClick: () => void;
 }
 
-const phaseText: Readonly<Record<PlayerPhase, string>> = { stopped: t("Stopped"), loading: t("Loading…"), playing: t("Playing"), paused: t("Paused") };
-const statusText: Readonly<Record<RecordStatus, string>> = { offline: t("No armed track"), ready: t("Ready"), recording: "Recording" };
+const phaseText = (): Readonly<Record<PlayerPhase, string>> => ({ stopped: t("Stopped"), loading: t("Loading…"), playing: t("Playing"), paused: t("Paused") });
+const statusText = (): Readonly<Record<RecordStatus, string>> => ({ offline: t("No armed track"), ready: t("Ready"), recording: t("Recording") });
 
 /** Fixed at the bottom on every screen size: Play/Stop and where the music is stay reachable. Groups: Play · Chord/Position/Time · Tempo · Transpose · Loop/Metro/Count-in · Rec · Export. */
 export function TransportBar(props: TransportBarProps) {
@@ -81,7 +81,7 @@ export function TransportBar(props: TransportBarProps) {
           <b className="as-now-chord" data-testid="now-chord" data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined}>{shownChord}</b>
           <small className="as-now-section" data-testid="now-section">{props.section ?? (props.hasProject ? "Section" : "")}</small></div>
         <div className="as-lcd as-lcd-pos"><span className="as-tlabel">{t("Position")}</span>
-          <b className="as-now-pos" data-testid="now-position" data-idle={props.idleReadout || undefined}>{props.bar ? `Bar ${props.bar} : Beat ${props.beat}` : phaseText[props.phase]}</b>
+          <b className="as-now-pos" data-testid="now-position" data-idle={props.idleReadout || undefined}>{props.bar ? t("Bar {bar} : Beat {beat}", { bar: props.bar ?? 0, beat: props.beat ?? 1 }) : phaseText()[props.phase]}</b>
           <small>{t("Bar : Beat")}</small></div>
         <div className="as-lcd as-lcd-time"><span className="as-tlabel">{t("Time")}</span>
           <b className="as-now-time" data-testid="now-time">{formatTime(props.seconds)}<small> / {props.totalSeconds !== undefined ? formatTime(props.totalSeconds) : "0:00"}</small></b>
@@ -107,18 +107,18 @@ export function TransportBar(props: TransportBarProps) {
           <div className="as-tgroup as-tg-play"><span className="as-tlabel">{t("Loop")}</span>
             <select aria-label={t("Loop mode")} data-testid="loop-mode" data-tip-keys={keyLabel("loop") || undefined} value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
               <option value="off">{t("Off")}</option><option value="song">{t("Song")}</option>
-              <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ? `Section: ${props.loopSectionLabel}` : "Selected Section"}</option></select></div>
+              <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ? t("Section: {name}", { name: props.loopSectionLabel }) : t("Selected Section")}</option></select></div>
           <div className="as-tgroup as-tg-metro"><span className="as-tlabel">{t("Metronome")}</span>
-            <button type="button" className="as-toggle" aria-pressed={props.metronome} data-testid="metronome" data-tip-keys={keyLabel("metronome") || undefined} onClick={() => props.onMetronome(!props.metronome)}>{props.metronome ? "On" : "Off"}</button></div>
+            <button type="button" className="as-toggle" aria-pressed={props.metronome} data-testid="metronome" data-tip-keys={keyLabel("metronome") || undefined} onClick={() => props.onMetronome(!props.metronome)}>{props.metronome ? t("On") : t("Off")}</button></div>
           <div className="as-tgroup as-tg-count"><span className="as-tlabel">{t("Count-in")}</span>
             <select aria-label={t("Count-in")} data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
-              <option value={0}>{t("Off")}</option><option value={1}>1 bar</option><option value={2}>2 bars</option></select></div>
+              <option value={0}>{t("Off")}</option><option value={1}>{t("1 bar")}</option><option value={2}>{t("2 bars")}</option></select></div>
         </fieldset>
         {ws && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
           {ws.record && <div className="as-tgroup as-tg-rec"><span className="as-tlabel">{t("Recording")}</span>
-            <div className="as-rec-pair"><RecButton data={ws.record} testId="record" label="Record" /></div></div>}
+            <div className="as-rec-pair"><RecButton data={ws.record} testId="record" label={t("Record")} /></div></div>}
           <div className="as-tgroup as-tg-export"><span className="as-tlabel">{t("Export")}</span>
-            <button type="button" data-testid="transport-export" aria-label={t("Export audio or MIDI")} onClick={ws.onExport}>⤓ Export</button></div>
+            <button type="button" data-testid="transport-export" aria-label={t("Export audio or MIDI")} onClick={ws.onExport}>⤓ {t("Export")}</button></div>
         </fieldset>}
       </div>
     </div>
@@ -134,6 +134,6 @@ function RecButton({ data, testId, label }: { readonly data: RecordButton; reado
       <span className="as-rec-dot" aria-hidden="true">●</span><b>{label}</b>
       {recording && <span className="as-rec-live" data-testid="record-live"><i>{t("REC")}</i><time>{data.elapsed ?? "0:00"}</time></span>}
     </button>
-    <small className="as-rec-state" data-testid="record-state" data-status={data.status}>{recording || !data.armedText ? statusText[data.status] : data.armedText}</small>
+    <small className="as-rec-state" data-testid="record-state" data-status={data.status}>{recording || !data.armedText ? statusText()[data.status] : data.armedText}</small>
   </span>;
 }

@@ -238,7 +238,7 @@ async function openStudioWithStyle(page) {
   await S(page).waitFor({ timeout: 60000 });
   await loadStyleDialog(page, "Fixture Pop R18", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R18" }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function chords(page, text) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -291,11 +291,15 @@ try {
     await W.getByTestId("add-midi-track").click();
     await W.waitForFunction(n => document.querySelectorAll('[data-lane="rec"]').length === n + 1, before.length);
     const id = (await W.$$eval('[data-lane="rec"]', rows => rows.map(row => row.getAttribute("data-track-id")))).find(x => !before.includes(x));
-    await W.getByTestId("insp-name").fill("Piano");
+    await W.getByTestId(`track-name-${id}`).dblclick();
+    await W.getByTestId(`track-rename-${id}`).fill("Piano");
+    await W.keyboard.press("Enter");
     return id;
   })();
+  await menuItem(W, "menu-midi-settings");
   await W.getByTestId("midi-connect").click();
   await W.getByTestId("midi-input").waitFor();
+  await W.keyboard.press("Escape");
   await W.getByTestId(`arm-${gp}`).click();
   await W.getByTestId("record").click();
   await waitForBar(W, 2);
@@ -320,15 +324,19 @@ try {
     await shotOf("style", lang, W.getByTestId("styles-dialog").locator(".as-dialog-card, > div").first());
     await W.keyboard.press("Escape");
     if (await W.getByTestId("styles-dialog").isVisible().catch(() => false)) await W.getByTestId("styles-dialog").getByRole("button", { name: /close|đóng|✕/i }).first().click();
-    await shotOf("chords", lang, W.getByTestId("chord-editor"));
+    await W.locator('[data-testid="chord-block"]').first().click();
+    await W.getByTestId("chord-popup").waitFor();
+    await shotOf("chords", lang, W.getByTestId("chord-popup"));
+    await W.keyboard.press("Escape");
     if (!(await W.getByTestId("quick-text").isVisible().catch(() => false))) await W.getByTestId("quick-open").click();
-    await shotOf("notation", lang, W.getByTestId("chord-editor"));
+    await shotOf("notation", lang, W.getByTestId("quick-dialog"));
     await W.getByTestId("quick-apply").click();
     await W.getByTestId("quick-text").waitFor({ state: "detached" });
-    await shotOf("sections", lang, W.getByTestId("lane-arranger"));
+    await shotOf("sections", lang, W.getByTestId("section-palette"));
     await shotOf("tracks", lang, W.getByTestId("track-area"));
     await shotOf("overdub", lang, W.getByTestId("track-area"));
     await shotOf("record", lang, W.getByTestId("studio-transport"));
+    if (!(await W.getByTestId("inspector").isVisible().catch(() => false))) await W.getByTestId("toggle-inspector").click();
     await shotOf("clips", lang, W.getByTestId("inspector"));
     await shotOf("mixer", lang, W.getByTestId("studio-mixer"));
     await W.getByTestId("menu-file").click();

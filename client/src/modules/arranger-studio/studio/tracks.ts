@@ -9,7 +9,7 @@
  *   instrument). Nothing here touches the harmony, the sections or the Style.
  */
 import type { Arrangement, ScoreEvent } from "../arrangement";
-import type { MixerSettings, Style, StyleTrack, TrackMix } from "../model";
+import { userStripPrefix, type MixerSettings, type Style, type StyleTrack, type TrackMix } from "../model";
 import { sortNotes, type PerformanceNote, type ProjectPerformance } from "./performance";
 import type { ProjectAudioTake } from "./audio-take";
 
@@ -70,8 +70,8 @@ export type Clip = MidiClip | AudioClip;
 export interface TrackSet { readonly recTracks: readonly RecTrack[]; readonly clips: readonly Clip[] }
 
 /** The engine's track id for a recording track (also its mixer strip id). */
-export const stripId = (trackId: string) => `rec-${trackId}`;
-export const trackOfStrip = (strip: string) => strip.startsWith("rec-") ? strip.slice(4) : undefined;
+export const stripId = (trackId: string) => `${userStripPrefix}${trackId}`;
+export const trackOfStrip = (strip: string) => strip.startsWith(userStripPrefix) ? strip.slice(userStripPrefix.length) : undefined;
 export const stripRole = (kind: RecTrack["kind"]) => kind === "midi" ? "live" : "audio";
 
 let counter = 0;

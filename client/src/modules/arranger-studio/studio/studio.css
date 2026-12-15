@@ -603,7 +603,8 @@
 .arranger-studio.as-narrow .as-tempo span, .arranger-studio.as-narrow .as-loop span { display: inline; }
 .arranger-studio.as-narrow { --as-transport-h: 150px; }
 @media (max-height: 520px) {
-  .arranger-studio .as-lcd small, .arranger-studio .as-tlabel { display: none; }
+  .arranger-studio .as-lcd small { display: none; }
+  .arranger-studio .as-tlabel { font-size: 8.5px; margin-bottom: 1px; }
   .arranger-studio .as-lcd { padding: 2px 8px; min-width: 70px; }
   .arranger-studio .as-lcd-chord .as-now-chord { font-size: 17px; }
   .arranger-studio .as-lcd-pos .as-now-pos, .arranger-studio .as-lcd-time .as-now-time { font-size: 12.5px; }
@@ -823,3 +824,110 @@
 .arranger-studio .as-guide-article ol, .arranger-studio .as-guide-article ul { padding-left: 20px; }
 .arranger-studio .as-guide-pic { display: block; max-width: 100%; margin: 8px 0; border: 1px solid var(--as-line); border-radius: 8px; }
 @media (max-width: 720px) { .arranger-studio .as-guide-body { grid-template-columns: 1fr; } .arranger-studio .as-guide-nav { flex-direction: row; flex-wrap: wrap; max-height: none; } }
+
+
+/* ---- R18B · direct editing: Chord Track, Available Sections, popups, Track List menu, header preferences --------------------------------- */
+.arranger-studio .as-head-prefs { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
+.arranger-studio .as-lang-switch button { padding: 0 9px; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.arranger-studio .as-lang-switch button[aria-pressed="true"] { background: var(--as-brand); color: #fff; }
+.arranger-studio .as-toolbar { grid-template-columns: minmax(max-content, 1fr) minmax(120px, 420px) minmax(max-content, 1fr); }
+.arranger-studio .as-toolbar .as-head-right { flex-wrap: nowrap; }
+
+/* Toolbar over the lanes */
+.arranger-studio .as-ta-tools { gap: 6px 8px; }
+.arranger-studio .as-ta-sep { width: 1px; align-self: stretch; margin: 2px 2px; background: var(--as-line); }
+.arranger-studio .as-add-sections { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0; }
+.arranger-studio .as-add-label { color: var(--as-muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.arranger-studio .as-add-section { display: inline-flex; align-items: center; gap: 5px; border-color: color-mix(in srgb, var(--t) 60%, transparent); color: var(--as-ink); font-weight: 600; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.arranger-studio .as-add-section .as-dot { width: auto; height: auto; padding: 0; border: 0; background: none; color: var(--t); font-size: 12px; font-style: normal; line-height: 1; }
+.arranger-studio .as-add-section.t-intro { --t: var(--t-intro); } .arranger-studio .as-add-section.t-main-a { --t: var(--t-main-a); } .arranger-studio .as-add-section.t-main-b { --t: var(--t-main-b); }
+.arranger-studio .as-add-section.t-fill-a { --t: var(--t-fill-a); } .arranger-studio .as-add-section.t-fill-b { --t: var(--t-fill-b); } .arranger-studio .as-add-section.t-outro { --t: var(--t-outro); }
+.arranger-studio .as-add-section:hover:not(:disabled) { background: color-mix(in srgb, var(--t) 16%, var(--as-surface)); }
+.arranger-studio .as-looplen { display: inline-flex; align-items: center; gap: 4px; }
+.arranger-studio .as-seg { min-width: 30px; padding: 0 8px; }
+.arranger-studio .as-chord-modes { display: inline-flex; border: 1px solid var(--as-line); border-radius: 7px; overflow: hidden; }
+.arranger-studio .as-chord-modes .as-seg { min-height: 22px; min-width: 0; padding: 0 7px; border: 0; border-radius: 0; font-size: 11px; }
+.arranger-studio .as-chord-modes .as-seg + .as-seg { border-left: 1px solid var(--as-line); }
+
+/* Chord Track */
+.arranger-studio .as-chord-head { align-content: center; gap: 3px; }
+.arranger-studio .as-chord-head .as-chord-quick { min-height: 22px; padding: 0 4px; justify-self: start; font-size: 11px; color: var(--as-muted); text-decoration: underline; text-underline-offset: 2px; }
+.arranger-studio .as-lane-chords { min-height: 48px; }
+.arranger-studio .as-chord-cell { position: absolute; top: 0; bottom: 0; z-index: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; }
+.arranger-studio .as-chord-cell:hover:not(:disabled) { background: color-mix(in srgb, var(--as-brand) 10%, transparent); }
+.arranger-studio .as-chord-cell:hover::after { content: "＋"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--as-brand-ink); font-size: 16px; opacity: .7; }
+.arranger-studio .as-chord-none { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, transparent, transparent 5px, var(--as-line) 5px, var(--as-line) 6px); opacity: .7; pointer-events: none; }
+.arranger-studio .as-chord-block { z-index: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.arranger-studio .as-chord-block.is-selected { box-shadow: 0 0 0 2px var(--as-brand); }
+.arranger-studio .as-chord-block.is-playing { background: var(--as-brand-soft); border-color: var(--as-brand); color: var(--as-brand-ink); }
+.arranger-studio .as-chord-block.is-lifted { opacity: .4; }
+.arranger-studio .as-chord-drop { position: absolute; top: 3px; bottom: 3px; width: 3px; margin-left: -1px; border-radius: 2px; background: var(--as-brand); box-shadow: 0 0 0 2px rgba(255, 88, 59, .3); pointer-events: none; z-index: 3; }
+.arranger-studio .as-chord-drop.is-bad { background: var(--as-muted); box-shadow: none; opacity: .6; }
+
+/* Popovers (chords, Section, sound) open right where the click was and sit above every panel */
+.arranger-studio .as-chordpop, .arranger-studio .as-popover { position: fixed; z-index: 2500; width: 340px; max-width: calc(100vw - 12px); max-height: calc(100dvh - 16px); overflow: auto; display: grid; gap: 8px; padding: 10px; border: 1px solid var(--as-line-strong); border-radius: 12px; background: var(--as-surface); color: var(--as-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, .35); }
+.arranger-studio .as-chordpop-head { display: flex; align-items: center; gap: 8px; }
+.arranger-studio .as-chordpop-head b { font-size: 14px; }
+.arranger-studio .as-chordpop-scope { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--as-muted); font-size: 12px; }
+.arranger-studio .as-chordpop-close { min-width: 28px; min-height: 28px; padding: 0; }
+.arranger-studio .as-chordpop-note { color: var(--as-muted); font-size: 12px; line-height: 1.35; }
+.arranger-studio .as-beatstrip { display: grid; gap: 3px; }
+.arranger-studio .as-beatcell { display: grid; align-content: center; justify-items: center; min-height: 46px; padding: 2px 4px; overflow: hidden; border: 1px solid var(--as-line-strong); border-radius: 8px; background: var(--as-sunken); font-weight: 700; }
+.arranger-studio .as-beatcell small { color: var(--as-muted); font-size: 10px; font-weight: 600; }
+.arranger-studio .as-beatcell.is-empty { border-style: dashed; color: var(--as-muted); background: transparent; }
+.arranger-studio .as-beatcell.is-chord { background: var(--as-brand-soft); border-color: var(--as-brand-line); }
+.arranger-studio .as-beatcell.is-selected { border-color: var(--as-brand); box-shadow: 0 0 0 2px var(--as-brand); }
+.arranger-studio .as-beatcell.is-invalid { border-color: var(--as-clip); }
+.arranger-studio .as-chordpop-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.arranger-studio .as-chordpop-form label { display: grid; gap: 2px; font-size: 11.5px; color: var(--as-muted); min-width: 0; }
+.arranger-studio .as-chordpop-form select, .arranger-studio .as-chordpop-form input { min-height: 30px; width: 100%; }
+.arranger-studio .as-chordpop-symbol { grid-column: 1 / -1; }
+.arranger-studio .as-chordpop-tools, .arranger-studio .as-chordpop-bars { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.arranger-studio .as-chordpop-tools button, .arranger-studio .as-chordpop-bars button { min-height: 28px; padding: 0 9px; font-size: 12px; }
+.arranger-studio .as-chordpop-bars { padding-top: 6px; border-top: 1px solid var(--as-line); }
+.arranger-studio .as-chordpop-bars small { flex: 1 1 100%; color: var(--as-muted); }
+.arranger-studio .as-sectionpop { width: 280px; }
+.arranger-studio .as-soundpop { width: 340px; }
+.arranger-studio .as-sound-search { width: 100%; }
+.arranger-studio .as-sound-families { display: flex; flex-wrap: wrap; gap: 4px; }
+.arranger-studio .as-sound-families button { min-height: 24px; padding: 0 8px; font-size: 11.5px; }
+.arranger-studio .as-sound-list { display: grid; gap: 2px; max-height: 260px; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.arranger-studio .as-sound-list li { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.arranger-studio .as-sound-list li.is-current { background: var(--as-brand-soft); }
+.arranger-studio .as-sound-pick { flex: 1 1 auto; display: grid; gap: 0; min-width: 0; padding: 3px 8px; border: 0; background: transparent; text-align: left; }
+.arranger-studio .as-sound-pick b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.arranger-studio .as-sound-pick small { color: var(--as-muted); font-size: 10.5px; }
+.arranger-studio .as-sound-listen { flex: none; min-width: 30px; padding: 0; }
+.arranger-studio .as-quick-card { width: min(560px, 100%); }
+.arranger-studio .as-quick-target { display: grid; gap: 3px; margin-bottom: 8px; font-size: 12.5px; color: var(--as-muted); }
+
+/* Track List: sound name, ⋯ menu, rename */
+.arranger-studio .as-track-more { flex: none; min-height: 22px; min-width: 22px; padding: 0 4px; line-height: 1; }
+.arranger-studio .as-track-sound { justify-self: start; max-width: 100%; min-height: 22px; padding: 0 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px; font-size: 11.5px; color: var(--as-brand-ink); }
+.arranger-studio .as-track-rename { flex: 1 1 auto; min-width: 0; min-height: 24px; padding: 0 4px; font-weight: 700; }
+.arranger-studio .as-trackmenu { position: fixed; z-index: 2500; display: grid; gap: 2px; min-width: 190px; padding: 6px; border: 1px solid var(--as-line-strong); border-radius: 10px; background: var(--as-surface); box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
+.arranger-studio .as-trackmenu > button { display: block; width: 100%; min-height: 30px; padding: 3px 10px; border: 0; background: transparent; text-align: left; }
+.arranger-studio .as-trackmenu > button:hover:not(:disabled) { background: var(--as-brand-soft); color: var(--as-brand-ink); }
+.arranger-studio .as-trackmenu-colors { display: flex; gap: 5px; padding: 4px 8px; }
+.arranger-studio .as-trackmenu-colors button { width: 20px; height: 20px; min-height: 20px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+.arranger-studio .as-trackmenu-colors button.is-on { border-color: var(--as-ink); }
+
+/* Workspace: the track area takes the height that is left (no big empty gap, no page scroll) */
+.arranger-studio.as-wide .as-center { display: flex; flex-direction: column; gap: 8px; }
+.arranger-studio.as-wide .as-center > * { flex: none; }
+.arranger-studio.as-wide .as-center > .as-trackarea { flex: 1 1 auto; min-height: 280px; grid-template-rows: auto minmax(0, 1fr); }
+.arranger-studio.as-wide .as-trackarea .as-ta-scroll { max-height: none; min-height: 0; }
+.arranger-studio .as-inspector { max-height: 240px; overflow: auto; }
+.arranger-studio .as-ta-scroll { overscroll-behavior: contain; }
+
+/* R18B: the right Mixer panel belongs to both modes (open in Studio, folded in Simple until the person opens it) */
+.arranger-studio.as-wide .as-body, .arranger-studio.as-wide .as-body[data-ui-mode="simple"], .arranger-studio.as-wide .as-body[data-ui-mode="studio"] { grid-template-columns: minmax(0, 1fr) 320px; }
+.arranger-studio.as-wide .as-body[data-collapsed-mixer="true"], .arranger-studio.as-wide .as-body[data-collapsed-mixer="true"][data-ui-mode="simple"], .arranger-studio.as-wide .as-body[data-collapsed-mixer="true"][data-ui-mode="studio"] { grid-template-columns: minmax(0, 1fr) 42px; }
+
+/* R18B · Mixer: two tabs (Studio), the Arranger Bus strip */
+.arranger-studio .as-mixer-tabs { display: flex; gap: 4px; margin: 2px 0 6px; padding: 3px; border: 1px solid var(--as-line); border-radius: 9px; background: var(--as-sunken); }
+.arranger-studio .as-mixer-tabs button { flex: 1 1 0; min-height: 28px; padding: 0 6px; border: 0; border-radius: 7px; background: transparent; color: var(--as-muted); font-weight: 600; font-size: 12px; }
+.arranger-studio .as-mixer-tabs button[aria-selected="true"] { background: var(--as-brand-soft); color: var(--as-brand-ink); box-shadow: inset 0 0 0 1px var(--as-brand-line); }
+.arranger-studio .as-strip-bus { border-color: var(--as-brand-line) !important; background: color-mix(in srgb, var(--as-brand) 7%, var(--as-surface)) !important; }
+.arranger-studio .as-strip-bus .as-strip-head b { color: var(--as-brand-ink); }
+.arranger-studio .as-strips > li.as-empty { padding: 10px; border: 1px dashed var(--as-line); border-radius: 8px; color: var(--as-muted); font-size: 12px; }

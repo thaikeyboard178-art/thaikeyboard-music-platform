@@ -196,7 +196,7 @@ async function closeDialog(page) { await dialogOf(page).getByRole("button", { na
 // ---- Member side (the Studio) ------------------------------------------------------------------------------------------------
 const S = page => page.getByTestId("arranger-studio");
 const libraryItems = page => page.locator('[data-testid="studio-library"] li[data-style-id]');
-const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]');
+const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]:not([data-strip-kind="bus"])');  // R18B: the Arranger Bus strip is not one of the Style's tracks
 async function openStudio(who) {
   await who.page.goto(`${origin}/dev/arranger-studio`);
   await S(who.page).waitFor({ timeout: 60000 });
@@ -220,7 +220,7 @@ async function chooseStyle(page, name) {
   await page.getByRole("button", { name: `Load Style ${name}`, exact: true }).click();
   await page.getByTestId("styles-dialog").waitFor({ state: "detached" });
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function quick(page, text, { expectError = false } = {}) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -431,14 +431,15 @@ try {
   await openStyles(P);
   assert.ok((await P.getByRole("button", { name: "Load Style Fixture Pop R07", exact: true }).innerText()).trim() === "Current", "the loaded Style reads Current");
   await closeStyles(P);
-  assert.equal(await P.getByTestId("timeline").isVisible(), true);
+  assert.equal(await P.getByTestId("timeline-strip").isVisible(), true);
   await shot(P, "r17d-03-studio-default");
   check("Load Style loads the Style; it reads Current; no status banner", "");
 
   // ==== 4. Timeline default shape in Simple and Studio share the same editor ============================================================
   const strip = P.getByTestId("timeline-strip");
   const dom = async () => P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => ({ id: item.getAttribute("data-section-id"), text: item.textContent.replace(/\s+/g, " ").trim(), width: item.getBoundingClientRect().width })));
-  const typesOf = async () => P.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
+  const deleteFirstSection = async page => { await page.locator('[data-testid="timeline-strip"] [data-block]').first().click(); await page.getByTestId("section-delete").click(); };
+  const typesOf = async () => P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
   const stored = async () => P.evaluate(() => {
     const index = JSON.parse(localStorage.getItem("thaikeyboard.arranger-studio.projects.v1") ?? "[]");
     return index.map(item => JSON.parse(localStorage.getItem(`thaikeyboard.arranger-studio.project.v1.${item.id}`)));
@@ -457,7 +458,7 @@ try {
   assert.ok(widths.every(item => item.width > 8), "each block is visible");
 
   await P.getByRole("button", { name: "Simple", exact: true }).click();
-  await P.getByTestId("timeline").waitFor();
+  await P.getByTestId("timeline-strip").waitFor();
   await P.getByTestId("section-palette").waitFor();
   const simpleTypes = await typesOf();
   assert.deepEqual(simpleTypes.slice(0, 4), ["main-a", "fill-a", "main-b", "fill-b"].slice(0, 4), `Simple starts Main A / Fill A / Main B / Fill B: ${simpleTypes}`);
@@ -490,7 +491,7 @@ try {
   await dragPalette("main-b", 0, { hold: true });
   assert.equal(await P.getByTestId("drop-marker").count(), 1, "drop marker shown while dragging");
   assert.equal(await P.getByTestId("drag-ghost").count(), 1, "drag ghost follows the pointer");
-  assert.equal(await P.getByTestId("timeline").getAttribute("data-dragging") !== null, true);
+  assert.equal(await P.getByTestId("timeline-strip").getAttribute("data-dragging") !== null, true);
   await shot(P, "r17d-05-dragging");
   await P.mouse.up();
   let after = await typesOf();
@@ -521,23 +522,23 @@ try {
   const order2 = await typesOf();
   assert.deepEqual(order2, [...order1.slice(1), order1[0]], `drag reorders: ${order1} -> ${order2}`);
   const domOrder = (await dom()).map(item => item.id);
-  const listOrder = await P.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').evaluateAll(list => list.map(item => item.getAttribute("data-section-id")));
+  const listOrder = await P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-id")));
   assert.deepEqual(domOrder, listOrder, "strip and list agree");
   check("Mouse drag of an existing block reorders the Timeline", `${order1.join(",")} → ${order2.join(",")}`);
 
   // bars, delete, width
   const mainIndex = order2.findIndex(type => type === "main-a");
-  const row = P.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').nth(mainIndex);
-  const barsInput = row.locator('input[aria-label^="Bars "]');
-  await barsInput.fill("7");
-  await barsInput.blur();
+  // R18B: a Section is edited in the popup opened by clicking its block (the Arranger Sections list is gone).
+  await P.locator('[data-testid="timeline-strip"] [data-block]').nth(mainIndex).click();
+  await P.getByTestId("section-bars").fill("7");
+  await P.keyboard.press("Escape");
   const blocks7 = await dom();
   const widthMain = blocks7[mainIndex].width;
   assert.ok(/7 bars/.test(blocks7[mainIndex].text), `Main A shows 7 bars: ${blocks7[mainIndex].text}`);
   const fillIndex = order2.findIndex(type => type === "fill-a");
   if (fillIndex >= 0) assert.ok(widthMain > blocks7[fillIndex].width * 3, `Main A 7 bars is wider than Fill A: ${widthMain} vs ${blocks7[fillIndex].width}`);
   const countBefore = (await typesOf()).length;
-  await P.getByRole("button", { name: /^Delete .*\(section 1\)$/ }).click();
+  await deleteFirstSection(P);
   assert.equal((await typesOf()).length, countBefore - 1, "Delete removes a Section");
   check("Bars change a block's width (Main A 7 bars); Delete removes a Section; strip and list stay in sync", "");
 
@@ -545,9 +546,9 @@ try {
   // Build a known order without adjacent duplicates and play it.
   const want = ["main-a", "fill-a", "main-b", "fill-b", "main-a"];
   for (let guard = 0; guard < 20 && (await typesOf()).length; guard++) {
-    const rows = await P.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').count();
+    const rows = await P.locator('[data-testid="timeline-strip"] [data-block]').count();
     if (!rows) break;
-    await P.getByRole("button", { name: /^Delete .*\(section 1\)$/ }).click();
+    await deleteFirstSection(P);
   }
   assert.equal((await typesOf()).length, 0, "all Sections deleted");
   for (const type of want) await P.getByTestId(`add-${type}`).click();
@@ -582,7 +583,7 @@ try {
   const samples = await observe(P, Math.min(40000, Math.ceil(shownTotal * 4 * 60 / 300 * 1000) + 6000), 60);
   const seen = distinct(samples, "section").map(label => label.replace(/ \(pass \d+\)$/, ""));
   await P.waitForFunction(() => document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") !== "playing", null, { timeout: 30000 }).catch(() => undefined);
-  const expectLabels = await P.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
+  const expectLabels = await P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
   const labelFor = { "main-a": "Main A", "main-b": "Main B", "fill-a": "Fill A", "fill-b": "Fill B" };
   const expected = expectLabels.map(type => labelFor[type]);
   assert.deepEqual(seen.slice(0, expected.length), expected, `playback follows the Timeline: ${seen} vs ${expected}`);
@@ -615,12 +616,11 @@ try {
   check("Reload + Open Project restores the same Timeline", reopened.join(","));
 
   // ==== 7. Keyboard / buttons: move, duplicate; Studio reorder with the list ======================================================
-  await P.getByRole("button", { name: /^Duplicate .*\(section 1\)$/ }).click();
+  // R18B: Duplicate is in the Section popup; the per-row Move buttons went with the list (reordering is by drag, covered above).
+  await P.locator('[data-testid="timeline-strip"] [data-block]').first().click();
+  await P.getByTestId("section-duplicate").click();
   assert.equal((await typesOf()).length, final.length + 1, "Duplicate adds a Section");
-  await P.getByRole("button", { name: /^Move .* down$/ }).first().click();
-  const moved = await typesOf();
-  assert.notDeepEqual(moved.slice(0, 2), final.slice(0, 2), "Move down changes the order");
-  check("Duplicate and Move buttons still work as a keyboard/precise alternative", moved.join(","));
+  check("Duplicate (Section popup) adds a Section right after the clicked one", (await typesOf()).join(","));
 
   // ==== 8. Touch drag and drop ======================================================================================================
   const touchCtx = await browserB.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, acceptDownloads: true });
@@ -635,7 +635,7 @@ try {
   await T.getByTestId("timeline-strip").waitFor();
   const cdp = await touchCtx.newCDPSession(T);
   const touch = async (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
-  const tBefore = await T.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
+  const tBefore = await T.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
   const pal = await T.getByTestId("add-fill-b").boundingBox();
   const tsb = await T.getByTestId("timeline-strip").boundingBox();
   await touch("touchStart", pal.x + pal.width / 2, pal.y + pal.height / 2);
@@ -648,7 +648,7 @@ try {
   assert.equal(await T.getByTestId("drop-marker").count(), 1, "touch: marker shows while dragging");
   await touch("touchEnd");
   await T.waitForTimeout(200);
-  const tAfter = await T.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
+  const tAfter = await T.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
   assert.deepEqual(tAfter, ["fill-b", ...tBefore], `touch drop at the start: ${tAfter}`);
   // a quick tap or scroll must not start a drag
   const blk = await T.locator('[data-testid="timeline-strip"] [data-block]').nth(1).boundingBox();
@@ -656,7 +656,7 @@ try {
   await touch("touchMove", blk.x + blk.width / 2, blk.y + blk.height / 2 + 40);
   await touch("touchEnd");
   await T.waitForTimeout(150);
-  const tScroll = await T.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
+  const tScroll = await T.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
   assert.deepEqual(tScroll, tAfter, "a quick swipe does not move a Section");
   await shot(T, "r17d-07-touch");
   check("Touch drag (press and hold, then move) inserts a Section; a quick swipe does not", `${tAfter.join(",")}`);
@@ -739,7 +739,7 @@ try {
   check("Header: menu left, name centre, Save + Simple/Studio right, one line, equal heights; all five menus fully visible and on top at 1440, 1024, 390 and 844×390", "");
 
   // ==== 11. Chords: no long help; tooltips ============================================================================================
-  await P.getByTestId("chord-editor").waitFor();
+  await P.getByTestId("lane-chords").waitFor();
   assert.equal(await P.getByTestId("chord-mode-help").count(), 0, "no explanation list under the harmony modes");
   await P.getByTestId("mode-global").scrollIntoViewIfNeeded(); // the hover itself would scroll the page and hide the tip
   await P.mouse.move(2, 2); // the page scrolled under a resting pointer: move it away so the hover really arrives
@@ -748,7 +748,7 @@ try {
   await P.getByTestId("mode-section").hover();
   await P.getByTestId("tooltip").filter({ hasText: "A separate chord loop for each Section." }).waitFor();
   await P.mouse.move(5, 5);
-  const chordPanel = await P.getByTestId("chord-editor").innerText();
+  const chordPanel = await P.getByTestId("lane-chords").innerText();
   assert.ok(!/(Vòng hợp âm chạy liên tục|runs through the whole Timeline)/.test(chordPanel), "the long paragraph is gone from the panel");
   check("Chords: explanations moved into tooltips; no paragraph under the two modes", "");
 
@@ -790,7 +790,7 @@ try {
   await openStudio(full);
   await full.page.getByTestId("mode-simple-ui").click();
   await chooseStyle(full.page, fullStyle.name);
-  const sectionRows = full.page.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li');
+  const sectionRows = full.page.locator('[data-testid="timeline-strip"] [data-block]');
   const order = () => sectionRows.evaluateAll(rows => rows.map(row => row.getAttribute("data-section-type")));
   await sectionRows.first().waitFor();
   assert.deepEqual(await order(), ["main-a", "fill-a", "main-b", "fill-b"]);

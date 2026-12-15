@@ -9,7 +9,7 @@
  *   who was hearing what the output emitted `outputLatency` earlier still. Both are subtracted (plus a manual correction).
  */
 import type { Arrangement } from "../arrangement";
-import type { MixerSettings, Style, StyleTrack, TrackMix } from "../model";
+import { stripAudible, type MixerSettings, type Style, type StyleTrack, type TrackMix } from "../model";
 
 export const audioTrackId = "audio-take";
 export const audioTrackLabel = "Bản thu";
@@ -98,8 +98,7 @@ const gainFromDb = (db: number) => 10 ** (db / 20);
 export function takeGains(mixer: MixerSettings, trackId: string = audioTrackId): { left: number; right: number } {
   const strip = mixer.tracks[trackId];
   if (!strip) return { left: 0, right: 0 };
-  const anySolo = Object.values(mixer.tracks).some(mix => mix.solo && !mix.mute);
-  if (strip.mute || (anySolo && !strip.solo)) return { left: 0, right: 0 };
+  if (!stripAudible(mixer, trackId, strip)) return { left: 0, right: 0 };
   const level = gainFromDb(strip.gainDb) * gainFromDb(mixer.masterGainDb);
   const x = (strip.pan + 1) / 2;
   return { left: level * Math.cos(x * Math.PI / 2), right: level * Math.sin(x * Math.PI / 2) };

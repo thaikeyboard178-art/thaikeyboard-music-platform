@@ -5,14 +5,14 @@
  * There is no Undo/Redo in the Studio (the project has no edit history), so no Undo/Redo command exists here.
  */
 
-export const commandIds = ["play", "home", "record", "loop", "metronome", "mute", "solo", "save", "copy", "cut", "paste", "duplicate", "delete", "snap", "zoomIn", "zoomOut"] as const;
+export const commandIds = ["play", "home", "record", "loop", "metronome", "mute", "solo", "save", "copy", "cut", "paste", "duplicate", "delete", "snap", "zoomIn", "zoomOut", "mixer"] as const;
 export type CommandId = (typeof commandIds)[number];
 
 export interface CommandInfo {
   readonly id: CommandId;
   /** English name shown in the Key Commands list (translated by the dictionary). */
   readonly label: string;
-  readonly group: "Transport" | "Tracks" | "Clips" | "Project" | "View";
+  readonly group: "Transport" | "Tracks" | "Edit" | "Project" | "View";
   readonly defaultKey: string;
   /** A held key repeats; only these may fire again while held. */
   readonly repeat?: boolean;
@@ -28,14 +28,16 @@ export const commands: readonly CommandInfo[] = [
   { id: "mute", label: "Mute selected track", group: "Tracks", defaultKey: "M" },
   { id: "solo", label: "Solo selected track", group: "Tracks", defaultKey: "S" },
   { id: "save", label: "Save Project", group: "Project", defaultKey: "Ctrl+S" },
-  { id: "copy", label: "Copy Clip", group: "Clips", defaultKey: "Ctrl+C" },
-  { id: "cut", label: "Cut Clip", group: "Clips", defaultKey: "Ctrl+X" },
-  { id: "paste", label: "Paste Clip", group: "Clips", defaultKey: "Ctrl+V" },
-  { id: "duplicate", label: "Duplicate Clip", group: "Clips", defaultKey: "Ctrl+D" },
-  { id: "delete", label: "Delete selection", group: "Clips", defaultKey: "Delete" },
+  { id: "copy", label: "Copy", group: "Edit", defaultKey: "Ctrl+C" },
+  { id: "cut", label: "Cut", group: "Edit", defaultKey: "Ctrl+X" },
+  { id: "paste", label: "Paste", group: "Edit", defaultKey: "Ctrl+V" },
+  { id: "duplicate", label: "Duplicate", group: "Edit", defaultKey: "Ctrl+D" },
+  { id: "delete", label: "Delete selection", group: "Edit", defaultKey: "Delete" },
   { id: "snap", label: "Snap to Grid", group: "View", defaultKey: "G" },
   { id: "zoomIn", label: "Zoom In", group: "View", defaultKey: "Plus" },
   { id: "zoomOut", label: "Zoom Out", group: "View", defaultKey: "Minus" },
+  // Cubase opens the Mixer with F3, but browsers keep F3 for "find next", so a page cannot use it: X (as in miXer) is the default.
+  { id: "mixer", label: "Show / Hide Mixer", group: "View", defaultKey: "X" },
 ];
 
 export type KeyMap = Readonly<Record<CommandId, string>>;

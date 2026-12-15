@@ -204,7 +204,7 @@ async function closeDialog(page) { await dialogOf(page).getByRole("button", { na
 // ---- Member side (the Studio) ------------------------------------------------------------------------------------------------
 const S = page => page.getByTestId("arranger-studio");
 const libraryItems = page => page.locator('[data-testid="studio-library"] li[data-style-id]');
-const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]');
+const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]:not([data-strip-kind="bus"])');  // R18B: the Arranger Bus strip is not one of the Style's tracks
 async function openStudio(who) {
   await who.page.goto(`${origin}/dev/arranger-studio`);
   await S(who.page).waitFor({ timeout: 60000 });
@@ -218,7 +218,7 @@ async function refreshStudioLibrary(page) {
 async function chooseStyle(page, name) {
   await loadStyleDialog(page, `${name}`);
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function quick(page, text, { expectError = false } = {}) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -498,7 +498,8 @@ try {
   assert.deepEqual(await controls(B.page), { loop: "song", countIn: "2" });
   const reopened = await stored(B.page);
   assert(reopened.some(project => JSON.stringify(shape(project)) === JSON.stringify(studioShape) && project.loop.mode === "song" && project.countInBars === 2), "the stored project is untouched");
-  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Total:\\s*${studioBars}\\s*bars`));
+  // R18B: the "Total: N bars" line is gone with the Arranger Sections panel; the last Section block ends at the song's last bar.
+  assert.match(await B.page.locator('[data-testid="timeline-strip"] [role="listitem"]').last().getAttribute("aria-label"), new RegExp(`to ${studioBars}$`));
   await menuItem(B.page, "new-project");
   await B.page.getByTestId("loop-mode").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" }, "New Project in Studio Mode starts from the Studio defaults");

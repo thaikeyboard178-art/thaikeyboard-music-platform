@@ -208,7 +208,7 @@ async function closeDialog(page) { await dialogOf(page).getByRole("button", { na
 // ---- Member side (the Studio) ------------------------------------------------------------------------------------------------
 const S = page => page.getByTestId("arranger-studio");
 const libraryItems = page => page.locator('[data-testid="studio-library"] li[data-style-id]');
-const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]');
+const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]:not([data-strip-kind="bus"])');  // R18B: the Arranger Bus strip is not one of the Style's tracks
 async function openStudio(who) {
   await who.page.goto(`${origin}/dev/arranger-studio`);
   await S(who.page).waitFor({ timeout: 60000 });
@@ -222,7 +222,7 @@ async function refreshStudioLibrary(page) {
 async function chooseStyle(page, name) {
   await loadStyleDialog(page, `${name}`);
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function quick(page, text, { expectError = false } = {}) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -387,13 +387,12 @@ try {
   // ---- 2. Start a project; Global Chords is the default ----------------------------------------------------------------------------------------
   await refreshStudioLibrary(B.page);
   await chooseStyle(B.page, style.name);
-  await B.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await B.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true", "a new project starts in Global Chords");
-  assert.equal((await B.page.getByTestId("mode-global").innerText()).trim(), "Global Chords");
-  assert.equal((await B.page.getByTestId("mode-section").innerText()).trim(), "Section Chords");
-  const using = await B.page.getByTestId("chord-using").innerText();
-  assert.match(using, /Global Chords/);
-  assert.match(using, /\d+-bar loop/);
+  assert.equal((await B.page.getByTestId("mode-global").innerText()).trim(), "Global"); // R18B: short labels on the Chord Track
+  assert.equal((await B.page.getByTestId("mode-section").innerText()).trim(), "Sections");
+  // R18B: the "using Global Chords · N-bar loop" line is gone; the mode is read from the selector on the Chord Track.
+  assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true");
   // R17D: the long explanation list under the two modes is gone; the same words live in the shared Tooltip.
   assert.equal(await B.page.getByTestId("chord-mode-help").count(), 0, "no explanation list under the harmony modes");
   await B.page.mouse.move(2, 2);
@@ -406,9 +405,11 @@ try {
   await B.page.waitForFunction(() => /riêng cho từng Section|for each Section|each Section/.test(document.querySelector('[data-testid="tooltip"]')?.textContent ?? ""));
   await B.page.mouse.move(2, 2);
   await B.page.getByTestId("mode-section").click();
-  assert.match(await B.page.getByTestId("chord-using").innerText(), /Section Chords/);
-  const editingSection = (await B.page.getByTestId("chord-editing-section").innerText()).trim();
-  assert(editingSection.length > 0, "the Section being edited is named");
+  assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true");
+  await B.page.getByTestId("quick-open").click();
+  const editingSection = (await B.page.getByTestId("quick-target").innerText()).trim();
+  assert(editingSection.length > 0, "the Section being edited is named in Quick Entry");
+  await B.page.keyboard.press("Escape");
   assert.equal(await B.page.getByRole("button", { name: "Transpose up", exact: true }).count(), 1, "Transpose appears once (transport only)");
   assert.equal(await B.page.getByTestId("transpose-value").count(), 1);
   assert.equal(await B.page.getByTestId("transport-harmony-mode").count(), 0, "no second Global/Section selector in the transport");
@@ -432,7 +433,7 @@ try {
   assert.equal(await B.page.getByTestId("menu-list-file").count(), 0, "Escape closes the menu");
   await B.page.getByTestId("menu-edit").click();
   const editItems = (await B.page.getByTestId("menu-list-edit").getByRole("menuitem").allInnerTexts()).map(text => text.split("\n")[0].trim());
-  assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Copy Global Chords to Section", "Reset Mixer", "Copy Clip", "Cut Clip", "Paste Clip", "Duplicate Clip", "Delete Clip", "Delete Track", "Key Commands…", "Preferences…"]); // R18: the Take items became Clip / Track items, plus Key Commands and Preferences
+  assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Copy Global Chords to Section", "Reset Mixer", "Copy", "Cut", "Paste", "Duplicate", "Delete", "Delete Track", "Key Commands…", "Preferences…"]); // R18B: the Clip items became generic Copy/Cut/Paste/Duplicate/Delete (act on the selected chord, Section or Clip); R18: the Take items became Clip / Track items, plus Key Commands and Preferences
   assert.equal(await B.page.getByTestId("menu-reset-transpose").isDisabled(), true, "Reset Transpose is off at the original key");
   const offTip = await hoverTip(B.page, B.page.getByTestId("menu-reset-transpose"));
   assert.match(offTip.text, /(Chưa dùng được: Giọng đang ở gốc|Not available: Transpose is already 0)/, "a disabled menu item says why");
@@ -440,10 +441,11 @@ try {
   await B.page.getByTestId("menu-view").click();
   assert.equal(await B.page.getByTestId("menu-view-studio").getAttribute("aria-checked"), "true");
   assert.equal(await B.page.getByTestId("menu-view-simple").getAttribute("aria-checked"), "false");
-  assert.equal(await B.page.getByTestId("menu-view-light").getAttribute("aria-checked"), "true");
+  assert.equal(await B.page.getByTestId("menu-view-dark").getAttribute("aria-checked"), "true"); // R18B: Dark is the default on first visit
+  assert.equal(await B.page.getByTestId("menu-view-light").getAttribute("aria-checked"), "false");
   await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-tools").click();
-  assert.deepEqual((await B.page.getByTestId("menu-list-tools").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["MIDI Setup…", "Audio Setup…"]);
+  assert.deepEqual((await B.page.getByTestId("menu-list-tools").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["MIDI Settings…", "Audio Setup…"]);
   await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-help").click();
   assert.deepEqual((await B.page.getByTestId("menu-list-help").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["User Guide"]); // R18: Quick Guide became the bilingual User Guide
@@ -494,9 +496,9 @@ try {
   assert.match(guide, /Record/);
   await B.page.getByTestId("help-close").click();
   await B.page.getByTestId("menu-tools").click();
-  await B.page.getByTestId("menu-midi-setup").click();
-  assert.match(await B.page.getByTestId("studio-notice").innerText(), /Kết nối đàn MIDI|Connect your MIDI keyboard/);
-  assert(await B.page.getByTestId("inspector").isVisible(), "Tools → MIDI Setup opens the Inspector of a MIDI track");
+  await B.page.getByTestId("menu-midi-settings").click();
+  await B.page.getByTestId("midi-settings").waitFor(); // R18B: Tools → MIDI Settings opens its own dialog (no Inspector, no notice)
+  await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-tools").click();
   await B.page.getByTestId("menu-audio-setup").click();
   assert.match(await B.page.getByTestId("studio-notice").innerText(), /micro|microphone/i);
@@ -714,7 +716,7 @@ try {
   await openStudio(land);
   await root(land.page).waitFor();
   await loadStyleDialog(land.page, `${style.name}`);
-  await land.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await land.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(land.page, "phone landscape (R17B)");
   const landTransport = await land.page.getByTestId("studio-transport").boundingBox();
   assert(landTransport.height <= 390 * 0.26, `landscape: the transport is a slim bar (${Math.round(landTransport.height)}px of 390)`);
@@ -729,7 +731,7 @@ try {
   await openStudio(tab2);
   await root(tab2.page).waitFor();
   await loadStyleDialog(tab2.page, `${style.name}`);
-  await tab2.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await tab2.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(tab2.page, "tablet (R17B)");
   await shot(tab2.page, "r17b-07-tablet");
   check("Responsive: on a phone (portrait and landscape) and a tablet Play stays reachable, readouts are not cut off, the transport leaves room for the work, the menu opens inside the screen, nothing overflows");

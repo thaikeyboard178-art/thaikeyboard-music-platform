@@ -304,7 +304,7 @@ async function openStudioWithStyle(page) {
   await S(page).waitFor({ timeout: 60000 });
   await loadStyleDialog(page, "Fixture Pop R12", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R12" }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function chords(page, text) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -417,7 +417,7 @@ try {
   await banner.getByRole("link").click();
   await S(B.page).waitFor({ timeout: 60000 });
   await loadStyleDialog(B.page, "Fixture Pop R12", { timeout: 30000 });
-  await B.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await B.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await chords(B.page, "C | Am | F | G");
   await B.page.getByTestId("tempo").fill("90");
   await B.page.getByTestId("tempo").blur();

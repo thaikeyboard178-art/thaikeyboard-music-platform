@@ -10,7 +10,7 @@
  *   file holds what the student hears.
  */
 import type { Arrangement, ScoreEvent } from "../arrangement";
-import { PPQ, type MixerSettings } from "../model";
+import { PPQ, arrangerBusOf, isUserStrip, stripAudible, type MixerSettings } from "../model";
 
 /** General MIDI drum keys for the Core Sound Library hit names. */
 export const gmDrumKeys: Readonly<Record<string, number>> = {
@@ -111,7 +111,6 @@ const panCc = (pan: number) => Math.max(0, Math.min(127, Math.round(64 + pan * 6
 
 export function exportMidi(input: MidiExportInput): MidiExportResult {
   const { score, mixer } = input;
-  const anySolo = Object.values(mixer.tracks).some(mix => mix.solo);
   const conductor: TimedMessage[] = [
     textMeta(0, 0x03, input.title),
     meta(0, 0x58, [score.style.meter.numerator, Math.round(Math.log2(score.style.meter.denominator)), 24, 8]),
@@ -138,7 +137,7 @@ export function exportMidi(input: MidiExportInput): MidiExportResult {
       continue;
     }
     const mix = mixer.tracks[track.id];
-    if (mix && (mix.mute || (anySolo && !mix.solo))) {
+    if (mix && (!stripAudible(mixer, track.id, mix) || (!isUserStrip(track.id) && arrangerBusOf(mixer).mute))) {
       leftOut.push(track.label ?? track.id);
       continue;
     }

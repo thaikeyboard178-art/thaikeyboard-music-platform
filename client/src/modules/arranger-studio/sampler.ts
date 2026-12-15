@@ -1,5 +1,5 @@
 import type { ScoreEvent } from "./arrangement";
-import { mixForTrack, type MixerSettings, type StyleTrack } from "./model";
+import { arrangerBusOf, isUserStrip, mixForTrack, stripAudible, type MixerSettings, type StyleTrack } from "./model";
 import type { SoundBank } from "./sound-bank";
 
 interface TrackBus {
@@ -26,6 +26,8 @@ export interface LevelReading {
 export interface MixLevels {
   readonly tracks: Readonly<Record<string, LevelReading>>;
   readonly master: LevelReading;
+  /** R18B: the Arranger Bus (the Style's instruments together, before the Master). */
+  readonly arrangerBus?: LevelReading;
 }
 
 /** A sample at or above this level counts as clipping (-0.1 dBFS). */
@@ -53,6 +55,10 @@ export class Sampler {
   private readonly buses = new Map<string, TrackBus>();
   private readonly voices = new Set<Voice>();
   private masterMeter?: MeterTap;
+  /** R18B: every Style instrument goes through this one bus (gain, pan) before the Master; the student's own tracks go straight to the Master. */
+  private readonly busGain: GainNode;
+  private readonly busPan: StereoPannerNode;
+  private readonly busMeter?: MeterTap;
   private readonly clipped = new Set<string>();
   peakVoices = 0;
 
@@ -60,10 +66,14 @@ export class Sampler {
     this.master = context.createGain();
     this.master.connect(context.destination);
     this.masterMeter = this.tap(this.master);
+    this.busGain = context.createGain();
+    this.busPan = context.createStereoPanner();
+    this.busGain.connect(this.busPan).connect(this.master);
+    this.busMeter = this.tap(this.busPan);
     for (const track of tracks) {
       const gain = context.createGain();
       const pan = context.createStereoPanner();
-      gain.connect(pan).connect(this.master);
+      gain.connect(pan).connect(isUserStrip(track.id) ? this.master : this.busGain);
       this.buses.set(track.id, { gain, pan, track, meter: this.tap(pan) });
     }
     this.setMix(settings, true);
@@ -103,7 +113,8 @@ export class Sampler {
       const reading = this.read(bus.meter, id);
       if (reading) tracks[id] = reading;
     }
-    return { tracks, master };
+    const arrangerBus = this.read(this.busMeter, "@arranger-bus");
+    return { tracks, master, ...(arrangerBus ? { arrangerBus } : {}) };
   }
 
   resetClipping(): void {
@@ -118,12 +129,15 @@ export class Sampler {
       else param.setTargetAtTime(value, time, 0.012);
     };
     const channels = [...this.buses.values()].map(bus => ({ bus, mix: mixForTrack(settings, bus.track) }));
-    const solo = channels.some(({ mix }) => mix.solo && !mix.mute);
+    // The solo rule needs the strips' own mixes (the Style's defaults included), so it reads the same settings the export reads.
+    const resolved: MixerSettings = { ...settings, tracks: Object.fromEntries(channels.map(({ bus, mix }) => [bus.track.id, mix])) };
+    const arrangerBus = arrangerBusOf(settings);
     apply(this.master.gain, gainFromDb(settings.masterGainDb));
+    apply(this.busGain.gain, arrangerBus.mute ? 0 : gainFromDb(arrangerBus.gainDb));
+    apply(this.busPan.pan, arrangerBus.pan);
     for (const { bus, mix } of channels) {
-      const { gainDb, pan, mute, solo: trackSolo } = mix;
-      apply(bus.gain.gain, mute || (solo && !trackSolo) ? 0 : gainFromDb(gainDb));
-      apply(bus.pan.pan, pan);
+      apply(bus.gain.gain, stripAudible(resolved, bus.track.id, mix) ? gainFromDb(mix.gainDb) : 0);
+      apply(bus.pan.pan, mix.pan);
     }
   }
 
@@ -257,6 +271,9 @@ export class Sampler {
     this.silence();
     this.master.disconnect();
     this.masterMeter?.analyser.disconnect();
+    this.busGain.disconnect();
+    this.busPan.disconnect();
+    this.busMeter?.analyser.disconnect();
     for (const { gain, pan, meter } of this.buses.values()) {
       gain.disconnect();
       pan.disconnect();

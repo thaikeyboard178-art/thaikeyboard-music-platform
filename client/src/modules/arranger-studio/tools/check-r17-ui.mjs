@@ -207,7 +207,7 @@ async function closeDialog(page) { await dialogOf(page).getByRole("button", { na
 // ---- Member side (the Studio) ------------------------------------------------------------------------------------------------
 const S = page => page.getByTestId("arranger-studio");
 const libraryItems = page => page.locator('[data-testid="studio-library"] li[data-style-id]');
-const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]');
+const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]:not([data-strip-kind="bus"])');  // R18B: the Arranger Bus strip is not one of the Style's tracks
 async function openStudio(who) {
   await who.page.goto(`${origin}/dev/arranger-studio`);
   await S(who.page).waitFor({ timeout: 60000 });
@@ -221,7 +221,7 @@ async function refreshStudioLibrary(page) {
 async function chooseStyle(page, name) {
   await loadStyleDialog(page, `${name}`);
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function quick(page, text, { expectError = false } = {}) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -406,26 +406,25 @@ try {
 
   // ---- 3. Simple Mode: what stays, what is hidden ---------------------------------------------------------------------------------------------
   await B.page.getByTestId("mode-simple-ui").click();
-  await B.page.getByTestId("section-pads").waitFor();
-  assert.equal(await B.page.locator('[data-testid^="pad-"]').count(), 6, "six Section pads");
-  assert.equal(await B.page.getByTestId("timeline").count(), 1, "R17D: Simple Mode uses the same Timeline editor as Studio (the old design hid it)");
+  await B.page.getByTestId("section-palette").waitFor();
+  const offered = await B.page.locator('[data-testid^="add-"]').count();
+  assert(offered >= 2, `R18B: Available Sections buttons replace the six pads (${offered} offered)`);
+  assert.equal(await B.page.getByTestId("timeline-strip").count(), 1, "R17D: Simple Mode uses the same Timeline editor as Studio (the old design hid it)");
   assert.equal(await B.page.getByTestId("work-tabs").count(), 0, "no workspace tabs in Simple Mode");
-  assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 0, "no Mixer column in Simple Mode");
-  assert.equal(await B.page.getByTestId("simple-mixer").evaluate(el => el.open), false, "the Mixer is folded away");
-  for (const id of ["chord-editor", "tempo", "transpose-value", "pause", "transport-export"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
-  const padStates = await B.page.locator('[data-testid^="pad-"]').evaluateAll(list => list.map(el => ({ id: el.getAttribute("data-testid"), inSong: Number(el.getAttribute("data-in-song")), disabled: el.disabled })));
-  const target = padStates.find(pad => pad.inSong > 0 && !pad.disabled && pad.id !== "pad-main-a") ?? padStates.find(pad => pad.inSong > 0 && !pad.disabled);
-  assert(target, `a pad of a Section in the song: ${JSON.stringify(padStates)}`);
-  const sectionBefore = (await now(B.page)).section;
-  await B.page.getByTestId(target.id).click();
-  await B.page.waitForFunction(label => document.querySelector('[data-testid="now-section"]')?.textContent !== label, sectionBefore, { timeout: 20000 }).catch(() => undefined);
-  const padSection = (await now(B.page)).section;
-  await B.page.getByTestId("simple-mixer").locator("summary").click();
+  // R18B: Simple Mode has the same right-hand Mixer panel as Studio (Arranger Mixer only), folded by default
+  assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 1, "R18B: the Mixer panel exists in Simple Mode");
+  assert.equal(await B.page.getByTestId("mixer-tab-project").count(), 0, "Simple shows the Arranger Mixer only");
+  for (const id of ["lane-chords", "tempo", "transpose-value", "pause", "transport-export"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
+  const blocksBefore = await B.page.locator('[data-testid="timeline-strip"] [data-block]').count();
+  const addId = (await B.page.locator('[data-testid^="add-"]').first().getAttribute("data-testid"));
+  await B.page.getByTestId(addId).click();
+  await B.page.waitForFunction(count => document.querySelectorAll('[data-testid="timeline-strip"] [data-block]').length === count + 1, blocksBefore, { timeout: 20000 });
+  await B.page.getByTestId("toggle-mixer").click();
   await B.page.getByTestId("studio-mixer").waitFor();
   assert((await studioStrips(B.page).count()) >= 3, "Simple Mixer shows the Style's real tracks");
   await shot(B.page, "r17-02-simple-light");
-  check("Simple Mode: six Section pads (a pad jumps the playing song to that Section), chords, tempo, transpose, recording and export in reach, Mixer folded, no timeline / Piano Roll", `${target.id}: ${sectionBefore} → ${padSection}`);
-  await B.page.getByTestId("simple-mixer").locator("summary").click();
+  check("Simple Mode: Available Sections buttons add a Section to the Timeline, chords, tempo, transpose and export in reach, Arranger Mixer in the right panel", `${addId}: ${blocksBefore} → ${blocksBefore + 1} blocks`);
+  await B.page.getByTestId("toggle-mixer").click();
   await stop(B.page);
   await B.page.getByTestId("mode-studio-ui").click();
 
@@ -444,8 +443,13 @@ try {
   assert.equal(Number(await B.page.getByTestId("tempo").inputValue()), tempoBefore);
   // R18: the separate REC MIDI / REC AUDIO buttons are gone; a Recording Track's Inspector carries the device setup.
   await B.page.getByTestId("add-midi-track").click();
+  // R18B: MIDI device setup moved to Tools ▸ MIDI Settings; the Inspector (closed by default) keeps the audio input setup.
+  await B.page.getByTestId("menu-tools").click();
+  await B.page.getByTestId("menu-midi-settings").click();
   await B.page.getByTestId("midi-connect").waitFor();
+  await B.page.keyboard.press("Escape");
   await B.page.getByTestId("add-audio-track").click();
+  if (!(await B.page.getByTestId("inspector").isVisible().catch(() => false))) await B.page.getByTestId("toggle-inspector").click();
   await B.page.getByTestId("audio-connect").waitFor();
   await B.page.getByTestId("worktab-song").click();
   await B.page.getByTestId("transport-export").click();
@@ -513,7 +517,10 @@ try {
   const stripHeights = await studioStrips(B.page).evaluateAll(list => list.map(el => Math.round(el.getBoundingClientRect().height)));
   assert(Math.max(...stripHeights) <= 110, `compact channel strips: ${stripHeights}`);
   const strips = await studioStrips(B.page).count();
-  assert.equal(strips, style.tracks.length + 2, "one strip per Arranger track + the MIDI and Audio Recording Tracks added above (R18)");
+  assert.equal(strips, style.tracks.length, "R18B: the Arranger Mixer tab shows one strip per Arranger track");
+  await B.page.getByTestId("mixer-tab-project").click();
+  assert.equal(await studioStrips(B.page).count(), 2, "R18B: the Project Mixer tab shows the MIDI and Audio Recording Tracks added above");
+  await B.page.getByTestId("mixer-tab-arranger").click();
   const firstName = await strip.locator("b").first().innerText();
   await strip.getByRole("button", { name: `Mute ${firstName}` }).click();
   assert.equal(await strip.getByRole("button", { name: `Mute ${firstName}` }).getAttribute("aria-pressed"), "true");
@@ -556,19 +563,22 @@ try {
   check("Projects: saved project listed in the left column; MIDI and WAV exports from the transport are real files", `${midiFile.name} ${midiFile.bytes.length} B · ${wavFile.name} ${wavFile.bytes.length} B`);
 
   // ---- 10. Light and Dark ----------------------------------------------------------------------------------------------------------------------------------------------
-  assert.equal(await themeOf(B.page), "light");
-  const lightContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
-  await B.page.getByTestId("theme-toggle").click();
+  // R18B: Dark is the default on first visit; the check measures Dark first, then switches to Light.
   assert.equal(await themeOf(B.page), "dark");
-  await B.page.waitForTimeout(300);
   const darkContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
-  for (const [theme, set] of Object.entries({ light: lightContrast, dark: darkContrast })) for (const [name, ratio] of Object.entries(set)) assert(ratio >= 4.5, `${theme} ${name} contrast ${ratio.toFixed(2)} ≥ 4.5`);
   await shot(B.page, "r17-05-studio-dark");
   await B.page.getByTestId("mode-simple-ui").click();
   await shot(B.page, "r17-06-simple-dark");
+  await B.page.getByTestId("mode-studio-ui").click();
+  await B.page.getByTestId("theme-toggle").click();
+  assert.equal(await themeOf(B.page), "light");
+  await B.page.waitForTimeout(300);
+  const lightContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
+  for (const [theme, set] of Object.entries({ light: lightContrast, dark: darkContrast })) for (const [name, ratio] of Object.entries(set)) assert(ratio >= 4.5, `${theme} ${name} contrast ${ratio.toFixed(2)} ≥ 4.5`);
+  await B.page.getByTestId("mode-simple-ui").click();
   await B.page.reload();
   await root(B.page).waitFor();
-  assert.equal(await themeOf(B.page), "dark", "the theme is remembered on this device");
+  assert.equal(await themeOf(B.page), "light", "the theme is remembered on this device");
   assert.equal(await modeOf(B.page), "simple", "the mode is remembered on this device");
   await B.page.getByTestId("theme-toggle").click();
   await B.page.getByTestId("mode-studio-ui").click();
@@ -581,8 +591,8 @@ try {
   assert.equal(await modeOf(phone.page), "simple", "a phone starts in Simple Mode");
   assert.equal(await phone.page.getByTestId("tab-timeline").count(), 1, "R17D: Simple Mode has the same Timeline editor, as its own tab (the old design hid it)");
   await loadStyleDialog(phone.page, `${style.name}`);
-  await phone.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
-  await phone.page.getByTestId("section-pads").waitFor();
+  await phone.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
+  await phone.page.getByTestId("section-palette").waitFor();
   await noOverflow(phone.page, "phone portrait Simple");
   await shot(phone.page, "r17-07-phone-simple");
   await phone.page.getByTestId("mode-studio-ui").click();
@@ -596,7 +606,7 @@ try {
   await root(landscape.page).waitFor();
   assert.equal(await modeOf(landscape.page), "studio", "a landscape phone starts in Studio Mode");
   await loadStyleDialog(landscape.page, `${style.name}`);
-  await landscape.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await landscape.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(landscape.page, "phone landscape Studio");
   await landscape.page.getByTestId("worktab-editor").click();
   await landscape.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
@@ -605,7 +615,7 @@ try {
   await openStudio(tablet);
   await root(tablet.page).waitFor();
   await loadStyleDialog(tablet.page, `${style.name}`);
-  await tablet.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await tablet.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(tablet.page, "tablet Studio");
   await shot(tablet.page, "r17-09-tablet-studio");
   check("Responsive: phone portrait starts in Simple (no Timeline tab, pads, transport in view); Studio on a phone adds the Pattern tab; landscape phone and tablet start in Studio with drawers; nothing overflows and Play stays reachable");

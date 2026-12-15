@@ -157,7 +157,7 @@ async function homeIsIntact(page, label) {
   assert.deepEqual(navigation.map(text => text.trim()), ["Trang chủ", "Khóa học", "Đọc nốt", "Tiết tấu", "Hợp âm", "Cao độ"], `${label}: navigation unchanged`);
 }
 async function chords(page, text) {
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
   await page.getByTestId("quick-text").fill(text);
   await page.getByTestId("quick-apply").click();
@@ -166,7 +166,7 @@ async function chords(page, text) {
 async function play(page) {
   if (await page.getByTestId("play").isDisabled()) throw new Error(`Play is disabled: ${await page.getByTestId("play-blocked").innerText().catch(() => "")}`);
   await page.getByTestId("play").click();
-  await page.waitForFunction(() => (document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "playing" && /Bar \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? "")), null, { timeout: 60000 });
+  await page.waitForFunction(() => (document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === "playing" && /(Bar|Ô nhịp) \d+/.test(document.querySelector('[data-testid="now-position"]')?.textContent ?? "")), null, { timeout: 60000 });
 }
 
 // ---- Admin side: publish one fixture Style (same steps as R07) ---------------------------------------------------------------
@@ -265,7 +265,7 @@ try {
   await member.page.waitForFunction(() => (window.__r08?.sources ?? 0) > 0, null, { timeout: 30000 });
   await member.page.waitForTimeout(800);
   await shot(member.page, "r08-studio-playing");
-  assert.equal(await member.page.getByTestId("save-state").innerText(), "● Unsaved");
+  assert.match(await member.page.getByTestId("save-state").innerText(), /^● (Unsaved|Chưa lưu)$/); // R18B: the chip follows the language
   await member.page.getByTestId("studio-home").click(); // the unsaved-changes question is answered "yes"
   await homeIsIntact(member.page, "member after leaving");
   const afterLeave = await member.page.evaluate(() => ({ states: window.__r08.contexts.map(context => context.state), sources: window.__r08.sources }));
@@ -286,7 +286,7 @@ try {
   await member.page.getByTestId("studio-home").click();
   await member.page.waitForTimeout(400);
   assert.equal(new URL(member.page.url()).pathname, studioPath, "declining stays in the Studio");
-  assert.equal(await member.page.getByTestId("save-state").innerText(), "● Unsaved");
+  assert.match(await member.page.getByTestId("save-state").innerText(), /^● (Unsaved|Chưa lưu)$/);
   member.page.on("dialog", dialog => void dialog.accept());
   check("Member: declining the unsaved-changes question keeps the project open in the Studio");
 

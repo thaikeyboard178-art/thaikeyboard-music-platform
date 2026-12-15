@@ -12,7 +12,7 @@ import { compileArrangement, type Arrangement } from "../arrangement";
 import { coreInstrumentCatalog } from "../core-sound-library";
 import { parseChord } from "../chords";
 import {
-  isMain, mixForTrack, usesHarmony, type Harmony, type MixerSettings, type Progression, type Project, type SectionInstance,
+  arrangerBusId, arrangerBusOf, isMain, mixForTrack, usesHarmony, type Harmony, type MixerSettings, type Progression, type Project, type SectionInstance,
   type SectionProgression, type StudioSectionType, type StudioStyle, type TrackMix,
 } from "../model";
 import { readProgressionText } from "../progression-text";
@@ -338,7 +338,7 @@ export function effectiveMixer(document: Playback, project: StudioProject, solo:
     const mix = mixForTrack(base, track);
     return [track.id, { ...mix, solo: solo.has(track.id) }];
   }));
-  return { masterGainDb: base.masterGainDb, tracks };
+  return { masterGainDb: base.masterGainDb, tracks, arrangerBus: { ...arrangerBusOf(base), solo: solo.has(arrangerBusId) } };
 }
 
 /**
@@ -355,7 +355,13 @@ export function changeTrackMix(document: Playback, project: StudioProject, track
   const base = project.mixer ?? styleMixer(document);
   const track = document.style.tracks.find(item => item.id === trackId);
   const current = track ? mixForTrack(base, track) : base.tracks[trackId] ?? neutralMix;
-  return persistentMixer({ masterGainDb: base.masterGainDb, tracks: { ...base.tracks, [trackId]: { ...current, ...edit, solo: false } } });
+  return persistentMixer({ ...base, masterGainDb: base.masterGainDb, tracks: { ...base.tracks, [trackId]: { ...current, ...edit, solo: false } } });
+}
+
+/** R18B: Volume, Pan and Mute of the Arranger Bus (the whole backing). Stored in the project; its Solo is session-only. */
+export function changeArrangerBus(document: Playback, project: StudioProject, edit: Partial<Omit<TrackMix, "solo">>): MixerSettings {
+  const base = project.mixer ?? styleMixer(document);
+  return persistentMixer({ ...base, arrangerBus: { ...arrangerBusOf(base), ...edit, solo: false } });
 }
 
 export function changeMasterGain(document: Playback, project: StudioProject, gainDb: number): MixerSettings {
@@ -554,7 +560,13 @@ function readMix(value: unknown): MixerSettings | undefined {
         mix.pan < -1 || mix.pan > 1 || typeof mix.mute !== "boolean") throw new Error("Mixer của dự án không hợp lệ.");
     tracks[id] = { gainDb: mix.gainDb, pan: mix.pan, mute: mix.mute, solo: false };
   }
-  return { masterGainDb: value.masterGainDb, tracks };
+  let arrangerBus: TrackMix | undefined;
+  if (value.arrangerBus !== undefined) {
+    const bus = value.arrangerBus;
+    if (!isRecord(bus) || typeof bus.gainDb !== "number" || !Number.isFinite(bus.gainDb) || typeof bus.pan !== "number" || !Number.isFinite(bus.pan) || bus.pan < -1 || bus.pan > 1 || typeof bus.mute !== "boolean") throw new Error("Mixer của dự án không hợp lệ.");
+    arrangerBus = { gainDb: bus.gainDb, pan: bus.pan, mute: bus.mute, solo: false };
+  }
+  return { masterGainDb: value.masterGainDb, tracks, ...(arrangerBus ? { arrangerBus } : {}) };
 }
 
 /** Validates a project read from storage or from a file. Solo is always dropped. Unknown fields are ignored. */

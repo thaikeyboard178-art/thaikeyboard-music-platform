@@ -210,7 +210,7 @@ async function closeDialog(page) { await dialogOf(page).getByRole("button", { na
 // ---- Member side (the Studio) ------------------------------------------------------------------------------------------------
 const S = page => page.getByTestId("arranger-studio");
 const libraryItems = page => page.locator('[data-testid="studio-library"] li[data-style-id]');
-const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]');
+const studioStrips = page => page.locator('[data-testid="studio-mixer"] li[data-track-id]:not([data-strip-kind="bus"])');  // R18B: the Arranger Bus strip is not one of the Style's tracks
 async function openStudio(who) {
   await who.page.goto(`${origin}/dev/arranger-studio`);
   await S(who.page).waitFor({ timeout: 60000 });
@@ -224,7 +224,7 @@ async function refreshStudioLibrary(page) {
 async function chooseStyle(page, name) {
   await loadStyleDialog(page, `${name}`);
   await page.getByTestId("style-banner").filter({ hasText: name }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function quick(page, text, { expectError = false } = {}) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -414,8 +414,12 @@ try {
 
   // Chord editor: quick text, then visual edits
   await quick(B.page, "C | Am, F@3 | Dm7 | G/B, G7@4");
-  assert.equal(await B.page.locator(".as-bar[data-bar]").count(), 4);
-  const chips4 = await B.page.locator(".as-bar[data-bar] .as-chord b").allInnerTexts();
+  // R18B: the chord panel is gone; the Chord Track shows one block per chord (aria-label "Bar B, beat N: SYMBOL").
+  const laneChords = await B.page.locator('[data-testid="chord-block"]').evaluateAll(list => list.map(el => el.getAttribute("aria-label")));
+  // The loop repeats along the Timeline: the first four bars are the source loop.
+  const sourceChords = laneChords.filter(label => Number(/^Bar (\d+)/.exec(label)[1]) <= 4);
+  assert.equal(new Set(sourceChords.map(label => /^Bar (\d+)/.exec(label)[1])).size, 4);
+  const chips4 = sourceChords.map(label => label.split(": ")[1]);
   assert.deepEqual(chips4, ["C", "Am", "F", "Dm7", "G/B", "G7"]);
   await B.page.getByRole("button", { name: "Bar 1, beat 1: C", exact: true }).click();
   await B.page.getByLabel("Chord type").selectOption("maj7");
@@ -425,53 +429,56 @@ try {
   await B.page.getByLabel("Bass note").selectOption("");
   await B.page.getByLabel("Chord type").selectOption("");
   await B.page.getByRole("button", { name: "Bar 1, beat 1: C", exact: true }).waitFor();
-  await B.page.getByRole("button", { name: "Add chord to bar 3", exact: true }).click();
+  await B.page.keyboard.press("Escape");
+  await B.page.getByRole("button", { name: "Bar 3, beat 1: Dm7", exact: true }).click(); // R18B: edit in the popup opened on the chord
+  await B.page.getByTestId("chord-add").click();
   // A new chord copies the bar's previous chord (Dm7) at the next free position; change it into G major
-  await B.page.getByRole("button", { name: "Bar 3, beat 3: Dm7", exact: true }).waitFor();
+  await B.page.getByRole("button", { name: "Bar 3, beat 2: Dm7", exact: true }).waitFor();
   await B.page.getByLabel("Root").selectOption("G");
-  await B.page.getByRole("button", { name: "Bar 3, beat 3: Gm7", exact: true }).waitFor();
+  await B.page.getByRole("button", { name: "Bar 3, beat 2: Gm7", exact: true }).waitFor();
   await B.page.getByLabel("Chord type").selectOption("");
-  await B.page.getByRole("button", { name: "Bar 3, beat 3: G", exact: true }).waitFor();
+  await B.page.getByRole("button", { name: "Bar 3, beat 2: G", exact: true }).waitFor();
   await B.page.getByLabel("Beat in bar").selectOption("4");
   await B.page.getByRole("button", { name: "Bar 3, beat 4: G", exact: true }).waitFor();
   await B.page.getByRole("button", { name: "Delete this chord", exact: true }).click();
-  await B.page.getByTestId("add-bar").click();
-  assert.equal(await B.page.locator(".as-bar[data-bar]").count(), 5);
-  await B.page.getByRole("button", { name: "Duplicate bar 2", exact: true }).click();
-  assert.equal(await B.page.locator(".as-bar[data-bar]").count(), 6);
-  assert.deepEqual(await B.page.locator('.as-bar[data-bar="3"] .as-chord b').allInnerTexts(), ["Am", "F"]);
-  await B.page.getByRole("button", { name: "Delete bar 6", exact: true }).click();
-  await B.page.getByRole("button", { name: "Delete bar 3", exact: true }).click();
+  // R18B: bars of the chord loop are edited from the popup of a chord of that bar (Insert / Duplicate / Delete bar).
+  const barsNow = async () => (await quickText(B.page)).split("|").map(bar => bar.trim());
+  assert.equal((await barsNow()).length, 4);
+  await B.page.keyboard.press("Escape");
+  await B.page.getByRole("button", { name: "Bar 2, beat 1: Am", exact: true }).click();
+  await B.page.getByTestId("loop-bar-duplicate").click();
+  await B.page.keyboard.press("Escape");
+  assert.equal((await barsNow()).length, 5);
+  assert.equal((await barsNow())[2], "Am, F@3");
+  await B.page.getByRole("button", { name: "Bar 3, beat 1: Am", exact: true }).click();
+  await B.page.getByTestId("loop-bar-delete").click();
+  await B.page.keyboard.press("Escape");
   assert.equal(await quickText(B.page), "C | Am, F@3 | Dm7 | G/B, G7@4");
   await quick(B.page, "C | Xyz", { expectError: true });
   const quickError = await B.page.getByTestId("quick-error").innerText();
   assert.match(quickError, /Ô 2/);
-  await B.page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await B.page.getByTestId("quick-cancel").click();
   check("Chord Progression Editor: quick text with several chords per bar, positions and slash chords; visual edit of root, kind, slash bass, position; add/duplicate/delete bars; a wrong chord names its bar", `"${quickError}"`);
 
-  // Timeline: bars, repeats, reorder, duplicate, delete, total length
-  const rows = () => B.page.locator('[aria-label="Sections in the song"] > li');
-  await B.page.getByLabel("Bars Main A (section 1)").fill("4");
-  await B.page.getByLabel("Repeat Main B (section 5)").selectOption("2");
-  // The default arrangement (R17C) is Main A · Fill A · Main A · Fill B · Main B; this walk-through keeps its older shape
-  // Main A · Fill A · Main B · Fill B · Main A by moving sections with the same controls a student has.
-  await B.page.getByRole("button", { name: "Move Main B (section 5) up", exact: true }).click();
-  await B.page.getByRole("button", { name: "Move Main B (section 4) up", exact: true }).click();
-  await B.page.getByRole("button", { name: "Move Fill B (section 5) up", exact: true }).click();
-  await B.page.getByLabel("Bars Main A (section 5)").fill("4");
-  await B.page.getByRole("button", { name: "Duplicate Fill A (section 2)", exact: true }).click();
+  // Timeline: bars, repeats, reorder, duplicate, delete, total length (R18B: Available Sections row + Section popup replace the list)
+  const rows = () => B.page.locator('[data-testid="timeline-strip"] [data-block]');
+  const openSection = async index => { await rows().nth(index).click(); await B.page.getByTestId("section-popup").waitFor(); };
+  while (await rows().count()) { await openSection(0); await B.page.getByTestId("section-delete").click(); }
+  for (const type of ["main-a", "fill-a", "main-b", "fill-b", "main-a"]) await B.page.getByTestId(`add-${type}`).click();
+  await openSection(0); await B.page.getByTestId("section-bars").fill("4"); await B.page.keyboard.press("Escape");
+  await openSection(2); await B.page.getByTestId("section-repeat").selectOption("2"); await B.page.keyboard.press("Escape");
+  await openSection(4); await B.page.getByTestId("section-bars").fill("4"); await B.page.keyboard.press("Escape");
+  await openSection(1);
+  assert.match(await B.page.getByTestId("section-fixed").innerText(), /lasts 1 bar/, "Fill keeps the Style's one-bar length");
+  await B.page.getByTestId("section-duplicate").click();
   assert.equal(await rows().count(), 6);
-  await B.page.getByRole("button", { name: "Move Fill A (section 3) down", exact: true }).click();
-  assert.equal(await rows().nth(3).getAttribute("data-section-type"), "fill-a");
-  await B.page.getByRole("button", { name: "Delete Fill A (section 4)", exact: true }).click();
+  await openSection(2); await B.page.getByTestId("section-delete").click();
   assert.equal(await rows().count(), 5);
   const order = await rows().evaluateAll(items => items.map(item => item.getAttribute("data-section-type")));
   assert.deepEqual(order, ["main-a", "fill-a", "main-b", "fill-b", "main-a"]);
   const lengthText = await B.page.getByTestId("song-length").innerText();
   assert.match(lengthText, /Total: 18 bars/);
-  const fillFixed = await rows().nth(1).locator(".as-fixed").innerText();
-  assert.equal(fillFixed, "1 bar", "Fill keeps the Style's one-bar length");
-  check("Arrangement Timeline: Main length, repeat ×2, duplicate, reorder, delete; Fill keeps its pattern length; total length shown", `${order.join(" → ")} · ${lengthText}`);
+  check("Arrangement Timeline: Main length, repeat ×2, duplicate, delete via the Section popup; Fill keeps its pattern length; total length shown", `${order.join(" → ")} · ${lengthText}`);
 
   // ==== 4. Play: sections and chords follow; live mixer; meters; loop; stop ======================================================
   await B.page.getByTestId("tempo").fill("200");
@@ -505,7 +512,7 @@ try {
   await shot(B.page, "r07-01-desktop-playing-global");
 
   // Loop the selected section
-  await B.page.getByRole("button", { name: "Select Main B (section 3)", exact: true }).click();
+  await B.page.locator('[data-testid="timeline-strip"] [data-block]').nth(2).click(); await B.page.getByTestId("section-popup").waitFor(); await B.page.keyboard.press("Escape"); // R18B: selecting = clicking the block (the Select buttons are gone)
   await B.page.getByTestId("loop-mode").selectOption("section");
   const looped = await observe(B.page, 7000);
   const loopedSections = [...new Set(looped.slice(10).map(sample => sample.section.replace(/ \(pass \d\)/, "")))];
@@ -542,7 +549,7 @@ try {
 
   // ==== 5. Section Mode + transpose =========================================================================================
   await B.page.getByTestId("mode-section").click();
-  await B.page.getByRole("tab", { name: "Main B · 3", exact: true }).click();
+  await B.page.locator('[data-testid="timeline-strip"] [data-block]').nth(2).click(); await B.page.getByTestId("section-popup").waitFor(); await B.page.keyboard.press("Escape"); // R18B: the section tabs are gone; the Section is picked on the Timeline
   await quick(B.page, "Em | Am7");
   // With Em the fixture bass part climbs above its 03D sound's range and the Admin did not allow stretching samples for it:
   // only that track is left out (shown on its strip), the song still plays, and the student's own Mute is untouched.
@@ -557,7 +564,7 @@ try {
     assert(rangeNote.includes(pop.tracks.find(track => track.id === row.id)?.label ?? row.id), `${row.id} named in the notice`);
   }
   assert.equal(await B.page.getByTestId("play").isDisabled(), false, "the rest of the song still plays");
-  await B.page.getByRole("button", { name: "Select Main B (section 3)", exact: true }).click();
+  await B.page.locator('[data-testid="timeline-strip"] [data-block]').nth(2).click(); await B.page.getByTestId("section-popup").waitFor(); await B.page.keyboard.press("Escape"); // R18B: selecting = clicking the block (the Select buttons are gone)
   await B.page.getByTestId("loop-mode").selectOption("section");
   await play(B.page);
   const sectionRun = await observe(B.page, 5000);
@@ -568,7 +575,11 @@ try {
   await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
   await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2");
-  assert.deepEqual(await B.page.locator(".as-bar[data-bar] .as-chord b").allInnerTexts(), ["F#m", "Bm7"]);
+  { // R18B: read from the Chord Track blocks (the lane shows every Section, so check this Section's two chords moved up and the old ones are gone)
+    const shownChords = new Set(await B.page.locator('[data-testid="chord-block"]').allInnerTexts());
+    assert(shownChords.has("F#m") && shownChords.has("Bm7"), `transposed chords shown: ${[...shownChords]}`);
+    assert(!shownChords.has("Em") && !shownChords.has("Am7"), "the original chords are no longer shown");
+  }
   await play(B.page);
   const transposed = await observe(B.page, 4000);
   const transposedChords = distinct(transposed, "chord");
@@ -609,14 +620,14 @@ try {
   await B.page.getByTestId("studio-welcome").waitFor();
   await menuItem(B.page, "open-project");
   await B.page.getByTestId("open-dialog").getByRole("button", { name: "Open Bài Pop của em", exact: true }).click();
-  await B.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await B.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   assert.equal(await B.page.getByTestId("project-title").inputValue(), "Bài Pop của em");
   assert.equal(await B.page.getByTestId("save-state").innerText(), "✓ Saved");
   assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true");
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2");
   assert.equal(await B.page.getByTestId("tempo").inputValue(), "200");
   assert.match(await B.page.getByTestId("song-length").innerText(), /Total: 18 bars/);
-  await B.page.getByRole("tab", { name: "Main B · 3", exact: true }).click();
+  await B.page.locator('[data-testid="timeline-strip"] [data-block]').nth(2).click(); await B.page.getByTestId("section-popup").waitFor(); await B.page.keyboard.press("Escape"); // R18B: the section tabs are gone; the Section is picked on the Timeline
   assert.equal(await quickText(B.page), "Em | Am7");
   await B.page.getByTestId("mode-global").click();
   assert.equal(await quickText(B.page), "C | Am, F@3 | Dm7 | G/B, G7@4");
@@ -777,7 +788,7 @@ try {
   await T.page.getByTestId("open-dialog").getByRole("button", { name: "Close", exact: true }).click();
   assert.equal(await S(T.page).getAttribute("data-layout"), "medium");
   await loadStyleDialog(T.page, "Fixture Waltz R07");
-  await T.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await T.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(T.page, "tablet 1024");
   await shot(T.page, "r07-07-tablet-1024");
   await T.page.getByTestId("open-mixer").click();
@@ -789,7 +800,7 @@ try {
   await openStudio(P);
   assert.equal(await S(P.page).getAttribute("data-layout"), "narrow");
   await loadStyleDialog(P.page, "Fixture Jazz R07");
-  await P.page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await P.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(P.page, "phone 390 (harmony)");
   await play(P.page);
   await P.page.waitForTimeout(1000);

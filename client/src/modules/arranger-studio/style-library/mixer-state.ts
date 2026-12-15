@@ -14,6 +14,7 @@ export function persistentMixer(mixer: MixerSettings): MixerSettings {
   return {
     masterGainDb: mixer.masterGainDb,
     tracks: Object.fromEntries(Object.entries(mixer.tracks).map(([id, mix]) => [id, mix.solo ? { ...mix, solo: false } : mix])),
+    ...(mixer.arrangerBus ? { arrangerBus: { ...mixer.arrangerBus, solo: false } } : {}),
   };
 }
 
@@ -24,6 +25,7 @@ const same = (a: TrackMix | undefined, b: TrackMix | undefined) => !!a && !!b &&
 /** True when two mixers would sound the same and would be stored the same (Solo ignored: it is never stored). */
 export function sameStoredMixer(a: MixerSettings, b: MixerSettings): boolean {
   if (a.masterGainDb !== b.masterGainDb) return false;
+  if (!same({ ...(a.arrangerBus ?? neutralMix), solo: false }, { ...(b.arrangerBus ?? neutralMix), solo: false })) return false;
   const left = persistentMixer(a).tracks;
   const right = persistentMixer(b).tracks;
   const ids = new Set([...Object.keys(left), ...Object.keys(right)]);

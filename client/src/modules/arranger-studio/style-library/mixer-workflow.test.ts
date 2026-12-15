@@ -111,15 +111,16 @@ describe("Sampler listening taps", () => {
     expect(new Sampler(context, {} as SoundBank, [track("0:2")], mixer({})).levels()).toBeUndefined();
   });
 
-  it("one analyser per track plus one for the master; a live mix change reuses the same buses and applies Solo and Mute at the faders", () => {
+  it("one analyser per track plus one for the Arranger Bus and one for the master; a live mix change reuses the same buses and applies Solo and Mute at the faders", () => {
     const { context, created } = fakeContext({ peak: 0 });
     const sampler = new Sampler(context, {} as SoundBank, [track("0:2"), track("0:3")], mixer({}));
-    expect(created.analysers).toBe(3);
+    expect(created.analysers).toBe(4); // R18B: tracks + Arranger Bus + master (was tracks + master)
     const gainsBefore = created.gains.length;
     sampler.setMix(mixer({ "0:2": { gainDb: -6, pan: 0, mute: false, solo: true }, "0:3": neutralMix }));
     expect(created.gains.length).toBe(gainsBefore);
-    const [master, first, second] = created.gains;
+    const [master, arrangerBus, first, second] = created.gains;
     expect(master.gain.value).toBeCloseTo(10 ** (-9 / 20), 6);
+    expect(arrangerBus.gain.value).toBe(1);
     expect(first.gain.value).toBeCloseTo(10 ** (-6 / 20), 6);
     expect(second.gain.value).toBe(0);
     sampler.setMix(mixer({ "0:2": { gainDb: -6, pan: 0, mute: true, solo: false }, "0:3": neutralMix }));

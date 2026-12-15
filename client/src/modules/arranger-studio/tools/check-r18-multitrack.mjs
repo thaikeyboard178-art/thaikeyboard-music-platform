@@ -238,7 +238,7 @@ async function openStudioWithStyle(page) {
   await S(page).waitFor({ timeout: 60000 });
   await loadStyleDialog(page, "Fixture Pop R18", { timeout: 30000 });
   await page.getByTestId("style-banner").filter({ hasText: "Fixture Pop R18" }).waitFor({ timeout: 30000 });
-  await page.getByTestId("chord-editor").waitFor({ timeout: 30000 });
+  await page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
 }
 async function chords(page, text) {
   if (!(await page.getByTestId("quick-text").isVisible().catch(() => false))) await page.getByTestId("quick-open").click();
@@ -288,7 +288,10 @@ try {
     await P.getByTestId(kind === "midi" ? "add-midi-track" : "add-audio-track").click();
     await P.waitForFunction(n => document.querySelectorAll('[data-lane="rec"]').length === n + 1, before.length);
     const id = (await laneIds()).find(x => !before.includes(x));
-    await P.getByTestId("insp-name").fill(name);
+    // R18B: the name is edited on the Track List itself (double-click), not in the Inspector.
+    await P.getByTestId(`track-name-${id}`).dblclick();
+    await P.getByTestId(`track-rename-${id}`).fill(name);
+    await P.getByTestId(`track-rename-${id}`).press("Enter");
     return id;
   }
   async function recordPass(notes, barFrom = 2, barTo = 4) {
@@ -319,10 +322,12 @@ try {
   // 5-6. MIDI Piano
   await P.getByTestId("tempo").fill("90");
   const piano = await addTrack("midi", "Piano");
+  await menuItem(P, "menu-midi-settings"); // R18B: MIDI connection lives in Tools > MIDI Settings
   await P.getByTestId("midi-connect").click();
   await P.getByTestId("midi-input").waitFor();
   await P.getByTestId("midi-latency").fill("10");
   assert.equal(await P.getByTestId("midi-latency").inputValue(), "10");
+  await P.keyboard.press("Escape");
   await P.getByTestId(`arm-${piano}`).click();
   assert.equal(await P.getByTestId("record").isDisabled(), false, "Record enabled once a track is armed");
   await recordPass([60, 64, 67]);
@@ -332,17 +337,19 @@ try {
   check("Steps 5-6: MIDI Piano track created, armed, recorded; one MIDI Clip with notes");
   // 7-8. MIDI Strings while hearing Piano
   const strings = await addTrack("midi", "Strings");
-  const options = await P.getByTestId("insp-instrument").locator("option").allInnerTexts();
-  const pick = options.find(name => /string|violin/i.test(name)) ?? options[1];
-  await P.getByTestId("insp-instrument").selectOption({ label: pick });
+  await P.getByTestId(`track-sound-${strings}`).click(); // R18B: the sound is chosen right on the Track List
+  await P.getByTestId("sound-search").fill("violin");
+  await P.locator('[data-testid^="sound-"]:not([data-testid^="sound-listen"]):not([data-testid="sound-selector"]):not([data-testid="sound-search"])').first().click();
+  await P.keyboard.press("Escape");
   await P.getByTestId(`arm-${strings}`).click();
   assert.equal(await P.getByTestId(`arm-${piano}`).getAttribute("aria-pressed"), "false", "only one MIDI track armed");
   await recordPass([55, 59, 62]);
   await clipsIn(strings).first().waitFor({ timeout: 15000 });
   assert.equal(await clipsIn(piano).count(), 1, "the Piano clip is untouched (no overwrite)");
-  check("Steps 7-8: MIDI Strings recorded as an overdub; the Piano clip is untouched", pick);
+  check("Steps 7-8: MIDI Strings recorded as an overdub; the Piano clip is untouched", "violin");
   // 9-10. Audio Guitar
   const guitar = await addTrack("audio", "Guitar");
+  await P.getByTestId("toggle-inspector").click(); // R18B: the Inspector is closed by default
   await P.getByTestId("audio-connect").click();
   await P.getByTestId("audio-device").waitFor({ timeout: 20000 });
   await P.getByTestId("audio-latency").fill("12");
@@ -393,8 +400,10 @@ try {
   await P.getByTestId("mute-" + vocal).click();
   await P.getByTestId("solo-" + strings).click();
   await P.getByTestId("solo-" + strings).click();
+  await P.getByTestId("mixer-tab-project").click(); // R18B: the student's tracks are on the Project Mixer tab
   const groups = await P.locator('[data-testid^="mixer-group-"]').evaluateAll(list => list.map(el => el.getAttribute("data-testid")));
   assert(groups.includes("mixer-group-midi") && groups.includes("mixer-group-audio"), `mixer groups: ${groups}`);
+  await P.getByTestId("mixer-tab-arranger").click();
   await P.getByTestId("lane-chords").scrollIntoViewIfNeeded();
   const chordLayout = await P.getByTestId("track-scroll").evaluate(scroller => {
     const initial = scroller.scrollTop;
@@ -484,7 +493,8 @@ try {
   check("Project export carries the audio data itself (2 assets embedded), not only a pointer to IndexedDB", `${Object.keys(pf.assets).length} assets`);
   // 19. Simple <-> Studio
   await menuItem(P, "menu-view-simple");
-  assert.equal(await P.getByTestId("track-area").count(), 0, "Simple shows no multitrack tools");
+  // R18B: Simple is built on the same Timeline (Chord + Arranger tracks), but has no recording tools.
+  assert.equal(await P.locator('[data-lane="rec"], [data-testid="add-midi-track"], [data-testid="add-audio-track"]').count(), 0, "Simple shows no multitrack tools");
   assert.equal(await P.getByTestId("record").count(), 0, "Simple shows no Record button");
   await menuItem(P, "menu-view-studio");
   await P.getByTestId("track-area").waitFor();
@@ -522,8 +532,7 @@ try {
   assert.equal(await metroOn(), metroBefore);
   assert.equal(await metro().getAttribute("data-tip-keys"), "B", "the tooltip shows the new key");
   // typing in a text box must not trigger commands
-  await P.getByTestId("insp-name").first().focus().catch(() => undefined);
-  const nameBox = P.getByTestId("insp-name");
+  const nameBox = P.locator('[data-testid^="track-rename-"]');
   if (await nameBox.count()) { await nameBox.focus(); await P.keyboard.type("bb"); await nameBox.press("Control+a"); await nameBox.press("Backspace"); assert.equal(await metroOn(), metroBefore, "typing in a text box does not trigger keys"); await P.getByTestId("track-area").click({ position: { x: 5, y: 5 } }).catch(() => undefined); }
   // reload: the choice is remembered
   await P.reload();
@@ -619,11 +628,13 @@ try {
   }
   await deviceCase("dev-nomidi", "unsupported", undefined, async page => {
     await page.getByTestId("add-midi-track").click();
+    await menuItem(page, "menu-midi-settings");
     await page.getByTestId("midi-unsupported").waitFor({ timeout: 10000 });
     check("No Web MIDI in the browser: the Inspector says so and nothing crashes", (await page.getByTestId("midi-unsupported").innerText()).slice(0, 90));
   });
   await deviceCase("dev-midi-denied", "denied", undefined, async page => {
     await page.getByTestId("add-midi-track").click();
+    await menuItem(page, "menu-midi-settings");
     await page.getByTestId("midi-connect").click();
     await page.getByTestId("midi-denied").waitFor({ timeout: 10000 });
     assert.equal(await page.getByTestId("record").isDisabled(), true, "Record stays disabled");
@@ -634,6 +645,7 @@ try {
     navigator.mediaDevices.getUserMedia = reject;
   }, async page => {
     await page.getByTestId("add-audio-track").click();
+    await page.getByTestId("toggle-inspector").click();
     await page.getByTestId("audio-connect").click();
     await page.getByTestId("audio-denied").waitFor({ timeout: 10000 });
     assert.equal(await page.getByTestId("record").isDisabled(), true, "Record stays disabled");
@@ -641,8 +653,10 @@ try {
   });
   await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();
+    await menuItem(page, "menu-midi-settings");
     await page.getByTestId("midi-connect").click();
-    await page.getByTestId("insp-arm").click();
+    await page.keyboard.press("Escape");
+    await page.locator('[data-testid^="arm-"]').first().click();
     await page.waitForFunction(() => !document.querySelector('[data-testid="record"]')?.hasAttribute("disabled"), null, { timeout: 15000 });
     await page.getByTestId("record").click();
     await waitForBar(page, 1, 2);

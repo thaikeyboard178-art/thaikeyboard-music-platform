@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { t, useLang } from "./i18n";
 import type { StudioSectionType } from "../model";
-import { formatTime, maxMainBars, maxRepeat, type SectionCapability, type StudioSection, type TimelineEntry } from "./project";
+import type { SectionCapability, StudioSection, TimelineEntry } from "./project";
 
 export interface TimelineEditorProps {
   readonly entries: readonly TimelineEntry[];
@@ -17,6 +17,8 @@ export interface TimelineEditorProps {
   readonly progress?: number;
   readonly playingSection?: string;
   readonly onSeekSection: (id: string) => void;
+  /** R18B · a click (or right-click) on a block opens its popup right there. */
+  readonly onOpen?: (id: string, anchor: DOMRect) => void;
 }
 
 /** What is being dragged: a new Section from the palette, or a Section already on the Timeline. */
@@ -153,14 +155,15 @@ export function useSectionDrag(props: TimelineEditorProps) {
 
 export type SectionDrag = ReturnType<typeof useSectionDrag>;
 
-/** The Section buttons: click adds at the end, drag drops where wanted. */
+/** Available Sections: one button per Section the Style really has, in the Section's own colour. Click adds at the end; drag drops where wanted. */
 export function SectionPalette({ ctl }: { readonly ctl: SectionDrag }) {
   const { props, begin, justDragged } = ctl;
-  return <div className="as-add-sections" role="group" aria-label={t("Sections")} data-testid="section-palette">
-    {props.capabilities.map(capability => <button key={capability.type} type="button" className={`t-${capability.type}`} data-testid={`add-${capability.type}`}
-      data-tip={capability.label} data-tip-body="Click to add at the end of the Timeline, or drag it where you want it."
+  return <div className="as-add-sections" role="group" aria-label={t("Available Sections")} data-testid="section-palette">
+    <span className="as-add-label">{t("Sections")}</span>
+    {props.capabilities.map(capability => <button key={capability.type} type="button" className={`as-add-section t-${capability.type}`} data-testid={`add-${capability.type}`}
+      aria-label={t("Add {name}", { name: capability.label })} data-tip={capability.label} data-tip-body="Click to add at the end of the Arranger Track, or drag it where you want it."
       onPointerDown={event => begin(event, () => ({ kind: "new", type: capability.type, label: capability.label, x: 0, y: 0 }))}
-      onClick={() => { if (!justDragged.current) props.onAdd(capability.type); }}>＋ {capability.label}</button>)}
+      onClick={() => { if (!justDragged.current) props.onAdd(capability.type); }}><i className="as-dot" aria-hidden="true">●</i>{capability.label}</button>)}
   </div>;
 }
 
@@ -171,14 +174,16 @@ export function SectionPalette({ ctl }: { readonly ctl: SectionDrag }) {
 export function SectionStrip({ ctl, pxPerBar }: { readonly ctl: SectionDrag; readonly pxPerBar?: number }) {
   const { props, strip, drag, begin, justDragged, marker } = ctl;
   const total = Math.max(1, props.totalBars);
-  return <div className={`as-strip${pxPerBar ? " is-scaled" : ""}`} ref={strip} role="list" aria-label={t("Timeline")} data-testid="timeline-strip" style={pxPerBar ? { width: total * pxPerBar } : undefined}>
-    {props.entries.map(entry => <button key={entry.section.id} type="button" role="listitem" data-block data-section-id={entry.section.id}
+  return <div className={`as-strip${pxPerBar ? " is-scaled" : ""}`} ref={strip} role="list" aria-label={t("Timeline")} data-testid="timeline-strip" data-dragging={drag ? "" : undefined} style={pxPerBar ? { width: total * pxPerBar } : undefined}>
+    {props.entries.map(entry => <button key={entry.section.id} type="button" role="listitem" data-block data-section-id={entry.section.id} data-section-type={entry.section.type}
       className={`as-block t-${entry.section.type}${props.selected === entry.section.id ? " is-selected" : ""}${!entry.available ? " is-missing" : ""}${props.playingSection === entry.section.id ? " is-playing" : ""}${drag?.kind === "move" && drag.id === entry.section.id ? " is-lifted" : ""}`}
       style={pxPerBar ? { flex: "0 0 auto", width: entry.bars * pxPerBar - 3 } : { flexGrow: entry.bars, flexBasis: `${entry.bars / total * 100}%` }}
-      data-tip={entry.label} data-tip-body={t("Bar {from}–{to}. Drag to reorder; double-click to jump there.", { from: entry.startBar, to: entry.endBar })}
-      aria-label={`${entry.label}, bars ${entry.startBar} to ${entry.endBar}`}
+      data-tip={entry.label} data-tip-body={t("Bar {from}–{to}. Click to edit, drag to reorder, double-click to jump there.", { from: entry.startBar, to: entry.endBar })}
+      aria-label={t("{name}, bars {from} to {to}", { name: entry.label, from: entry.startBar, to: entry.endBar })}
       onPointerDown={event => begin(event, () => ({ kind: "move", id: entry.section.id, label: entry.label, x: 0, y: 0 }))}
-      onClick={() => { if (!justDragged.current) props.onSelect(entry.section.id); }} onDoubleClick={() => props.onSeekSection(entry.section.id)}>
+      onClick={event => { if (justDragged.current) return; props.onSelect(entry.section.id); props.onOpen?.(entry.section.id, event.currentTarget.getBoundingClientRect()); }}
+      onContextMenu={event => { event.preventDefault(); props.onSelect(entry.section.id); props.onOpen?.(entry.section.id, event.currentTarget.getBoundingClientRect()); }}
+      onDoubleClick={() => props.onSeekSection(entry.section.id)}>
       <b>{entry.label}</b>
       <small>{entry.section.repeat > 1 ? `${entry.bars / entry.section.repeat}×${entry.section.repeat}` : entry.bars} {t(entry.bars === 1 ? "bar" : "bars")}</small>
       <em>{entry.startBar === entry.endBar ? entry.startBar : `${entry.startBar}–${entry.endBar}`}</em>
@@ -189,55 +194,9 @@ export function SectionStrip({ ctl, pxPerBar }: { readonly ctl: SectionDrag; rea
   </div>;
 }
 
-/** The same operations as buttons (bars, repeat, move, duplicate, delete) for the keyboard. */
-export function SectionRows({ ctl }: { readonly ctl: SectionDrag }) {
-  const { props, sections, update, move, duplicate } = ctl;
-  return <>
-    <ol className="as-section-rows" aria-label={t("Sections in the song")}>
-      {props.entries.map((entry, index) => {
-        const { section } = entry;
-        const capability = props.capabilities.find(item => item.type === section.type);
-        const name = `${entry.label} (section ${index + 1})`;
-        return <li key={section.id} data-section-id={section.id} data-section-type={section.type} className={`${props.selected === section.id ? "is-selected" : ""}${!entry.available ? " is-missing" : ""}`}>
-          <button type="button" className={`as-dot t-${section.type}`} aria-label={`Select ${name}`} onClick={() => props.onSelect(section.id)} />
-          <span className="as-row-name"><b>{entry.label}</b><small>{t("bars {from}–{to}", { from: entry.startBar, to: entry.endBar })}{!entry.harmony ? ` · ${t("drums only")}` : ""}</small></span>
-          {!entry.available ? <span className="as-error">This Style has no {entry.label}</span> : capability?.flexible
-            ? <label className="as-num">{t("Bars")}<input type="number" min={1} max={maxMainBars} aria-label={`Bars ${name}`} value={section.bars ?? capability.patternBars}
-              onChange={event => { const value = Math.round(Number(event.target.value)); if (value >= 1 && value <= maxMainBars) update(section.id, { bars: value }); }} /></label>
-            : <span className="as-fixed">{capability?.patternBars ?? 1} {(capability?.patternBars ?? 1) === 1 ? "bar" : "bars"}</span>}
-          <label className="as-num">{t("Repeat")}<select aria-label={`Repeat ${name}`} value={section.repeat} onChange={event => update(section.id, { repeat: Number(event.target.value) })}>
-            {Array.from({ length: maxRepeat }, (_, i) => i + 1).map(count => <option key={count} value={count}>×{count}</option>)}</select></label>
-          <span className="as-row-tools">
-            <button type="button" aria-label={t("Move {name} up", { name })} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-            <button type="button" aria-label={t("Move {name} down", { name })} disabled={index === sections.length - 1} onClick={() => move(index, 1)}>↓</button>
-            <button type="button" aria-label={t("Duplicate {name}", { name })} onClick={() => duplicate(index)}>⧉</button>
-            <button type="button" aria-label={t("Delete {name}", { name })} onClick={() => props.onChange(sections.filter(item => item.id !== section.id))}>✕</button>
-          </span>
-        </li>;
-      })}
-    </ol>
-    {props.entries.length === 0 && <p className="as-empty">{t("Timeline is empty. Add a Main A to start.")}</p>}
-  </>;
-}
-
 /** The floating block that follows the pointer during a drag. */
 export function DragGhost({ ctl }: { readonly ctl: SectionDrag }) {
   const { drag, props } = ctl;
   if (!drag) return null;
   return <div className={`as-drag-ghost t-${drag.kind === "new" ? drag.type : props.entries.find(entry => entry.section.id === drag.id)?.section.type ?? "main-a"}`} style={{ left: drag.x, top: drag.y }} aria-hidden="true" data-testid="drag-ghost">{drag.label}</div>;
-}
-
-export function TimelineEditor(props: TimelineEditorProps) {
-  const ctl = useSectionDrag(props);
-  const { drag } = ctl;
-  return <div className={`as-timeline${drag ? " is-dragging" : ""}`} data-testid="timeline" data-dragging={drag ? drag.kind : undefined}>
-    <div className="as-panel-head">
-      <h2>{t("Timeline")}</h2>
-      <p className="as-total" data-testid="song-length">{t("Total:")} <b>{props.totalBars}</b> {t("bars")}{props.totalSeconds !== undefined && <> · <b>{formatTime(props.totalSeconds)}</b></>}</p>
-    </div>
-    <SectionPalette ctl={ctl} />
-    <SectionStrip ctl={ctl} />
-    <SectionRows ctl={ctl} />
-    <DragGhost ctl={ctl} />
-  </div>;
 }
