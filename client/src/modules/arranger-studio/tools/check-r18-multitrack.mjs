@@ -321,6 +321,8 @@ try {
   const piano = await addTrack("midi", "Piano");
   await P.getByTestId("midi-connect").click();
   await P.getByTestId("midi-input").waitFor();
+  await P.getByTestId("midi-latency").fill("10");
+  assert.equal(await P.getByTestId("midi-latency").inputValue(), "10");
   await P.getByTestId(`arm-${piano}`).click();
   assert.equal(await P.getByTestId("record").isDisabled(), false, "Record enabled once a track is armed");
   await recordPass([60, 64, 67]);
@@ -343,6 +345,8 @@ try {
   const guitar = await addTrack("audio", "Guitar");
   await P.getByTestId("audio-connect").click();
   await P.getByTestId("audio-device").waitFor({ timeout: 20000 });
+  await P.getByTestId("audio-latency").fill("12");
+  assert.equal(await P.getByTestId("audio-latency").inputValue(), "12");
   await P.getByTestId(`arm-${guitar}`).click();
   await P.getByTestId("record").click();
   await waitForBar(P, 4);
@@ -368,6 +372,12 @@ try {
   await P.waitForTimeout(100);
   const startAfter = Number(await clipsIn(piano).first().getAttribute("data-start"));
   assert(startAfter > startBefore, "clip moved later");
+  const inspectorBottom = P.getByTestId("insp-clip").locator("button").last();
+  await inspectorBottom.scrollIntoViewIfNeeded();
+  assert(await inspectorBottom.isVisible());
+  const bounds = await inspectorBottom.boundingBox();
+  const transport = await P.getByTestId("studio-transport").boundingBox();
+  assert(bounds.y + bounds.height <= transport.y + 1, "Inspector's final action can scroll above the Transport");
   await clipsIn(piano).first().scrollIntoViewIfNeeded();
   const box = await clipsIn(piano).first().boundingBox();
   await P.mouse.move(box.x + 10, box.y + box.height / 2);
@@ -385,6 +395,19 @@ try {
   await P.getByTestId("solo-" + strings).click();
   const groups = await P.locator('[data-testid^="mixer-group-"]').evaluateAll(list => list.map(el => el.getAttribute("data-testid")));
   assert(groups.includes("mixer-group-midi") && groups.includes("mixer-group-audio"), `mixer groups: ${groups}`);
+  await P.getByTestId("lane-chords").scrollIntoViewIfNeeded();
+  const chordLayout = await P.getByTestId("track-scroll").evaluate(scroller => {
+    const initial = scroller.scrollTop;
+    scroller.scrollTop = scroller.scrollHeight;
+    const ruler = scroller.querySelector('[data-testid="ruler"]').getBoundingClientRect();
+    const label = scroller.querySelector('[data-testid="lane-chords"] b').getBoundingClientRect();
+    const result = { scrolled: scroller.scrollTop > 0, rulerBottom: ruler.bottom, labelTop: label.top };
+    scroller.scrollTop = initial;
+    return result;
+  });
+  assert(chordLayout.scrolled && chordLayout.labelTop >= chordLayout.rulerBottom, "sticky ruler never covers the chord label");
+  const meterHeight = await P.getByTestId("studio-mixer").locator(".as-strips .level-meter").first().evaluate(meter => meter.clientHeight);
+  assert(meterHeight >= 9, "track meter leaves room for the CLIP label");
   await shot(P, "r18-step14-mixer");
   check("Step 14: Mixer has Arranger / MIDI / Audio groups; Mute and Solo toggle on a Recording Track");
   // 15-17. Save, reload, reopen, verify
@@ -409,6 +432,12 @@ try {
   assert.equal((await laneIds()).length, 4);
   assert.equal(await P.locator('[data-lane="rec"] [data-testid="clip"]').count(), 4);
   await P.locator('[data-testid="waveform"]').first().waitFor({ timeout: 20000 });
+  const audioClips = P.locator('[data-testid="clip"][data-clip-kind="audio"]');
+  await P.getByTestId("tempo").fill("92");
+  await P.waitForFunction(() => document.querySelectorAll('[data-testid="clip"][data-clip-kind="audio"].is-blocked').length === 2);
+  await P.getByTestId("tempo").fill("90");
+  await P.waitForFunction(() => document.querySelectorAll('[data-testid="clip"][data-clip-kind="audio"].is-blocked').length === 0);
+  assert.equal(await audioClips.count(), 2, "restoring the recorded tempo keeps both audio clips");
   const after = await stored();
   assert.equal(JSON.stringify(after.clips.map(c => [c.trackId, c.startTick, c.kind])), sizeBefore);
   await shot(P, "r18-step17-reopened");
@@ -428,6 +457,9 @@ try {
   assert.notDeepEqual(bk.subarray(44, 20000), wav.subarray(44, 20000), "the mixdown differs from the backing-only export");
   if (!(await P.getByTestId("export-dialog").isVisible())) await menuItem(P, "export-menu");
   await P.getByTestId("export-format-mp3").check();
+  const mp3Credit = P.getByTestId("mp3-credit");
+  assert.match(await mp3Credit.innerText(), /LAME[\s\S]*LGPL/);
+  assert.equal(await mp3Credit.getByRole("link").getAttribute("href"), "https://lame.sourceforge.net/");
   const [mp3Dl] = await Promise.all([P.waitForEvent("download", { timeout: 240000 }), P.getByTestId("export-wav-all").click()]);
   const mp3Path = resolve(output, "mixdown.mp3"); await mp3Dl.saveAs(mp3Path);
   const mp3 = readFileSync(mp3Path);

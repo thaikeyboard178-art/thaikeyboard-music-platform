@@ -5,7 +5,7 @@
 //
 //   node check-r17c-defaults.mjs <output-dir-outside-the-repo>   (same environment variables as check-r17b-ux.mjs)
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -31,8 +31,6 @@ assert(output, "Pass an output directory (outside the repository).");
 assert(process.env.ARRANGER_CORE_SOUND_ASSETS, "Set ARRANGER_CORE_SOUND_ASSETS to the Core Sound Library 03D sample directory.");
 mkdirSync(output, { recursive: true });
 const persist = resolve(output, "persist");
-const fixtures = new URL("../style-lab/fixtures/", import.meta.url);
-const fixture = name => fileURLToPath(new URL(name, fixtures));
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 const report = { origin, checks: [], consoleErrors: [], ignoredConsole: [], screenshots: [], observations: {} };
@@ -294,9 +292,19 @@ async function noOverflow(page, label) {
   assert(await page.getByTestId("play").isVisible() || await page.getByTestId("pause").isVisible(), `${label}: Play reachable`);
 }
 
+const sixSectionFixture = resolve(output, "r17c-six-sections.sty");
+execFileSync("python3", ["-B", "-c", `
+import runpy, sys
+from pathlib import Path
+fixture = runpy.run_path(sys.argv[1])["make_fixture"]
+sections = fixture.__globals__["SECTIONS"]
+sections.insert(0, ("Intro A", 1))
+sections.append(("Ending A", 1))
+Path(sys.argv[2]).write_bytes(fixture(False))
+`, fileURLToPath(new URL("./make-sff-lab-fixtures.py", import.meta.url)), sixSectionFixture]);
 const cases = [
-  { key: "pop", genre: "Pop", meter: "4/4", file: fixture("lab-original-sff2.sty"), name: "Fixture Pop R07", category: "Pop", first: "Verse",
-    mapping: { "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B" }, adminChords: "C | Dm | Em | F", outOfRange: ["0:2"] },
+  { key: "pop", genre: "Pop", meter: "4/4", file: sixSectionFixture, name: "Fixture Pop R17C", category: "Pop", first: "Verse",
+    mapping: { Intro: "Intro A", "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B", Outro: "Ending A" }, adminChords: "C | Dm | Em | F", outOfRange: ["0:2"] },
 ];
 
 let failure;
@@ -364,11 +372,13 @@ try {
   };
   const shape = project => project.sections.map(section => `${section.type}${section.bars ? `:${section.bars}` : ""}${section.repeat > 1 ? `x${section.repeat}` : ""}`);
   const controls = async page => ({ loop: await page.getByTestId("loop-mode").inputValue(), countIn: await page.getByTestId("count-in").inputValue() });
-  // The Pop fixture publishes no Intro/Outro (only Main A/B and both Fills): a Style's missing sections are skipped, as before. The 14-bar
-  // arrangement with Intro and Outro is proven on a Style that has them in project.test.ts.
-  const has = type => style.sections.includes(type);
-  const studioShape = ["intro", "main-a:3", "fill-a", "main-a:3", "fill-b", "main-b:4", "outro"].filter(item => has(item.split(":")[0]));
-  const studioBars = studioShape.reduce((sum, item) => sum + (item.includes(":") ? Number(item.split(":")[1]) : 1), 0);
+  const snapshot = async page => {
+    const [download] = await Promise.all([page.waitForEvent("download"), menuItem(page, "export-project-menu")]);
+    return JSON.parse(readFileSync(await download.path(), "utf8"));
+  };
+  assert.deepEqual([...style.sections].sort(), ["fill-a", "fill-b", "intro", "main-a", "main-b", "outro"]);
+  const studioShape = ["intro", "main-a:3", "fill-a", "main-a:3", "fill-b", "main-b:4", "outro"];
+  const studioBars = 14;
   const simpleShape = ["main-a:3", "fill-a", "main-b:3", "fill-b"];
 
   // 1. Studio Mode (desktop default): a new project starts with the 14-bar song, Loop OFF, Count-in OFF.
@@ -376,18 +386,18 @@ try {
   await chooseStyle(B.page, style.name);
   assert.equal(await B.page.getByTestId("mode-studio-ui").getAttribute("aria-pressed"), "true", "desktop starts in Studio Mode");
   assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" });
-  const studio1 = await savedNow(B.page);
+  const studio1 = await snapshot(B.page);
   assert.deepEqual(shape(studio1), studioShape);
   assert.equal(studio1.loop.mode, "off");
   assert.equal(studio1.countInBars, 0);
   assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Total:\\s*${studioBars}\\s*bars`));
-  check("Studio Mode default: Intro 1 · Main A 3 · Fill A 1 · Main A 3 · Fill B 1 · Main B 4 · Outro 1 (sections the Style lacks are skipped), Loop OFF, Count-in OFF", shape(studio1).join(" · "));
+  check("Studio Mode default: Intro 1 · Main A 3 · Fill A 1 · Main A 3 · Fill B 1 · Main B 4 · Outro 1, Loop OFF, Count-in OFF", shape(studio1).join(" · "));
 
   // 2. Switching to Simple on an untouched project gives the Simple start: 8 bars, Loop ON, Count-in 1 bar, no Intro/Outro.
   await B.page.getByTestId("mode-simple-ui").click();
   await B.page.getByTestId("count-in").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "song", countIn: "1" });
-  const simple1 = await savedNow(B.page);
+  const simple1 = await snapshot(B.page);
   assert.deepEqual(shape(simple1), simpleShape);
   assert.equal(simple1.loop.mode, "song");
   assert.equal(simple1.countInBars, 1);
@@ -409,7 +419,7 @@ try {
     if (sample.chord === "Count-in") { seenCount = true; if (started) countAfterStart += 1; }
     const bar = barOf(sample);
     if (seenCount && bar > 0 && sample.chord !== "Count-in") started = true;
-    if (started && last >= 7 && bar === 1) wrapped = true;
+    if (started && last === 8 && bar === 1) wrapped = true;
     if (bar) last = bar;
     await B.page.waitForTimeout(60);
   }
@@ -425,24 +435,30 @@ try {
   await B.page.getByTestId("mode-studio-ui").click();
   await B.page.getByTestId("loop-mode").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" });
-  assert.deepEqual(shape(await savedNow(B.page)), studioShape);
+  assert.deepEqual(shape(await snapshot(B.page)), studioShape);
 
   // 5. Studio playback stops by itself after the Outro (tempo raised only to keep the test short).
   await B.page.getByTestId("tempo").fill("300");
   await B.page.getByTestId("tempo").blur();
   await B.page.getByTestId("play").click();
   const barsSeen = new Set();
+  let heardOutro = false;
   const studioEnd = Date.now() + 40000;
   let stopped = false;
   let reachedPlaying = false;
   while (Date.now() < studioEnd) {
     const phase = await B.page.getByTestId("studio-transport").getAttribute("data-phase");
-    if (phase === "playing") { reachedPlaying = true; barsSeen.add(barOf(await now(B.page))); }
+    if (phase === "playing") {
+      reachedPlaying = true;
+      const position = await now(B.page);
+      barsSeen.add(barOf(position));
+      if (barOf(position) === studioBars && position.section === "Outro") heardOutro = true;
+    }
     if (reachedPlaying && phase !== "playing" && phase !== "loading") { stopped = true; break; }
     await B.page.waitForTimeout(50);
   }
   assert(stopped, "Studio playback ends by itself");
-  assert(Math.max(...barsSeen) >= studioBars - 1, `playback reached the end of the arrangement (bars ${[...barsSeen].join(",")})`);
+  assert(heardOutro, `playback reached Outro at bar 14 (bars ${[...barsSeen].join(",")})`);
   assert(Math.max(...barsSeen) <= studioBars, "it does not play past the last bar");
   await B.page.waitForTimeout(600);
   const after = await now(B.page);
@@ -486,6 +502,11 @@ try {
   await menuItem(B.page, "new-project");
   await B.page.getByTestId("loop-mode").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" }, "New Project in Studio Mode starts from the Studio defaults");
+  const savedDefault = await savedNow(B.page);
+  await B.page.getByTestId("mode-simple-ui").click();
+  assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" }, "saving an untouched project keeps its settings when switching modes");
+  assert.deepEqual(shape(await snapshot(B.page)), studioShape);
+  assert.deepEqual((await stored(B.page)).find(project => project.id === savedDefault.id), savedDefault);
   check("A saved project opens exactly as saved (sections, Loop, Count-in) in either mode; New Project starts from the current mode's defaults", `${savedTitle}`);
 
 } catch (error) {

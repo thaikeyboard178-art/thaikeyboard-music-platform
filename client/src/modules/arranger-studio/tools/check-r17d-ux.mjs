@@ -3,7 +3,7 @@
 //
 //   node check-r17d-ux.mjs <output-dir-outside-the-repo>   (same environment variables as check-r17b-ux.mjs)
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -296,9 +296,19 @@ async function noOverflow(page, label) {
 
 const popCase = { key: "pop", genre: "Pop", meter: "4/4", file: fixture("lab-original-sff2.sty"), name: "Fixture Pop R07", category: "Pop", first: "Verse",
     mapping: { "Main A": "Verse", "Main B": "Chorus", "Fill A": "Turn A", "Fill B": "Turn B" }, adminChords: "C | Dm | Em | F", outOfRange: ["0:2"] };
+const sixSectionFixture = resolve(output, "r17d-six-sections.sty");
+execFileSync("python3", ["-B", "-c", `
+import runpy, sys
+from pathlib import Path
+fixture = runpy.run_path(sys.argv[1])["make_fixture"]
+sections = fixture.__globals__["SECTIONS"]
+sections.insert(0, ("Intro A", 1))
+sections.append(("Ending A", 1))
+Path(sys.argv[2]).write_bytes(fixture(False))
+`, fileURLToPath(new URL("./make-sff-lab-fixtures.py", import.meta.url)), sixSectionFixture]);
 const cases = [
   popCase,
-  { ...popCase, key: "pop2", name: "Fixture Pop Two R17D" },
+  { ...popCase, key: "pop2", name: "Fixture Pop Two R17D", file: sixSectionFixture, mapping: { ...popCase.mapping, Intro: "Intro A", Outro: "Ending A" } },
   { key: "waltz", genre: "Waltz", meter: "3/4", file: fixture("lab-original-lantern-waltz.sty"), name: "Fixture Waltz R07", category: "Waltz", first: "Lantern Walk",
     mapping: { "Main A": "Lantern Walk", "Main B": "Lantern Rise", "Fill A": "Little Turn", "Fill B": "Final Turn" }, adminChords: "Fmaj7 | Fm7", outOfRange: [], voices: true, allowIn: ["Fill A", "0:11"] },
 ];
@@ -457,21 +467,21 @@ try {
   check("Simple and Studio show the same Timeline Editor (strip, palette, list)", `Studio ${studioTypes.join(",")} · Simple ${simpleTypes.join(",")}`);
 
   // ==== 5. Mouse drag and drop =======================================================================================================
-  async function dragPalette(type, targetIndex, { half = "before", hold = false } = {}) {
-    const from = await P.getByTestId(`add-${type}`).boundingBox();
-    const blocks = await P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => { const r = item.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
-    const sb = await strip.boundingBox();
+  async function dragPalette(type, targetIndex, { hold = false, page = P } = {}) {
+    const from = await page.getByTestId(`add-${type}`).boundingBox();
+    const blocks = await page.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => { const r = item.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+    const sb = await page.getByTestId("timeline-strip").boundingBox();
     let x;
     if (targetIndex <= 0) x = (blocks[0]?.x ?? sb.x) + 4;
     else if (targetIndex >= blocks.length) x = blocks.at(-1).x + blocks.at(-1).w - 4;
     else x = blocks[targetIndex].x + 3;
     const y = sb.y + sb.height / 2;
-    await P.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-    await P.mouse.down();
-    await P.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 4 });
-    await P.mouse.move(x, y, { steps: 12 });
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 4 });
+    await page.mouse.move(x, y, { steps: 12 });
     if (hold) return { x, y };
-    await P.mouse.up();
+    await page.mouse.up();
     return { x, y };
   }
   const before = await typesOf();
@@ -734,11 +744,9 @@ try {
   await P.getByTestId("mode-global").scrollIntoViewIfNeeded(); // the hover itself would scroll the page and hide the tip
   await P.mouse.move(2, 2); // the page scrolled under a resting pointer: move it away so the hover really arrives
   await P.getByTestId("mode-global").hover();
-  await P.getByTestId("tooltip").waitFor();
-  assert.ok((await P.getByTestId("tooltip").innerText()).includes("One chord loop that runs through the whole Timeline."), "Global Chords tooltip");
+  await P.getByTestId("tooltip").filter({ hasText: "One chord loop that runs through the whole Timeline." }).waitFor();
   await P.getByTestId("mode-section").hover();
-  await P.waitForFunction(() => document.querySelector('[data-testid="tooltip"]')?.textContent?.includes("separate chord loop for each Section"), null, { timeout: 5000 });
-  assert.ok((await P.getByTestId("tooltip").innerText()).includes("A separate chord loop for each Section."), "Section Chords tooltip");
+  await P.getByTestId("tooltip").filter({ hasText: "A separate chord loop for each Section." }).waitFor();
   await P.mouse.move(5, 5);
   const chordPanel = await P.getByTestId("chord-editor").innerText();
   assert.ok(!/(Vòng hợp âm chạy liên tục|runs through the whole Timeline)/.test(chordPanel), "the long paragraph is gone from the panel");
@@ -776,6 +784,32 @@ try {
   await shot(P, "r17d-10-final");
   check("No status banner / long explanation left on the page", "");
 
+  const fullStyle = evidence.styles.pop2;
+  assert.deepEqual([...fullStyle.sections].sort(), ["fill-a", "fill-b", "intro", "main-a", "main-b", "outro"]);
+  const full = await actor(browserB, "member", "D-six-sections", { width: 1600, height: 1000 });
+  await openStudio(full);
+  await full.page.getByTestId("mode-simple-ui").click();
+  await chooseStyle(full.page, fullStyle.name);
+  const sectionRows = full.page.locator('[data-testid="timeline"] ol[aria-label="Sections in the song"] > li');
+  const order = () => sectionRows.evaluateAll(rows => rows.map(row => row.getAttribute("data-section-type")));
+  await sectionRows.first().waitFor();
+  assert.deepEqual(await order(), ["main-a", "fill-a", "main-b", "fill-b"]);
+  await dragPalette("intro", 0, { page: full.page });
+  await dragPalette("outro", 99, { page: full.page });
+  const sixSections = ["intro", "main-a", "fill-a", "main-b", "fill-b", "outro"];
+  assert.deepEqual(await order(), sixSections, "Simple accepts dragging Intro and Outro from a six-section Style");
+  await full.page.getByTestId("mode-studio-ui").click();
+  assert.deepEqual(await order(), sixSections, "Studio preserves the edited Simple timeline");
+  await full.page.getByTestId("project-title").fill("Six section test");
+  await full.page.getByTestId("save-project").click();
+  await full.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
+  await full.page.reload();
+  await full.page.getByTestId("menu-file").waitFor();
+  await menuItem(full.page, "open-project");
+  await full.page.getByTestId("open-dialog").getByRole("button", { name: "Open Six section test", exact: true }).click();
+  await sectionRows.first().waitFor();
+  assert.deepEqual(await order(), sixSections, "the six-section project reopens with the edited order");
+  check("Six-section Style: drag Intro and Outro in Simple, switch to Studio, then save and reopen the same arrangement", sixSections.join(" → "));
 
 } catch (error) {
   if (!error?.seedOnly) {

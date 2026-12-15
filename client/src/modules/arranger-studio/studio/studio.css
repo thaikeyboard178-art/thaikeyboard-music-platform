@@ -465,7 +465,7 @@
 .arranger-studio .as-strips .as-fader > span { display: none; }
 .arranger-studio .as-strips .as-fader output { text-align: left; font-size: 10.5px; color: var(--as-muted); }
 .arranger-studio .as-strips .as-ms button { min-height: 24px; min-width: 24px; padding: 0 6px; font-size: 11px; }
-.arranger-studio .as-strips .level-meter { height: 5px; }
+.arranger-studio .as-strips .level-meter { height: 10px; }
 .arranger-studio .as-master { padding: 6px 8px; gap: 3px; }
 
 /* Transport: the workstation controls */
@@ -745,6 +745,7 @@
 .arranger-studio .as-ta-head b { font-size: 12.5px; }
 .arranger-studio .as-ta-head small { color: var(--as-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arranger-studio .as-ta-rulerrow { position: sticky; top: 0; z-index: 6; min-height: 26px; background: var(--as-surface); }
+.arranger-studio .as-ta-row[data-lane="chords"] { position: sticky; top: 27px; z-index: 5; background: var(--as-sunken); }
 .arranger-studio .as-ta-corner { z-index: 7; color: var(--as-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
 .arranger-studio .as-ruler { position: relative; flex: 0 0 auto; height: 26px; cursor: pointer; background: var(--as-surface); }
 .arranger-studio .as-ruler-bar { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--as-line-strong); }

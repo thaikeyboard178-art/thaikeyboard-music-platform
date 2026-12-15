@@ -51,3 +51,10 @@ Hồi quy đầy đủ `r18b` (chạy lần đầu sau mọi sửa) — tất c�
 
 ## 5. Nhánh và an toàn
 Nhánh `mt-05v2-arranger-studio`. Không merge main, không deploy production (V42 giữ nguyên), không PR, không đổi hạ tầng dùng chung. Không có mẫu âm/ZIP/WAV trong Git. Codex cập nhật staging để nghiệm thu.
+
+## 6. Kiểm tra trước khi triển khai staging
+
+- Sửa CSS để Chord Track nằm ngay dưới thước ô khi cuộn và chữ CLIP không bị cắt trong Mixer. Kiểm tra ca cuộn tới cuối Inspector cho thấy nút thao tác cuối có thể đưa lên trên Transport. Banner thông báo vẫn chiếm chỗ và preset Standard Kit vẫn có thể báo CLIP ở +6 dB; mức gain, dữ liệu Style và xử lý audio giữ nguyên.
+- Giữ bản sửa của staging R17C để chuyển chế độ sau khi Save không tự thay cấu hình. R17C đạt 9/9 với fixture đủ sáu Section. Kiểm lại 24 ca R17D và ca kéo Intro/Outro, đổi chế độ, lưu rồi mở lại (xem Audit R17D).
+- Bổ sung vào kiểm thử R18 thay thế R09–R12: nhập offset MIDI/audio, audio clip bị chặn khi đổi tempo và mở khóa khi khôi phục tempo gốc, ghi công LGPL và liên kết LAME trong hộp xuất MP3. Các ca migration schema 1, thu và overdub, clip/waveform, Mixer, tệp dự án và xuất WAV/MP3/MIDI vẫn được kiểm bằng Chromium với thiết bị giả lập.
+- TypeScript, build Sites và smoke 5/5 đạt. Arranger Vitest đạt 588, bỏ qua 3. Không chạy lại toàn bộ 34 bước hồi quy trong đợt triển khai.

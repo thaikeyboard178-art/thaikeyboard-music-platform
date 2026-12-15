@@ -33,3 +33,9 @@ Nền: R17B đã nghiệm thu trên staging Sites V10 (checkpoint `3fd249b`). Ch
 - Lỗi: `check-r07-studio` — kịch bản cũ giả định mặc định cũ (Main A · Fill A · Main B · Fill B · Main A, mỗi đoạn 4 ô, Main B là đoạn 3). Đây là kỳ vọng của thiết kế cũ, không phải lỗi sản phẩm. Tôi sửa test: sau khi chọn Style, test dùng chính các nút ↑ và ô số ô của sinh viên để đưa timeline về hình dạng cũ rồi chạy tiếp các bước như trước (không đổi các kiểm tra phía sau).
 - Chạy lại `check-r07-studio`: lần sửa đầu (chỉ đổi số thứ tự đoạn) vẫn lỗi vì Main B nằm quá xa để nghe trong 9 giây; lần sửa thứ hai (sắp lại đoạn): 30/30 đạt, 0 lỗi console.
 - Chưa chạy lại cả 32 bước sau sửa test này; mã sản phẩm không đổi sau lần chạy đầu.
+
+## 6. Kiểm tra trước khi cập nhật staging
+
+- Sau khi Save thành công, dự án giữ bố cục và thiết lập hiện tại khi chuyển Simple/Studio, kể cả khi học viên chưa chỉnh gì trước khi lưu. Chỉ dự án mới, chưa lưu và chưa chỉnh sửa mới đổi theo bộ mặc định.
+- Chromium chạy lại `check-r17c-defaults` với fixture SFF2 nguyên bản đủ sáu Section trên D1 thử nghiệm. Kết quả 9/9, 0 lỗi console. Simple chạy Count-in một ô, lặp 8 → 1 mà không đếm lại. Studio phát tới Outro ở ô 14 rồi tự dừng. Đổi chế độ và mở lại đều giữ cấu hình dự án.
+- `check-r07-studio` chạy lại đạt 30/30, 0 lỗi console. TypeScript và build Sites đạt, smoke 5/5. Arranger Vitest đạt 543, bỏ qua 3. Chưa chạy lại toàn bộ 32 bước của Audit sau bản sửa lưu dự án.

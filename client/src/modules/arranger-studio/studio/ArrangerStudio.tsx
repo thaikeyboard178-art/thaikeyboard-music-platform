@@ -853,6 +853,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       const at = nowIso();
       const next: StudioProject = copy ? { ...project, id: newId("project"), title: `${project.title} (copy)`, createdAt: at, updatedAt: at } : { ...project, updatedAt: at };
       projects.save(next);
+      freshProject.current = undefined;
       setProject(next);
       setSavedKey(keyOf(next));
       tidyTakes(next);

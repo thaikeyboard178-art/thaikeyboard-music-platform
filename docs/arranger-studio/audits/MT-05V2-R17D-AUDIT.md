@@ -49,3 +49,9 @@ Giao diện đổi nhãn và bỏ cột Style nên 10 test Chromium cũ phải �
 - Không nghe được âm thanh; "phát đúng thứ tự" kiểm qua nhãn đoạn đang chạy và độ dài/marker MIDI, không phải nghe.
 - Một số nhãn còn tiếng Việt có chủ đích (mục 1). Admin/Style Manager vẫn tiếng Việt vì ngoài phạm vi.
 - Chưa triển khai staging: đẩy nhánh để Codex cập nhật.
+
+## 5. Nghiệm thu bổ sung trong R18
+
+- Chạy lại 24 ca Chromium R17D trên R18. Menu, Load Style, Header, Tooltip, Timeline, xuất MIDI và mở lại dự án đều đạt. Đồng bộ assertion Tooltip với nội dung sau khi chuyển hover.
+- Fixture SFF2 nguyên bản được bổ sung Intro và Outro, mỗi Section một ô. Chromium kiểm thêm kéo Intro và Outro vào đầu/cuối Timeline Simple, đổi sang Studio, lưu và tải lại. Thứ tự cả sáu Section giữ nguyên.
+- Ca bổ sung chạy riêng đạt sau khi đặt tên dự án rõ ràng trước khi lưu để chọn đúng mục khi mở lại.
