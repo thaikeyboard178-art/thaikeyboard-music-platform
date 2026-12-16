@@ -311,6 +311,7 @@ try {
   // 1-2. Studio Project + Load Style
   await loadStyleDialog(P, "Fixture Pop R18", { timeout: 30000 });
   await P.getByTestId("style-banner").filter({ hasText: "Fixture Pop R18" }).waitFor({ timeout: 30000 });
+  if (process.env.ARRANGER_TEST_PERSONAL) await (await import("./check-personal.mjs")).checkPersonal(P,origin,check);
   await menuItem(P, "menu-view-studio");
   await P.getByTestId("track-area").waitFor();
   assert.equal(await P.getByTestId("record").isDisabled(), true, "Record is disabled with no armed track");

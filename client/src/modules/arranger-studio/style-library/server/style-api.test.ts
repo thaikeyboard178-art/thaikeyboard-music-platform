@@ -455,6 +455,13 @@ it("R20 protects account revisions, slots, consent and the original revocation b
  expect((await accept()).status).toBe(404);
  expect((await call("GET",api+draft.data.styleId,{as:teacher})).status).toBe(404);
  expect((await call("GET","/api/admin/styles/"+draft.data.styleId+"/revisions/1")).data.document.rights.confirmed).toBe(false);
+ const route="/api/admin/styles/"+draft.data.styleId;
+ const revision=(await call("GET",route+"/revisions/1")).data;
+ const approved=await call("PUT",route+"/draft",{ifMatch:revision.styleVersion,body:{categoryId:"cat_pop",document:{...revision.document,rights:{basis:"permission",statement:"Test fixture license confirmed",confirmed:true}}}});
+ expect(approved.status,approved.text).toBe(200);
+ await publish(draft.data.styleId,1,approved.data.styleVersion);
+ expect((await call("GET",api+draft.data.styleId,{as:teacher})).data.document.meta.defaultTempoBpm).toBe(101);
+ expect((await call("GET",api+id,{as:member})).data.document.meta.defaultTempoBpm).toBe(119);
  expect((await save({action:"delete",id,revision:2})).status).toBe(200);
  expect((await save(create)).status).toBe(200);
  expect((await call("GET",api+id,{as:member})).status).toBe(404);
