@@ -365,7 +365,8 @@ describe("R18C practice harmony and exact length", () => {
       expect(describeTimeline(document.style, project.sections).at(-1)?.endBar).toBe(bars);
       expect(compiled.score.durationTicks).toBe(bars * compiled.score.barTicks);
       expect(loopRange(compiled, practice.loop)?.endTick).toBe(compiled.score.durationTicks);
-      expect(() => exportMidi({ score: compiled.score, mixer: effectiveMixer(document, project, new Set()), title: "Blues" })).not.toThrow();
+      const midi = exportMidi({ score: compiled.score, mixer: effectiveMixer(document, project, new Set()), title: "Blues", exactLength: true });
+      expect(inspectMidi(midi.bytes).endTicks).toEqual(Array(midi.tracks).fill(compiled.score.durationTicks));
       expect(project.globalProgression).toBe(progress);
     }
   });

@@ -24,6 +24,7 @@ export const gmDrumKeys: Readonly<Record<string, number>> = {
 export const gmPrograms: Readonly<Record<string, number>> = {
   piano: 0, "bright-piano": 1, rhodes: 4, "dx-electric-piano": 5, organ: 16, "rock-organ": 18, "nylon-guitar": 24, "steel-guitar": 25,
   guitar: 27, "electric-muted": 28, bass: 33, "synth-bass": 38, "viola-ensemble": 48, trumpet: 56, "synth-brass": 62, "tenor-sax": 66,
+  "trumpet-staccato": 56, "trombone-staccato": 57, "tenor-sax-staccato": 66, "tenor-sax-vibrato": 66,
   flute: 73, "synth-lead": 80, "warm-pad": 89,
 };
 
@@ -51,7 +52,7 @@ class Bytes {
 
 interface TimedMessage { readonly tick: number; readonly order: number; readonly bytes: readonly number[] }
 
-function chunk(messages: TimedMessage[]): number[] {
+function chunk(messages: TimedMessage[], endTick?: number): number[] {
   const body = new Bytes();
   let last = 0;
   for (const message of [...messages].sort((a, b) => a.tick - b.tick || a.order - b.order)) {
@@ -59,7 +60,7 @@ function chunk(messages: TimedMessage[]): number[] {
     body.push(...message.bytes);
     last = message.tick;
   }
-  body.varLen(0);
+  body.varLen(endTick === undefined ? 0 : endTick - last);
   body.push(0xff, 0x2f, 0x00);
   const length = body.data.length;
   return [0x4d, 0x54, 0x72, 0x6b, (length >>> 24) & 0xff, (length >>> 16) & 0xff, (length >>> 8) & 0xff, length & 0xff, ...body.data];
@@ -93,6 +94,8 @@ export interface MidiExportInput {
   readonly score: Arrangement;
   readonly mixer: MixerSettings;
   readonly title: string;
+  /** Preserve the complete practice loop, including silence after the last note. */
+  readonly exactLength?: boolean;
   /** Overrides the chord name written for a span (default: the name as heard, after transpose). */
   readonly chordName?: (raw: string) => string;
   readonly sectionName?: (engineSectionId: string) => string;
@@ -126,7 +129,8 @@ export function exportMidi(input: MidiExportInput): MidiExportResult {
     lastSection = name;
   }
   for (const span of score.chords) conductor.push(textMeta(span.startTick, 0x01, input.chordName?.(span.chord.rawSymbol) ?? span.chord.symbol, 2));
-  const chunks = [chunk(conductor)];
+  const endTick = input.exactLength ? score.durationTicks : undefined;
+  const chunks = [chunk(conductor, endTick)];
   const skipped = new Set<string>();
   const leftOut: string[] = [];
   let notes = 0;
@@ -166,13 +170,15 @@ export function exportMidi(input: MidiExportInput): MidiExportResult {
         list = [{ start: event.startTick, end: Math.max(event.startTick + PPQ / 8, Math.min(event.endTick, event.startTick + PPQ / 2)), key, velocity: event.velocity }];
       } else list = notesOf(event);
       for (const note of list) {
+        const end = endTick === undefined ? note.end : Math.min(note.end, endTick);
+        if (end <= note.start) continue;
         const velocity = Math.max(1, Math.min(127, Math.round(note.velocity)));
         // Note-off sorts before note-on at the same tick, so repeated notes on one key never swallow each other.
-        messages.push({ tick: note.start, order: 5, bytes: [0x90 | ch, note.key, velocity] }, { tick: note.end, order: 4, bytes: [0x80 | ch, note.key, 0] });
+        messages.push({ tick: note.start, order: 5, bytes: [0x90 | ch, note.key, velocity] }, { tick: end, order: 4, bytes: [0x80 | ch, note.key, 0] });
         notes++;
       }
     }
-    chunks.push(chunk(messages));
+    chunks.push(chunk(messages, endTick));
   }
   const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, (chunks.length >> 8) & 0xff, chunks.length & 0xff, (PPQ >> 8) & 0xff, PPQ & 0xff];
   return { bytes: Uint8Array.from([...header, ...chunks.flat()]), tracks: chunks.length, notes, skippedHits: [...skipped].sort(), leftOut };
@@ -192,6 +198,7 @@ export function inspectMidi(bytes: Uint8Array) {
   let tempo = 0;
   let timeSignature: [number, number] | undefined;
   const keys: Record<number, number[]> = {};
+  const endTicks: number[] = [];
   for (let track = 0; track < trackCount; track++) {
     if (tag(offset) !== "MTrk") throw new Error("Thiếu MTrk.");
     const length = view.getUint32(offset + 4);
@@ -220,7 +227,8 @@ export function inspectMidi(bytes: Uint8Array) {
         const size = readVar();
         const payload = bytes.slice(at, at + size);
         at += size;
-        if (type === 0x51) tempo = (payload[0] << 16) | (payload[1] << 8) | payload[2];
+        if (type === 0x2f) endTicks.push(tick);
+        else if (type === 0x51) tempo = (payload[0] << 16) | (payload[1] << 8) | payload[2];
         else if (type === 0x58) timeSignature = [payload[0], 2 ** payload[1]];
         else if (type >= 0x01 && type <= 0x06) texts.push({ tick, type, text: new TextDecoder().decode(payload) });
         continue;
@@ -240,5 +248,5 @@ export function inspectMidi(bytes: Uint8Array) {
     }
     offset = end;
   }
-  return { format, trackCount, division, noteOns, keys, texts, bpm: tempo ? Math.round(60_000_000 / tempo * 1000) / 1000 : 0, timeSignature };
+  return { format, trackCount, division, endTicks, noteOns, keys, texts, bpm: tempo ? Math.round(60_000_000 / tempo * 1000) / 1000 : 0, timeSignature };
 }

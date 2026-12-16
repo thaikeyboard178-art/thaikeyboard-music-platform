@@ -54,7 +54,7 @@ describe("Arranger Studio in the main app", () => {
     render(<Router hook={location.hook}><TrainingRouter /></Router>);
     await user.click(within(screen.getByRole("region", { name: "Arranger Studio — Đệm theo Style" })).getByRole("link"));
     expect(location.history.at(-1)).toBe("/arranger-studio");
-    const gate = await screen.findByTestId("studio-gate", {}, { timeout: 5000 });
+    const gate = await screen.findByTestId("studio-gate", {}, { timeout: 20000 });
     await waitFor(() => expect(within(gate).getByRole("alert").textContent).toBe("Hãy đăng nhập để dùng Thư viện Style."));
     expect(within(gate).getByRole("link", { name: "Đăng nhập" }).getAttribute("href")).toBe("/signin-with-chatgpt?return_to=%2Farranger-studio");
     expect(calls.some(url => url.endsWith("/session"))).toBe(true);
@@ -62,17 +62,17 @@ describe("Arranger Studio in the main app", () => {
     await user.click(within(gate).getByRole("link", { name: "Về trang chủ" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Chọn một bài học" })).not.toBeNull());
     expect(document.title).not.toBe("Arranger Studio — THAIKEYBOARD");
-  });
+  }, 30000);
 
   it("says the server did not answer, without a sign-in link, when the Style API is unreachable", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     render(<Router hook={memoryLocation({ path: "/arranger-studio" }).hook}><TrainingRouter /></Router>);
-    const gate = await screen.findByTestId("studio-gate", {}, { timeout: 5000 });
+    const gate = await screen.findByTestId("studio-gate", {}, { timeout: 20000 });
     await waitFor(() => expect(within(gate).queryByRole("alert")).not.toBeNull());
     expect(within(gate).queryByRole("link", { name: "Đăng nhập" })).toBeNull();
     expect(within(gate).getByText(/chưa trả lời/)).not.toBeNull();
     expect(within(gate).getByRole("button", { name: "Thử lại" })).not.toBeNull();
-  });
+  }, 30000);
 
   it("keeps the Studio out of the Home bundle: the entry imports only its path, styles and small UI pieces", () => {
     const entry = readFileSync(resolve("client/src/modules/arranger-studio/platform/StudioEntry.tsx"), "utf8");

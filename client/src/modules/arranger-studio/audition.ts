@@ -4,10 +4,10 @@ import { Sampler } from "./sampler";
 import { PlaybackSchedule, secondsPerTick } from "./schedule";
 import type { SoundBank } from "./sound-bank";
 
-export async function renderAudition(score: Arrangement, bank: SoundBank, mix: MixerSettings, sampleRate = 44100) {
+export async function renderAudition(score: Arrangement, bank: SoundBank, mix: MixerSettings, sampleRate = 44100, tailSeconds = 2.3) {
   const plan = new PlaybackSchedule(score, 0);
   const tickSeconds = secondsPerTick(score.tempoBpm);
-  const context = new OfflineAudioContext(2, Math.ceil((plan.firstLength * tickSeconds + 2.3) * sampleRate), sampleRate);
+  const context = new OfflineAudioContext(2, Math.ceil((plan.firstLength * tickSeconds + tailSeconds) * sampleRate), sampleRate);
   const sampler = new Sampler(context, bank, score.style.tracks, mix);
   for (const item of plan.between(0, plan.firstLength)) {
     sampler.schedule(item.event, item.start * tickSeconds, item.end * tickSeconds, item.cycle,

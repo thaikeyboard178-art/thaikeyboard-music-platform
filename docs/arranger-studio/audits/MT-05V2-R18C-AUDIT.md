@@ -9,6 +9,8 @@ Baseline GitHub `13aa96b1dbbc39c196cafde84c774d48371086da` on `mt-05v2-arranger-
 - Simple does not offer Intro or Outro. Opening a Studio project with an incompatible timeline preserves its structure. Entering Simple from that project offers an explicitly confirmed eight-bar practice copy. The original remains saved and its tracks and clips remain available on return.
 - A section progression longer than the section is still cut at playback time. That behavior no longer displays a long banner. Errors that prevent compilation are still shown.
 
+- Simple WAV and MP3 exports use the exact song duration without the preview tail. Simple MIDI sets each end-of-track marker at the selected loop boundary. Studio keeps its existing release tail and export behavior.
+
 ## Dance Kit
 
 The previous pack lacked Kick samples for GM 35/36. Legacy Dance note 32 used a single probe under `dance-snare`, also selected when mapping GM 38/40. The catalog data explained missing Kick coverage and the limited snare response. The reproduction did not identify a scheduler or sample-rate error. The replacement uses three original electronic Kick layers and three electronic Snare layers. The source generator produces mono 44.1 kHz with short fades, distinct transients and headroom. The old scratch, vinyl and hat entries remain at their original keys. Legacy `dance-snare` and standard `snare` events resolve to the same new Snare files.
@@ -36,4 +38,4 @@ The delta contains 70 files: 64 processed wind recordings and six generated drum
 
 ## Verification
 
-Pending final run.
+The application build, Sites build, TypeScript check and five Sites smokes were run against R18C. The browser checks use Chromium and an isolated D1 fixture. The final verification entry records the deployed Sites revision and the regression results.

@@ -1040,11 +1040,11 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       const song = { ...target, tempoBpm: project.tempoBpm };
       const skipped = part === "all" && unheardClips.length ? ` ${t("Not in the mix: {names}.", { names: unheardClips.map(clip => `"${clip.name}"`).join(", ") })}` : "";
       if (format === "mp3") {
-        const { blob, seconds, kbps } = await renderMp3(song, mixer, clips, done => setBusy(t("Encoding MP3… {percent}%", { percent: Math.round(done * 100) })));
+        const { blob, seconds, kbps } = await renderMp3(song, mixer, clips, done => setBusy(t("Encoding MP3… {percent}%", { percent: Math.round(done * 100) })), simpleMode);
         download(blob, `${safeFileBase(project.title)}${exportSuffix[part]}.mp3`);
         setNotice({ kind: "ok", text: t("Exported MP3 {what} ({time}, 44.1 kHz, {kbps} kbps stereo, {size} MB).", { what: t(exportName[part]), time: formatTime(seconds), kbps, size: (blob.size / 1048576).toFixed(1) }) + skipped });
       } else {
-        const { blob, seconds } = await renderWav(song, mixer, clips);
+        const { blob, seconds } = await renderWav(song, mixer, clips, simpleMode);
         download(blob, `${safeFileBase(project.title)}${exportSuffix[part]}.wav`);
         setNotice({ kind: "ok", text: t("Exported WAV {what} ({time}, 44.1 kHz, 16-bit stereo).", { what: t(exportName[part]), time: formatTime(seconds) }) + skipped });
       }
@@ -1059,7 +1059,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     const { target, mixer } = partOf(part);
     if (!target || !project || !mixer || !compiled) return;
     const labels = new Map(timeline.map(entry => [entry.section.id, entry.label]));
-    const result = exportMidi({ score: { ...target, tempoBpm: project.tempoBpm }, mixer, title: project.title,
+    const result = exportMidi({ score: { ...target, tempoBpm: project.tempoBpm }, mixer, title: project.title, exactLength: simpleMode,
       sectionName: id => labels.get(compiled.owner.get(id) ?? id) ?? id });
     download(new Blob([new Uint8Array(result.bytes)], { type: "audio/midi" }), `${safeFileBase(project.title)}${exportSuffix[part]}.mid`);
     const audioNames = part === "all" ? trackSet.recTracks.filter(track => track.kind === "audio").map(track => track.name) : [];

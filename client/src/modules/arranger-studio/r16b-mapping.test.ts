@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createCoreSoundPack } from "./core-sound-library";
+import { gmPrograms } from "./studio/midi-export";
 import { drumKeyEntry } from "./drum-key-map";
 import { chooseSample } from "./sound-bank";
 import { timbreGroupsOfProgram, functionScore, type PackForImport } from "./sff-style";
@@ -121,5 +122,12 @@ it("R18C plays independent Dance Kick and Snare layers at GM and legacy kit keys
       expect([20, 75, 120].map(velocity => chooseSample(dance.samples, hitEvent("snare", velocity), 0, false)?.sample.url))
         .toEqual(chosen.map(sample => sample?.sample.url));
     }
+  }
+});
+
+it("R18C exports the four recorded presets with their declared GM programs", () => {
+  for (const [id, program] of [["trumpet-staccato", 56], ["trombone-staccato", 57], ["tenor-sax-staccato", 66], ["tenor-sax-vibrato", 66]] as const) {
+    expect(gmPrograms[id]).toBe(program);
+    expect(pack.instruments[id].gmPrograms).toEqual([program]);
   }
 });

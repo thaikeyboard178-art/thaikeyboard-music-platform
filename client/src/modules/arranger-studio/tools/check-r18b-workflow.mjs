@@ -609,18 +609,21 @@ try {
   await noPageOverflow("Studio");
   check("Studio → Simple → Studio keeps the Recording Tracks and the chords; the page does not scroll");
 
-  const beforePractice = await blockNames();
-  await P.getByTestId("add-intro").click();
   const longStudio = await blockNames();
-  assert.equal(longStudio.length, beforePractice.length + 1);
+  await blocks().first().click();
+  await P.getByTestId("section-bars").fill("20");
+  await P.keyboard.press("Escape");
+  const studioBars = (await P.getByTestId("song-length").innerText()).match(/\d+/)[0];
+  assert(Number(studioBars) > 16);
   await menuItem(P, "menu-view-simple");
   await P.getByTestId("mode-simple-ui").waitFor();
   assert.deepEqual(await blockNames(), ["main-a", "fill-a", "main-b", "fill-b"]);
   assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8");
   await menuItem(P, "menu-view-studio");
   assert.deepEqual(await blockNames(), longStudio);
+  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], studioBars);
   assert.equal(await P.locator('[data-testid^="arm-"]').count(), 2);
-  check("R18C separate practice copy protects Studio Intro and recording tracks");
+  check("R18C separate practice copy protects a long Studio arrangement and recording tracks");
 
   // Bus mute is audible in the export: backing silent when the Bus is muted
   await P.getByTestId("save-project").click().catch(() => undefined);
