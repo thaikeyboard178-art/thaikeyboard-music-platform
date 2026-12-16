@@ -7,7 +7,7 @@
  */
 import { projectFormat, readProject, storedProject, type StudioProject } from "./project";
 import { fromPcm16, toPcm16, type TakeStore } from "./take-storage";
-import { usedAssets } from "./tracks";
+import { newTrackId, usedAssets } from "./tracks";
 
 export const storageNotice = "Dự án được lưu trong trình duyệt trên thiết bị này — chưa lưu lên máy chủ. Dùng “Xuất tệp dự án” để mang sang máy khác.";
 
@@ -145,6 +145,7 @@ export async function projectFileWithAssets(project: StudioProject, takes: Pick<
 /** Opens a project file (version 1 or 2) and puts its audio back into this device's take store. Returns the project and any audio the file lacked. */
 export async function readProjectFileWithAssets(text: string, newId: string, now: string, takes: Pick<TakeStore, "put" | "get"> | undefined): Promise<{ project: StudioProject; missing: string[] }> {
   const project = readProjectFile(text, newId, now);
+  const remap = new Map<string,string>();
   const raw = (JSON.parse(text) as { assets?: Record<string, FileAsset> }).assets ?? {};
   const missing: string[] = [];
   for (const id of usedAssets(project.clips)) {
@@ -152,10 +153,16 @@ export async function readProjectFileWithAssets(text: string, newId: string, now
     if (asset && typeof asset.pcm16 === "string" && Number.isSafeInteger(asset.sampleRate)) {
       const bytes = base64ToBytes(asset.pcm16);
       const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, Math.floor(bytes.byteLength / 2));
-      if (takes) await takes.put(id, fromPcm16(pcm), asset.sampleRate);
+      if (takes) {
+        // A file from another session can reuse an id held by a saved project or Undo.
+        const target = await takes.get(id) ? newTrackId("take") : id;
+        await takes.put(target, fromPcm16(pcm), asset.sampleRate);
+        if (target !== id) remap.set(id,target);
+      }
     } else if (!takes || !(await takes.get(id).catch(() => undefined))) {
       missing.push(id);
     }
   }
-  return { project, missing };
+  const clips = project.clips.map(c => c.kind === "audio" && remap.has(c.assetId) ? {...c,assetId:remap.get(c.assetId)!} : c);
+  return { project:{...project,clips}, missing };
 }

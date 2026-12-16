@@ -2,10 +2,10 @@
  * R18 · Key Commands of the Arranger Studio: one table of commands, their default keys, and the pure rules that turn a key press into a
  * command. The Studio decides which commands really exist (`available`); a key that has no working feature behind it does nothing.
  *
- * There is no Undo/Redo in the Studio (the project has no edit history), so no Undo/Redo command exists here.
+ * R19 editing commands are dispatched by selection and editor focus.
  */
 
-export const commandIds = ["play", "home", "record", "loop", "metronome", "mute", "solo", "save", "copy", "cut", "paste", "duplicate", "delete", "snap", "zoomIn", "zoomOut", "mixer"] as const;
+export const commandIds = ["selectTool","rangeTool","splitTool","glueTool","eraseTool","drawTool","quantize","undo","redo","redoAlt","play", "home", "record", "loop", "metronome", "mute", "solo", "save", "copy", "cut", "paste", "duplicate", "delete", "snap", "zoomIn", "zoomOut", "mixer"] as const;
 export type CommandId = (typeof commandIds)[number];
 
 export interface CommandInfo {
@@ -20,6 +20,16 @@ export interface CommandInfo {
 
 /** A combo is written `Ctrl+Shift+Z`: `Ctrl` means Control on Windows and Linux and Command on a Mac. Keys: one letter or digit, or a name. */
 export const commands: readonly CommandInfo[] = [
+  { id: "selectTool", label: "Select clips", group: "Edit", defaultKey: "1" },
+  { id: "rangeTool", label: "Range selection", group: "Edit", defaultKey: "2" },
+  { id: "splitTool", label: "Split clip", group: "Edit", defaultKey: "3" },
+  { id: "glueTool", label: "Glue clips", group: "Edit", defaultKey: "4" },
+  { id: "eraseTool", label: "Erase clip", group: "Edit", defaultKey: "5" },
+  { id: "drawTool", label: "Draw MIDI clip", group: "Edit", defaultKey: "8" },
+  { id: "quantize", label: "Quantize notes", group: "Edit", defaultKey: "Q" },
+  { id: "undo", label: "Undo", group: "Edit", defaultKey: "Ctrl+Z" },
+  { id: "redo", label: "Redo", group: "Edit", defaultKey: "Ctrl+Shift+Z" },
+  { id: "redoAlt", label: "Redo (alternate)", group: "Edit", defaultKey: "Ctrl+Y" },
   { id: "play", label: "Play / Stop", group: "Transport", defaultKey: "Space" },
   { id: "home", label: "Return to Start", group: "Transport", defaultKey: "Home" },
   { id: "record", label: "Record", group: "Transport", defaultKey: "R" },
@@ -46,7 +56,14 @@ export type KeyOverrides = Readonly<Partial<Record<CommandId, string>>>;
 
 export const defaultKeys: KeyMap = Object.fromEntries(commands.map(command => [command.id, command.defaultKey])) as KeyMap;
 
-export const keyMapOf = (overrides: KeyOverrides): KeyMap => ({ ...defaultKeys, ...overrides });
+export function keyMapOf(overrides: KeyOverrides): KeyMap {
+  const map = {...defaultKeys,...overrides};
+  // A saved R18 shortcut takes precedence over a newly introduced default.
+  for (const id of commandIds.filter(k=>k.endsWith("Tool")||k==="quantize")) {
+    if (!(id in overrides) && Object.values(overrides).includes(map[id])) map[id] = "";
+  }
+  return map;
+}
 
 // ---- combos --------------------------------------------------------------------------------------------------------------------
 
@@ -135,7 +152,7 @@ export type AssignResult = { readonly ok: true; readonly overrides: KeyOverrides
 
 /** Gives `id` the key `combo`. Refused when the browser keeps that key, or when another command already uses it. */
 export function assign(overrides: KeyOverrides, id: CommandId, combo: string): AssignResult {
-  if (combo && isReserved(combo)) return { ok: false, reason: "reserved" };
+  if (combo && isReserved(combo) && combo!==defaultKeys[id]) return { ok: false, reason: "reserved" };
   const map = keyMapOf(overrides);
   const other = combo ? commandsFor(map, combo).find(item => item !== id) : undefined;
   if (other) return { ok: false, reason: "conflict", with: other };
@@ -186,7 +203,7 @@ export function readOverrides(raw: string | null | undefined): KeyOverrides {
     const clean: Record<string, string> = {};
     for (const id of commandIds) {
       const combo = (value as Record<string, unknown>)[id];
-      if (typeof combo === "string" && combo.length <= 40 && (combo === "" || !isReserved(combo))) clean[id] = combo;
+      if (typeof combo === "string" && combo.length <= 40 && (combo === "" || combo===defaultKeys[id] || !isReserved(combo))) clean[id] = combo;
     }
     return tidy(clean);
   } catch { return {}; }

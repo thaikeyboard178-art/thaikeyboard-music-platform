@@ -172,6 +172,10 @@ function readMidi(bytes) {
       const a = bytes[at++];
       const b = bytes[at++];
       if (kind === 0x90 && b > 0) track.notes.push({ tick, key: a, velocity: b });
+      else if(kind===0x80||kind===0x90){
+        const on=track.notes.find(n=>n.key===a&&n.end===undefined);
+        if(on)on.end=tick;
+      }
     }
     tracks.push(track);
     offset = end;
@@ -371,6 +375,7 @@ try {
   await shot(P, "r18-step12-four-tracks");
   assert.equal((await laneIds()).length, 4);
   check("Steps 11-12: Audio Vocal recorded; four Recording Tracks exist");
+  await (await import("./check-edits.mjs")).checkEdits(P,clipsIn,piano,guitar,check);
   // 13. move a clip
   const clip = clipsIn(piano).first();
   const startBefore = Number(await clip.getAttribute("data-start"));
@@ -485,12 +490,13 @@ try {
   check("Step 18: WAV mixdown, backing WAV, MP3 mixdown and MIDI exported", `WAV peak ${mixPeak.toFixed(2)}, MP3 ${mp3.length} bytes, MIDI tracks ${tracks.map(t => `${t.name}:${t.notes.length}`).join(", ")}`);
   await P.keyboard.press("Escape");
   // project file with embedded audio
-  await P.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click().catch(() => undefined);
+  if(await P.getByTestId("export-dialog").isVisible()) await P.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
   const [pfDl] = await Promise.all([P.waitForEvent("download", { timeout: 60000 }), menuItem(P, "export-project-menu")]);
   const pfPath = resolve(output, "project.tkarranger.json"); await pfDl.saveAs(pfPath);
   const pf = JSON.parse(readFileSync(pfPath, "utf8"));
   assert(pf.assets && Object.keys(pf.assets).length === 2 && Object.values(pf.assets).every(a => a.pcm16.length > 1000), "project file embeds both audio recordings");
   check("Project export carries the audio data itself (2 assets embedded), not only a pointer to IndexedDB", `${Object.keys(pf.assets).length} assets`);
+  await (await import("./check-edits.mjs")).verifyEdits(P,pfPath,pf,tracks,check);
   // 19. Simple <-> Studio
   await menuItem(P, "menu-view-simple");
   // R18B: Simple is built on the same Timeline (Chord + Arranger tracks), but has no recording tools.
@@ -546,7 +552,8 @@ try {
   await P.getByTestId("keys-done").click();
   check("Step 20a: Key Commands — remap, reserved key refused, conflict reported, inert in dialog/typing, remembered after reload, Reset All");
   // 20b. Language: instant switch, remembered, playback not interrupted.
-  const studioKind = await P.getByTestId("menu-view-studio").count();
+  await menuItem(P, "open-project");
+  await P.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
   await P.getByTestId("play").click().catch(() => undefined);
   await P.waitForTimeout(600);
   await menuItem(P, "menu-preferences");
@@ -578,7 +585,6 @@ try {
   assert.doesNotMatch(await P.getByTestId("guide-article").innerText(), /[ăâđêôơư]/i, "the guide article is English again");
   await P.getByTestId("help-close").click();
   check("Step 20b: English ⇄ Tiếng Việt switches instantly, keeps playback, is remembered after reload, and the User Guide follows");
-  void studioKind;
   // ---- R18 acceptance part 2: an older (R17-era, schema 1) project, and device problems. SIMULATED devices only. ----
   const M = await actor(browserB, "member", "M-member", "keyboard", { width: 1440, height: 900 });
   const Q = M.page;

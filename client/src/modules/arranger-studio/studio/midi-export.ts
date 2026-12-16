@@ -56,11 +56,12 @@ function chunk(messages: TimedMessage[], endTick?: number): number[] {
   const body = new Bytes();
   let last = 0;
   for (const message of [...messages].sort((a, b) => a.tick - b.tick || a.order - b.order)) {
-    body.varLen(message.tick - last);
+    // SMF deltas are integers. Round absolute times once to prevent cumulative drift after edits.
+    body.varLen(Math.round(message.tick) - last);
     body.push(...message.bytes);
-    last = message.tick;
+    last = Math.round(message.tick);
   }
-  body.varLen(endTick === undefined ? 0 : endTick - last);
+  body.varLen(endTick === undefined ? 0 : Math.max(0, Math.round(endTick) - last));
   body.push(0xff, 0x2f, 0x00);
   const length = body.data.length;
   return [0x4d, 0x54, 0x72, 0x6b, (length >>> 24) & 0xff, (length >>> 16) & 0xff, (length >>> 8) & 0xff, length & 0xff, ...body.data];
@@ -174,7 +175,7 @@ export function exportMidi(input: MidiExportInput): MidiExportResult {
         if (end <= note.start) continue;
         const velocity = Math.max(1, Math.min(127, Math.round(note.velocity)));
         // Note-off sorts before note-on at the same tick, so repeated notes on one key never swallow each other.
-        messages.push({ tick: note.start, order: 5, bytes: [0x90 | ch, note.key, velocity] }, { tick: end, order: 4, bytes: [0x80 | ch, note.key, 0] });
+        messages.push({ tick: Math.round(note.start), order: 5, bytes: [0x90 | ch, note.key, velocity] }, { tick: Math.max(Math.round(end), Math.round(note.start) + 1), order: 4, bytes: [0x80 | ch, note.key, 0] });
         notes++;
       }
     }

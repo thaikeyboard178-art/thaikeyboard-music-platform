@@ -12,6 +12,10 @@ export interface GuideTopic {
 }
 
 export const guide: readonly GuideTopic[] = [
+  {id:"recording-edits",title:{en:"Edit recordings",vi:"Chỉnh sửa bản thu"},body:{
+    en:["In Studio use 1 Select, 2 Range, 3 Split, 4 Glue, 5 Erase, 8 Draw. Drag across a MIDI lane to draw a clip. Shift-click to select several clips. Drag an edge to resize.","Double-click a recording to edit. Click empty piano roll space to add notes, drag across notes to select, drag their ends to resize or drag velocity bars. Snap applies while dragging. Q moves selected starts by the chosen percentage. T means triplets.","Select audio and press Trim. Extend edges to recover the take. Glue joins contiguous slices of one take with matching gain, mute and fades. Audio stays at the recorded tempo."],
+    vi:["Trong Studio dùng 1 Chọn, 2 Chọn vùng, 3 Cắt, 4 Nối, 5 Xóa, 8 Vẽ. Kéo trên track MIDI để tạo clip. Shift và nhấp để chọn nhiều clip. Kéo mép để đổi độ dài.","Nhấp đúp bản thu để sửa. Nhấp ô trống để thêm nốt, kéo vùng để chọn, kéo đuôi nốt để đổi trường độ hoặc kéo thanh Velocity. Snap căn khi kéo. Q căn đầu nốt đã chọn theo phần trăm. T là liên ba.","Chọn vùng Audio rồi nhấn Trim. Kéo rộng mép để phục hồi. Nối các đoạn liền nhau cùng bản thu và cùng Gain, Mute, Fade. Audio giữ tempo lúc thu."]
+  }},
   { id: "modes", picture: "modes",
     title: { en: "Simple and Studio", vi: "Simple và Studio" },
     body: {
@@ -127,10 +131,10 @@ export const guide: readonly GuideTopic[] = [
     body: {
       en: ["**Edit ▸ Key Commands…** lists every shortcut. Search, press a new combination to change a key, Clear it, Reset one or Reset All. A key already in use is reported before it is taken.",
         "Defaults: Space Play/Stop · Home Return to Start · R Record · L Loop · C Metronome · X Mixer · M Mute · S Solo · G Snap · + / − Zoom · Ctrl/Cmd+S Save · Ctrl/Cmd+C/X/V Copy/Cut/Paste · Ctrl/Cmd+D Duplicate · Delete.",
-        "Keys do nothing while you type in a box, enter chords, use an input method or have a dialog open. There is no Undo/Redo in the Studio, so there is no key for it."],
+        "Keys do nothing while you type in a box, enter chords, use an input method or have a dialog open. Ctrl/Cmd+Z Undo · Ctrl/Cmd+Shift+Z Redo · Ctrl+Y Redo."],
       vi: ["**Edit ▸ Key Commands…** liệt kê mọi phím tắt. Tìm kiếm, bấm tổ hợp mới để đổi phím, Clear để bỏ phím, Reset một lệnh hoặc Reset All. Phím đang được dùng sẽ được báo trước khi lấy.",
         "Mặc định: Space Play/Stop · Home Về đầu · R Record · L Loop · C Metronome · X Mixer · M Mute · S Solo · G Snap · + / − Zoom · Ctrl/Cmd+S Lưu · Ctrl/Cmd+C/X/V Copy/Cut/Paste · Ctrl/Cmd+D Nhân đôi · Delete.",
-        "Phím không hoạt động khi bạn đang gõ vào ô, nhập hợp âm, dùng bộ gõ (IME) hoặc đang mở hộp thoại. Studio không có Undo/Redo nên không có phím cho việc đó."],
+        "Phím không hoạt động khi bạn đang gõ vào ô, nhập hợp âm, dùng bộ gõ (IME) hoặc đang mở hộp thoại. Ctrl/Cmd+Z hoàn tác · Ctrl/Cmd+Shift+Z hoặc Ctrl+Y làm lại."],
     } },
   { id: "prefs", picture: "prefs",
     title: { en: "Preferences and language", vi: "Preferences và ngôn ngữ" },

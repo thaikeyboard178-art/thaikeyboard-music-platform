@@ -1,3 +1,5 @@
+import {useRecordingEditor} from "./RecordingEditor"
+import {audioData,remember,travel,type HistoryState} from "./editing"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { resolveVariant } from "../ai-style/apply";
@@ -28,8 +30,8 @@ import { DragGhost, SectionPalette, SectionStrip, useSectionDrag } from "./Timel
 import { headWidth, TrackArea, zoomRange, type ChordLaneProps } from "./TrackArea";
 import { TrackInspector } from "./TrackInspector";
 import {
-  addClip, addTrack, armTrack, clipBlocked, clipEndTick, disarmTrack, duplicateClip, duplicateTrack, editTrack, lastClipTick, midiClipFromTake, midiExportable, mixerWithRecTracks,
-  moveClip, moveTrack, recordBlocked as armBlocked, recordStopTick, removeClip, removeTrack, renameClip, stripId, takeCount, usedAssets, withRecTracks,
+  addClip, addTrack, armTrack, clipBlocked, clipEndTick, disarmTrack, duplicateTrack, editTrack, lastClipTick, midiClipFromTake, midiExportable, mixerWithRecTracks,
+  moveClip, moveTrack, recordBlocked as armBlocked, recordStopTick, removeTrack, renameClip, stripId, takeCount, usedAssets, withRecTracks,
   type AudioClip, type Clip, type RecTrack, type TrackSet,
 } from "./tracks";
 import { mp3Credit, mp3CreditLink, mp3Kbps } from "./mp3";
@@ -163,7 +165,18 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const { setRoot, layout } = useLayout();
   const ui = useUiPrefs(layout === "narrow");
   const [workTab, setWorkTab] = useState<WorkTab>("song");
-  const [project, setProject] = useState<StudioProject>();
+  const [history,setHistory]=useState<HistoryState<StudioProject|undefined>>({past:[],present:undefined,future:[]})
+  const project=history.present
+  const setProject=(next?:StudioProject)=>setHistory({past:[],present:next,future:[]})
+  const gesture=useRef<number>(0)
+  useEffect(()=>{
+    const start=()=>{gesture.current++}
+    const key=(e:KeyboardEvent)=>{if(!e.repeat&&!(e.target instanceof HTMLInputElement&&["text","number"].includes(e.target.type)))start()}
+    window.addEventListener("focusin",start,true)
+    window.addEventListener("pointerdown",start,true)
+    window.addEventListener("keydown",key,true)
+    return ()=>{window.removeEventListener("focusin",start,true);window.removeEventListener("pointerdown",start,true);window.removeEventListener("keydown",key,true)}
+  },[])
   const [savedKey, setSavedKey] = useState<string>();
   const studioReturn = useRef<{ practiceId: string; studio: StudioProject }>(undefined);
   const [sectionIssue, setSectionIssue] = useState<string>();
@@ -210,7 +223,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const listening = useRef(false);
   const [pxPerBar, setPxPerBar] = useState(96);
   const [snapOn, setSnapOn] = useState(true);
-  const clipboard = useRef<Clip | undefined>(undefined);
+
 
   const baseDocument = styleState.status === "ready" ? styleState.document : undefined;
   // R16 · The Style the engine plays: the pinned Style, or its AI variant (the project's, or a candidate being auditioned).
@@ -316,7 +329,14 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const fullPlayed = useMemo(() => played && (simpleMode ? played : mixerWithRecTracks(played, trackSet, solo)), [played, trackSet, solo, simpleMode]);
   // Audio clips are heard only at the tempo they were recorded at and when their samples are on this device.
   const audioClips = useMemo(() => trackSet.clips.filter((clip): clip is AudioClip => clip.kind === "audio"), [trackSet]);
-  const assetOf = useCallback((id: string) => assets.get(id), [assets]);
+  const clipSamples=useMemo(()=>{
+    const result=new Map<string,Float32Array>()
+    for(const clip of audioClips){
+      const asset=assets.get(clip.assetId)
+      if(asset&&"samples" in asset) result.set(clip.id,audioData(clip,asset.samples))
+    }
+    return result
+  },[audioClips,assets])
   const playableClips = useMemo(() => project && !simpleMode ? audioClips.filter(clip => {
     const asset = assets.get(clip.assetId);
     return !!asset && "buffer" in asset && !!asset.buffer && !clipBlocked(clip, project.tempoBpm);
@@ -324,11 +344,14 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const blockedNotes = useMemo(() => project && !simpleMode ? audioClips.flatMap(clip => clipBlocked(clip, project.tempoBpm, t) ?? []) : [], [audioClips, project?.tempoBpm, simpleMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const heardScore = fullScore;
   const heardMixer = fullPlayed;
-  const clipsKey = playableClips.map(clip => `${clip.id}:${clip.startTick}:${clip.trackId}`).join("|");
+  const clipsKey = JSON.stringify(playableClips);
   const playerClips = useMemo(() => project ? playableClips.flatMap(clip => {
     const asset = assets.get(clip.assetId);
-    return asset && "buffer" in asset && asset.buffer
-      ? [{ trackId: stripId(clip.trackId), buffer: asset.buffer, startTick: clip.startTick, endTick: clipEndTick(clip, secondsPerTick(project.tempoBpm)) }] : [];
+    const samples=clipSamples.get(clip.id)
+    if(!asset||!("samples" in asset)||!samples)return []
+    const buffer=samples===asset.samples?asset.buffer:bufferOf(samples,asset.sampleRate)
+    return buffer
+      ? [{ trackId: stripId(clip.trackId), buffer, startTick: clip.startTick, endTick: clipEndTick(clip, secondsPerTick(project.tempoBpm)) }] : [];
   }) : [], [clipsKey, assets, project?.tempoBpm]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { player.setClips(playerClips); }, [player, playerClips]);
   // The samples of every audio clip come from this browser's storage when the project (or its clips) change.
@@ -376,7 +399,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const freshProject = useRef<string>(undefined);
   const edit = useCallback((change: (current: StudioProject) => StudioProject) => {
     freshProject.current = undefined;
-    setProject(current => current ? change(current) : current);
+    const group=gesture.current||undefined
+    setHistory(h=>h.present?remember(h,change(h.present),group):h);
   }, []);
   // A candidate belongs to one project and one pinned Style.
   useEffect(() => { setCandidate(undefined); setHearOriginal(false); setAiError(undefined); }, [project?.id, pinnedId]);
@@ -737,6 +761,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     const referenced = projects.list().flatMap(summary => {
       try { return [...usedAssets(projects.load(summary.id).clips)]; } catch { return []; }
     });
+    for(const p of [...history.past,...history.future,history.present])if(p)referenced.push(...usedAssets(p.clips))
+    referenced.push(...usedAssets(editor.copies))
     void collectTakes(takeStore, referenced, current ? [...usedAssets(current.clips)] : []).catch(() => undefined);
   }
 
@@ -776,14 +802,14 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     setSoundPick(undefined);
   }
   /** Plays a short chord with the sound, only while nothing else plays (the engine has one set of loaded sounds at a time). */
-  async function listenSound(trackId: string, instrumentId: string) {
+  async function listenSound(trackId: string, instrumentId: string, note?:number,v=92) {
     if (!fullScore || !played || !project || busyPlayer || session.current || listening.current) return;
     listening.current = true;
     try {
       const probe = editTrack(trackSet, trackId, { instrumentId });
       await player.prepare(withRecTracks(score!, probe, new Set([trackId])), project.tempoBpm, mixerWithRecTracks(played, probe, solo));
-      const voices = [60, 64, 67].map(key => player.monitor(stripId(trackId), key, 92));
-      await new Promise(done => window.setTimeout(done, 1300));
+      const voices = (note===undefined?[60,64,67]:[note]).map(key=>player.monitor(stripId(trackId),key,v));
+      await new Promise(done => window.setTimeout(done, note===undefined?1300:260));
       for (const voice of voices) player.monitorRelease(voice);
     } catch (error) {
       setNotice({ kind: "error", text: (error as Error).message });
@@ -801,40 +827,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     const strip = stripId(id);
     setSolo(current => { const next = new Set(current); if (next.has(strip)) next.delete(strip); else next.add(strip); return next; });
   }
-  function removeSelectedClip() {
-    if (!selectedClipData) return;
-    editTracks(set => removeClip(set, selectedClipData.id));
-    setSelectedClip(undefined);
-  }
-  function duplicateSelectedClip() {
-    if (!selectedClipData || !project) return;
-    const made = duplicateClip(trackSet, selectedClipData.id, secondsPerTick(project.tempoBpm));
-    editTracks(() => made.set);
-    if (made.clip) setSelectedClip(made.clip.id);
-  }
   function nudgeClip(ms: number) {
     if (!selectedClipData || !project) return;
     editTracks(set => moveClip(set, selectedClipData.id, selectedClipData.startTick + ms / 1000 / secondsPerTick(project.tempoBpm)));
-  }
-  function copyClip(cut = false) {
-    if (!selectedClipData) return;
-    clipboard.current = selectedClipData;
-    if (cut) removeSelectedClip();
-    setNotice({ kind: "info", text: t(cut ? "Cut \"{name}\". Move the playhead and press Paste." : "Copied \"{name}\". Move the playhead and press Paste.", { name: selectedClipData.name }) });
-  }
-  function pasteClip() {
-    const source = clipboard.current;
-    if (!source || !project || !score) return;
-    const target = trackSet.recTracks.find(track => track.id === selectedTrack && track.kind === source.kind) ?? trackSet.recTracks.find(track => track.id === source.trackId) ?? trackSet.recTracks.find(track => track.kind === source.kind);
-    if (!target) { setNotice({ kind: "error", text: t(source.kind === "midi" ? "There is no MIDI track to paste into." : "There is no Audio track to paste into.") }); return; }
-    const made: Clip = { ...source, id: newId("clip"), trackId: target.id, name: source.name.endsWith("(copy)") ? source.name : `${source.name} (copy)`, startTick: Math.max(0, Math.round(player.currentTick)) };
-    try {
-      editTracks(set => addClip(set, made));
-      setSelectedClip(made.id);
-      setSelectedTrack(target.id);
-    } catch (error) {
-      setNotice({ kind: "error", text: (error as Error).message });
-    }
   }
   const zoom = useMemo(() => ({
     in: () => setPxPerBar(value => Math.min(zoomRange[1], Math.round(value * zoomStep))),
@@ -930,7 +925,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       const next: StudioProject = copy ? { ...project, id: newId("project"), title: `${project.title} (copy)`, createdAt: at, updatedAt: at } : { ...project, updatedAt: at };
       projects.save(next);
       freshProject.current = undefined;
-      setProject(next);
+      if(copy)setProject(next);else setHistory(h=>({...h,present:next}));
       setSavedKey(keyOf(next));
       tidyTakes(next);
       setNotice({ kind: "ok", text: t(copy ? "Saved a copy “{title}” on this device (not on the server)." : "Saved “{title}” on this device (not on the server).", { title: next.title }) });
@@ -1025,7 +1020,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }
   const mixClips = useMemo((): ExportClip[] => project ? playableClips.flatMap(clip => {
     const asset = assets.get(clip.assetId);
-    return asset && "samples" in asset ? [{ samples: asset.samples, sampleRate: asset.sampleRate, startSeconds: clip.startTick * secondsPerTick(project.tempoBpm), trackId: stripId(clip.trackId) }] : [];
+    return asset && "samples" in asset ? [{ samples: clipSamples.get(clip.id)!, sampleRate: asset.sampleRate, startSeconds: clip.startTick * secondsPerTick(project.tempoBpm), trackId: stripId(clip.trackId) }] : [];
   }) : [], [playableClips, assets, project?.tempoBpm]); // eslint-disable-line react-hooks/exhaustive-deps
   const hasTracks = !simpleMode && trackSet.clips.length > 0;
   /** Audio clips that cannot be in a mixdown: wrong tempo, or their samples are not on this device. */
@@ -1220,19 +1215,28 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     onReset={() => edit(current => { const { mixer: _dropped, ...rest } = current; return rest; })} onClearClip={clear} />
     : <div className="as-mixer"><div className="as-panel-head"><h2>{t("Mixer")}</h2></div><p className="as-empty">{t("Choose a Style to see its tracks.")}</p></div>;
 
-  const trackAreaPanel = project && document && chordLane && <TrackArea simple={simple} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
+  const barSize=score?.barTicks??(project?meterBarTicks(project.style.meter):1920)
+  const goHistory=(redo:boolean)=>{if(rec)return;if(busyPlayer)stop();setHistory(h=>travel(h,redo))}
+  const editor=useRecordingEditor({
+    set:trackSet,selected:selectedClip,track:selectedTrack,projectId:project?.id,bar:barSize,spt:secondsPerTick(project?.tempoBpm??100),
+    tick:snapshot.tick,snapOn,locked:!!rec,edit:editTracks,select:id=>{setSelectedClip(id);if(id)setChordSel(undefined)},selectTrack:setSelectedTrack,
+    sample:c=>clipSamples.get(c.id),
+    audition:(key,v)=>{if(selectedRec?.instrumentId)void listenSound(selectedRec.id,selectedRec.instrumentId,key,v)},seek:seekTick,
+    undo:history.past.length&&!rec?()=>goHistory(false):undefined,redo:history.future.length&&!rec?()=>goHistory(true):undefined,toggleSnap:()=>setSnapOn(!snapOn)
+  })
+  const trackAreaPanel = project && document && chordLane && <TrackArea editing={editor} simple={simple} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
     {sectionIssue && <span role="status" tabIndex={0} className="as-warn" data-tip="Loop Length" data-tip-body={sectionIssue} aria-label={sectionIssue}>⚠</span>}</>}
     loopLength={{ bars: totalBars, options: loopLengths, onPick: setLoopLength }}
     totalBars={totalBars} barTicks={score?.barTicks ?? meterBarTicks(project.style.meter)} beatTicks={score?.beatTicks ?? meterUnitTicks(project.style.meter)} pxPerBar={pxPerBar}
     tick={source.current === "project" ? snapshot.tick : 0} playing={snapshot.phase === "playing"} loop={loop}
     onSeekTick={seekTick} arranger={<SectionStrip ctl={sectionDrag} pxPerBar={pxPerBar} />}
     tracks={simple ? noRecTracks : trackSet.recTracks} clips={simple ? noClips : trackSet.clips} secondsPerTick={secondsPerTick(project.tempoBpm)} tempoBpm={project.tempoBpm}
-    samplesOf={id => { const asset = assets.get(id); return !asset ? undefined : "samples" in asset ? asset.samples : "missing"; }}
+    samplesOf={clip => { const asset = assets.get(clip.assetId); return !asset ? undefined : "samples" in asset ? clipSamples.get(clip.id) : "missing"; }}
     armed={armed} solo={solo} muted={id => !!trackSet.recTracks.find(track => track.id === id)?.mix.mute} selectedTrack={selectedTrack} selectedClip={selectedClip} levels={levels}
     recording={rec && score ? { fromTick: rec.fromTick, trackIds: new Set(armedTracks.map(track => track.id)) } : undefined} recordingNow={!!rec}
-    snapTicks={score?.beatTicks ?? 480} snapOn={snapOn} onSnap={setSnapOn} inspectorOpen={inspectorOpen} onInspector={setInspectorOpen}
+    snapTicks={editor.step} snapOn={snapOn} onSnap={setSnapOn} inspectorOpen={inspectorOpen} onInspector={setInspectorOpen}
     onSelectTrack={id => { setSelectedTrack(id); }} onSelectClip={id => { setSelectedClip(id); if (id) setChordSel(undefined); }} onArm={toggleArm} onMute={toggleTrackMute} onSolo={toggleTrackSolo}
-    onMoveClip={(id, startTick, trackId) => editTracks(set => moveClip(set, id, startTick, trackId))} onAddTrack={addRecTrack}
+    onMoveClip={editor.move} onAddTrack={addRecTrack}
     onMoveTrack={(id, offset) => editTracks(set => moveTrack(set, id, set.recTracks.findIndex(track => track.id === id) + offset))} zoom={zoom}
     onPickSound={(trackId, anchor) => { setChordPop(undefined); setSectionPop(undefined); setSoundPick({ trackId, anchor }); }}
     onRenameTrack={(id, name) => editTracks(set => editTrack(set, id, { name }))} onColorTrack={(id, color) => editTracks(set => editTrack(set, id, { color }))}
@@ -1242,7 +1246,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     secondsPerTick={secondsPerTick(project.tempoBpm)} tempoBpm={project.tempoBpm} audioOffsetMs={audioLatencyMs} onAudioOffset={changeAudioLatency}
     onEditTrack={edits => selectedRec && editTracks(set => editTrack(set, selectedRec.id, edits))} onArm={() => selectedRec && toggleArm(selectedRec.id)}
     onRenameClip={name => selectedClipData && editTracks(set => renameClip(set, selectedClipData.id, name))}
-    onNudgeClip={nudgeClip} onDuplicateClip={duplicateSelectedClip} onDeleteClip={removeSelectedClip} onClose={() => setInspectorOpen(false)} />;
+    onNudgeClip={nudgeClip} onDuplicateClip={()=>editor.action("duplicate")} onDeleteClip={()=>editor.action("delete")} onClose={() => setInspectorOpen(false)} />;
 
   // ---- R17 · workstation pieces: all of them read and write the one project state above --------------------------------------------
   /** Changing mode never rewrites a project; only a brand-new, untouched one moves to the other mode's starting point. */
@@ -1331,9 +1335,14 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     }
     // R18B · Copy, Cut, Paste, Duplicate and Delete act on what is selected: a chord of the Chord Track, or a clip.
     if (selectedChord) { keyActions.copy = () => chordCopy(); keyActions.cut = () => chordCopy(true); keyActions.duplicate = chordDuplicate; keyActions.delete = chordDelete; }
-    else if (!simple && selectedClipData) { keyActions.copy = () => copyClip(); keyActions.cut = () => copyClip(true); keyActions.duplicate = duplicateSelectedClip; keyActions.delete = removeSelectedClip; }
     if (chordClip && !selectedClipData) keyActions.paste = chordPaste;
-    else if (!simple && clipboard.current) keyActions.paste = pasteClip;
+    if(!simple&&document&&!rec&&(layout==="narrow"?pane==="timeline":workTab==="song")){
+      for(const [id,fn] of Object.entries(editor.keys))if(fn && (!selectedChord || id.endsWith("Tool")) && !(id==="paste" && chordClip&&!selectedClipData))keyActions[id as CommandId]=fn
+    }
+    if(!simple&&!rec){
+      if(editor.keys.undo)keyActions.undo=editor.keys.undo
+      if(editor.keys.redo)keyActions.redo=keyActions.redoAlt=editor.keys.redo
+    }
     keyActions.mixer = toggleMixer;
   }
   const keyState = useRef({ keyMap, keyActions, dialogOpen: false });
@@ -1380,11 +1389,11 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       "separator",
       { id: "resetmix", label: "Reset Mixer", testId: "menu-reset-mixer", onSelect: () => edit(current => { const { mixer: _dropped, ...rest } = current; return rest; }), disabled: !project?.mixer, off: !project ? needProject : "Mixer đang theo mix của Style.", tip: "Đưa Volume, Pan, Mute, Solo về mix của Style." },
       "separator",
-      { id: "copyclip", label: "Copy", testId: "menu-copy", onSelect: () => (selectedChord ? chordCopy() : copyClip()), keys: keyLabel("copy"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Copies the selected chord or clip." },
-      { id: "cutclip", label: "Cut", testId: "menu-cut", onSelect: () => (selectedChord ? chordCopy(true) : copyClip(true)), keys: keyLabel("cut"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Cuts the selected chord or clip." },
-      { id: "pasteclip", label: "Paste", testId: "menu-paste", onSelect: () => (chordClip && !selectedClipData ? chordPaste() : pasteClip()), keys: keyLabel("paste"), disabled: !chordClip && !(clipboard.current && !simple), off: "Copy or cut a chord or a clip first.", tip: "Pastes at the playhead." },
-      { id: "dupclip", label: "Duplicate", testId: "menu-duplicate", onSelect: () => (selectedChord ? chordDuplicate() : duplicateSelectedClip()), keys: keyLabel("duplicate"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Puts a copy of the selected chord or clip right after it." },
-      { id: "delclip", label: "Delete", testId: "menu-delete", onSelect: () => (selectedChord ? chordDelete() : removeSelectedClip()), keys: keyLabel("delete"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Deletes the selected chord or clip." },
+      { id: "copyclip", label: "Copy", testId: "menu-copy", onSelect: () => (selectedChord ? chordCopy() : editor.action("copy")), keys: keyLabel("copy"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Copies the selected chord or clip." },
+      { id: "cutclip", label: "Cut", testId: "menu-cut", onSelect: () => (selectedChord ? chordCopy(true) : editor.action("cut")), keys: keyLabel("cut"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Cuts the selected chord or clip." },
+      { id: "pasteclip", label: "Paste", testId: "menu-paste", onSelect: () => (chordClip && !selectedClipData ? chordPaste() : editor.action("paste")), keys: keyLabel("paste"), disabled: !chordClip && !(editor.keys.paste && !simple), off: "Copy or cut a chord or a clip first.", tip: "Pastes at the playhead." },
+      { id: "dupclip", label: "Duplicate", testId: "menu-duplicate", onSelect: () => (selectedChord ? chordDuplicate() : editor.action("duplicate")), keys: keyLabel("duplicate"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Puts a copy of the selected chord or clip right after it." },
+      { id: "delclip", label: "Delete", testId: "menu-delete", onSelect: () => (selectedChord ? chordDelete() : editor.action("delete")), keys: keyLabel("delete"), disabled: !selectedChord && !(selectedClipData && !simple), off: "Select a chord or a clip first.", tip: "Deletes the selected chord or clip." },
       { id: "deltrack", label: "Delete Track", testId: "menu-delete-track", onSelect: () => selectedRec && deleteTrack(selectedRec.id), disabled: simple || !selectedRec || !!rec, off: rec ? "Recording is running." : "Select a track first.", tip: "Deletes the selected track and its clips." },
       "separator",
       { id: "keycommands", label: "Key Commands…", testId: "menu-key-commands", onSelect: () => setDialog("keys"), tip: "See and change the keyboard shortcuts of the Studio." },
@@ -1432,7 +1441,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   </div>;
 
   const activePane: Pane = pane === "harmony" ? "timeline" : pane;
-  const timelineBody = <>{trackAreaPanel}{inspectorPanel}</>;
+  const timelineBody = <>{!simple&&document&&editor.toolbar}{trackAreaPanel}{!simple&&editor.zone}{inspectorPanel}</>;
   const workspace = layout === "narrow"
     ? (activePane === "timeline" ? timelineBody : activePane === "editor" && !simple ? editorPane : null)
     : simple ? timelineBody

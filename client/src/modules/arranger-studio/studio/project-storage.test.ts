@@ -74,3 +74,22 @@ describe("project file with audio (R18)", () => {
     expect(storedProject(withAudio()).clips).toHaveLength(1);
   });
 });
+
+it("round-trips two edits pointing into a single untouched take",async()=>{
+ const base=withAudio(),original=base.clips[0]
+ if(original.kind!=="audio")throw Error()
+ const clips=[{...original,sourceFrames:4,offsetFrames:1,frames:2,gainDb:-2,fadeIn:{at:1,length:1}},{...original,id:"c-b",muted:true}]
+ const store=memoryTakes()
+ await store.put(original.assetId,new Float32Array([0,.25,.5,.75]),8000)
+ const file=await projectFileWithAssets({...base,clips},store)
+ expect(file.assets).toBe(1)
+ const copy=memoryTakes()
+ const loaded=await readProjectFileWithAssets(file.text,"new","2026-12-15T00:00:00.000Z",copy)
+ expect(loaded.project.clips).toEqual(clips)
+ expect((await copy.get(original.assetId))?.samples.length).toBe(4)
+ const again=await readProjectFileWithAssets(file.text,"other","2026-12-15T00:00:00.000Z",copy)
+ expect(copy.size()).toBe(2)
+ const ids=again.project.clips.flatMap(c=>c.kind==="audio"?[c.assetId]:[])
+ expect(new Set(ids).size).toBe(1)
+ expect(ids[0]).not.toBe("asset-1")
+})

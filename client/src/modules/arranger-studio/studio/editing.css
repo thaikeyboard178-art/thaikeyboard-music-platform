@@ -1,0 +1,182 @@
+.arranger-studio .re-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow-x: auto;
+  padding: 3px;
+  background: var(--as-panel);
+  min-height: 36px;
+  flex: none;
+}
+.arranger-studio .re-bar :is(button, input, select) {
+  color: var(--as-ink);
+  background: var(--as-sunken);
+  border: 1px solid var(--as-line);
+  border-radius: 5px;
+  padding: 3px 6px;
+  min-width: 28px;
+  min-height: 27px;
+  font: inherit;
+  font-size: 12px;
+  flex: none;
+}
+.arranger-studio .re-bar button:hover {
+  border-color: var(--as-brand);
+}
+.arranger-studio .re-bar input {
+  width: 58px;
+}
+.arranger-studio .re-bar label {
+  font-size: 11px;
+}
+.arranger-studio .re-zone {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--as-panel);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.arranger-studio .re-resize {
+  height: 6px;
+  background: var(--as-line);
+  cursor: ns-resize;
+  touch-action: none;
+  flex: none;
+}
+.arranger-studio .re-scroll {
+  overflow: auto;
+  flex: 1;
+}
+.arranger-studio .re-roll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+}
+.arranger-studio :is(.re-grid, .re-vel, .re-audio, .re-ruler) {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+}
+.arranger-studio .re-grid {
+  background-image:
+    linear-gradient(to right, var(--as-line) 1px, transparent 1px),
+    linear-gradient(var(--as-line) 1px, transparent 1px);
+  cursor: crosshair;
+}
+.arranger-studio :is(.re-ruler, .re-vel, .re-audio) {
+  margin-left: 44px;
+  background: var(--as-sunken);
+}
+.arranger-studio .re-ruler {
+  height: 18px;
+  flex: none;
+  font-size: 11px;
+}
+.arranger-studio .re-ruler span {
+  position: absolute;
+  border-left: 1px solid;
+  padding-left: 3px;
+}
+.arranger-studio .re-piano {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  width: 44px;
+}
+.arranger-studio .re-piano button {
+  display: block;
+  border: 1px solid #888;
+  background: white;
+  color: #333;
+  width: 100%;
+  font: 10px sans-serif;
+  padding: 0;
+}
+.arranger-studio .re-piano .black {
+  background: #20232b;
+}
+.arranger-studio .re-vel {
+  height: 42px;
+  flex: none;
+}
+.arranger-studio :is(.re-grid, .re-vel) button {
+  position: absolute;
+  bottom: 0;
+  border: none;
+  background: #389aba;
+  border-radius: 2px;
+  padding: 0;
+  height: 14px;
+  width: 6px;
+  cursor: move;
+  touch-action: none;
+}
+.arranger-studio :is(.re-zone, .re-bar) button[aria-pressed="true"] {
+  background: var(--as-brand);
+  color: white;
+}
+.arranger-studio .re-grid i {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: min(7px, 40%);
+  height: 100%;
+  cursor: ew-resize;
+  background: #0003;
+}
+.arranger-studio .re-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--as-brand);
+  pointer-events: none;
+}
+.arranger-studio .re-audio {
+  flex: 1;
+  --clip: #39aabe;
+}
+.arranger-studio .re-audio .as-wave {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.arranger-studio .re-audio b,
+.arranger-studio .re-range {
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+  background: #ff583b44;
+  z-index: 2;
+}
+.arranger-studio .as-lane-rec .as-clip {
+  scroll-margin-top: 112px;
+}
+.arranger-studio .as-lane-rec .as-clip::before,
+.arranger-studio .as-lane-rec .as-clip::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 6px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+.arranger-studio .as-lane-rec .as-clip::before {
+  left: 0;
+}
+.arranger-studio .as-lane-rec .as-clip::after {
+  right: 0;
+}
+.arranger-studio
+  .as-center:has(.re-zone)
+  .as-ta-row[data-lane="chords"] {
+  position: relative;
+  top: auto;
+  z-index: auto;
+}
+.arranger-studio .as-center:has(.re-zone) .as-lane-rec .as-clip {
+  scroll-margin-top: 28px;
+}

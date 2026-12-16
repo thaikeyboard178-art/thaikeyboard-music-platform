@@ -6,10 +6,10 @@ const all = new Set<CommandId>(commandIds);
 const free = { typing: false, dialogOpen: false };
 
 describe("Key Commands", () => {
-  it("has the agreed defaults and no Undo/Redo", () => {
+  it("has the agreed defaults and Undo/Redo", () => {
     expect(defaultKeys).toMatchObject({ play: "Space", home: "Home", record: "R", loop: "L", metronome: "C", mute: "M", solo: "S", save: "Ctrl+S", copy: "Ctrl+C", cut: "Ctrl+X", paste: "Ctrl+V",
       duplicate: "Ctrl+D", delete: "Delete", snap: "G", zoomIn: "Plus", zoomOut: "Minus" });
-    expect(commands.some(command => /undo|redo/i.test(command.id + command.label))).toBe(false);
+    expect(commands.some(command => /undo|redo/i.test(command.id + command.label))).toBe(true);
     expect(conflictsOf(defaultKeys)).toEqual([]);
   });
   it("reads key presses, Command counts as Ctrl, and Plus works with or without Shift", () => {
@@ -30,7 +30,7 @@ describe("Key Commands", () => {
     expect(commandForEvent(press("r", { isComposing: true }), defaultKeys, all, free)).toBeUndefined();
     expect(commandForEvent(press("Process", { keyCode: 229 }), defaultKeys, all, free)).toBeUndefined();
     expect(commandForEvent(press("r", { repeat: true }), defaultKeys, all, free)).toBeUndefined();
-    expect(commandForEvent(press("z", { ctrlKey: true }), defaultKeys, all, free)).toBeUndefined();
+    expect(commandForEvent(press("z", { ctrlKey: true }), defaultKeys, all, free)).toBe("undo");
   });
   it("knows where typing happens", () => {
     expect(isTypingTarget({ tagName: "INPUT", type: "text" })).toBe(true);
@@ -42,11 +42,11 @@ describe("Key Commands", () => {
     expect(isTypingTarget({ tagName: "BUTTON" })).toBe(false);
   });
   it("remaps, detects conflicts, refuses browser keys, resets one", () => {
-    const moved = assign({}, "record", "Q");
+    const moved = assign({}, "record", "J");
     expect(moved).toMatchObject({ ok: true });
     if (!moved.ok) return;
-    expect(keyMapOf(moved.overrides).record).toBe("Q");
-    expect(commandForEvent(press("q"), keyMapOf(moved.overrides), all, free)).toBe("record");
+    expect(keyMapOf(moved.overrides).record).toBe("J");
+    expect(commandForEvent(press("j"), keyMapOf(moved.overrides), all, free)).toBe("record");
     expect(commandForEvent(press("r"), keyMapOf(moved.overrides), all, free)).toBeUndefined();
     expect(assign({}, "record", "L")).toEqual({ ok: false, reason: "conflict", with: "loop" });
     expect(assign({}, "record", "Ctrl+W")).toEqual({ ok: false, reason: "reserved" });
@@ -60,6 +60,7 @@ describe("Key Commands", () => {
     expect(assign({}, "snap", "G")).toEqual({ ok: true, overrides: {} });
   });
   it("reads saved overrides defensively", () => {
+    expect(keyMapOf({record:"Q"})).toMatchObject({record:"Q",quantize:""})
     expect(readOverrides(null)).toEqual({});
     expect(readOverrides("not json")).toEqual({});
     expect(readOverrides(JSON.stringify({ record: "Q", loop: "Ctrl+W", bogus: "X", play: 5 }))).toEqual({ record: "Q" });

@@ -101,10 +101,10 @@ describe("the User Guide", () => {
   });
   it("covers the topics the Studio really has", () => {
     const ids = guide.map(topic => topic.id);
-    for (const id of ["modes", "style", "chords", "notation", "sections", "tracks", "record", "overdub", "clips", "mixer", "save", "export", "keys", "prefs"]) expect(ids).toContain(id);
+    for (const id of ["modes", "style", "chords", "notation", "sections", "tracks", "record", "overdub", "clips", "mixer", "save", "export", "keys", "prefs","recording-edits"]) expect(ids).toContain(id);
   });
   it("does not describe features that are not there", () => {
     const text = guide.flatMap(topic => [...topic.body.en, ...topic.body.vi]).join(" ");
-    expect(text).not.toMatch(/REC MIDI|REC AUDIO|Piano Roll editing|Split|Glue|Quantize|Automation/i);
+    expect(text).not.toMatch(/REC MIDI|REC AUDIO|Automation/i);
   });
 });

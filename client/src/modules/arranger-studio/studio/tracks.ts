@@ -48,6 +48,7 @@ export interface MidiClip {
   readonly recordedAt?: string;
 }
 
+interface Fade {readonly at:number;readonly length:number}
 export interface AudioClip {
   readonly kind: "audio";
   readonly id: string;
@@ -60,6 +61,12 @@ export interface AudioClip {
   readonly tempoBpm: number;
   readonly sampleRate: number;
   readonly frames: number;
+  readonly offsetFrames?: number;
+  readonly sourceFrames?: number;
+  readonly gainDb?: number;
+  readonly muted?: boolean;
+  readonly fadeIn?: Fade;
+  readonly fadeOut?: Fade;
   readonly compensationMs: number;
   readonly deviceLabel?: string;
   readonly recordedAt?: string;
@@ -351,7 +358,17 @@ export function readTrackSet(value: { recTracks?: unknown; clips?: unknown }, in
     }
     if (clip.kind !== "audio" || !idText(clip.assetId) || !finite(clip.tempoBpm) || clip.tempoBpm < 30 || clip.tempoBpm > 300 || !isInt(clip.sampleRate, 8000, 192000) ||
         !isInt(clip.frames, 1, 15 * 60 * 192000) || !finite(clip.compensationMs)) throw new Error(`${where} is not valid.`);
-    return { kind: "audio", id: clip.id, trackId: clip.trackId, name: clip.name, startTick: clip.startTick, assetId: clip.assetId, tempoBpm: clip.tempoBpm,
+    const size = clip.sourceFrames ?? clip.frames
+    if (!isInt(size,clip.frames,15*60*192000) || !isInt(clip.offsetFrames??0,0,size-clip.frames) ||
+      (clip.gainDb!==undefined && (!finite(clip.gainDb)||Math.abs(clip.gainDb)>60)) ||
+      (clip.muted!==undefined && typeof clip.muted!=="boolean")) throw new Error(where)
+    function ramp(value: unknown){
+      if(value===undefined)return
+      if(!isRecord(value)||!isInt(value.at,0,Number(size))||!isInt(value.length,1,Number(size)))throw new Error(where)
+      return {at:value.at,length:value.length}
+    }
+    return { offsetFrames:clip.offsetFrames as number|undefined,sourceFrames:clip.sourceFrames as number|undefined,
+      gainDb:clip.gainDb as number|undefined,muted:clip.muted as boolean|undefined,fadeIn:ramp(clip.fadeIn),fadeOut:ramp(clip.fadeOut), kind: "audio", id: clip.id, trackId: clip.trackId, name: clip.name, startTick: clip.startTick, assetId: clip.assetId, tempoBpm: clip.tempoBpm,
       sampleRate: clip.sampleRate, frames: clip.frames, compensationMs: clip.compensationMs, ...meta, ...(text(clip.deviceLabel, 120) && clip.deviceLabel ? { deviceLabel: clip.deviceLabel } : {}) };
   });
   return { recTracks, clips };

@@ -34,6 +34,7 @@ export interface ChordLaneProps {
 export const trackColors = ["#e05d5d", "#e0955d", "#d6c14a", "#6bbf6b", "#4ab8b0", "#5d94e0", "#8f6be0", "#d460a8"];
 
 export interface TrackAreaProps {
+  editing: ReturnType<typeof import("./RecordingEditor").useRecordingEditor>;
   readonly totalBars: number;
   readonly barTicks: number;
   readonly beatTicks: number;
@@ -56,7 +57,7 @@ export interface TrackAreaProps {
   readonly clips: readonly Clip[];
   readonly secondsPerTick: number;
   readonly tempoBpm: number;
-  readonly samplesOf: (assetId: string) => Float32Array | "missing" | undefined;
+  readonly samplesOf: (clip: import("./tracks").AudioClip) => Float32Array | "missing" | undefined;
   readonly armed: ReadonlySet<string>;
   readonly solo: ReadonlySet<string>;
   readonly muted: (trackId: string) => boolean;
@@ -124,6 +125,8 @@ export function TrackArea(props: TrackAreaProps) {
   };
 
   function startDrag(event: React.PointerEvent<HTMLElement>, clip: Clip) {
+    props.editing.activate()
+    if(props.editing.press(event,clip,props.barTicks/props.pxPerBar))return
     props.onSelectClip(clip.id);
     props.onSelectTrack(clip.trackId);
     if (event.button !== 0) return;
@@ -136,7 +139,7 @@ export function TrackArea(props: TrackAreaProps) {
       if (!moved && Math.abs(dx) < 3 && Math.abs(move.clientY - event.clientY) < 6) return undefined;
       moved = true;
       const raw = Math.max(0, origin.start + dx / pxPerBar * barTicks);
-      const startTick = props.snapOn && props.snapTicks > 0 ? snapTick(raw, props.snapTicks) : Math.round(raw);
+      const startTick = props.snapOn && props.snapTicks > 0 ? snapTick(raw, props.snapTicks) : raw;
       const trackId = laneOf(move.clientX, move.clientY, clip.kind) ?? clip.trackId;
       return { id: clip.id, startTick, trackId };
     };
@@ -246,15 +249,18 @@ export function TrackArea(props: TrackAreaProps) {
               </span>
               <LevelMeter reading={props.levels?.tracks[strip]} label={t("Level {name}", { name: track.name })} />
             </div>
-            <div className={`as-lane as-lane-rec${armed ? " is-armed" : ""}`} style={laneStyle} data-lane-track={track.id} data-lane-kind={track.kind} onClick={() => { props.onSelectTrack(track.id); props.onSelectClip(undefined); }}>
+            <div className={`as-lane as-lane-rec${armed ? " is-armed" : ""}`} style={laneStyle} data-lane-track={track.id} data-lane-kind={track.kind} onPointerDown={e=>props.editing.lane(e,track.id,props.barTicks/props.pxPerBar)}
+            onDoubleClick={e=>{if((e.target as Element).closest(".as-clip"))props.editing.open()}}
+            >
+              {props.editing.tool==="rangeTool"&&props.editing.range.length===2&&<b className="re-range" style={{left:xOf(props.editing.range[0],props),width:xOf(props.editing.range[1]-props.editing.range[0],props)}}/>}
               {myClips.map(clip => {
                 const live = dragging?.id === clip.id ? dragging : undefined;
                 const start = live?.startTick ?? clip.startTick;
                 const end = start + (clipEndTick(clip, props.secondsPerTick) - clip.startTick);
                 const blocked = clipBlocked(clip, props.tempoBpm, t);
                 return <ClipView key={clip.id} clip={clip} left={xOf(start, props)} width={Math.max(6, xOf(end - start, props))} color={track.color}
-                  selected={props.selectedClip === clip.id} lifted={!!live} blocked={blocked} samples={clip.kind === "audio" ? props.samplesOf(clip.assetId) : undefined}
-                  onPointerDown={event => { event.stopPropagation(); startDrag(event, clip); }} />;
+                  selected={props.editing.ids.includes(clip.id)} lifted={!!live} blocked={blocked} samples={clip.kind === "audio" ? props.samplesOf(clip) : undefined}
+                  onPointerDown={event => { if(props.editing.tool!=="rangeTool"){event.stopPropagation(); startDrag(event, clip);} }} />;
               })}
               {recordingHere && props.recording && <i className="as-rec-live-clip" data-testid="recording-clip" style={{ left: xOf(props.recording.fromTick, props), width: Math.max(4, xOf(Math.max(0, props.tick - props.recording.fromTick), props)) }} aria-hidden="true" />}
               {myClips.length === 0 && !recordingHere && <span className="as-lane-empty">{armed ? t("Armed. Press Record.") : t("Arm this track, then press Record.")}</span>}
@@ -399,7 +405,7 @@ function NoteView({ clip, width }: { readonly clip: Extract<Clip, { kind: "midi"
   </svg>;
 }
 
-function WaveView({ samples, width }: { readonly samples?: Float32Array | "missing"; readonly width: number }) {
+export function WaveView({ samples, width }: { readonly samples?: Float32Array | "missing"; readonly width: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawn = Math.max(8, Math.min(2400, Math.round(width)));
   useEffect(() => {

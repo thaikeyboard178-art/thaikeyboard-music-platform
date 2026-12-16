@@ -4,6 +4,17 @@
  * Not translated on purpose: Style names, instrument names, project names. A Vitest check keeps every sentence used by the code in here.
  */
 export const dictionary: ReadonlyArray<readonly [string, string]> = [
+  ["Select clips", "Chọn clip"],
+  ["Range selection", "Chọn vùng"],
+  ["Split clip", "Cắt clip"],
+  ["Glue clips", "Nối clip"],
+  ["Erase clip", "Xóa clip"],
+  ["Draw MIDI clip", "Vẽ clip MIDI"],
+  ["Quantize notes", "Căn nốt theo lưới"],
+  ["Undo", "Hoàn tác"],
+  ["Redo", "Làm lại"],
+  ["Redo (alternate)", "Làm lại (phím phụ)"],
+
   // — menus
   ["File", "File"], ["Edit", "Chỉnh sửa"], ["View", "Hiển thị"], ["Tools", "Công cụ"], ["Help", "Trợ giúp"],
   ["New Project", "Dự án mới"], ["Open Project…", "Mở dự án…"], ["Save Project", "Lưu dự án"], ["Save Project As…", "Lưu dự án thành…"], ["Load Style…", "Chọn Style…"],
