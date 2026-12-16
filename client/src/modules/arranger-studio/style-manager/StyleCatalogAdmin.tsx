@@ -1,3 +1,7 @@
+import {usePlayer} from "./use-player";
+import {HttpCatalogStore} from "../style-library/http-store";
+import {compileDocumentSection,describeSections} from "../style-library/document";
+import {toPlaybackDocument,type PlaybackDocument,type PublishedSummary} from "../style-library/model";
 import { useCallback, useEffect, useState } from "react";
 import { meterLabel, sectionLabels } from "../style-library/document";
 import { mutedTrackLabels, mutePublishWarning } from "../style-library/mixer-state";
@@ -18,6 +22,22 @@ export interface StyleCatalogAdminProps {
 }
 
 export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: StyleCatalogAdminProps) {
+  const cloud=catalog instanceof HttpCatalogStore?catalog:null;
+  const {player,snapshot}=usePlayer();
+  const [playing,setPlaying]=useState("");
+  const [bpm,setBpm]=useState(""),[meter,setMeter]=useState(""),[sort,setSort]=useState("");
+  const [queue,setQueue]=useState<(PublishedSummary&{ticket:string})[]>([]);
+  async function listen(id:string,read:()=>Promise<PlaybackDocument>){
+   player.stop();
+   if(playing===id&&snapshot.phase!=="stopped"){setPlaying("");return}
+   try{
+    const doc=await read();
+    const main=describeSections(doc.style).find(s=>s.id.startsWith("main")&&!s.empty);
+    if(!main)throw new Error("Không có Main để phát.");
+    const {score,mixer}=compileDocumentSection(doc,main.id);
+    setPlaying(id);await player.play(score,score.tempoBpm,mixer);
+   }catch(e){report(e)}
+  }
   const [categories, setCategories] = useState<readonly StyleCategory[]>([]);
   const [styles, setStyles] = useState<readonly StyleSummary[]>([]);
   const [filter, setFilter] = useState<{ categoryId: string; status: "" | PublicationStatus; query: string }>({ categoryId: "", status: "", query: "" });
@@ -37,6 +57,7 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
     try {
       const [categoryList, list] = await Promise.all([catalog.listCategories({ includeArchived: true }), catalog.listStyles({
         ...(filter.categoryId ? { categoryId: filter.categoryId } : {}), ...(filter.status ? { status: filter.status } : {}), query: filter.query })]);
+      if(cloud)cloud.personal<typeof queue>(undefined,"submissions").then(setQueue,report);
       setCategories(categoryList);
       setStyles(list);
       setOpen(previous => previous ? undefined : previous);
@@ -82,7 +103,22 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
   return <div className="catalog-admin" data-testid="catalog-admin">
     <section className="panel pad" aria-labelledby="styles-heading">
       <header className="panel-heading"><div><h2 id="styles-heading">Style trong kho</h2><p>{styles.length} Style · người dùng chỉ thấy bản đang xuất bản.</p></div></header>
-      <div className="admin-filters">
+      {snapshot.phase!=="stopped"&&<button onClick={()=>player.stop()}>■ Dừng nghe</button>}
+      {snapshot.error&&<p role="alert">{snapshot.error}</p>}
+      {cloud&&<details><summary>Submissions ({queue.length})</summary>
+      {queue.map(item=><div key={item.ticket} className="row-actions">
+        <strong>{item.name} · r{item.revision}</strong>
+        <button onClick={()=>void listen(item.ticket,()=>cloud.personal(undefined,"submissions/"+item.ticket))}>▶ Nghe</button>
+        <button onClick={()=>void attempt(async()=>{
+          const result=await cloud.personal<{styleId:string;revision:number}>({action:"accept",id:item.ticket},"submissions");
+          player.stop();onOpen(result.styleId,result.revision);return "Đã tạo bản nháp độc lập. Kiểm tra quyền trước khi xuất bản.";
+        })}>Nhận và mở bản nháp</button>
+        <button onClick={()=>{if(confirm("Từ chối bản gửi này?"))void attempt(async()=>{await cloud.personal({action:"reject",id:item.ticket},"submissions");player.stop();return "Đã từ chối."})}}>Từ chối</button>
+      </div>)}</details>}
+      <div className="admin-filters" style={{display:"flex",flexWrap:"wrap"}}>
+      <label>BPM<input type="number" style={{width:85}} value={bpm} onChange={e=>setBpm(e.target.value)}/></label>
+      <label>Nhịp<select value={meter} onChange={e=>setMeter(e.target.value)}><option value="">Tất cả</option>{[...new Set(styles.map(x=>meterLabel(x.meter)))].map(x=><option key={x}>{x}</option>)}</select></label>
+      <label>Sắp xếp<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Mặc định</option><option value="name">Tên</option><option value="bpm">BPM</option><option value="date">Mới nhất</option></select></label>
         <label><span>Danh mục</span><select aria-label="Lọc theo danh mục" value={filter.categoryId} onChange={event => setFilter({ ...filter, categoryId: event.target.value })}>
           <option value="">Tất cả</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <label><span>Trạng thái</span><select aria-label="Lọc theo trạng thái" value={filter.status} onChange={event => setFilter({ ...filter, status: event.target.value as "" | PublicationStatus })}>
@@ -91,11 +127,12 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
       </div>
       {styles.length === 0 ? <p className="section-empty" data-testid="admin-empty">Kho chưa có Style. Mở một file Yamaha trong Style Editor rồi chọn “Lưu Style…”.</p> :
         <ul className="admin-styles">
-          {styles.map(style => <li key={style.styleId} data-style-id={style.styleId} data-status={style.status}>
+          {styles.filter(x=>(!meter||meter===meterLabel(x.meter))&&(!bpm||Number(bpm)===x.defaultTempoBpm)).sort((a,b)=>sort==="bpm"?a.defaultTempoBpm-b.defaultTempoBpm:sort==="name"?a.name.localeCompare(b.name):sort==="date"?b.updatedAt.localeCompare(a.updatedAt):0).map(style => <li key={style.styleId} data-style-id={style.styleId} data-status={style.status}>
             <div className="admin-style-main"><strong>{style.name}</strong>
               <small>{categoryName(style.categoryId)} · {style.defaultTempoBpm} BPM · {meterLabel(style.meter)} · bản mới nhất {style.latestRevision}{style.publishedRevision !== undefined ? ` · đang xuất bản bản ${style.publishedRevision}` : ""}</small>
               <span className={`badge ${style.status}`}>{statusText[style.status]}</span></div>
             <div className="row-actions">
+              {style.latestState!=="revoked"&&<button type="button" onClick={()=>void listen(style.styleId,async()=>toPlaybackDocument((await catalog.getRevision(style.styleId,style.latestRevision)).document))}>▶ Nghe</button>}
               <button type="button" aria-label={`Mở ${style.name} trong editor`} onClick={() => onOpen(style.styleId, style.latestRevision)}>Mở</button>
               <button type="button" aria-label={`Lịch sử bản của ${style.name}`} onClick={() => void showDetail(style.styleId)}>Các bản</button>
               {style.latestState === "draft" && <button type="button" aria-label={`Xuất bản ${style.name}`} onClick={() => void startPublish(style.styleId, style.latestRevision)}>Xuất bản</button>}

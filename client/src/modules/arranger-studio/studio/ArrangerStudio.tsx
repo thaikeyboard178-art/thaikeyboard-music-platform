@@ -189,7 +189,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const [collapsedBy, setCollapsedBy] = useState({ simple: true, studio: false });
   const [drawer, setDrawer] = useState<"mixer">();
   const [pane, setPane] = useState<Pane>("timeline");
-  const [dialog, setDialog] = useState<"open" | "export" | "help" | "styles" | "keys" | "prefs" | "midi">();
+  const [dialog, setDialog] = useState<"open" | "export" | "help" | "styles" | "mySave" | "keys" | "prefs" | "midi">();
   const titleInput = useRef<HTMLInputElement>(null);
   const [list, setList] = useState<ProjectSummary[]>([]);
   const [preview, setPreview] = useState<{ styleId: string; name: string; score: Arrangement }>();
@@ -1076,7 +1076,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }
 
   // ---- panels ----------------------------------------------------------------------------------------------------------------
-  const libraryPanel = <StudioLibrary catalog={catalog} currentStyleId={project?.style.styleId} previewing={preview && busyPlayer ? preview.styleId : undefined}
+  const libraryPanel = <StudioLibrary catalog={catalog} project={project??undefined} saveCurrent={dialog==="mySave"} browse={()=>setDialog("styles")} currentStyleId={project?.style.styleId} previewing={preview && busyPlayer ? preview.styleId : undefined}
     onPreview={summary => void previewStyle(summary)} onStopPreview={stopPreview} onChoose={summary => void chooseStyle(summary)} />;
 
   const simple = ui.mode === "simple";
@@ -1373,6 +1373,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       { id: "save", label: "Save Project", testId: "menu-save-project", onSelect: () => save(), keys: keyLabel("save"), disabled: !project || !document, off: needProject, tip: "Lưu dự án vào thiết bị này." },
       { id: "saveas", label: "Save Project As…", testId: "save-copy", onSelect: () => save(true), disabled: !project || !document, off: needProject, tip: "Lưu thành một bản sao mới, giữ nguyên bản hiện có." },
       "separator",
+      { id: "savepersonal", label: lang==="vi"?"Lưu vào Style của tôi…":"Save as My Style…", testId:"save-my-style", disabled: !project||!document||!!candidate||savedVariant.status==="invalid", onSelect:()=>setDialog("mySave"),tip:"Lưu Style, âm sắc và mix, không lưu bản thu hoặc hợp âm." },
       { id: "loadstyle", label: "Load Style…", testId: "menu-load-style", onSelect: () => setDialog("styles"), tip: "Mở thư viện Style để tìm, nghe thử và chọn Style. Hòa âm, cấu trúc, mixer và bản thu của dự án được giữ." },
       "separator",
       { id: "import", label: "Import Project…", testId: "import-file", onSelect: () => fileInput.current?.click(), tip: "Mở tệp dự án (.tkarranger.json) đã xuất trước đó." },
@@ -1523,9 +1524,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       progress={score && source.current === "project" ? Math.min(1, snapshot.tick / score.durationTicks) : 0} onSeek={seek}
       workstation={{ transpose: project?.transposeSemitones ?? 0, onTranspose: value => edit(current => ({ ...current, transposeSemitones: value })), ...(record ? { record } : {}), onExport: () => setDialog("export") }} />
     {snapshot.error && source.current === "project" && <p className="as-error as-player-error" role="alert" data-testid="player-error">{snapshot.error}</p>}
-    {dialog === "styles" && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-styles-title" data-testid="styles-dialog">
+    {(dialog === "styles"||dialog==="mySave") && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-styles-title" data-testid="styles-dialog">
       <div className="as-dialog-card as-style-dialog">
-        <div className="as-panel-head"><h2 id="as-styles-title">{t("Load Style")}</h2>
+        <div className="as-panel-head"><h2 id="as-styles-title">{dialog==="mySave"?"My Styles":t("Load Style")}</h2>
           <button type="button" className="as-ghost" data-testid="styles-close" aria-label={t("Close")} onClick={() => { if (preview) stopPreview(); setDialog(undefined); }}>✕</button></div>
         {previewing && <p className="as-preview-line" role="status" data-testid="preview-status"><span>{t("Previewing “{name}”", { name: preview.name })}</span>
           <button type="button" className="as-ghost" onClick={stopPreview}>{t("Stop")}</button></p>}

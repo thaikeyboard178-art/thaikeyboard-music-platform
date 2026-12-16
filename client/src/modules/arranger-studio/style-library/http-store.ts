@@ -107,6 +107,11 @@ export class HttpCatalogStore implements StyleCatalogStore {
   backup(): Promise<unknown> { return this.read(`${adminBase}/backup`); }
 
   /** Who the server believes is signed in, and whether they are an administrator. The page decides which areas to show from this. */
+  personal<T>(body?:unknown,path="personal"):Promise<T>{
+    const route=memberBase+"/"+path;
+    return body===undefined?this.read<T>(route):this.write<T>("POST",route,body);
+  }
+
   whoAmI(): Promise<SessionDto> { return this.session(); }
 
   // ---- AdminCatalogStore -------------------------------------------------------------------------------------------

@@ -266,3 +266,31 @@ export const styleGuard = sqliteTable(
   { reason: text("reason").notNull() },
   () => [check("precondition_failed", sql`0`)]
 );
+
+// Module 5 R20. Revisions are append-only. Deleting a head releases a slot.
+export const styleLimits = sqliteTable("style_limits", {
+  owner: text("owner").primaryKey(), slots: integer("slots").notNull(),
+}, t => [check("style_limit_nonnegative", sql`${t.slots} >= 0`)]);
+
+export const personalStyles = sqliteTable("style_personal", {
+  id: text("id").primaryKey(), owner: text("owner").notNull(),
+  head: integer("head").notNull(), deleted: integer("deleted").notNull().default(0),
+}, t => [index("style_slots").on(t.owner, t.deleted)]);
+
+export const personalVersions = sqliteTable("style_versions", {
+  id: text("id").notNull().references(() => personalStyles.id), rev: integer("rev").notNull(),
+  originId: text("origin_id"), originRev: integer("origin_rev"),
+  category: text("category").notNull().references(() => styleCategories.id),
+  summary: text("summary").notNull(), payload: text("payload").notNull(), created: integer("created").notNull(),
+}, t => [primaryKey({columns:[t.id,t.rev]}),
+  foreignKey({columns:[t.originId,t.originRev],foreignColumns:[styleRevisions.styleId,styleRevisions.revision]})]);
+
+export const styleStars = sqliteTable("style_stars", {
+  owner: text("owner").notNull(), id: text("id").notNull(),
+}, t => [primaryKey({columns:[t.owner,t.id]})]);
+
+export const styleSubmissions = sqliteTable("style_submissions", {
+  ticket: text("ticket").primaryKey(), id: text("id").notNull(), rev: integer("rev").notNull(),
+  submitted: integer("submitted").notNull(), consent: text("consent").notNull(), decision: text("decision"),
+}, t => [uniqueIndex("one_submission_per_revision").on(t.id,t.rev),
+  foreignKey({columns:[t.id,t.rev],foreignColumns:[personalVersions.id,personalVersions.rev]})]);
