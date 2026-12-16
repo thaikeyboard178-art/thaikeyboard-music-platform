@@ -15,3 +15,11 @@ The `dance` preset retains its existing pack and validation revisions to support
 ## Verification and handoff
 
 TypeScript and 98 targeted tests passed. Chromium checked all five mapped keys at velocities 20, 75 and 120, plus the full-velocity groove. The release package is under [Dance Kit replacement assets](https://github.com/thaikeyboard178-art/thaikeyboard-music-platform/tree/arranger-sound-assets/r18c-dance-fix).
+
+### Published verification
+
+Sites V18 serves code commit `7cf2d2d945c4fb29b806028c571b12242b7caba5` in staging commit `50f50117394375b6b7fd3c8a572cf36baecf6b42`. TypeScript, the production Sites build, all five Sites smoke checks and the Arranger Studio regression suite passed (622 tests, 3 existing skips).
+
+Chromium imported the deployed client bundle and used its Sound Bank and offline renderer to render GM keys 35, 36, 38, 40 and legacy key 32, including a saved Style's canonical snare event. The loader requested the two new WAVs and the five existing Dance Kit assets. Fresh HTTPS responses matched all seven expected SHA-256 hashes. The decoded one-shot checks produced identical local and live-backed traces. Headroom was verified with the 127-velocity groove. Sound preference remains a listening judgment.
+
+Sites V18 retained the existing access policy and D1 schema. The temporary asset upload key was removed. Production metadata still reported V42. [Staging](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio) · [Engine-rendered demo](https://github.com/thaikeyboard178-art/thaikeyboard-music-platform/blob/eac8d656acd2f3e977d7021f925a6245c979a7e9/r18c-dance-fix/Dance-Kit-Zome7-demo.mp3)

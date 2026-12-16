@@ -329,3 +329,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 
 ## Arranger Studio V2 — R18C Dance Kit sample replacement
 - Thay Kick và Snare tự tổng hợp trong Dance Kit bằng cặp Zome_7 của Dolfeus (CC0). Giữ preset `dance`, mapping GM, nốt 32 của Style cũ và phiên bản tương thích của preset. [Audit Dance Kit](docs/arranger-studio/audits/MT-05V2-R18C-DANCE-KIT-FIX.md)
+- Đã phát hành trên staging Sites V18. Chromium kiểm tra trực tiếp bundle đang triển khai và xác nhận hai sample mới cho các nốt GM và nốt 32. Regression Arranger Studio 622 đạt, 3 ca bỏ qua sẵn có. Production V42.
