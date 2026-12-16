@@ -622,13 +622,15 @@
       "kind": "drum",
       "displayName": "Dance Kit",
       "family": "drums",
-      "revision": "core-sampled-1",
+      "revision": "r18c-1",
       "articulations": [
         "natural",
         "vinyl"
       ],
       "velocityLayers": [
-        "single"
+        "1–58 soft",
+        "59–99 medium",
+        "100–127 strong"
       ],
       "samples": [
         {
@@ -658,13 +660,6 @@
           "articulation": "vinyl"
         },
         {
-          "id": "dance-32",
-          "file": "dance-32.wav",
-          "lowVelocity": 1,
-          "highVelocity": 127,
-          "hit": "dance-snare"
-        },
-        {
           "id": "dance-42",
           "file": "dance-42.wav",
           "lowVelocity": 1,
@@ -679,6 +674,69 @@
           "highVelocity": 127,
           "hit": "dance-open",
           "chokeGroup": "dance-hat"
+        },
+        {
+          "id": "r18c-kick-1",
+          "file": "r18c-kick-1.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 58,
+          "hit": "kick"
+        },
+        {
+          "id": "r18c-kick-2",
+          "file": "r18c-kick-2.mp3",
+          "lowVelocity": 59,
+          "highVelocity": 99,
+          "hit": "kick"
+        },
+        {
+          "id": "r18c-kick-3",
+          "file": "r18c-kick-3.mp3",
+          "lowVelocity": 100,
+          "highVelocity": 127,
+          "hit": "kick"
+        },
+        {
+          "id": "r18c-dance-snare-1",
+          "file": "r18c-dance-snare-1.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 58,
+          "hit": "dance-snare"
+        },
+        {
+          "id": "r18c-dance-snare-2",
+          "file": "r18c-dance-snare-2.mp3",
+          "lowVelocity": 59,
+          "highVelocity": 99,
+          "hit": "dance-snare"
+        },
+        {
+          "id": "r18c-dance-snare-3",
+          "file": "r18c-dance-snare-3.mp3",
+          "lowVelocity": 100,
+          "highVelocity": 127,
+          "hit": "dance-snare"
+        },
+        {
+          "id": "r18c-dance-snare-1-gm",
+          "file": "r18c-dance-snare-1.mp3",
+          "lowVelocity": 1,
+          "highVelocity": 58,
+          "hit": "snare"
+        },
+        {
+          "id": "r18c-dance-snare-2-gm",
+          "file": "r18c-dance-snare-2.mp3",
+          "lowVelocity": 59,
+          "highVelocity": 99,
+          "hit": "snare"
+        },
+        {
+          "id": "r18c-dance-snare-3-gm",
+          "file": "r18c-dance-snare-3.mp3",
+          "lowVelocity": 100,
+          "highVelocity": 127,
+          "hit": "snare"
         }
       ],
       "releaseSeconds": 0.045,
@@ -688,13 +746,18 @@
         "26": "vinyl",
         "32": "dance-snare",
         "42": "dance-closed",
-        "46": "dance-open"
+        "46": "dance-open",
+        "35": "kick",
+        "36": "kick",
+        "38": "dance-snare",
+        "40": "dance-snare"
       },
       "sources": [
-        "dance-model"
+        "dance-model",
+        "r18c-dance-model"
       ],
-      "downloadBytes": 298820,
-      "decodedBytesAt44100": 597112,
+      "downloadBytes": 313620,
+      "decodedBytesAt44100": 962260,
       "loading": "on-demand"
     },
     "nylon-guitar": {
@@ -8717,6 +8780,54 @@
         "measuredStableRmsDbfs": -22.9,
         "adjustedPeak": 0.231
       }
+    },
+    "r18c-kick-1.mp3": {
+      "sha256": "ee0e191cdc7c95b31d4bb8b1c6b280d7377bcb276993779487b6a90742970aab",
+      "bytes": 7723,
+      "frames": 21168,
+      "channels": 1,
+      "sampleRate": 44100,
+      "source": "r18c-dance-model"
+    },
+    "r18c-kick-2.mp3": {
+      "sha256": "2c0f5c8be77973f3f4453ca44331eb1bf12638bde003c43db7886dcbc50b4b4f",
+      "bytes": 7723,
+      "frames": 21168,
+      "channels": 1,
+      "sampleRate": 44100,
+      "source": "r18c-dance-model"
+    },
+    "r18c-kick-3.mp3": {
+      "sha256": "896d801dfd4451637c5bd44f2ca3ab4fd6dfb965113642df26f5132b5ae9da48",
+      "bytes": 7723,
+      "frames": 21168,
+      "channels": 1,
+      "sampleRate": 44100,
+      "source": "r18c-dance-model"
+    },
+    "r18c-dance-snare-1.mp3": {
+      "sha256": "469779539bd13e1d6f4369e11cc0bcb33ce2de62ab4668f581edd5749f4d1974",
+      "bytes": 5163,
+      "frames": 13230,
+      "channels": 1,
+      "sampleRate": 44100,
+      "source": "r18c-dance-model"
+    },
+    "r18c-dance-snare-2.mp3": {
+      "sha256": "4c9de60865f6531914cb09ea72ed8ad80e15b6a9b647b86e9bbf61afe66e2908",
+      "bytes": 5163,
+      "frames": 13230,
+      "channels": 1,
+      "sampleRate": 44100,
+      "source": "r18c-dance-model"
+    },
+    "r18c-dance-snare-3.mp3": {
+      "sha256": "3fe7a5461b641e818425e8fcc32cb7a0a9f6065f4fc89f84a2781943ad838d00",
+      "bytes": 5163,
+      "frames": 13230,
+      "channels": 1,
+      "sampleRate": 44100,
+      "source": "r18c-dance-model"
     }
   },
   "sources": {
@@ -8832,6 +8943,12 @@
       "url": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
       "licenseUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
       "licenseSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "r18c-dance-model": {
+      "url": "tools/generate-r18c-dance.py",
+      "revision": "r18c-1",
+      "license": "Project-generated",
+      "credit": "THAIKEYBOARD original electronic drum synthesis"
     }
   }
 }

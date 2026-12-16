@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createCoreSoundPack } from "./core-sound-library";
+import { drumKeyEntry } from "./drum-key-map";
 import { chooseSample } from "./sound-bank";
 import { timbreGroupsOfProgram, functionScore, type PackForImport } from "./sff-style";
 import { decideRegisters } from "./style-import-lab/auto-style";
@@ -14,8 +15,8 @@ const hitEvent = (hit: string, velocity: number, articulation?: string): ScoreEv
   ({ id: 1, trackId: "t", sectionId: "main-a", startTick: 0, endTick: 100, velocity, articulation, kind: "hit", hit });
 
 describe("R16B sample mapping, general mechanism", () => {
-  it("finds a sample for every velocity 1–127 on every key or hit of all 126 presets", () => {
-    expect(entries).toHaveLength(126);
+  it("finds a sample for every velocity 1–127 on every key or hit of all 130 presets", () => {
+    expect(entries).toHaveLength(130);
     const missing: string[] = [];
     for (const [id, instrument] of entries) {
       const samples = instrument.samples as any[];
@@ -106,4 +107,19 @@ describe("R16B auto voice mapping keeps the right timbre", () => {
       expect(chosen.group, `${id} → ${decision.instrumentId}`).toBe(instrument.group);
     }
   });
+});
+
+it("R18C plays independent Dance Kick and Snare layers at GM and legacy kit keys", () => {
+  const dance = pack.instruments.dance;
+  for (const [key, hit] of [[35, "kick"], [36, "kick"], [32, "dance-snare"], [38, "dance-snare"], [40, "dance-snare"]] as const) {
+    expect(drumKeyEntry("dance", key)?.id).toBe(hit === "kick" ? "kick" : "snare");
+    expect(dance.drumKeys[key]).toBe(hit);
+    const chosen = [20, 75, 120].map(velocity => chooseSample(dance.samples, hitEvent(hit, velocity), 0, false));
+    expect(chosen.map(sample => sample?.rate)).toEqual([1, 1, 1]);
+    expect(new Set(chosen.map(sample => sample?.sample.id)).size).toBe(3);
+    if (hit === "dance-snare") {
+      expect([20, 75, 120].map(velocity => chooseSample(dance.samples, hitEvent("snare", velocity), 0, false)?.sample.url))
+        .toEqual(chosen.map(sample => sample?.sample.url));
+    }
+  }
 });

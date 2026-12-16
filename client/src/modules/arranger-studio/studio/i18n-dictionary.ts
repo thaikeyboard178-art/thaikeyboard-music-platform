@@ -14,6 +14,7 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["Simple Mode", "Chế độ Simple"], ["Studio Mode", "Chế độ Studio"], ["Hide Inspector", "Ẩn Inspector"], ["Show Inspector", "Hiện Inspector"], ["Hide Mixer", "Ẩn Mixer"], ["Show Mixer", "Hiện Mixer"],
   ["Light Mode", "Giao diện sáng"], ["Dark Mode", "Giao diện tối"], ["MIDI Setup…", "Cài đặt MIDI…"], ["Audio Setup…", "Cài đặt Audio…"], ["User Guide", "Hướng dẫn sử dụng"],
   ["Main menu", "Menu chính"],
+  ["Save the Studio project and open a separate eight-bar practice copy?", "Lưu dự án Studio rồi mở một bản luyện tập 8 ô riêng?"],
   // — menu help lines and reasons
   ["Chưa có dự án. Chọn File ▸ Load Style để bắt đầu.", "No project yet. Choose File ▸ Load Style to begin."],
   ["Tạo dự án mới. Nếu có thay đổi chưa lưu, bạn được hỏi trước.", "Starts a new project. If there are unsaved changes you are asked first."],

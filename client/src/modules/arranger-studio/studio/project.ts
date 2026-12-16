@@ -54,6 +54,8 @@ export interface StudioSection {
   readonly repeat: number;
   /** Section Mode: this section's own progression. Kept when the project is in Global Mode, so switching modes loses nothing. */
   readonly progression: readonly ChordBar[];
+  /** A progression inherited from Global can continue through consecutive repeats of this section. */
+  readonly continuousHarmony?: true;
 }
 
 export interface PinnedStyleRef {
@@ -398,13 +400,39 @@ export function describeTimeline(style: StudioStyle, sections: readonly StudioSe
 
 export const engineSectionId = (section: StudioSection, pass: number) => pass === 0 ? section.id : `${section.id}~${pass + 1}`;
 
+/** Start a slice with the harmony already sounding at its first beat, then keep the written changes and holds. */
+function chordWindow(bars: readonly ChordBar[], offset: number, length: number): ChordBar[] {
+  if (!bars.length) return [];
+  const first = offset % bars.length;
+  const result = Array.from({ length }, (_, at) => bars[(first + at) % bars.length]);
+  if (result[0] && !result[0].chords.some(chord => chord.position === 1)) {
+    for (let distance = 1; distance <= bars.length; distance += 1) {
+      const previous = sortedChords(bars[(first + bars.length - distance) % bars.length]).at(-1);
+      if (!previous) continue;
+      result[0] = { chords: [{ ...previous, position: 1 }, ...result[0].chords] };
+      break;
+    }
+  }
+  return result;
+}
+
+export function inheritSectionChords(project: StudioProject, timeline: readonly TimelineEntry[]): StudioSection[] {
+  let harmonicBar = 0;
+  return timeline.map(({ section, harmony, bars }) => {
+    if (!harmony) return section;
+    const offset = harmonicBar;
+    harmonicBar += bars;
+    if (section.progression.length) return section;
+    return { ...section, progression: chordWindow(project.globalProgression, offset, Math.min(bars, project.globalProgression.length)), continuousHarmony: true };
+  });
+}
+
 export interface CompiledProject {
   readonly score: Arrangement;
   readonly project: Project;
   readonly timeline: readonly TimelineEntry[];
   /** Engine section id → the student's section id. */
   readonly owner: ReadonlyMap<string, string>;
-  readonly notes: readonly string[];
 }
 
 export class ProjectError extends Error {
@@ -417,7 +445,7 @@ export class ProjectError extends Error {
 /**
  * Student project → engine Project → Arrangement. Repeats become consecutive instances of the same section (the engine has no
  * repeat field; this changes nothing in it). In Section Mode every instance of a section gets that section's progression and
- * starts it from its first bar; a progression shorter than the section is looped, a longer one is cut at the section's end.
+ * starts it from its first bar unless it was partitioned continuously from Global. Progressions can loop or be cut to the section length.
  */
 export function compileProject(document: Playback, project: StudioProject, solo: ReadonlySet<string> = new Set()): CompiledProject {
   const { style } = document;
@@ -432,7 +460,6 @@ export function compileProject(document: Playback, project: StudioProject, solo:
   const timeline = describeTimeline(style, project.sections);
   const missing = timeline.find(entry => !entry.available);
   if (missing) throw new ProjectError(`${missing.label} (đoạn ${missing.index + 1}) không có trong Style ${document.meta.name}. Xóa đoạn này hoặc chọn Style khác.`, { sectionId: missing.section.id });
-  const notes: string[] = [];
   const owner = new Map<string, string>();
   const instances: SectionInstance[] = [];
   for (const entry of timeline) {
@@ -463,10 +490,10 @@ export function compileProject(document: Playback, project: StudioProject, solo:
       const { section } = entry;
       const issues = progressionIssues(section.progression, meter);
       if (issues.length) throw new ProjectError(`${entry.label} (đoạn ${entry.index + 1}) · ${issues[0]}`, { sectionId: section.id });
-      const progression = toProgression(section.progression, meter);
       const passBars = entry.bars / section.repeat;
-      if (progression.bars > passBars) notes.push(`${entry.label} (đoạn ${entry.index + 1}): vòng ${progression.bars} ô dài hơn đoạn ${passBars} ô — chỉ phát ${passBars} ô đầu.`);
       for (let pass = 0; pass < section.repeat; pass++) {
+        const bars = section.continuousHarmony ? chordWindow(section.progression, pass * passBars, passBars) : section.progression;
+        const progression = toProgression(bars, meter);
         progressions[engineSectionId(section, pass)] = { ...progression, fit: progression.bars === passBars ? "exact" : "repeat" };
       }
     }
@@ -488,7 +515,7 @@ export function compileProject(document: Playback, project: StudioProject, solo:
       return entry ? `${entry.label} (đoạn ${entry.index + 1})` : "Đoạn";
     }), { ...(sectionId ? { sectionId } : {}), ...(location ? { bar: location.bar } : {}) });
   }
-  return { score, project: engineProject, timeline, owner, notes };
+  return { score, project: engineProject, timeline, owner };
 }
 
 export function durationSeconds(score: Arrangement, tempoBpm: number): number {
@@ -524,7 +551,7 @@ export function describePosition(compiled: CompiledProject, tick: number, transp
   // Which bar of WHICH progression sounds now: Global counts the continuous harmony timeline, Section counts from the section's start.
   const progressionBar = !harmonic ? undefined : compiled.project.harmony.mode === "global"
     ? Math.floor((span.harmonyStartTick + inSong - span.startTick) / score.barTicks)
-    : barInSection;
+    : entry?.section.continuousHarmony ? barInSection + pass * span.bars : barInSection;
   return {
     sectionId, sectionLabel: entry?.label ?? "", pass: pass + 1, harmonic,
     chord: chordSpan ? heardSymbol(chordSpan.chord.rawSymbol, transpose) : undefined,
@@ -590,7 +617,8 @@ export function readProject(value: unknown): StudioProject {
     }
     ids.add(section.id);
     return { id: section.id, type: section.type as StudioSectionType, ...(section.bars !== undefined ? { bars: section.bars as number } : {}),
-      repeat: section.repeat, progression: readBars(section.progression ?? [], `Đoạn ${index + 1}`) };
+      repeat: section.repeat, progression: readBars(section.progression ?? [], `Đoạn ${index + 1}`),
+      ...(section.continuousHarmony === true ? { continuousHarmony: true } : {}) };
   });
   const loop = isRecord(value.loop) && (value.loop.mode === "off" || value.loop.mode === "song" || value.loop.mode === "section") ? value.loop : { mode: "off" };
   const countIn = value.countInBars === 1 || value.countInBars === 2 ? value.countInBars : 0;

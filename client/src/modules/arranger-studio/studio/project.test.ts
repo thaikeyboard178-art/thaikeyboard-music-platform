@@ -6,9 +6,10 @@ import { testDocument } from "../style-library/test-support";
 import { toPlaybackDocument, type PlaybackDocument } from "../style-library/model";
 import {
   applyStart, barsToText, changeMasterGain, changeTrackMix, compileProject, createProject, describePosition, describeTimeline, effectiveMixer, loopRange,
-  isStartOf, progressionIssues, readProject, sectionCapabilities, silenceTracks, storedProject, switchStyle, textToBars, toProgression, type StudioProject,
+  inheritSectionChords, isStartOf, progressionIssues, readProject, sectionCapabilities, silenceTracks, storedProject, switchStyle, textToBars, toProgression, type StudioProject,
 } from "./project";
 import { DeviceProjectStore, projectFileText, readProjectFile } from "./project-storage";
+import { fitLength, practiceSections } from "./loop-length";
 import { exportMidi, inspectMidi } from "./midi-export";
 
 const now = "2026-12-11T00:00:00.000Z";
@@ -305,5 +306,77 @@ describe("R07 metronome and count-in clicks", () => {
     const schedule = new PlaybackSchedule(score, bar / 2, { startTick: 0, endTick: bar });
     const clicks = clicksBetween(schedule, 0, bar * 1.5, PPQ, bar);
     expect(clicks.map(click => [click.elapsed / PPQ, click.accent])).toEqual([[0, false], [1, false], [2, true], [3, false], [4, false], [5, false]]);
+  });
+});
+
+describe("R18C practice harmony and exact length", () => {
+  const document = doc();
+  const practice = createProject(choice(document), now, "Practice", "simple");
+
+  it("partitions an eight-bar Global progression into each actual section", () => {
+    const progression = textToBars("C | Dm | Em | F | G | Am | Bdim | C/E", document.meta.meter);
+    const project = { ...practice, globalProgression: progression };
+    const sections = inheritSectionChords(project, describeTimeline(document.style, project.sections));
+    expect(sections.map(section => barsToText(section.progression))).toEqual(["C | Dm | Em", "F", "G | Am | Bdim", "C/E"]);
+    expect(inheritSectionChords({ ...project, sections }, describeTimeline(document.style, sections))).toEqual(sections);
+  });
+
+  it("preserves actual sounding harmony, slash chords and holds across an Intro, wraps and repeats", () => {
+    const global = { ...createProject(choice(document), now),
+      globalProgression: textToBars("C/E, F@3 |  | G/B, Am@2", document.meta.meter),
+      sections: [
+        { id: "intro", type: "intro" as const, repeat: 1, progression: [] },
+        { id: "main", type: "main-a" as const, bars: 2, repeat: 2, progression: [] },
+        { id: "fill", type: "fill-a" as const, repeat: 1, progression: [] },
+        { id: "b", type: "main-b" as const, bars: 3, repeat: 1, progression: [] },
+      ] };
+    const sections = inheritSectionChords(global, describeTimeline(document.style, global.sections));
+    expect(sections[0].progression).toEqual([]);
+    expect(barsToText(sections[2].progression)).toBe("F");
+    const local = readProject(storedProject({ ...global, harmonyMode: "section", sections }));
+    const before = compileProject(document, global).score;
+    const after = compileProject(document, local).score;
+    for (let at = 0; at < before.durationTicks; at += before.beatTicks) {
+      const symbolAt = (score: typeof before) => score.chords.find(span => span.startTick <= at && at < span.endTick)?.chord.symbol;
+      expect(symbolAt(after), `tick ${at}`).toBe(symbolAt(before));
+    }
+    expect(after.events).toEqual(before.events);
+    const edited = { ...sections[2], progression: textToBars("Fmaj7", document.meta.meter) };
+    const current = { ...global, sections: [sections[0], sections[1], edited, sections[3]] };
+    expect(inheritSectionChords(current, describeTimeline(document.style, current.sections))[2]).toBe(edited);
+  });
+
+  it.each([4, 8, 12, 16])("keeps %i bars after add, delete, reorder or duplicate and compiles the same export duration", bars => {
+    const progress = textToBars("C | F | C | C | F | F | C | C | G | F | C | G", document.meta.meter);
+    const capabilities = sectionCapabilities(document.style);
+    const adjust = (sections: StudioProject["sections"]) => fitLength(describeTimeline(document.style, sections), capabilities, bars);
+    const start = adjust(practice.sections).sections!;
+    const fill = { id: "another-fill", type: "fill-a" as const, repeat: 1, progression: [] };
+    const main = { ...start[0], id: "duplicate-main" };
+    for (const operation of [[fill, ...start], start.slice(1), [...start.slice(1), start[0]], [...start, main]]) {
+      const result = adjust(operation);
+      if (bars === 4 && operation.length === 5) {
+        expect(result.error).toBeTruthy();
+        continue;
+      }
+      const project = { ...practice, sections: result.sections!, globalProgression: progress };
+      expect(project.sections.map(section => section.id)).toEqual(operation.map(section => section.id));
+      const compiled = compileProject(document, project);
+      expect(describeTimeline(document.style, project.sections).at(-1)?.endBar).toBe(bars);
+      expect(compiled.score.durationTicks).toBe(bars * compiled.score.barTicks);
+      expect(loopRange(compiled, practice.loop)?.endTick).toBe(compiled.score.durationTicks);
+      expect(() => exportMidi({ score: compiled.score, mixer: effectiveMixer(document, project, new Set()), title: "Blues" })).not.toThrow();
+      expect(project.globalProgression).toBe(progress);
+    }
+  });
+
+  it("finds an exact solution with unequal repeat counts and rejects impossible edits without touching chords", () => {
+    const entries = practice.sections.filter(section => section.type.startsWith("main")).map((section, index) =>
+      ({ ...section, repeat: index ? 3 : 2, progression: textToBars("C/E | Am", document.meta.meter) }));
+    const fit = (bars: number) => fitLength(describeTimeline(document.style, entries), sectionCapabilities(document.style), bars);
+    expect(fit(12).sections?.map(section => section.bars)).toEqual([3, 2]);
+    expect(fit(4).error).toBeTruthy();
+    expect(entries.map(section => barsToText(section.progression))).toEqual(["C/E | Am", "C/E | Am"]);
+    expect(practiceSections(doc({ sections: { "main-a": "Main A" } }).style).sections?.[0].bars).toBe(8);
   });
 });

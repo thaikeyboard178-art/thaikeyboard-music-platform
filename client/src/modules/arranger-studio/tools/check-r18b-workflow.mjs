@@ -408,6 +408,7 @@ try {
   assert.equal(await P.getByTestId("mixer-tab-project").count(), 0, "Simple shows only the Arranger Mixer");
   const offered = await P.locator('[data-testid^="add-"][data-testid$="-a"], [data-testid^="add-"][data-testid$="-b"]').evaluateAll(list => list.map(el => el.getAttribute("data-testid")));
   assert(offered.includes("add-main-a") && offered.includes("add-fill-a"), `Available Sections: ${offered}`);
+  assert.equal(await P.getByTestId("add-intro").count() + await P.getByTestId("add-outro").count(), 0);
   const startStructure = await blockNames();
   assert.deepEqual(startStructure, ["main-a", "fill-a", "main-b", "fill-b"], "initial structure Main A → Fill A → Main B → Fill B");
   assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8", "Loop Length starts at 8 bars");
@@ -444,6 +445,16 @@ try {
   const loopText = await quickValue();
   check("Simple Mode chords: several per bar, a popup opens on the clicked chord (inside the window), edit kind, Copy and Paste, drag inside the bar, Escape closes", loopText);
 
+  // The first mode change partitions the eight bars, preserving later-beat changes and slash chords.
+  const writtenBefore = await quickValue();
+  await chords(P, "C/E, F@3 |  | G/B | Am | Dm | Em | F | G");
+  await P.getByTestId("mode-section").click();
+  assert.equal(await quickValue(), "C/E, F@3 | % | G/B");
+  const bar8 = (await chordLabels()).find(label => label.startsWith("Bar 8, beat 1:"));
+  assert.equal(bar8, "Bar 8, beat 1: G");
+  await P.getByTestId("mode-global").click();
+  await chords(P, writtenBefore);
+  check("R18C Global → Sections distributes actual bars and retains slash chords, holds and mid-bar changes");
   // Loop Length 4/8/12/16 never silently deletes data
   const textBefore = await quickValue();
   for (const bars of [4, 12, 16, 8]) {
@@ -454,6 +465,10 @@ try {
   await P.getByTestId("loop-length-4").click();
   await P.waitForTimeout(300);
   const four = await blockNames();
+  await P.getByTestId("add-fill-a").click();
+  assert.deepEqual(await blockNames(), four);
+  assert(await P.getByLabel(/4 bars is too short/).isVisible());
+  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "4");
   await P.getByTestId("loop-length-16").click();
   await P.waitForTimeout(300);
   const sixteen = await blockNames();
@@ -476,6 +491,7 @@ try {
   const marker = await P.getByTestId("drop-marker").count();
   await P.mouse.up();
   await P.waitForFunction(n => document.querySelectorAll('[data-testid="timeline-strip"] [data-block]').length === n + 2, countStart, { timeout: 10000 });
+  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8");
   const dropped = await blockNames();
   assert.notEqual(dropped.at(-1), "fill-b", "a drag inserts where it is dropped, not at the end");
   check("Available Sections: a click adds at the end, a drag inserts where it is dropped (insertion marker shown while dragging)", `marker ${marker} · ${dropped.join(",")}`);
@@ -491,6 +507,7 @@ try {
   await P.keyboard.press("Escape");
   const cleanup = async () => { while ((await blocks().count()) > 4) { await blocks().last().click(); await P.getByTestId("section-popup").waitFor(); await P.getByTestId("section-delete").click(); await P.waitForTimeout(100); } };
   await cleanup();
+  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8");
   check("Section popup: bars / repeat / duplicate / delete open on the clicked block and stay inside the window");
 
   // Arranger Mixer + Bus + Master in the right panel
@@ -591,6 +608,19 @@ try {
   assert.equal(await quickValue(), textBefore, "the chords are still the same after the mode switch");
   await noPageOverflow("Studio");
   check("Studio → Simple → Studio keeps the Recording Tracks and the chords; the page does not scroll");
+
+  const beforePractice = await blockNames();
+  await P.getByTestId("add-intro").click();
+  const longStudio = await blockNames();
+  assert.equal(longStudio.length, beforePractice.length + 1);
+  await menuItem(P, "menu-view-simple");
+  await P.getByTestId("mode-simple-ui").waitFor();
+  assert.deepEqual(await blockNames(), ["main-a", "fill-a", "main-b", "fill-b"]);
+  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8");
+  await menuItem(P, "menu-view-studio");
+  assert.deepEqual(await blockNames(), longStudio);
+  assert.equal(await P.locator('[data-testid^="arm-"]').count(), 2);
+  check("R18C separate practice copy protects Studio Intro and recording tracks");
 
   // Bus mute is audible in the export: backing silent when the Bus is muted
   await P.getByTestId("save-project").click().catch(() => undefined);

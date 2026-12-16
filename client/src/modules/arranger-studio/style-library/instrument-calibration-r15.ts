@@ -112,4 +112,9 @@ export const expansionCalibration: readonly InstrumentCalibration[] = [
   { id: "musette-accordion", family: "organ", kind: "pitched", referenceLufs: -19.40, referencePeakDb: -6.10, velocityRangeDb: 20, registerSpreadDb: 2.00 },
   { id: "fm-bass", family: "bass", kind: "pitched", referenceLufs: -14.10, referencePeakDb: -4.90, velocityRangeDb: 20, registerSpreadDb: 2.80 },
   { id: "acid-bass", family: "bass", kind: "pitched", referenceLufs: -10.80, referencePeakDb: -4.80, velocityRangeDb: 20, registerSpreadDb: 4.20 },
+  // R18C · measured with the production Sampler in Chromium.
+  { id: "trumpet-staccato", family: "brass", kind: "pitched", referenceLufs: -22.90, referencePeakDb: -11.36, velocityRangeDb: 18.43, registerSpreadDb: 0.84 },
+  { id: "trombone-staccato", family: "brass", kind: "pitched", referenceLufs: -26.66, referencePeakDb: -11.26, velocityRangeDb: 18.33, registerSpreadDb: 3.88 },
+  { id: "tenor-sax-staccato", family: "woodwind", kind: "pitched", referenceLufs: -21.25, referencePeakDb: -11.26, velocityRangeDb: 20.24, registerSpreadDb: 0.89 },
+  { id: "tenor-sax-vibrato", family: "woodwind", kind: "pitched", referenceLufs: -14.69, referencePeakDb: -11.23, velocityRangeDb: 19.79, registerSpreadDb: 0.32 },
 ];

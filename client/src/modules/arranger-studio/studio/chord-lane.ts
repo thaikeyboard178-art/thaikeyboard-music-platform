@@ -39,7 +39,7 @@ export function barSources(timeline: readonly TimelineEntry[], project: Pick<Stu
         counter += 1;
       } else {
         const length = entry.section.progression.length;
-        const inPass = at % passBars;
+        const inPass = entry.section.continuousHarmony ? at : at % passBars;
         output.push({ ...base, harmonic: true, scope: { kind: "section", sectionId: entry.section.id }, index: length ? inPass % length : inPass, length });
       }
     }

@@ -320,3 +320,8 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 ## Arranger Studio V2 — MT-05V2-R18B (Tinh chỉnh không gian làm việc và quy trình)
 - Header toàn bề rộng, Dark mặc định, EN/VI + Light/Dark sát phải; nhãn Transport luôn hiện. Chord Track sửa trực tiếp bằng popup (bỏ panel Chords); hàng Available Sections + popup Section (bỏ danh sách Arranger Sections); MIDI Track mặc định Grand Piano + Sound Selector; Tools ▸ MIDI Settings; Inspector gọn. Simple dựng trên Timeline với Loop Length 4/8/12/16 (không xóa dữ liệu). Mixer hai tab (Arranger / Project) cùng một đồ thị âm thanh, có Arranger Bus; View ▸ Mixer phím X (F3 bị trình duyệt giữ).
 - Kiểm thử: Arranger 613 (+3 bỏ qua), full 2210 (+3 bỏ qua), Chromium `tools/check-r18b-workflow.mjs` 19; hồi quy đầy đủ xanh lần đầu. **Thiết bị MIDI/mic vẫn GIẢ LẬP.** Lỗi Header lúc mở lần đầu **không tái hiện được, không kết luận nguyên nhân**. Xem [Audit R18B](docs/arranger-studio/audits/MT-05V2-R18B-AUDIT.md).
+
+## Arranger Studio V2 — MT-05V2-R18C (Simple và Sound Library)
+- Global → Sections chia hợp âm theo Timeline, giữ hợp âm giữa ô, phách giữ, slash chord và cấu hình riêng đã chỉnh. Simple giữ đúng 4/8/12/16 ô. Project Studio có cấu trúc ngoài phạm vi Simple giữ nguyên bản gốc khi tạo bản luyện tập.
+- Dance Kit bổ sung sáu sample Kick/Snare. Bốn preset Brass/Sax thu thật nâng Sound Library lên 130 preset, giữ ID của 126 preset trước.
+- Kết quả kỹ thuật và dữ liệu bàn giao nằm trong [Audit R18C](docs/arranger-studio/audits/MT-05V2-R18C-AUDIT.md). Chất lượng âm sắc chờ chủ dự án nghe nghiệm thu.

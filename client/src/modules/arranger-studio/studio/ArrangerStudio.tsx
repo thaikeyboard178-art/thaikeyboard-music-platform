@@ -21,7 +21,7 @@ import { AiStylePanel, type Candidate } from "./AiStylePanel";
 import { AudioCapture, trimCapture } from "./capture";
 import { ChordPopup, ChordQuickEntry } from "./ChordPopup";
 import { barSources, barsSharing, chordBlocks, editChord as editChordAt, moveChord, nextFreeBeat, progressionOf, putChord, removeChord as removeChordAt, sameScope, scopeKey, type ChordBlock, type ChordScope } from "./chord-lane";
-import { fitLength, loopLengths } from "./loop-length";
+import { fitLength, isLoopLength, isPracticeSection, loopLengths, practiceSections } from "./loop-length";
 import { MidiSettingsDialog, SectionPopup, SoundSelector } from "./Popovers";
 import { download, renderMp3, renderWav, safeFileBase, type ExportClip } from "./exporters";
 import { DragGhost, SectionPalette, SectionStrip, useSectionDrag } from "./TimelineEditor";
@@ -37,7 +37,7 @@ import { exportMidi } from "./midi-export";
 import { latencyRangeMs, latencyToTicks, PerformanceRecorder, type MidiInputMessage } from "./performance";
 import {
   barsToText, changeArrangerBus, changeMasterGain, changeTrackMix, compileProject, createProject, applyStart, isStartOf, describePosition, describeTimeline, durationSeconds, effectiveMixer, formatTime, silenceTracks,
-  loopRange, newId, performanceInstruments, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
+  inheritSectionChords, loopRange, newId, performanceInstruments, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
 } from "./project";
 import { DeviceProjectStore, projectFileName, projectFileWithAssets, readProjectFileWithAssets, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
 import { StudioLibrary } from "./StudioLibrary";
@@ -165,6 +165,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const [workTab, setWorkTab] = useState<WorkTab>("song");
   const [project, setProject] = useState<StudioProject>();
   const [savedKey, setSavedKey] = useState<string>();
+  const studioReturn = useRef<{ practiceId: string; studio: StudioProject }>(undefined);
+  const [sectionIssue, setSectionIssue] = useState<string>();
   const [styleState, setStyleState] = useState<StyleState>({ status: "none" });
   const [solo, setSolo] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string>();
@@ -413,34 +415,47 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const shown = compiled && project && !compilation.error
     ? describePosition(compiled, source.current === "project" ? snapshot.tick : 0, project.transposeSemitones) : undefined;
 
-  function setSections(sections: StudioSection[]) {
-    edit(current => ({ ...current, sections, loop: current.loop.mode === "section" && !sections.some(section => section.id === current.loop.sectionId) ? { mode: "off" } : current.loop }));
+  function setSections(sections: StudioSection[], practiceLength?: number, added?: string): boolean {
+    if (!project || !document) return false;
+    const proposed = describeTimeline(document.style, sections);
+    if (simpleMode) {
+      const length = practiceLength ?? timeline.at(-1)?.endBar ?? 8;
+      const changedBars = practiceLength === undefined && sections.find(section => project.sections.some(before => before.id === section.id && before.bars !== section.bars));
+      const fit = proposed.length && proposed.every(entry => entry.available && isPracticeSection(entry.section.type))
+        ? fitLength(proposed, capabilities, length, changedBars ? changedBars.id : undefined)
+        : { error: "Simple Mode needs an arrangement using available Mains and Fills." };
+      if (fit.error !== undefined) { setSectionIssue(fit.error); return false; }
+      sections = fit.sections;
+    }
+    setSectionIssue(undefined);
+    edit(current => {
+      const next = { ...current, sections };
+      const inherited = added && current.harmonyMode === "section"
+        ? inheritSectionChords(next, describeTimeline(document.style, sections)).find(section => section.id === added)
+        : undefined;
+      return { ...next, sections: inherited ? sections.map(section => section.id === added ? inherited : section) : sections,
+        loop: current.loop.mode === "section" && !sections.some(section => section.id === current.loop.sectionId) ? { mode: simpleMode ? "song" : "off" } : current.loop };
+    });
+    return true;
   }
   function addSection(type: StudioSectionType, index?: number) {
     const capability = capabilities.find(item => item.type === type);
+    if (!project || !capability || (simpleMode && !isPracticeSection(type))) return;
     const id = newId(type);
-    const bars = project?.globalProgression.length ?? 4;
-    edit(current => {
-      const created: StudioSection = { id, type, ...(capability?.flexible ? { bars: Math.max(1, Math.min(64, bars)) } : {}), repeat: 1,
-        progression: current.harmonyMode === "section" && capability?.harmony ? current.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord })) })) : [] };
-      const at = index === undefined ? current.sections.length : Math.max(0, Math.min(current.sections.length, index));
-      return { ...current, sections: [...current.sections.slice(0, at), created, ...current.sections.slice(at)] };
-    });
-    setSelected(id);
+    const bars = simpleMode ? 1 : Math.max(1, Math.min(64, project.globalProgression.length));
+    const created: StudioSection = { id, type, ...(capability.flexible ? { bars } : {}), repeat: 1, progression: [] };
+    const at = index === undefined ? project.sections.length : Math.max(0, Math.min(project.sections.length, index));
+    if (setSections([...project.sections.slice(0, at), created, ...project.sections.slice(at)], undefined, id)) setSelected(id);
   }
   /** Simple Mode · Loop Length: the Timeline itself becomes N bars (the loop that plays is the Timeline). Nothing is removed. */
   function setLoopLength(bars: number) {
-    if (!project || !document || session.current) return;
-    const done = fitLength(timeline, capabilities, bars);
-    if (done.error !== undefined) { setNotice({ kind: "error", text: done.error }); return; }
-    if (done.sections.every((section, at) => section === project.sections[at])) return;
-    setSections(done.sections);
+    if (!project || !document || session.current || !isLoopLength(bars) || timeline.at(-1)?.endBar === bars) return;
+    setSections([...project.sections], bars);
   }
   function setMode(mode: "global" | "section") {
-    edit(current => mode === "section"
-      // A section with no progression of its own starts from a copy of the global one, so Section Mode plays at once.
-      ? { ...current, harmonyMode: mode, sections: current.sections.map(section => section.progression.length || section.type === "intro" ? section : { ...section, progression: current.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord })) })) }) }
-      : { ...current, harmonyMode: mode });
+    if (!project || project.harmonyMode === mode) return;
+    edit(current => ({ ...current, harmonyMode: mode,
+      sections: mode === "section" && document ? inheritSectionChords(current, describeTimeline(document.style, current.sections)) : current.sections }));
   }
   function setBars(bars: ChordBar[]) {
     if (!project) return;
@@ -852,12 +867,24 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     source.current = "project";
     setPreview(undefined);
   }
+  function prepareSimple(next: StudioProject, style: PlaybackDocument["style"], reset: boolean, length = 8): StudioProject {
+    const entries = describeTimeline(style, next.sections);
+    const result = reset ? practiceSections(style)
+      : entries.every(entry => entry.available && isPracticeSection(entry.section.type))
+        ? fitLength(entries, sectionCapabilities(style), length)
+        : { error: "Open Studio Mode to keep sections unavailable in Simple Mode." };
+    if (result.error !== undefined) throw new Error(result.error);
+    return { ...next, sections: result.sections, loop: next.loop.mode === "section" ? { mode: "song" } : next.loop };
+  }
   async function chooseStyle(summary: PublishedSummary) {
     try {
       const published = await catalog.getPublished(summary.styleId);
       const choice: PublishedChoice = { styleId: published.styleId, revision: published.revision, categoryName: published.categoryName, contentHash: published.contentHash, document: published.document };
       if (!project) {
-        { const created = createProject(choice, nowIso(), undefined, ui.mode); freshProject.current = created.id; setProject(created); }
+        const created = createProject(choice, nowIso(), undefined, ui.mode);
+        const next = simpleMode ? prepareSimple(created, published.document.style, true) : created;
+        freshProject.current = next.id;
+        setProject(next);
         setSavedKey(undefined);
         setSelected(undefined);
       } else if (project.style.styleId === published.styleId && project.style.revision === published.revision) {
@@ -870,7 +897,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
         if (!window.confirm(question)) return;
         stopPreview();
         stop();
-        setProject(switchStyle(project, choice, nowIso()));
+        const next = switchStyle(project, choice, nowIso());
+        setProject(simpleMode ? prepareSimple(next, published.document.style, !sameMeter, timeline.at(-1)?.endBar) : next);
         setSolo(new Set());
       }
       if (preview) stopPreview();
@@ -885,7 +913,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     try {
       const published = await catalog.getPublished(project.style.styleId);
       stop();
-      setProject(switchStyle(project, { styleId: published.styleId, revision: published.revision, categoryName: published.categoryName, contentHash: published.contentHash, document: published.document }, nowIso()));
+      const next = switchStyle(project, { styleId: published.styleId, revision: published.revision, categoryName: published.categoryName, contentHash: published.contentHash, document: published.document }, nowIso());
+      setProject(simpleMode ? prepareSimple(next, published.document.style, false, timeline.at(-1)?.endBar) : next);
       setNotice({ kind: "info", text: t("The project now uses revision {revision}. Press Save to keep the change.", { revision: published.revision }) });
     } catch (error) {
       setNotice({ kind: "error", text: describeError(error).message });
@@ -921,12 +950,23 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     setList(projects.list());
     setDialog("open");
   }
+  function checkOpenedMode(loaded: StudioProject) {
+    setSectionIssue(undefined);
+    if (!simpleMode) return;
+    const sameStyle = project?.style.styleId === loaded.style.styleId && project?.style.revision === loaded.style.revision;
+    const entries = sameStyle && document ? describeTimeline(document.style, loaded.sections) : [];
+    if (loaded.loop.mode === "section" || !isLoopLength(entries.at(-1)?.endBar ?? 0) ||
+        entries.some(entry => !entry.available || !isPracticeSection(entry.section.type))) {
+      ui.setMode("studio");
+    }
+  }
   function openProject(id: string) {
     if (!confirmLeave()) return;
     try {
       const loaded = projects.load(id);
       stop();
       forgetAssets(loaded);
+      checkOpenedMode(loaded);
       setProject(loaded);
       setRecheck(value => value + 1);
       setSavedKey(keyOf(loaded));
@@ -950,7 +990,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     if (!confirmLeave()) return;
     stop();
     if (project && document && styleState.status === "ready") {
-      const next = createProject({ styleId: project.style.styleId, revision: project.style.revision, categoryName: styleState.categoryName, contentHash: styleState.contentHash, document }, nowIso(), undefined, ui.mode);
+      const created = createProject({ styleId: project.style.styleId, revision: project.style.revision, categoryName: styleState.categoryName, contentHash: styleState.contentHash, document }, nowIso(), undefined, ui.mode);
+      let next = created;
+      try { if (simpleMode) next = prepareSimple(created, document.style, true); }
+      catch (error) { setSectionIssue((error as Error).message); return; }
       freshProject.current = next.id;
       setProject(next);
     } else setProject(undefined);
@@ -964,6 +1007,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       const { project: loaded, missing } = await readProjectFileWithAssets(await file.text(), newId("project"), nowIso(), takeStore);
       stop();
       forgetAssets(loaded);
+      checkOpenedMode(loaded);
       setProject(loaded);
       setRecheck(value => value + 1);
       setSavedKey(undefined);
@@ -1064,7 +1108,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
 
   const totalBars = timeline.reduce((sum, entry) => sum + entry.bars, 0);
   // The Section blocks are drawn in the Arranger lane; the Available Sections buttons add to it (click, or drag to a place).
-  const sectionDrag = useSectionDrag({ entries: timeline, capabilities, selected, onSelect: setSelected, onChange: setSections, onAdd: addSection, totalBars,
+  const sectionDrag = useSectionDrag({ entries: timeline, capabilities: simpleMode ? capabilities.filter(item => isPracticeSection(item.type)) : capabilities, selected, onSelect: setSelected, onChange: setSections, onAdd: addSection, totalBars,
     totalSeconds, playingSection: position?.sectionId, onSeekSection: seekSection,
     onOpen: (id, anchor) => { setChordPop(undefined); setSoundPick(undefined); setSectionPop({ id, anchor }); } });
 
@@ -1176,7 +1220,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     onReset={() => edit(current => { const { mixer: _dropped, ...rest } = current; return rest; })} onClearClip={clear} />
     : <div className="as-mixer"><div className="as-panel-head"><h2>{t("Mixer")}</h2></div><p className="as-empty">{t("Choose a Style to see its tracks.")}</p></div>;
 
-  const trackAreaPanel = project && document && chordLane && <TrackArea simple={simple} chordLane={chordLane} sections={<SectionPalette ctl={sectionDrag} />}
+  const trackAreaPanel = project && document && chordLane && <TrackArea simple={simple} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
+    {sectionIssue && <span role="status" tabIndex={0} className="as-warn" data-tip="Loop Length" data-tip-body={sectionIssue} aria-label={sectionIssue}>⚠</span>}</>}
     loopLength={{ bars: totalBars, options: loopLengths, onPick: setLoopLength }}
     totalBars={totalBars} barTicks={score?.barTicks ?? meterBarTicks(project.style.meter)} beatTicks={score?.beatTicks ?? meterUnitTicks(project.style.meter)} pxPerBar={pxPerBar}
     tick={source.current === "project" ? snapshot.tick : 0} playing={snapshot.phase === "playing"} loop={loop}
@@ -1202,8 +1247,37 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   // ---- R17 · workstation pieces: all of them read and write the one project state above --------------------------------------------
   /** Changing mode never rewrites a project; only a brand-new, untouched one moves to the other mode's starting point. */
   function changeMode(mode: "simple" | "studio") {
-    if (mode !== ui.mode && project && document && !busyPlayer && freshProject.current === project.id && isStartOf(project, document.style, ui.mode)) {
-      setProject(applyStart(project, document.style, mode));
+    if (mode === ui.mode) return;
+    setSectionIssue(undefined);
+    const original = studioReturn.current;
+    if (mode === "studio" && project?.id === original?.practiceId && original) {
+      if (!confirmLeave()) return;
+      stop();
+      setProject(original.studio);
+      setSavedKey(keyOf(original.studio));
+      setSelected(undefined);
+      studioReturn.current = undefined;
+    } else if (project && document) {
+      try {
+        if (!busyPlayer && freshProject.current === project.id && isStartOf(project, document.style, ui.mode)) {
+          const next = applyStart(project, document.style, mode);
+          setProject(mode === "simple" ? prepareSimple(next, document.style, true) : next);
+        } else if (mode === "simple" && (!isLoopLength(totalBars) || timeline.some(entry => !isPracticeSection(entry.section.type) || !entry.available))) {
+          const next = prepareSimple(applyStart(project, document.style, "simple"), document.style, true);
+          if (!window.confirm(t("Save the Studio project and open a separate eight-bar practice copy?"))) return;
+          projects.save(project);
+          stop();
+          const id = newId("project");
+          studioReturn.current = { practiceId: id, studio: project };
+          setProject({ ...next, id, title: `${project.title.slice(0, 100)} (practice)`, harmonyMode: "global" });
+          setSavedKey(undefined);
+          setSelected(undefined);
+        } else if (mode === "simple" && project.loop.mode === "section") {
+          setProject({ ...project, loop: { mode: "song" } });
+        }
+      } catch (error) { setNotice({ kind: "error", text: (error as Error).message }); return; }
+    } else if (project && mode === "simple") {
+      return;
     }
     ui.setMode(mode);
   }
@@ -1373,7 +1447,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
       hearOriginal={hearOriginal} saved={savedVariant} savedProposal={project.variant} onLevel={setAiLevel} onGenerate={() => void generateCandidate()}
       onHearOriginal={setHearOriginal} onUse={useCandidate} onCancel={() => { setCandidate(undefined); setHearOriginal(false); }} onRevert={revertVariant} />}
     {compilation.error && <p className="as-error as-compile" role="alert" data-testid="compile-error">{compilation.error}</p>}
-    {compiled?.notes.map(note => <p key={note} className="as-hint as-compile-note">{note}</p>)}
     {document && outOfRange.length > 0 && <p className="as-hint as-compile-note as-range-note" data-testid="range-note" role="status">
       {t("Temporarily muted: {names}. With these chords the notes go beyond the sound's range and the Style does not allow stretching the sample for that track. The rest plays normally; change the chords, the bass note or Transpose to hear this track again.", { names: [...new Set(outOfRange.map(id => document.style.tracks.find(track => track.id === id)?.label ?? id))].join(", ") })}</p>}
     {document ? workspace
@@ -1430,8 +1503,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     </div>
     <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !rec} reason={rec ? "Recording is running." : reason}
       onPlay={play} onPause={pause} onStop={stop}
-      loop={project?.loop.mode ?? "off"} loopSectionLabel={loopEntry && project?.loop.mode === "section" ? loopEntry.label : selectedEntry?.label}
-      onLoop={mode => edit(current => ({ ...current, loop: mode === "section" ? { mode, ...(selected ? { sectionId: selected } : current.loop.sectionId ? { sectionId: current.loop.sectionId } : {}) } : { mode } }))}
+      loop={project?.loop.mode ?? "off"} loopSectionLabel={simpleMode ? undefined : loopEntry && project?.loop.mode === "section" ? loopEntry.label : selectedEntry?.label}
+      onLoop={mode => { if (simpleMode && mode === "section") return; edit(current => ({ ...current, loop: mode === "section" ? { mode, ...(selected ? { sectionId: selected } : current.loop.sectionId ? { sectionId: current.loop.sectionId } : {}) } : { mode } })); }}
       tempo={project?.tempoBpm ?? 0} onTempo={bpm => edit(current => ({ ...current, tempoBpm: bpm }))}
       metronome={!!project?.metronome} onMetronome={on => edit(current => ({ ...current, metronome: on }))}
       countIn={project?.countInBars ?? 0} onCountIn={bars => edit(current => ({ ...current, countInBars: bars }))}

@@ -15758,6 +15758,702 @@
    "downloadBytes": 725022,
    "decodedBytesAt44100": 8644608,
    "loading": "on-demand"
+  },
+  "trumpet-staccato": {
+   "displayName": "Trumpet \u2014 Staccato",
+   "family": "brass",
+   "group": "brass",
+   "kind": "pitched",
+   "revision": "r18c-1",
+   "gmPrograms": [
+    56
+   ],
+   "character": "Quick tongued solo trumpet",
+   "role": "lead",
+   "articulations": [
+    "staccato"
+   ],
+   "velocityLayers": [
+    "recorded soft and strong where available"
+   ],
+   "sources": [
+    "r15-vsco"
+   ],
+   "samples": [
+    {
+     "id": "r18c-trumpet-staccato-F2-1",
+     "file": "r18c-trumpet-staccato-F2-1.mp3",
+     "rootMidi": 53,
+     "detune": -5.9,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-F2-3",
+     "file": "r18c-trumpet-staccato-F2-3.mp3",
+     "rootMidi": 53,
+     "detune": -1.4,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-A2-1",
+     "file": "r18c-trumpet-staccato-A2-1.mp3",
+     "rootMidi": 57,
+     "detune": 41.7,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-A2-3",
+     "file": "r18c-trumpet-staccato-A2-3.mp3",
+     "rootMidi": 57,
+     "detune": 5.1,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-C3-1",
+     "file": "r18c-trumpet-staccato-C3-1.mp3",
+     "rootMidi": 60,
+     "detune": -0.2,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-C3-3",
+     "file": "r18c-trumpet-staccato-C3-3.mp3",
+     "rootMidi": 60,
+     "detune": -4.0,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-Ds3-1",
+     "file": "r18c-trumpet-staccato-Ds3-1.mp3",
+     "rootMidi": 63,
+     "detune": -2.6,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-Ds3-3",
+     "file": "r18c-trumpet-staccato-Ds3-3.mp3",
+     "rootMidi": 63,
+     "detune": 2.8,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-F3-1",
+     "file": "r18c-trumpet-staccato-F3-1.mp3",
+     "rootMidi": 65,
+     "detune": 1.2,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-F3-3",
+     "file": "r18c-trumpet-staccato-F3-3.mp3",
+     "rootMidi": 65,
+     "detune": 1.5,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-G3-1",
+     "file": "r18c-trumpet-staccato-G3-1.mp3",
+     "rootMidi": 67,
+     "detune": -0.0,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-G3-3",
+     "file": "r18c-trumpet-staccato-G3-3.mp3",
+     "rootMidi": 67,
+     "detune": -2.5,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-As3-1",
+     "file": "r18c-trumpet-staccato-As3-1.mp3",
+     "rootMidi": 70,
+     "detune": 2.9,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-As3-3",
+     "file": "r18c-trumpet-staccato-As3-3.mp3",
+     "rootMidi": 70,
+     "detune": 2.2,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-D4-1",
+     "file": "r18c-trumpet-staccato-D4-1.mp3",
+     "rootMidi": 74,
+     "detune": -2.7,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-D4-3",
+     "file": "r18c-trumpet-staccato-D4-3.mp3",
+     "rootMidi": 74,
+     "detune": 3.2,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-F4-1",
+     "file": "r18c-trumpet-staccato-F4-1.mp3",
+     "rootMidi": 77,
+     "detune": -3.5,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-F4-3",
+     "file": "r18c-trumpet-staccato-F4-3.mp3",
+     "rootMidi": 77,
+     "detune": 4.6,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-A4-1",
+     "file": "r18c-trumpet-staccato-A4-1.mp3",
+     "rootMidi": 81,
+     "detune": -0.3,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-A4-3",
+     "file": "r18c-trumpet-staccato-A4-3.mp3",
+     "rootMidi": 81,
+     "detune": 6.7,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-C5-1",
+     "file": "r18c-trumpet-staccato-C5-1.mp3",
+     "rootMidi": 84,
+     "detune": 1.0,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trumpet-staccato-C5-3",
+     "file": "r18c-trumpet-staccato-C5-3.mp3",
+     "rootMidi": 84,
+     "detune": -0.2,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    }
+   ],
+   "keyRange": [
+    53,
+    84
+   ],
+   "attackSeconds": 0.003,
+   "releaseSeconds": 0.1,
+   "loading": "on-demand"
+  },
+  "trombone-staccato": {
+   "displayName": "Trombone \u2014 Staccato",
+   "family": "brass",
+   "group": "brass",
+   "kind": "pitched",
+   "revision": "r18c-1",
+   "gmPrograms": [
+    57
+   ],
+   "character": "Short tenor trombone accents",
+   "role": "lead",
+   "articulations": [
+    "staccato"
+   ],
+   "velocityLayers": [
+    "recorded soft and strong where available"
+   ],
+   "sources": [
+    "r15-vsco"
+   ],
+   "samples": [
+    {
+     "id": "r18c-trombone-staccato-As0-1",
+     "file": "r18c-trombone-staccato-As0-1.mp3",
+     "rootMidi": 34,
+     "detune": 8.2,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-As0-3",
+     "file": "r18c-trombone-staccato-As0-3.mp3",
+     "rootMidi": 34,
+     "detune": -2.7,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-F1-1",
+     "file": "r18c-trombone-staccato-F1-1.mp3",
+     "rootMidi": 41,
+     "detune": -5.5,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-F1-3",
+     "file": "r18c-trombone-staccato-F1-3.mp3",
+     "rootMidi": 41,
+     "detune": -2.3,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-As1-1",
+     "file": "r18c-trombone-staccato-As1-1.mp3",
+     "rootMidi": 46,
+     "detune": 1.4,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-As1-3",
+     "file": "r18c-trombone-staccato-As1-3.mp3",
+     "rootMidi": 46,
+     "detune": 3.1,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-F2-1",
+     "file": "r18c-trombone-staccato-F2-1.mp3",
+     "rootMidi": 53,
+     "detune": -0.9,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-F2-3",
+     "file": "r18c-trombone-staccato-F2-3.mp3",
+     "rootMidi": 53,
+     "detune": 0.8,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-As2-1",
+     "file": "r18c-trombone-staccato-As2-1.mp3",
+     "rootMidi": 58,
+     "detune": 0.8,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-As2-3",
+     "file": "r18c-trombone-staccato-As2-3.mp3",
+     "rootMidi": 58,
+     "detune": 0.9,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-D3-1",
+     "file": "r18c-trombone-staccato-D3-1.mp3",
+     "rootMidi": 62,
+     "detune": 3.9,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-D3-3",
+     "file": "r18c-trombone-staccato-D3-3.mp3",
+     "rootMidi": 62,
+     "detune": 0.5,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-F3-1",
+     "file": "r18c-trombone-staccato-F3-1.mp3",
+     "rootMidi": 65,
+     "detune": -0.2,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-trombone-staccato-F3-3",
+     "file": "r18c-trombone-staccato-F3-3.mp3",
+     "rootMidi": 65,
+     "detune": -0.9,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    }
+   ],
+   "keyRange": [
+    34,
+    65
+   ],
+   "attackSeconds": 0.003,
+   "releaseSeconds": 0.1,
+   "loading": "on-demand"
+  },
+  "tenor-sax-staccato": {
+   "displayName": "Tenor Sax \u2014 Staccato",
+   "family": "woodwind",
+   "group": "saxophone",
+   "kind": "pitched",
+   "revision": "r18c-1",
+   "gmPrograms": [
+    66
+   ],
+   "character": "Articulated tenor saxophone",
+   "role": "lead",
+   "articulations": [
+    "staccato"
+   ],
+   "velocityLayers": [
+    "recorded soft and strong where available"
+   ],
+   "sources": [
+    "r15-vcsl"
+   ],
+   "samples": [
+    {
+     "id": "r18c-tenor-sax-staccato-A2-1",
+     "file": "r18c-tenor-sax-staccato-A2-1.mp3",
+     "rootMidi": 57,
+     "detune": 8.5,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-A2-2",
+     "file": "r18c-tenor-sax-staccato-A2-2.mp3",
+     "rootMidi": 57,
+     "detune": 10.2,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-C3-1",
+     "file": "r18c-tenor-sax-staccato-C3-1.mp3",
+     "rootMidi": 60,
+     "detune": 5.5,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-C3-2",
+     "file": "r18c-tenor-sax-staccato-C3-2.mp3",
+     "rootMidi": 60,
+     "detune": 7.6,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-D3-1",
+     "file": "r18c-tenor-sax-staccato-D3-1.mp3",
+     "rootMidi": 62,
+     "detune": 3.8,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-D3-2",
+     "file": "r18c-tenor-sax-staccato-D3-2.mp3",
+     "rootMidi": 62,
+     "detune": 8.3,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-E3-1",
+     "file": "r18c-tenor-sax-staccato-E3-1.mp3",
+     "rootMidi": 64,
+     "detune": 3.3,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-E3-2",
+     "file": "r18c-tenor-sax-staccato-E3-2.mp3",
+     "rootMidi": 64,
+     "detune": 6.3,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-Gs3-1",
+     "file": "r18c-tenor-sax-staccato-Gs3-1.mp3",
+     "rootMidi": 68,
+     "detune": 2.5,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-Gs3-2",
+     "file": "r18c-tenor-sax-staccato-Gs3-2.mp3",
+     "rootMidi": 68,
+     "detune": 0.0,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-C4-1",
+     "file": "r18c-tenor-sax-staccato-C4-1.mp3",
+     "rootMidi": 72,
+     "detune": -0.7,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-C4-2",
+     "file": "r18c-tenor-sax-staccato-C4-2.mp3",
+     "rootMidi": 72,
+     "detune": -2.2,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-D4-1",
+     "file": "r18c-tenor-sax-staccato-D4-1.mp3",
+     "rootMidi": 74,
+     "detune": -8.4,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-D4-2",
+     "file": "r18c-tenor-sax-staccato-D4-2.mp3",
+     "rootMidi": 74,
+     "detune": 1.5,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-F4-1",
+     "file": "r18c-tenor-sax-staccato-F4-1.mp3",
+     "rootMidi": 77,
+     "detune": 6.5,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-F4-2",
+     "file": "r18c-tenor-sax-staccato-F4-2.mp3",
+     "rootMidi": 77,
+     "detune": 8.2,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-A4-1",
+     "file": "r18c-tenor-sax-staccato-A4-1.mp3",
+     "rootMidi": 81,
+     "detune": -1.4,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-A4-2",
+     "file": "r18c-tenor-sax-staccato-A4-2.mp3",
+     "rootMidi": 81,
+     "detune": 3.0,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-C5-1",
+     "file": "r18c-tenor-sax-staccato-C5-1.mp3",
+     "rootMidi": 84,
+     "detune": 2.0,
+     "lowVelocity": 1,
+     "highVelocity": 75,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-staccato-C5-2",
+     "file": "r18c-tenor-sax-staccato-C5-2.mp3",
+     "rootMidi": 84,
+     "detune": 2.0,
+     "lowVelocity": 76,
+     "highVelocity": 127,
+     "gainDb": -2
+    }
+   ],
+   "keyRange": [
+    57,
+    84
+   ],
+   "attackSeconds": 0.003,
+   "releaseSeconds": 0.1,
+   "loading": "on-demand"
+  },
+  "tenor-sax-vibrato": {
+   "displayName": "Tenor Sax \u2014 Vibrato",
+   "family": "woodwind",
+   "group": "saxophone",
+   "kind": "pitched",
+   "revision": "r18c-1",
+   "gmPrograms": [
+    66
+   ],
+   "character": "Sustained tenor saxophone with recorded vibrato",
+   "role": "lead",
+   "articulations": [
+    "vibrato"
+   ],
+   "velocityLayers": [
+    "recorded vibrato"
+   ],
+   "sources": [
+    "r15-vcsl"
+   ],
+   "samples": [
+    {
+     "id": "r18c-tenor-sax-vibrato-As1-0",
+     "file": "r18c-tenor-sax-vibrato-As1-0.mp3",
+     "rootMidi": 46,
+     "detune": 13.8,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-vibrato-D2-0",
+     "file": "r18c-tenor-sax-vibrato-D2-0.mp3",
+     "rootMidi": 50,
+     "detune": -0.1,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-vibrato-C3-0",
+     "file": "r18c-tenor-sax-vibrato-C3-0.mp3",
+     "rootMidi": 60,
+     "detune": 0.8,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-vibrato-Fs3-0",
+     "file": "r18c-tenor-sax-vibrato-Fs3-0.mp3",
+     "rootMidi": 66,
+     "detune": 13.3,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-vibrato-As3-0",
+     "file": "r18c-tenor-sax-vibrato-As3-0.mp3",
+     "rootMidi": 70,
+     "detune": 5.8,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-vibrato-D4-0",
+     "file": "r18c-tenor-sax-vibrato-D4-0.mp3",
+     "rootMidi": 74,
+     "detune": -7.2,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-vibrato-Gs4-0",
+     "file": "r18c-tenor-sax-vibrato-Gs4-0.mp3",
+     "rootMidi": 80,
+     "detune": 4.4,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    },
+    {
+     "id": "r18c-tenor-sax-vibrato-C5-0",
+     "file": "r18c-tenor-sax-vibrato-C5-0.mp3",
+     "rootMidi": 84,
+     "detune": -3.5,
+     "lowVelocity": 1,
+     "highVelocity": 127,
+     "gainDb": -2
+    }
+   ],
+   "keyRange": [
+    46,
+    84
+   ],
+   "attackSeconds": 0.003,
+   "releaseSeconds": 0.1,
+   "loading": "on-demand"
   }
  },
  "provenance": {
@@ -52692,6 +53388,582 @@
     "channels": 1
    },
    "codec": "MP3 44.1 kHz, libmp3lame VBR q4"
+  },
+  "r18c-trumpet-staccato-F2-1.mp3": {
+   "sha256": "7fa89d81499373536cd7cbc8f339b494319ee018e5eb03392e45eca351ac2106",
+   "bytes": 13209,
+   "frames": 38297,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "5779d53d96b9755b516b64315ac314aaa3f036a4d80b7ae6991e59a59c347f69"
+  },
+  "r18c-trumpet-staccato-F2-3.mp3": {
+   "sha256": "80831e0e73fe976a0e511f3c2d751afbf77301578ec3a78069fd64118fc491d5",
+   "bytes": 11746,
+   "frames": 33581,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "9a411dab4e2da66f2226bd848b7a037350d7275919f935580bd0ea60e0a100ad"
+  },
+  "r18c-trumpet-staccato-A2-1.mp3": {
+   "sha256": "8df9c7fd78d3d99b0e992a10319a3cd7ec9fb3eb910fd78d1da1645372dd7176",
+   "bytes": 11380,
+   "frames": 33198,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "3a7603098121be43c3080ce5d912bec119668c2c92ae2882093a1ac16d6dbd80"
+  },
+  "r18c-trumpet-staccato-A2-3.mp3": {
+   "sha256": "e425605e5c8fd06a5eea2a1936619bb47b5e6dca4cc944f693e904f8f32dc76d",
+   "bytes": 8820,
+   "frames": 25177,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "cc991b1ef7e436ad472a118696dcb069127bae73733091c0bd358b5a99ddfe0f"
+  },
+  "r18c-trumpet-staccato-C3-1.mp3": {
+   "sha256": "4018c68141ea15cd9ace3a24d28de4f7a9c2fb7ca9a0bf31796a4585d1650433",
+   "bytes": 15403,
+   "frames": 46050,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "37d5af0c1b0046a90275d4ed6f9c69d8a15e840aecdc1b8bc56c2d13947984a3"
+  },
+  "r18c-trumpet-staccato-C3-3.mp3": {
+   "sha256": "dd74f97867a5d761b1e328a1f649bbfb01bffef986ef86426d7c35e6c45706d2",
+   "bytes": 10649,
+   "frames": 29967,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "6ee12d20bfc94165d3d900e40274c8d4343e683fed2fee64f1bfcb5e94d99aa4"
+  },
+  "r18c-trumpet-staccato-Ds3-1.mp3": {
+   "sha256": "4327d3d92d4d857c89fc1dd0305dd89111e3960ac39ec76596974a5d8f2bee22",
+   "bytes": 15769,
+   "frames": 46330,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "8e32a727c0e1528ec8f25852a6ee32e673c3f5f0c11f293ee3b5ccf7fa703d59"
+  },
+  "r18c-trumpet-staccato-Ds3-3.mp3": {
+   "sha256": "a99cffb78b3a32156bc9724bb23ce66062f7875fa04bea29c015683b53e39c1f",
+   "bytes": 8820,
+   "frames": 24752,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "04d9ce75dcb30cd9ff32cf6b6cd1b4dcf756e6c99acfe9e4dbe3cdead7a1ac0c"
+  },
+  "r18c-trumpet-staccato-F3-1.mp3": {
+   "sha256": "771291c9254f1bb26ecc7c93b0b08703140f7c5c2e3d1be8dfc717a375fd9a60",
+   "bytes": 17597,
+   "frames": 52076,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "57be16c841d51cce95c1176721aca610077d432659f85c8dd977d2b2d8ad3329"
+  },
+  "r18c-trumpet-staccato-F3-3.mp3": {
+   "sha256": "db9013d1e0570b44afa8f66884ab9e4065e79379a9d0d29ae91a7528f5bda387",
+   "bytes": 11014,
+   "frames": 31177,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "f7804f6694c8b0259337a03816de36540c1329d1e418001db65986060c35554c"
+  },
+  "r18c-trumpet-staccato-G3-1.mp3": {
+   "sha256": "2ed908e32f8f1a4b4256ac90c572afd5dd81653a4fbf328d116663cbabfea704",
+   "bytes": 18694,
+   "frames": 56427,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "4036f2ffa0e6b314940f96e45805ac80299a3f22fdf2b34b6444e6be2f289c18"
+  },
+  "r18c-trumpet-staccato-G3-3.mp3": {
+   "sha256": "e19841175276fc4a699c320161f853a28198e8f8973ae4fd431eedbef90d7b14",
+   "bytes": 9552,
+   "frames": 27345,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "fc88e87885839b5fb45e2fb63cc70afef0b3c0f13c129c7d0ee4aee3458f293d"
+  },
+  "r18c-trumpet-staccato-As3-1.mp3": {
+   "sha256": "618e2f271f9f7f4f201dc5686c107af97ea0cc3b63d768d8d22d05e46a3054b1",
+   "bytes": 13209,
+   "frames": 38355,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "6f1d1f9c9c8a65d9c31af6bfc80b569b1d9f8a1f169f5d421054646fb6495e46"
+  },
+  "r18c-trumpet-staccato-As3-3.mp3": {
+   "sha256": "f2b018936a9e8d2044989aba14499fea87937b923c6b4502afd35df4a51793ef",
+   "bytes": 10283,
+   "frames": 29131,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "24860bfae8f7825130698c1ea73e129c63d8c817edf59c57c99a9116fe11f024"
+  },
+  "r18c-trumpet-staccato-D4-1.mp3": {
+   "sha256": "2b95f41f30a6ed9bd3ae5e90051739ce7a075ac0defe7c5562ae948f6ea1d2fd",
+   "bytes": 8820,
+   "frames": 25041,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "79f5a5c2a16e7b1be93d896b3eac0fdfc62fc520966172fb33677923deb1d16c"
+  },
+  "r18c-trumpet-staccato-D4-3.mp3": {
+   "sha256": "2b0bc5570014ec56592dca5137afa37b322dc8725e34ca5e000217617e7ff66b",
+   "bytes": 8089,
+   "frames": 22654,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "7dcf2aec74e544c9cd139e2713c8a8bf358c26633b2fb3be254e998a0b010df9"
+  },
+  "r18c-trumpet-staccato-F4-1.mp3": {
+   "sha256": "59622ad56659c6d624465be8fe9357370746f0691dd77bcf3948985560a68a23",
+   "bytes": 9186,
+   "frames": 26352,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "ed6a86034bc429acd388c6ee2810716ebb9a06bf3f1a9cbbabb29b312c235b2c"
+  },
+  "r18c-trumpet-staccato-F4-3.mp3": {
+   "sha256": "aa27f22a3f17ef97c9671dd3c3a7acb0dc14a4afb0c59f36e70bebeaaaf6a9bd",
+   "bytes": 9186,
+   "frames": 25456,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "437da7831e11cab33263eadefc015b8eea4cd3fad81ebcdea6597b50198d4520"
+  },
+  "r18c-trumpet-staccato-A4-1.mp3": {
+   "sha256": "49f67f8faa2a9b226f1d5fb0b752031ce7ed3f1cee9baa9972ea285efbafa55f",
+   "bytes": 8820,
+   "frames": 25078,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "f00daf7fdf1dde82dff7c81640f8f2a68b77fca1505e230f9b9753cf14165419"
+  },
+  "r18c-trumpet-staccato-A4-3.mp3": {
+   "sha256": "47a3226f083c84915959119f449a76bf6a2a63ad32f84c8c5e4d78974ae807c3",
+   "bytes": 7357,
+   "frames": 20072,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "e73b02d4a76541915c2b4806659e6a5946bdba4a3ce2b43572cf4437aeb0d62e"
+  },
+  "r18c-trumpet-staccato-C5-1.mp3": {
+   "sha256": "0b04fac0b15d6773ba3672dce8112ac3c966bf6f4bb60c0abaf4ea2b7c830802",
+   "bytes": 9917,
+   "frames": 28783,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "591c8153a0db640ddb647871fed7ef3a4f62a5b09c6e78e6e4c810927c60ae8d"
+  },
+  "r18c-trumpet-staccato-C5-3.mp3": {
+   "sha256": "70aed3d5cd469b94a0e04878f16ba237c33d460ac183fe91db96af31885868cf",
+   "bytes": 7357,
+   "frames": 20346,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "9a66e31c9417825230870e5de2668363a374d0780a06d23b388f096273ee237b"
+  },
+  "r18c-trombone-staccato-As0-1.mp3": {
+   "sha256": "616cdb38bcacb1bd0d40e310475321f31f86fd7bc49d21fe836064c9b0b7a68d",
+   "bytes": 7357,
+   "frames": 20142,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "802fb21bc0f6e3357e2a80b49714ece45fc06558ac634f1b4c9061a115c2d23d"
+  },
+  "r18c-trombone-staccato-As0-3.mp3": {
+   "sha256": "d13acc1be5cb7a84d7a75eb0cf0e4d0e208707819d45391c3d6e61ba85a17c95",
+   "bytes": 6626,
+   "frames": 17929,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "117335e8813878d528a9446d0f51afb194ddf136bf41cfd96349bffc0f5c51bf"
+  },
+  "r18c-trombone-staccato-F1-1.mp3": {
+   "sha256": "c26920a5ade3c02ee79f6c53699ec451c91fca964a0247fa5172ab1553e06611",
+   "bytes": 6260,
+   "frames": 16806,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "91777348f658929be4e864b525e752035899aff608e5690197e077264fccfd4c"
+  },
+  "r18c-trombone-staccato-F1-3.mp3": {
+   "sha256": "5bed84dbf8fbe3373da370b32fe8ce9f4e1344407be83ae99bffc75e1e54b671",
+   "bytes": 6626,
+   "frames": 17373,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "f13097ea48b5427ac7d34b49afcd4ab48c5b25883c0c3df0718a72bba3e1258f"
+  },
+  "r18c-trombone-staccato-As1-1.mp3": {
+   "sha256": "d0f818f3349f32147f6bb7083f9ece63cec86468201bfacc7caa14198ce0afae",
+   "bytes": 6992,
+   "frames": 19139,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "25785a148e3c7b8277b5961a63df1226c65fc3908d768b494d7ae1c838ab5796"
+  },
+  "r18c-trombone-staccato-As1-3.mp3": {
+   "sha256": "64a6538e23ea63790666c2420c7cb30533d9b8a746fea3033f33761a40e7c121",
+   "bytes": 5894,
+   "frames": 15821,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "c71af28710d365bbfb7e6a02df01c8cc6fd966e85bc3e9122c8cd5e9d3314ae9"
+  },
+  "r18c-trombone-staccato-F2-1.mp3": {
+   "sha256": "981c03107be18527c3e0d3fad55c156ce547534542175784912396f1d4d8ef06",
+   "bytes": 8454,
+   "frames": 23807,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "ec2b3cd7255c33c9a5e396ef2c7817912559b712ec7d92c9f11fadf71807433d"
+  },
+  "r18c-trombone-staccato-F2-3.mp3": {
+   "sha256": "ecc06f514cc815ba353532ef75290f6441d47b9f414fef1f7e5716ac4bbb20a0",
+   "bytes": 6992,
+   "frames": 18879,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "ecae67d794c2d0f3494e6613ce49c4c53c25eeda5fb95beb75a00237c0471908"
+  },
+  "r18c-trombone-staccato-As2-1.mp3": {
+   "sha256": "1cd7aa58136de09ea2bd893c3a6db3e0b5d67dd118b4295ae7121fd353f3fd2e",
+   "bytes": 6260,
+   "frames": 16605,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "aa943a9047f7669b1cb510efdfe5def9cd01aafa1bc986263cdba377be655f51"
+  },
+  "r18c-trombone-staccato-As2-3.mp3": {
+   "sha256": "28b48836dd841b44b118ca8a19a769d2689ec0771ea08b7556e4c7a12f7557e6",
+   "bytes": 6260,
+   "frames": 16481,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "c8749500734290d012793a583429dd7da7c95578176d9acd98825a09549e6b55"
+  },
+  "r18c-trombone-staccato-D3-1.mp3": {
+   "sha256": "5328c520be72a1794682c3d8b7931c601cff34757ec9e56a146f5fbd829ff2df",
+   "bytes": 8454,
+   "frames": 23918,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "67dce143bef0bd19134e4be1528848573cc951a51839d223227c9880ee4bb97a"
+  },
+  "r18c-trombone-staccato-D3-3.mp3": {
+   "sha256": "5d29c9628803dd7d7d2c81413be29d525e3c5caf43de0601995044b03f2b271f",
+   "bytes": 6626,
+   "frames": 17539,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "9e6539decc3eff4ccb635161a7337da7a2230b92b96812d31058685266461547"
+  },
+  "r18c-trombone-staccato-F3-1.mp3": {
+   "sha256": "38075c03d4e29aa83e59e7602f2db996e96637808a8798c198fb1587dd65f1ea",
+   "bytes": 6992,
+   "frames": 19473,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "774c12e90c669fe93d1747e873358a89a26066b01ba96f614610ea4c1c28a7da"
+  },
+  "r18c-trombone-staccato-F3-3.mp3": {
+   "sha256": "f8096a9ae323f3c0fa4b623f8fa93772c9532afad52b5fdf74d81c9961311754",
+   "bytes": 6992,
+   "frames": 19097,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vsco",
+   "inputSha256": "98d9751f85c1a5d9107d47cb608068ec30f42992e6a5177acc0765f65811a93b"
+  },
+  "r18c-tenor-sax-staccato-A2-1.mp3": {
+   "sha256": "c02f1a03c3cbc369f5882f3a0d0ce411abb9f3743f7a1cc7cb8ff124b1cda36a",
+   "bytes": 6626,
+   "frames": 17591,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "9ff36ac4494020451b7f9ec592d694e25f30fde7842e9d3a4f94ff85d89f46bf"
+  },
+  "r18c-tenor-sax-staccato-A2-2.mp3": {
+   "sha256": "cd61ec7126d2a4b8fd2ba6a32fc0f4477459d2b311cf9b88640c065131d53699",
+   "bytes": 6260,
+   "frames": 16867,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "151b88e5ab879378ebdfddaad5a066ada348c3f9e0ee409cba67db40491187dd"
+  },
+  "r18c-tenor-sax-staccato-C3-1.mp3": {
+   "sha256": "e60e0a59536ecbf05a802656d98aa30c9eeea593eac4f7003a213d7b46ce3e37",
+   "bytes": 7357,
+   "frames": 19681,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "e13e2a8575231caba175e31ca61cb824c20b2e948ae1ef5e337228d47a1a2ea6"
+  },
+  "r18c-tenor-sax-staccato-C3-2.mp3": {
+   "sha256": "9905af467a75b4cd546c3bdfb84711f711efa89be480c272a2eb3b17ff68242a",
+   "bytes": 7357,
+   "frames": 19924,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "0984039ad9542a4feee2ae34cf817042e7e2aa17330b1e7d595a513535e4d62d"
+  },
+  "r18c-tenor-sax-staccato-D3-1.mp3": {
+   "sha256": "609ffe951a716e60706491ca04dce62375140a0176fae4a3f11b3f70a0432f1a",
+   "bytes": 7357,
+   "frames": 20354,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "de97118ea5b7c20d06358b18bdc735b7ecb3a64c943b447600fce4160e18af0b"
+  },
+  "r18c-tenor-sax-staccato-D3-2.mp3": {
+   "sha256": "5d63afad3b58356c5cc834322e5f6d6e24c40511e191d107232def809b76d988",
+   "bytes": 7357,
+   "frames": 19916,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "7afa9afdec980242a61c164878ee09bcf363f960fdee9b4a870780be3a917f64"
+  },
+  "r18c-tenor-sax-staccato-E3-1.mp3": {
+   "sha256": "65423cabc4a0529f7a77c7b173d32bb7e8dd7f8733f428fadce012cf658c34ef",
+   "bytes": 6992,
+   "frames": 18545,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "17e78655324db2dd70f63f092b69338a1b3b49195fdac19a076d07388715c63f"
+  },
+  "r18c-tenor-sax-staccato-E3-2.mp3": {
+   "sha256": "b64fc28961fffcca08aa895d58ffd7e4a301fa015eff3712676f93a23c73ba4d",
+   "bytes": 6626,
+   "frames": 17566,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "202f64cdbbc48b48f4e9943bd9fec240d111540533f19450d008050ca5dbf2c0"
+  },
+  "r18c-tenor-sax-staccato-Gs3-1.mp3": {
+   "sha256": "332c92981557d8a4c8dcb0a24da3d1d84813429e2593fb758df7e58b4cd9d6af",
+   "bytes": 7357,
+   "frames": 20533,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "4e4520539e8da69d0f991851f8285825cdcd29a8ff41ebabaa103340f7bfdebb"
+  },
+  "r18c-tenor-sax-staccato-Gs3-2.mp3": {
+   "sha256": "f4f6dcaf90d98c34ad3c817562e3c19bb9268f04f466f0923c9a3a0fde7f8af6",
+   "bytes": 7357,
+   "frames": 19828,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "2c2421eb53249b6ef30c7b9c95340463651db79004a37af6fe0d42b6c5f593d4"
+  },
+  "r18c-tenor-sax-staccato-C4-1.mp3": {
+   "sha256": "08b31cfe5035cad7691f4ac671638c95bb9f2d7ea7680726715d09b63a589f66",
+   "bytes": 7357,
+   "frames": 20273,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "fcd685570733bbfe469d4e8e6b3ac19bf162170c69896a14e78737b4b18034a3"
+  },
+  "r18c-tenor-sax-staccato-C4-2.mp3": {
+   "sha256": "107db76f56ddb6d9b708f75b431c0320732a928b783a85749274caac554c5ebc",
+   "bytes": 7357,
+   "frames": 20480,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "ac031056028134f678e82661dc25f09df6287c537f74e2f43e7a36051fb7bd35"
+  },
+  "r18c-tenor-sax-staccato-D4-1.mp3": {
+   "sha256": "8d0b13f663964ceb2e5a00c586cf6913ee53a910590f936e688bcd776af5aed7",
+   "bytes": 8454,
+   "frames": 23960,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "b6e70367a3c12f9bae3fbc627840e4cb5c060b1da1e4ab8b07baef8c3c6c2e10"
+  },
+  "r18c-tenor-sax-staccato-D4-2.mp3": {
+   "sha256": "55c7dcef3010f065f03c99c658d2beaacd6a21b9d643e2810749f25c23f8d095",
+   "bytes": 8089,
+   "frames": 23022,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "2660e8e272e1182e8b6a40b97358fbcf08c71c34bb577492fdca75f07a2b54b5"
+  },
+  "r18c-tenor-sax-staccato-F4-1.mp3": {
+   "sha256": "74cefda50bd1981f047bf4b75132351c00ff8b2700224d1cd7aca2194e4feae0",
+   "bytes": 8820,
+   "frames": 24781,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "96c5b3f8d46e60fde610bbfe9e6a5e6b7fd22ed42dc05ca5d377a74b252828fa"
+  },
+  "r18c-tenor-sax-staccato-F4-2.mp3": {
+   "sha256": "6cc9bbea074a45ef7fdef99dba75d60efe19db547fe407d964c0217f65765838",
+   "bytes": 7357,
+   "frames": 19773,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "def812f886ce4620bec67f0c743776c1dc660589da34b78a07830ad4e4d10e3c"
+  },
+  "r18c-tenor-sax-staccato-A4-1.mp3": {
+   "sha256": "3a709d6d636f71b9a1127d134bb56348bd7c4df172c57251e3c9de6a5abee860",
+   "bytes": 6992,
+   "frames": 19209,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "233858c45f2e2ba33707cbf6e312d232c4651e25ecfb53978a811a5099ce5c5f"
+  },
+  "r18c-tenor-sax-staccato-A4-2.mp3": {
+   "sha256": "2779ed727e9d05c32ab598af0d2a44886de8aef0889c15fc8a1da17e550aca1c",
+   "bytes": 6260,
+   "frames": 16247,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "f3081266f2cd09af67a798e57429ff00727357c56c4eaf89e957191920591d04"
+  },
+  "r18c-tenor-sax-staccato-C5-1.mp3": {
+   "sha256": "aace6142f468a88916637649d72972de03d1977dddc8d993dbe2d03c25e86242",
+   "bytes": 6992,
+   "frames": 18789,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "b4bfe0b790e3c841f9de38c0448096f444be758a6313383f0f8046430d21f2f6"
+  },
+  "r18c-tenor-sax-staccato-C5-2.mp3": {
+   "sha256": "48b739e6931eb636c72d643aa9eadc2c05d759877a2dc313eeef9b2d2ee55ad4",
+   "bytes": 6626,
+   "frames": 17494,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "78a0150b71e93260e25e3a849f6746e252b268d3e342c1e31c86e08e97a13b63"
+  },
+  "r18c-tenor-sax-vibrato-As1-0.mp3": {
+   "sha256": "d0d1b03e4edb6e9c65456401ccd90a3f3aef2682daa5d11431943ca750419033",
+   "bytes": 58557,
+   "frames": 180866,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "747909b44c5759c447f6741b842ffacffbcfa92579c2b625786f4e67c9323c21"
+  },
+  "r18c-tenor-sax-vibrato-D2-0.mp3": {
+   "sha256": "82d344dc49bc823ca9faede0e54ce70ae67f29f4b88c27d6bebedb38c8dfd567",
+   "bytes": 103906,
+   "frames": 324711,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "4d3c3a9c9bfb9d7630d2edcccb65a78df52c1c8542a1079717a71e6b45c97ee6"
+  },
+  "r18c-tenor-sax-vibrato-C3-0.mp3": {
+   "sha256": "5eb37b104a24c7ec17eddd2292d39aab19b2e8743ea535c80d494a45232d6cf0",
+   "bytes": 89643,
+   "frames": 279334,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "20edadeef91e2c480c8a924bbd4b6c38d41f547f3e0e95a2f0f5a982bf216185"
+  },
+  "r18c-tenor-sax-vibrato-Fs3-0.mp3": {
+   "sha256": "1994c844968dc05f0ee922dca1dcc6e71c71a52f0407ec5d44e8f8bd6cef0740",
+   "bytes": 90374,
+   "frames": 282186,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "5c7cfda8d55eacbfa206b6d66b98c682dc2f48891c0848078544a47f407994cc"
+  },
+  "r18c-tenor-sax-vibrato-As3-0.mp3": {
+   "sha256": "b886bab4ec9a3f3eb176ea8974387d503c06b4a2e877d395822e993b43eda78b",
+   "bytes": 68797,
+   "frames": 213885,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "479e0f48e92c78c002f24fefe05d21bcc6c60b27363549ff9b108c91eb8ee704"
+  },
+  "r18c-tenor-sax-vibrato-D4-0.mp3": {
+   "sha256": "afbb5f883afa4527cec818bae542ac077a5b1265a6d5c68a85119eccc97df6bd",
+   "bytes": 78306,
+   "frames": 243381,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "f34ee7f89a4b2e7a1aed3297c919431765ae82ab41196718bcdc0a6924e07cc9"
+  },
+  "r18c-tenor-sax-vibrato-Gs4-0.mp3": {
+   "sha256": "f34b17070f512fcce3cae8555fd8f2f8312dfd0609fd65f001940b9e77d60ffa",
+   "bytes": 76843,
+   "frames": 238749,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "b69e77f9d04dca6f4088b4407aba357e96e0cbf5057b67637ae9366a019c4c28"
+  },
+  "r18c-tenor-sax-vibrato-C5-0.mp3": {
+   "sha256": "db04b1954f49f988f88ca440c7eb58e31c536537e0131b2f2d19557a38ae9b75",
+   "bytes": 52706,
+   "frames": 163068,
+   "channels": 1,
+   "sampleRate": 44100,
+   "source": "r15-vcsl",
+   "inputSha256": "0ac3e91d353722129473be15132e996bd109709cfbd7cce81dd2f6d4fbbda430"
   }
  },
  "sources": {

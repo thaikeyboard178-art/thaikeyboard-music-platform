@@ -18,16 +18,16 @@ const added = coreInstrumentCatalog.filter(item => !originals.includes(item.id))
 const allowedLicenses = new Set(["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0", "Unlicense", "Project-generated"]);
 
 describe("R15 Sound Library: shape and preservation", () => {
-  it("keeps the 24 original presets, in the original order, with their 401 samples", () => {
+  it("keeps the 24 original presets, in the original order, and the five net additions from the Dance Kit repair", () => {
     expect(coreInstrumentCatalog.slice(0, 24).map(item => item.id)).toEqual(originals);
     const files = new Set(originals.flatMap(id => (sampled.instruments as Record<string, { samples: { file: string }[] }>)[id]?.samples.map(sample => sample.file) ?? []));
-    expect(files.size + 73).toBe(401);
+    expect(files.size + 73).toBe(406);
   });
 
-  it("holds 126 presets with unique ids: 24 original, 87 recorded and 15 generated additions", () => {
-    expect(coreInstrumentCatalog).toHaveLength(126);
-    expect(new Set(coreInstrumentCatalog.map(item => item.id)).size).toBe(126);
-    expect(Object.keys(expansion.instruments)).toHaveLength(87);
+  it("preserves the original IDs and includes four recorded R18C presets", () => {
+    expect(coreInstrumentCatalog).toHaveLength(130);
+    expect(new Set(coreInstrumentCatalog.map(item => item.id)).size).toBe(130);
+    expect(Object.keys(expansion.instruments)).toHaveLength(91);
     expect(Object.keys(expansionSynth.instruments)).toHaveLength(15);
   });
 
@@ -164,7 +164,7 @@ describe("R15 mapping by musical function", () => {
 describe("R15 calibration rows", () => {
   it("the 24 measured rows are untouched; every addition has an estimated row of the right kind and family, and no id is shared", () => {
     expect(instrumentCalibration).toHaveLength(24);
-    expect(expansionCalibration).toHaveLength(102);
+    expect(expansionCalibration).toHaveLength(106);
     for (const item of added) {
       const row = calibrationOf(item.id);
       expect(row, item.id).toBeDefined();
@@ -172,6 +172,6 @@ describe("R15 calibration rows", () => {
       expect(row!.family, item.id).toBe(item.family);
       expect(Number.isFinite(row!.referenceLufs), item.id).toBe(true);
     }
-    expect(new Set([...instrumentCalibration, ...expansionCalibration].map(row => row.id)).size).toBe(126);
+    expect(new Set([...instrumentCalibration, ...expansionCalibration].map(row => row.id)).size).toBe(130);
   });
 });
