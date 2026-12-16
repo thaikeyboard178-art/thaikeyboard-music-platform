@@ -1,0 +1,114 @@
+[
+  {
+    "id": "dance",
+    "hit": "kick",
+    "levels": [
+      {
+        "velocity": 16,
+        "peakDb": -28.55
+      },
+      {
+        "velocity": 36,
+        "peakDb": -20.8
+      },
+      {
+        "velocity": 58,
+        "peakDb": -16.24
+      },
+      {
+        "velocity": 59,
+        "peakDb": -15.14
+      },
+      {
+        "velocity": 76,
+        "peakDb": -12.72
+      },
+      {
+        "velocity": 99,
+        "peakDb": -10.19
+      },
+      {
+        "velocity": 100,
+        "peakDb": -8.96
+      },
+      {
+        "velocity": 118,
+        "peakDb": -7.38
+      },
+      {
+        "velocity": 127,
+        "peakDb": -6.68
+      }
+    ]
+  },
+  {
+    "id": "dance",
+    "hit": "dance-snare",
+    "levels": [
+      {
+        "velocity": 16,
+        "peakDb": -29.15
+      },
+      {
+        "velocity": 36,
+        "peakDb": -21.4
+      },
+      {
+        "velocity": 58,
+        "peakDb": -16.85
+      },
+      {
+        "velocity": 59,
+        "peakDb": -15.74
+      },
+      {
+        "velocity": 76,
+        "peakDb": -13.32
+      },
+      {
+        "velocity": 99,
+        "peakDb": -10.8
+      },
+      {
+        "velocity": 100,
+        "peakDb": -10.15
+      },
+      {
+        "velocity": 118,
+        "peakDb": -8.57
+      },
+      {
+        "velocity": 127,
+        "peakDb": -7.86
+      }
+    ]
+  },
+  {
+    "id": "trumpet-staccato",
+    "referenceLufs": -22.903278827169274,
+    "referencePeakDb": -11.363532049226555,
+    "velocityRangeDb": 18.430271425778795,
+    "registerSpreadDb": 0.8435456014851646
+  },
+  {
+    "id": "trombone-staccato",
+    "referenceLufs": -26.66414556525294,
+    "referencePeakDb": -11.257796968556253,
+    "velocityRangeDb": 18.332643087192277,
+    "registerSpreadDb": 3.884007268208002
+  },
+  {
+    "id": "tenor-sax-staccato",
+    "referenceLufs": -21.24658708255264,
+    "referencePeakDb": -11.256796958768803,
+    "velocityRangeDb": 20.238979047507833,
+    "registerSpreadDb": 0.8884176708938583
+  },
+  {
+    "id": "tenor-sax-vibrato",
+    "referenceLufs": -14.688403010793332,
+    "referencePeakDb": -11.228105940092787,
+    "velocityRangeDb": 19.793042061690368,
+    "registerSpreadDb": 0.3234279877097155
+  }
+]
