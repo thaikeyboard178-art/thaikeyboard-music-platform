@@ -335,3 +335,9 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - Mã nguồn trên mt-05v2-arranger-studio tại c82afd9626b5ad145afbad7b6cfe2a3641ff39e7. Studio có công cụ sửa clip, Piano Roll bản thu, chỉnh audio không phá hủy và Undo/Redo. Không thay đổi Simple hoặc Sound Library.
 - TypeScript, Sites build, smoke 5/5 và Chromium 27/27 đạt với MIDI và micro giả lập. Hồi quy có 2.226 ca đạt qua các lượt chạy, 3 bỏ qua. Hai ca Piano Academy chưa ổn định khi chạy toàn bộ đều đạt khi kiểm tra lại riêng. Chưa kiểm chứng thiết bị vật lý.
 - [Audit R19](docs/arranger-studio/audits/MT-05V2-R19-AUDIT.md). Mục tiêu triển khai là staging Module 5 hiện có. Dừng tại R19 để nghiệm thu.
+
+## Arranger Studio V2 — R20
+- Branch mt-05v2-arranger-studio. R19 baseline fdddfc6. R20 specification c8d2468, storage 7c7fa8f, UI and reviewed migration 1cc5a19, expanded checks 1fd3e84 and 9d4dc3a.
+- Factory, My Styles, Favorites, account quota, immutable versions, consent and Admin review implemented. [R20 Audit](docs/arranger-studio/audits/MT-05V2-R20-AUDIT.md) records the workflow, commands and limitations.
+- TypeScript, Sites build, 5 smoke checks and dedicated Chromium library workflow passed. Full regression 2,227 passed and 3 skipped. Expanded Style API 25/25. Supplemental multitrack keyboard test incomplete.
+- HOLD staging on V19 until complete verified D1 backup. Sites row projection truncates style_revisions. Admin export needs sign-in. Do not start R21.
