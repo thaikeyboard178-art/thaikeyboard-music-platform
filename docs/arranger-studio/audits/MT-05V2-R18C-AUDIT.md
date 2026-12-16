@@ -19,7 +19,9 @@ The actual Chromium Sampler rendered both hits at nine velocities spanning the l
 
 ## Brass and saxophone
 
-The 126-preset catalog already had acoustic solo, muted and sustained brass, synth brass, and four saxophone registers. R18C adds short recorded articulations and a recorded sustained vibrato, bringing the catalog to 130 presets.
+The 126-preset baseline Brass inventory comprised Trumpet, Trumpet — Vibrato, Trumpet — Harmon Mute, French Horn — Sustained, French Horn — Muted, Tenor Trombone — Sustained, Tenor Trombone — Vibrato, Vintage Trombone, Tuba — Sustained, Solo Tuba — Karoryfer and Synth Brass. Its Saxophone inventory comprised Soprano Saxello, Alto Saxophone — Weresax, Tenor Saxophone and Baritone Saxophone — 1926 Conn.
+
+R18C adds short recorded articulations and a recorded sustained vibrato, bringing the catalog to 130 presets. Dedicated brass-section and sax-ensemble recordings remain absent.
 
 | Preset | Library | MIDI roots | New recordings |
 | --- | --- | --- | --- |
@@ -38,4 +40,16 @@ The delta contains 70 files: 64 processed wind recordings and six generated drum
 
 ## Verification
 
-The application build, Sites build, TypeScript check and five Sites smokes were run against R18C. The browser checks use Chromium and an isolated D1 fixture. The final verification entry records the deployed Sites revision and the regression results.
+- TypeScript, application build, Sites build and Sites smoke 5/5 passed. The deployment archive has the same 32 paths as V14. Only the bundled Worker differs. Hosting and migrations match byte-for-byte.
+- The full regression run passed 2,218 tests with 3 existing skips. The initial run timed out in several lazy-route checks under load. The green run allowed up to 15 seconds for async DOM readiness through a temporary test runner configuration. The final targeted mapping suite passed all 22 checks, including GM export for the new presets. The final project suite passed all 29 tests.
+- Chromium workflow passed 21 checks, including actual SFF import, publishing in an isolated D1 test database, held chords, Timeline edits and preservation of a Studio project over 16 bars. The multitrack regression passed 24 checks with simulated MIDI and microphones. The responsive check covered 1440×390 and 390×844. The existing desktop Header check also covered 1440×900, the 520px threshold, Pattern, Piano Roll and Arrangement. No physical MIDI or microphone was used.
+- WAV at 100 BPM measured 9.6, 19.2, 28.8 and 38.4 seconds for 4, 8, 12 and 16 bars. Each track’s MIDI end marker matched the same complete loop. MP3 render input for a 12-bar blues measured 28.8 seconds. The Studio export retained its existing 2.3-second tail.
+- The three Engine-rendered MP3s are in the asset branch. [Download or listen](https://github.com/thaikeyboard178-art/thaikeyboard-music-platform/tree/arranger-sound-assets/r18c/demos)
+
+## Staging release
+
+- Application code `d82c1364e1cd4328c4d6fea95d17f08208348f43`. Sites V16 source `ac36e2ac823dfb3ed67d3ce24407de32bcecf7fe`, deployment `appgdep_6b221bf9b10c819194ca0a326853cad1`.
+- All 70 new R2 assets were verified on live staging by size and SHA-256. Nine existing audio and parser resources also matched. The temporary R2 upload route was removed and the staging environment returned to its original variable set. Site access policy was unchanged.
+- The staging D1 checks matched the visible rows for Styles, revisions, categories, catalog metadata and member profiles before and after publication. The revisions tool truncates large field values. The package contained no new migration. The live Style API still requires sign-in.
+- Production remained at Sites V42. The only source branches pushed were the Arranger Studio branch and the separate asset branch.
+- [Arranger Studio staging](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio) · [Admin Style Manager](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/admin/styles)
