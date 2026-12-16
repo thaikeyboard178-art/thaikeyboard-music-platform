@@ -340,4 +340,5 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - Branch mt-05v2-arranger-studio. R19 baseline fdddfc6. R20 specification c8d2468, storage 7c7fa8f, UI and reviewed migration 1cc5a19, expanded checks 1fd3e84 and 9d4dc3a.
 - Factory, My Styles, Favorites, account quota, immutable versions, consent and Admin review implemented. [R20 Audit](docs/arranger-studio/audits/MT-05V2-R20-AUDIT.md) records the workflow, commands and limitations.
 - TypeScript, Sites build, 5 smoke checks and dedicated Chromium library workflow passed. Full regression 2,227 passed and 3 skipped. Expanded Style API 25/25. Supplemental multitrack keyboard test incomplete.
-- HOLD staging on V19 until complete verified D1 backup. Sites row projection truncates style_revisions. Admin export needs sign-in. Do not start R21.
+- Sites staging V20 deployed from 9e10615 (GitHub code 63a47ea). Owner confirmed Style export, D1 migration 0007 added five tables and existing table projections matched. Anonymous access blocked. Post-deploy isolated Style API passed 25/25. Live signed-in role and five-slot checks remain unverified. See Audit for backup and test limits.
+- Production V42 and GitHub main unchanged. No R2 changes. R21 paused.
