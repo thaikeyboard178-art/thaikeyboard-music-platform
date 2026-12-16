@@ -313,6 +313,41 @@ try {
   check("First visit: Dark and English by default, wide layout from the first frame, header full width with the preference group flush right", `toolbar ${JSON.stringify(first.toolbar)}, prefs ${JSON.stringify(first.prefs)}`);
   await loadStyleDialog(P, "Fixture Pop R18", { timeout: 30000 });
   await P.getByTestId("lane-chords").waitFor({ timeout: 30000 });
+  const assertDesktopHeader = async (view) => {
+    const geometry = await P.getByTestId("toolbar").evaluate(header => {
+      const box = selector => header.querySelector(selector).getBoundingClientRect();
+      const { left, right, width } = header.getBoundingClientRect();
+      const menu = box(".as-head-left");
+      const title = box(".as-title");
+      const controls = box(".as-head-right");
+      return {
+        display: getComputedStyle(header).display, width, viewport: innerWidth,
+        menuInset: menu.left - left, controlsInset: right - controls.right,
+        titleOffset: (title.left + title.right) / 2 - (left + right) / 2,
+        positions: [menu.left, title.left, controls.left],
+        ordered: menu.right <= title.left && title.right <= controls.left,
+      };
+    });
+    assert.equal(geometry.display, "grid", `${view}: Header uses Grid`);
+    assert.equal(geometry.width, geometry.viewport, `${view}: Header fills the viewport`);
+    assert(geometry.menuInset <= 16 && geometry.controlsInset <= 16, `${view}: Header groups reach both edges`);
+    assert(geometry.ordered && Math.abs(geometry.titleOffset) <= 2, `${view}: Project is centred without overlapping controls`);
+    return geometry.positions;
+  };
+  const headerPositions = await assertDesktopHeader("1440×900");
+  for (const height of [521, 520, 390]) {
+    await P.setViewportSize({ width: 1440, height });
+    assert.deepEqual(await assertDesktopHeader(`1440×${height}`), headerPositions);
+  }
+  await P.getByTestId("worktab-editor").click();
+  await P.getByTestId("style-editor").waitFor();
+  for (const view of ["pattern", "roll", "arrangement"]) {
+    await P.locator(`[data-mode-tab="${view}"]`).click();
+    assert.deepEqual(await assertDesktopHeader(view), headerPositions);
+  }
+  await P.getByTestId("worktab-song").click();
+  await P.setViewportSize({ width: 1440, height: 900 });
+  check("Desktop Header stays aligned across the 520px height boundary and in Pattern, Piano Roll and Arrangement");
   await P.waitForTimeout(600);
   const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metronome", "Count-in", "Export"];
   const labelsNow = async () => P.evaluate(() => [...document.querySelectorAll('[data-testid="arranger-studio"] .as-tlabel')].map(e => ({ text: e.textContent.trim(), shown: getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0 })));

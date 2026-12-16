@@ -76,7 +76,7 @@
 
 /* Toolbar */
 .arranger-studio .as-toolbar {
-  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px 14px; min-height: var(--as-toolbar-h); padding: 8px 16px;
+  position: sticky; top: 0; z-index: 30;
   border-bottom: 1px solid var(--as-line); background: var(--as-bar); backdrop-filter: blur(6px);
 }
 .arranger-studio .as-brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -305,10 +305,8 @@
 .arranger-studio .as-welcome ol { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; }
 
 /* Tablet */
-.arranger-studio.as-medium .as-toolbar { flex-wrap: wrap; }
 /* Phone */
 .arranger-studio.as-narrow { --as-transport-h: 132px; font-size: 13.5px; }
-.arranger-studio.as-narrow .as-toolbar { flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; }
 .arranger-studio.as-narrow .as-brand small { display: none; }
 .arranger-studio.as-narrow .as-title { flex: 1 1 140px; max-width: none; }
 .arranger-studio.as-narrow .as-actions { margin-left: 0; width: 100%; }
@@ -394,7 +392,6 @@
 .arranger-studio .as-mode-switch button { min-height: 30px; border: 0; border-radius: 0; padding: 3px 12px; font-size: 13px; }
 .arranger-studio .as-mode-switch button[aria-pressed="true"] { background: var(--as-brand); color: #fff; font-weight: 600; }
 .arranger-studio .as-theme { min-width: 34px; font-size: 16px; line-height: 1; }
-.arranger-studio .as-toolbar { padding: 6px 12px; min-height: 48px; --as-toolbar-h: 48px; }
 
 /* Denser workstation body: the page itself does not scroll on a desktop, the three areas scroll on their own */
 .arranger-studio { --as-transport-h: 118px; }
@@ -480,17 +477,13 @@
 /* Tablet and phone */
 .arranger-studio.as-narrow .as-pads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .arranger-studio.as-narrow .as-mode-switch button { padding: 3px 9px; }
-.arranger-studio.as-narrow .as-toolbar { flex-wrap: wrap; }
 .arranger-studio.as-narrow { --as-transport-h: 150px; }
 .arranger-studio.as-medium .as-pads { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .arranger-studio.as-medium { --as-transport-h: 124px; }
 @media (max-height: 520px) {
   .arranger-studio, .arranger-studio.as-medium, .arranger-studio.as-narrow { --as-transport-h: 92px; }
-  .arranger-studio .as-toolbar { min-height: 40px; padding: 3px 10px; flex-wrap: nowrap; overflow-x: auto; gap: 8px; }
   .arranger-studio .as-actions { flex-wrap: nowrap; }
-  .arranger-studio .as-actions button, .arranger-studio .as-toolbar button { min-height: 30px; padding: 2px 10px; white-space: nowrap; }
-  .arranger-studio .as-brand small, .arranger-studio .as-save-state, .arranger-studio .as-who { display: none; }
-  .arranger-studio .as-title { flex: 0 1 180px; min-width: 100px; }
+  .arranger-studio .as-actions button { min-height: 30px; padding: 2px 10px; white-space: nowrap; }
   .arranger-studio .as-transport { padding: 0 10px 4px; }
   .arranger-studio .as-transport-row { gap: 2px 10px; flex-wrap: wrap; }
   .arranger-studio .as-play { width: 38px; height: 38px; font-size: 14px !important; }
@@ -612,7 +605,6 @@
   .arranger-studio .as-controls .as-tgroup:not(:last-child) { padding-right: 8px; }
   .arranger-studio .as-rec b { display: none; }
   .arranger-studio .as-rec-wrap.is-recording .as-rec b { display: inline; }
-  .arranger-studio .as-menubar .as-menu > button { padding: 2px 7px; }
 }
 /* R17B · desktop: the whole transport on one row at 1440 px */
 .arranger-studio.as-wide .as-transport-row { gap: 6px 10px; flex-wrap: nowrap; }
@@ -645,13 +637,8 @@
 .arranger-studio.as-narrow .as-lcd-chord .as-now-chord[data-long] { font-size: 11.5px; letter-spacing: -.03em; }
 .arranger-studio.as-narrow .as-lcd-pos { flex: 1.45 1 0; }
 .arranger-studio.as-narrow .as-lcd-time { flex: 1.25 1 0; }
-/* R17B · landscape phone: one slim toolbar row and one slim transport row (the controls scroll sideways inside it) */
+/* Short viewports keep a slim Transport with internal scrolling for its controls. */
 @media (max-height: 520px) {
-  .arranger-studio.as-medium .as-toolbar, .arranger-studio.as-narrow .as-toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 6px; }
-  .arranger-studio .as-toolbar .as-brand > span:last-child, .arranger-studio .as-toolbar .as-who { display: none; }
-  .arranger-studio .as-toolbar .as-title { flex: 0 1 150px; min-width: 90px; }
-  .arranger-studio .as-toolbar > * { flex: none; }
-  .arranger-studio .as-toolbar .as-title { flex: 0 1 150px; }
   .arranger-studio .as-transport-row, .arranger-studio.as-narrow .as-transport-row, .arranger-studio.as-medium .as-transport-row { flex-wrap: nowrap; align-items: center; gap: 6px; }
   .arranger-studio .as-controls, .arranger-studio.as-narrow .as-controls, .arranger-studio.as-medium .as-controls { flex: 1 1 0; width: auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; }
   .arranger-studio .as-controls .as-tgroup { flex: none; }
@@ -666,8 +653,8 @@
 /* ───────── R17D · Timeline drag & drop, header layout, Load Style dialog ───────── */
 /* Header: left = File Edit View Tools Help · centre = project name · right = Save, Simple/Studio. One height, one gap. */
 .arranger-studio .as-toolbar {
-  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(120px, 420px) minmax(max-content, 1fr); align-items: center; gap: 8px 12px;
-  padding: 6px 12px; min-height: 46px; --as-toolbar-h: 46px; overflow: visible;
+  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 420px) minmax(max-content, 1fr); align-items: center; gap: 8px 12px;
+  width: 100%; box-sizing: border-box; padding: 6px 12px; min-height: 46px; overflow: visible;
 }
 .arranger-studio .as-head-left, .arranger-studio .as-head-center, .arranger-studio .as-head-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .arranger-studio .as-head-left { justify-self: start; }
@@ -676,6 +663,8 @@
 .arranger-studio .as-toolbar button, .arranger-studio .as-toolbar .as-title { height: 32px; min-height: 32px; box-sizing: border-box; }
 .arranger-studio .as-toolbar .as-title { flex: 1 1 auto; min-width: 0; max-width: 300px; text-align: center; padding: 0 10px; }
 .arranger-studio .as-toolbar .as-save-state { flex: none; white-space: nowrap; font-size: 12px; min-width: 0; }
+.arranger-studio.as-wide .as-head-center { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px) minmax(0, 1fr); }
+.arranger-studio.as-wide .as-head-center .as-title { grid-column: 2; width: 100%; }
 .arranger-studio .as-toolbar .as-mode-switch { display: inline-flex; flex: none; }
 .arranger-studio .as-toolbar .as-mode-switch button { padding: 0 12px; }
 .arranger-studio .as-toolbar .as-theme { width: 34px; padding: 0; }
@@ -715,21 +704,13 @@
 .arranger-studio .as-timeline.is-dragging, .arranger-studio .as-timeline.is-dragging * { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .arranger-studio .as-drag-ghost { position: fixed; z-index: 3500; transform: translate(-50%, -135%); padding: 5px 12px; border-radius: 8px; background: var(--t, var(--as-brand)); color: #fff; font-weight: 600; font-size: 13px; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); pointer-events: none; white-space: nowrap; opacity: .94; }
 .arranger-studio .as-chord-transposed { color: var(--as-muted); }
-/* Phone / tablet header: menus on the first row, name and Save + mode on the second */
+/* Narrow header: menus on the first row, name and controls on the second. */
 .arranger-studio.as-narrow .as-toolbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left left" "center right"; padding: 4px 10px; }
 .arranger-studio.as-narrow .as-head-left { grid-area: left; overflow-x: auto; max-width: 100%; }
 .arranger-studio.as-narrow .as-head-center { grid-area: center; justify-content: flex-start; }
 .arranger-studio.as-narrow .as-head-right { grid-area: right; }
 .arranger-studio.as-narrow .as-head-right .as-theme, .arranger-studio.as-narrow .as-toolbar .as-save-state { display: none; }
 .arranger-studio.as-narrow .as-toolbar .as-title { text-align: left; max-width: none; }
-@media (max-height: 520px) {
-  .arranger-studio .as-toolbar, .arranger-studio.as-narrow .as-toolbar, .arranger-studio.as-medium .as-toolbar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; min-height: 40px; padding: 3px 10px; }
-  .arranger-studio .as-toolbar > * { flex: none; }
-  .arranger-studio .as-toolbar .as-head-center { width: auto; min-width: 150px; }
-  .arranger-studio .as-toolbar .as-title { min-width: 110px; max-width: 200px; }
-  .arranger-studio.as-narrow .as-head-right .as-theme { display: none; }
-  .arranger-studio .as-toolbar button, .arranger-studio .as-toolbar .as-title { height: 30px; min-height: 30px; }
-}
 
 /* ---- R18 · multitrack workspace: Track List, shared ruler, lanes, clips, Inspector ------------------------------------------------ */
 .arranger-studio .as-trackarea { display: grid; gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--as-line); border-radius: 12px; background: var(--as-panel, var(--as-surface)); }
@@ -830,7 +811,6 @@
 .arranger-studio .as-head-prefs { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; }
 .arranger-studio .as-lang-switch button { padding: 0 9px; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
 .arranger-studio .as-lang-switch button[aria-pressed="true"] { background: var(--as-brand); color: #fff; }
-.arranger-studio .as-toolbar { grid-template-columns: minmax(max-content, 1fr) minmax(120px, 420px) minmax(max-content, 1fr); }
 .arranger-studio .as-toolbar .as-head-right { flex-wrap: nowrap; }
 
 /* Toolbar over the lanes */
