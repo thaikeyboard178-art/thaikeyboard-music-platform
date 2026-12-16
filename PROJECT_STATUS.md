@@ -330,3 +330,8 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 ## Arranger Studio V2 — R18C Dance Kit sample replacement
 - Thay Kick và Snare tự tổng hợp trong Dance Kit bằng cặp Zome_7 của Dolfeus (CC0). Giữ preset `dance`, mapping GM, nốt 32 của Style cũ và phiên bản tương thích của preset. [Audit Dance Kit](docs/arranger-studio/audits/MT-05V2-R18C-DANCE-KIT-FIX.md)
 - Đã phát hành trên staging Sites V18. Chromium kiểm tra trực tiếp bundle đang triển khai và xác nhận hai sample mới cho các nốt GM và nốt 32. Regression Arranger Studio 622 đạt, 3 ca bỏ qua sẵn có. Production V42.
+
+## Arranger Studio V2 — R19
+- Mã nguồn trên mt-05v2-arranger-studio tại c82afd9626b5ad145afbad7b6cfe2a3641ff39e7. Studio có công cụ sửa clip, Piano Roll bản thu, chỉnh audio không phá hủy và Undo/Redo. Không thay đổi Simple hoặc Sound Library.
+- TypeScript, Sites build, smoke 5/5 và Chromium 27/27 đạt với MIDI và micro giả lập. Hồi quy có 2.226 ca đạt qua các lượt chạy, 3 bỏ qua. Hai ca Piano Academy chưa ổn định khi chạy toàn bộ đều đạt khi kiểm tra lại riêng. Chưa kiểm chứng thiết bị vật lý.
+- [Audit R19](docs/arranger-studio/audits/MT-05V2-R19-AUDIT.md). Mục tiêu triển khai là staging Module 5 hiện có. Dừng tại R19 để nghiệm thu.
