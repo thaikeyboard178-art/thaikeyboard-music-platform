@@ -326,3 +326,6 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - Dance Kit bổ sung sáu sample Kick/Snare. Bốn preset Brass/Sax thu thật nâng Sound Library lên 130 preset, giữ ID của 126 preset trước.
 - Kết quả kỹ thuật và dữ liệu bàn giao nằm trong [Audit R18C](docs/arranger-studio/audits/MT-05V2-R18C-AUDIT.md). Chất lượng âm sắc chờ chủ dự án nghe nghiệm thu.
 - Staging hiện tại đã lên Sites V16 (R18C). Đã xác minh SHA-256 của 70 tệp mới trên R2, lưu dữ liệu D1 và quyền truy cập hiện có. Production V42 giữ nguyên. [Arranger Studio](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio)
+
+## Arranger Studio V2 — R18C Dance Kit sample replacement
+- Thay Kick và Snare tự tổng hợp trong Dance Kit bằng cặp Zome_7 của Dolfeus (CC0). Giữ preset `dance`, mapping GM, nốt 32 của Style cũ và phiên bản tương thích của preset. [Audit Dance Kit](docs/arranger-studio/audits/MT-05V2-R18C-DANCE-KIT-FIX.md)

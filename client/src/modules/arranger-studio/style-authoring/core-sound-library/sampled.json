@@ -628,9 +628,7 @@
         "vinyl"
       ],
       "velocityLayers": [
-        "1–58 soft",
-        "59–99 medium",
-        "100–127 strong"
+        "single sample per hit with continuous velocity response"
       ],
       "samples": [
         {
@@ -676,67 +674,28 @@
           "chokeGroup": "dance-hat"
         },
         {
-          "id": "r18c-kick-1",
-          "file": "r18c-kick-1.mp3",
+          "id": "dance-zome7-kick-v1",
+          "file": "dance-zome7-kick-v1.wav",
           "lowVelocity": 1,
-          "highVelocity": 58,
-          "hit": "kick"
-        },
-        {
-          "id": "r18c-kick-2",
-          "file": "r18c-kick-2.mp3",
-          "lowVelocity": 59,
-          "highVelocity": 99,
-          "hit": "kick"
-        },
-        {
-          "id": "r18c-kick-3",
-          "file": "r18c-kick-3.mp3",
-          "lowVelocity": 100,
           "highVelocity": 127,
-          "hit": "kick"
+          "hit": "kick",
+          "gainDb": -7
         },
         {
-          "id": "r18c-dance-snare-1",
-          "file": "r18c-dance-snare-1.mp3",
+          "id": "dance-zome7-snare-v1",
+          "file": "dance-zome7-snare-v1.wav",
           "lowVelocity": 1,
-          "highVelocity": 58,
-          "hit": "dance-snare"
-        },
-        {
-          "id": "r18c-dance-snare-2",
-          "file": "r18c-dance-snare-2.mp3",
-          "lowVelocity": 59,
-          "highVelocity": 99,
-          "hit": "dance-snare"
-        },
-        {
-          "id": "r18c-dance-snare-3",
-          "file": "r18c-dance-snare-3.mp3",
-          "lowVelocity": 100,
           "highVelocity": 127,
-          "hit": "dance-snare"
+          "hit": "snare",
+          "gainDb": -7
         },
         {
-          "id": "r18c-dance-snare-1-gm",
-          "file": "r18c-dance-snare-1.mp3",
+          "id": "dance-zome7-snare-v1-legacy",
+          "file": "dance-zome7-snare-v1.wav",
           "lowVelocity": 1,
-          "highVelocity": 58,
-          "hit": "snare"
-        },
-        {
-          "id": "r18c-dance-snare-2-gm",
-          "file": "r18c-dance-snare-2.mp3",
-          "lowVelocity": 59,
-          "highVelocity": 99,
-          "hit": "snare"
-        },
-        {
-          "id": "r18c-dance-snare-3-gm",
-          "file": "r18c-dance-snare-3.mp3",
-          "lowVelocity": 100,
           "highVelocity": 127,
-          "hit": "snare"
+          "hit": "dance-snare",
+          "gainDb": -7
         }
       ],
       "releaseSeconds": 0.045,
@@ -754,10 +713,10 @@
       },
       "sources": [
         "dance-model",
-        "r18c-dance-model"
+        "dolfeus-zome7"
       ],
-      "downloadBytes": 313620,
-      "decodedBytesAt44100": 962260,
+      "downloadBytes": 440666,
+      "decodedBytesAt44100": 880580,
       "loading": "on-demand"
     },
     "nylon-guitar": {
@@ -8781,53 +8740,25 @@
         "adjustedPeak": 0.231
       }
     },
-    "r18c-kick-1.mp3": {
-      "sha256": "ee0e191cdc7c95b31d4bb8b1c6b280d7377bcb276993779487b6a90742970aab",
-      "bytes": 7723,
-      "frames": 21168,
-      "channels": 1,
-      "sampleRate": 44100,
-      "source": "r18c-dance-model"
+    "dance-zome7-kick-v1.wav": {
+      "source": "dolfeus-zome7",
+      "inputUrl": "https://freesound.org/people/Dolfeus/sounds/55231/",
+      "inputSha256": "3bc806a8eda258b305ff7183785a56b45769cb41d6f5459f90b18639d78220ac",
+      "sha256": "54ae5662e51b2fa299e97a1bde1add92400c696d6ebc7784dc92732c50a8173f",
+      "bytes": 81174,
+      "frames": 20274,
+      "channels": 2,
+      "sampleRate": 44100
     },
-    "r18c-kick-2.mp3": {
-      "sha256": "2c0f5c8be77973f3f4453ca44331eb1bf12638bde003c43db7886dcbc50b4b4f",
-      "bytes": 7723,
-      "frames": 21168,
-      "channels": 1,
-      "sampleRate": 44100,
-      "source": "r18c-dance-model"
-    },
-    "r18c-kick-3.mp3": {
-      "sha256": "896d801dfd4451637c5bd44f2ca3ab4fd6dfb965113642df26f5132b5ae9da48",
-      "bytes": 7723,
-      "frames": 21168,
-      "channels": 1,
-      "sampleRate": 44100,
-      "source": "r18c-dance-model"
-    },
-    "r18c-dance-snare-1.mp3": {
-      "sha256": "469779539bd13e1d6f4369e11cc0bcb33ce2de62ab4668f581edd5749f4d1974",
-      "bytes": 5163,
-      "frames": 13230,
-      "channels": 1,
-      "sampleRate": 44100,
-      "source": "r18c-dance-model"
-    },
-    "r18c-dance-snare-2.mp3": {
-      "sha256": "4c9de60865f6531914cb09ea72ed8ad80e15b6a9b647b86e9bbf61afe66e2908",
-      "bytes": 5163,
-      "frames": 13230,
-      "channels": 1,
-      "sampleRate": 44100,
-      "source": "r18c-dance-model"
-    },
-    "r18c-dance-snare-3.mp3": {
-      "sha256": "3fe7a5461b641e818425e8fcc32cb7a0a9f6065f4fc89f84a2781943ad838d00",
-      "bytes": 5163,
-      "frames": 13230,
-      "channels": 1,
-      "sampleRate": 44100,
-      "source": "r18c-dance-model"
+    "dance-zome7-snare-v1.wav": {
+      "source": "dolfeus-zome7",
+      "inputUrl": "https://freesound.org/people/Dolfeus/sounds/55232/",
+      "inputSha256": "9621c28afb20fd135656ed02038df0704d0ad7b8d2d51835adbfebfd560bc7e9",
+      "sha256": "d89fa1d85292be4748fae8675224cf8198123b1338c3f19b2c0270c16336e271",
+      "bytes": 84530,
+      "frames": 21113,
+      "channels": 2,
+      "sampleRate": 44100
     }
   },
   "sources": {
@@ -8944,11 +8875,12 @@
       "licenseUrl": "https://github.com/sgossner/VCSL/blob/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/LICENSE",
       "licenseSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
     },
-    "r18c-dance-model": {
-      "url": "tools/generate-r18c-dance.py",
-      "revision": "r18c-1",
-      "license": "Project-generated",
-      "credit": "THAIKEYBOARD original electronic drum synthesis"
+    "dolfeus-zome7": {
+      "license": "CC0-1.0",
+      "credit": "Dolfeus (Freesound), sample copies from Sonic Pi",
+      "revision": "db55dc64b5e1cd0d07e6f9c9a1425b15ef2b9d9e",
+      "url": "https://github.com/sonic-pi-net/sonic-pi/blob/db55dc64b5e1cd0d07e6f9c9a1425b15ef2b9d9e/etc/samples/README.md",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     }
   }
 }

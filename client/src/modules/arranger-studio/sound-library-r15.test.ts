@@ -18,10 +18,10 @@ const added = coreInstrumentCatalog.filter(item => !originals.includes(item.id))
 const allowedLicenses = new Set(["CC0-1.0", "CC-BY-4.0", "CC-BY-3.0", "Unlicense", "Project-generated"]);
 
 describe("R15 Sound Library: shape and preservation", () => {
-  it("keeps the 24 original presets, in the original order, and the five net additions from the Dance Kit repair", () => {
+  it("keeps the 24 original presets, in the original order, and the two replacement Dance Kit recordings", () => {
     expect(coreInstrumentCatalog.slice(0, 24).map(item => item.id)).toEqual(originals);
     const files = new Set(originals.flatMap(id => (sampled.instruments as Record<string, { samples: { file: string }[] }>)[id]?.samples.map(sample => sample.file) ?? []));
-    expect(files.size + 73).toBe(406);
+    expect(files.size + 73).toBe(402);
   });
 
   it("preserves the original IDs and includes four recorded R18C presets", () => {

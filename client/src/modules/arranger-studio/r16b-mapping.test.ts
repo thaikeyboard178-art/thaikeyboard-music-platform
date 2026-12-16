@@ -110,16 +110,16 @@ describe("R16B auto voice mapping keeps the right timbre", () => {
   });
 });
 
-it("R18C plays independent Dance Kick and Snare layers at GM and legacy kit keys", () => {
+it("uses the recorded Dance Kick and Snare across the full velocity range at GM and legacy kit keys", () => {
   const dance = pack.instruments.dance;
   for (const [key, hit] of [[35, "kick"], [36, "kick"], [32, "dance-snare"], [38, "dance-snare"], [40, "dance-snare"]] as const) {
     expect(drumKeyEntry("dance", key)?.id).toBe(hit === "kick" ? "kick" : "snare");
     expect(dance.drumKeys[key]).toBe(hit);
-    const chosen = [20, 75, 120].map(velocity => chooseSample(dance.samples, hitEvent(hit, velocity), 0, false));
-    expect(chosen.map(sample => sample?.rate)).toEqual([1, 1, 1]);
-    expect(new Set(chosen.map(sample => sample?.sample.id)).size).toBe(3);
+    const chosen = [1, 20, 75, 120, 127].map(velocity => chooseSample(dance.samples, hitEvent(hit, velocity), 0, false));
+    expect(chosen.map(sample => sample?.rate)).toEqual([1, 1, 1, 1, 1]);
+    expect([...new Set(chosen.map(sample => sample?.sample.url))]).toEqual([`dance-zome7-${hit === "kick" ? "kick" : "snare"}-v1.wav`]);
     if (hit === "dance-snare") {
-      expect([20, 75, 120].map(velocity => chooseSample(dance.samples, hitEvent("snare", velocity), 0, false)?.sample.url))
+      expect([1, 20, 75, 120, 127].map(velocity => chooseSample(dance.samples, hitEvent("snare", velocity), 0, false)?.sample.url))
         .toEqual(chosen.map(sample => sample?.sample.url));
     }
   }
