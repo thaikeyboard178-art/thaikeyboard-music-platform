@@ -470,3 +470,29 @@ it("R20 protects account revisions, slots, consent and the original revocation b
  await call("POST","/api/admin/styles/"+d.styleId+"/revisions/1/revoke",{ifMatch:off.data.version,body:{reason:"Rights withdrawn"}});
  expect((await call("GET",pin,{as:member})).status).toBe(410);
 });
+
+it("R20 materializes an accepted rule proposal and only the allowed Style mix and sound fields", async () => {
+  const {generateVariantSync} = await import("../../ai-style/variant");
+  const {coreInstrumentCatalog} = await import("../../core-sound-library");
+  const app = createApp();
+  const draft = await app.createDraft();
+  await app.publish(draft.styleId, 1, draft.styleVersion);
+  const {style, mixer, defaultChords} = (await app.call("GET","/api/styles/"+draft.styleId,{as:member})).data.document as StyleDocument;
+  const {proposal,style:expected} = generateVariantSync(style,{seed:52});
+  const track=style.tracks[0];
+  const kind=coreInstrumentCatalog.find(s=>s.id===track.instrumentId)!.kind;
+  const other=coreInstrumentCatalog.find(s=>s.kind===kind&&s.id!==track.instrumentId)!;
+  const mix={gainDb:-9,pan:0.2,mute:true};
+  const body={action:"create",id:draft.styleId,revision:1,name:"Rule test",categoryId:"cat_pop",tempo:90,description:"",variant:proposal,
+    tracks:{[track.id]:{instrumentId:other.id,...mix,solo:true}},defaultChords:"UNTRUSTED",masterGainDb:11,recTracks:[{}]};
+  const result=await app.call("POST","/api/styles/personal",{as:member,body});
+  expect(result.status,result.text).toBe(200);
+  expect(result.data.source).toBe("rule-based");
+  const doc=(await app.call("GET","/api/styles/"+result.data.styleId,{as:member})).data.document;
+  expect(doc.style.sections).toEqual(expected.sections);
+  expect(doc.style.tracks[0].instrumentId).toBe(other.id);
+  expect(doc.mixer.tracks[track.id]).toEqual({...mix,solo:false});
+  expect(doc.mixer.masterGainDb).toBe(mixer.masterGainDb);
+  expect(doc.defaultChords).toBe(defaultChords);
+  expect(doc.recTracks).toBeUndefined();
+});
