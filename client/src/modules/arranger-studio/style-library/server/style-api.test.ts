@@ -420,3 +420,46 @@ describe("Failures are reported, never hidden (R04 §3, §13)", () => {
 });
 
 vi.setConfig({ testTimeout: 20_000 });
+
+it("R20 protects account revisions, slots, consent and the original revocation boundary",async()=>{
+ const {call,createDraft,publish}=createApp();
+ const d=await createDraft(),pub=await publish(d.styleId,1,d.styleVersion);
+ const api="/api/styles/",mine=api+"personal",queue=api+"submissions";
+ const save=(body:unknown,as=member)=>call("POST",mine,{body,as});
+ const create={action:"create",id:d.styleId,revision:1,name:"My Style",categoryId:"cat_pop",tempo:101,description:"",owner:teacher.id};
+ const list=async(as=member)=>(await call("GET",mine,{as})).data;
+ const result=await save(create);expect(result.status,result.text).toBe(200);
+ const id=result.data.styleId,pin=api+id+"/revisions/1";
+ expect((await list(teacher)).styles).toHaveLength(0);
+ for(const url of [pin,api+id])expect((await call("GET",url,{as:teacher})).status).toBe(404);
+ for(const action of ["delete","rename","update","submit","duplicate"])expect((await save({...create,id,action},teacher)).status).toBe(404);
+ await save({action:"favorite",id:d.styleId,value:true});
+ expect(await list()).toMatchObject({favorites:[d.styleId],limit:5});
+ for(let i=0;i<3;i++)expect((await save({...create,id,action:"duplicate"})).status).toBe(200);
+ const race=await Promise.all([save(create),save(create)]);
+ expect(race.map(x=>x.status).sort()).toEqual([200,409]);
+ expect((await list()).styles).toHaveLength(5);
+ expect((await save({action:"submit",id,revision:1})).status).toBe(422);
+ expect((await save({action:"submit",id,revision:1,consent:"publish-v1"})).status).toBe(200);
+ const update={...create,id,action:"update",tempo:119};
+ expect((await Promise.all([save(update),save(update)])).map(r=>r.status).sort()).toEqual([200,409]);
+ expect((await call("GET",pin,{as:member})).data.document.meta.defaultTempoBpm).toBe(101);
+ expect((await call("GET",api+id,{as:member})).data.document.meta.defaultTempoBpm).toBe(119);
+ expect((await list()).styles).toHaveLength(5);
+ expect((await call("GET",queue,{as:teacher})).status).toBe(403);
+ const ticket=(await call("GET",queue)).data[0].ticket;
+ expect((await call("GET",queue+"/"+ticket)).data.meta.defaultTempoBpm).toBe(101);
+ const accept=()=>call("POST",queue,{body:{action:"accept",id:ticket}});
+ const draft=await accept();expect(draft.status,draft.text).toBe(200);
+ expect(draft.data.styleId).not.toBe(id);
+ expect((await accept()).status).toBe(404);
+ expect((await call("GET",api+draft.data.styleId,{as:teacher})).status).toBe(404);
+ expect((await call("GET","/api/admin/styles/"+draft.data.styleId+"/revisions/1")).data.document.rights.confirmed).toBe(false);
+ expect((await save({action:"delete",id,revision:2})).status).toBe(200);
+ expect((await save(create)).status).toBe(200);
+ expect((await call("GET",api+id,{as:member})).status).toBe(404);
+ const off=await call("POST","/api/admin/styles/"+d.styleId+"/unpublish",{ifMatch:pub.styleVersion,body:{}});
+ expect((await call("GET",pin,{as:member})).status).toBe(200);
+ await call("POST","/api/admin/styles/"+d.styleId+"/revisions/1/revoke",{ifMatch:off.data.version,body:{reason:"Rights withdrawn"}});
+ expect((await call("GET",pin,{as:member})).status).toBe(410);
+});

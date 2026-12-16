@@ -406,7 +406,11 @@ export class D1StyleStore implements StyleCatalogStore {
     return this.attempt("style.draft", actor, { styleId: input.styleId }, () => this.writeDraft(input, actor, "style.draft"));
   }
 
-  private async writeDraft(input: SaveDraftInput, actor: Actor, action: "style.draft" | "style.save-as", derivedFrom?: { styleId: string; revision: number }, extra: Record<string, unknown> = {}): Promise<StyleRevision> {
+  acceptSubmission(input: SaveDraftInput, actor: Actor, ticket: string, origin: {styleId:string;revision:number}) {
+    return this.writeDraft(input,actor,"style.draft",origin,{ticket},ticket);
+  }
+
+  private async writeDraft(input: SaveDraftInput, actor: Actor, action: "style.draft" | "style.save-as", derivedFrom?: { styleId: string; revision: number }, extra: Record<string, unknown> = {}, ticket?:string): Promise<StyleRevision> {
     const categories = await this.listCategories({ includeArchived: true });
     const existing = input.styleId ? await this.styleRow(input.styleId) : undefined;
     if (existing) requireVersion(existing, input.expectedVersion);
@@ -423,6 +427,8 @@ export class D1StyleStore implements StyleCatalogStore {
     const notArchived = this.guard("EXISTS (SELECT 1 FROM style_categories WHERE id = ? AND archived = 0)", input.categoryId);
     const detail = { name: aligned.meta.name, categoryId: input.categoryId, documentBytes: encoded.rawBytes, gzipBytes: encoded.gzipBytes, ...extra };
     const statements: D1Statement[] = [];
+    if(ticket) statements.push(this.guard("EXISTS(SELECT 1 FROM style_submissions WHERE ticket=? AND decision IS NULL)",ticket),
+      this.db.prepare("UPDATE style_submissions SET decision=? WHERE ticket=?").bind(styleId,ticket));
     if (!existing) {
       statements.push(notArchived,
         this.db.prepare(`INSERT INTO styles (id, version, latest_revision, published_revision, ever_published, derived_style_id, derived_revision, created_at, created_by, updated_at, updated_by)

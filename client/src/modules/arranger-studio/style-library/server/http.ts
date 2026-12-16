@@ -1,3 +1,4 @@
+import {personal} from "./personal";
 import { CatalogError, sha256Hex, type Actor, type PublicationStatus } from "../model";
 import {
   adminBase, codeOfStatus, maxDocumentRequestBytes, maxSmallRequestBytes, memberBase, memberCategory, parseIfMatch, statusOfCode,
@@ -115,6 +116,8 @@ export async function handleStyleHttp(request: Request, deps: StyleHttpDeps): Pr
     const user = ports.identity(request);
     if (!user) throw new CatalogError("unauthenticated", "Hãy đăng nhập để dùng Thư viện Style.");
     const { pathname } = new URL(request.url);
+    const path=segments(pathname,memberBase);
+    if(pathname.startsWith(memberBase+"/")&&(path[0]==="personal"||path[0]==="submissions"||path[0]?.startsWith("my_")))return reply(await personal(request,user,deps,path));
     return pathname === adminBase || pathname.startsWith(`${adminBase}/`) ? await admin(request, user, deps) : await member(request, user, deps);
   } catch (error) {
     return fail(error, ports);
