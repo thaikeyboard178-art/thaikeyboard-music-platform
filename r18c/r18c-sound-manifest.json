@@ -518,7 +518,7 @@
       "frames": 21168,
       "channels": 1,
       "sampleRate": 44100,
-      "source": "dance-model"
+      "source": "r18c-dance-model"
     },
     "r18c-kick-2.mp3": {
       "sha256": "2c0f5c8be77973f3f4453ca44331eb1bf12638bde003c43db7886dcbc50b4b4f",
@@ -526,7 +526,7 @@
       "frames": 21168,
       "channels": 1,
       "sampleRate": 44100,
-      "source": "dance-model"
+      "source": "r18c-dance-model"
     },
     "r18c-kick-3.mp3": {
       "sha256": "896d801dfd4451637c5bd44f2ca3ab4fd6dfb965113642df26f5132b5ae9da48",
@@ -534,7 +534,7 @@
       "frames": 21168,
       "channels": 1,
       "sampleRate": 44100,
-      "source": "dance-model"
+      "source": "r18c-dance-model"
     },
     "r18c-dance-snare-1.mp3": {
       "sha256": "469779539bd13e1d6f4369e11cc0bcb33ce2de62ab4668f581edd5749f4d1974",
@@ -542,7 +542,7 @@
       "frames": 13230,
       "channels": 1,
       "sampleRate": 44100,
-      "source": "dance-model"
+      "source": "r18c-dance-model"
     },
     "r18c-dance-snare-2.mp3": {
       "sha256": "4c9de60865f6531914cb09ea72ed8ad80e15b6a9b647b86e9bbf61afe66e2908",
@@ -550,7 +550,7 @@
       "frames": 13230,
       "channels": 1,
       "sampleRate": 44100,
-      "source": "dance-model"
+      "source": "r18c-dance-model"
     },
     "r18c-dance-snare-3.mp3": {
       "sha256": "3fe7a5461b641e818425e8fcc32cb7a0a9f6065f4fc89f84a2781943ad838d00",
@@ -558,7 +558,7 @@
       "frames": 13230,
       "channels": 1,
       "sampleRate": 44100,
-      "source": "dance-model"
+      "source": "r18c-dance-model"
     }
   },
   "sourceRecordings": [
