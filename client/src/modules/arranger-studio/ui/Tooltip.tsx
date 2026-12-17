@@ -207,6 +207,7 @@ export function TooltipLayer() {
       style={{ left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? "visible" : "hidden", ["--as-tip-arrow" as string]: `${place?.arrow ?? 16}px` }}>
       <div className="as-tip-head"><b>{t(info.title)}</b>{info.keys && <kbd className="as-tip-keys" data-testid="tooltip-keys">{info.keys}</kbd>}</div>
       {info.body && <p className="as-tip-body">{t(info.body)}</p>}
-      {shown.disabled && <p className="as-tip-off" data-testid="tooltip-off">{info.off ? t("Not available: {reason}", { reason: t(info.off) }) : t("Not available right now.")}</p>}
+      {shown.disabled ? <p className="as-tip-off" data-testid="tooltip-off">{info.off ? t("Not available: {reason}", { reason: t(info.off) }) : t("Not available right now.")}</p>
+        : info.off && <p className="as-tip-off" data-testid="tooltip-off">{t(info.off)}</p>}
     </div>, document.body);
 }

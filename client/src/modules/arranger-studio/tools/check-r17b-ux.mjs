@@ -600,8 +600,20 @@ try {
   const exportBox = await B.page.getByTestId("count-in").boundingBox();
   assert(placed.y + placed.height <= exportBox.y + 1 || placed.y >= exportBox.y + exportBox.height - 1, "tooltip does not cover its control");
   assert.equal(await tip(B.page).getAttribute("data-side"), "above", "near the bottom edge it flips above the control");
-  const saveTip = await hoverTip(B.page, B.page.locator('[data-tip="Snap to Grid"]').first()); // R20D: Save has no tooltip while a project is open; Snap is a listed term near the top
+  await hoverTip(B.page, B.page.locator('[data-tip="Snap to Grid"]').first()); // Snap is a listed term near the top (R20F: this is Snap, not Save)
   assert.equal(await tip(B.page).getAttribute("data-side"), "below", "near the top it opens below");
+  // R20F: the one rule. Controls of type A that WORK show no bubble at all, not even their heading (Save, Play, Export, Tempo).
+  for (const id of ["save-project", "play", "transport-export", "tempo"]) {
+    await B.page.mouse.move(2, 2);
+    await B.page.waitForTimeout(100);
+    const target = B.page.getByTestId(id).first();
+    assert(await target.isEnabled(), `${id} works here`);
+    await target.hover();
+    await B.page.waitForTimeout(1200); // well past the ~0.4 s delay
+    assert.equal(await B.page.locator('[role="tooltip"]').count(), 0, `hovering ${id} while it works shows no tooltip`);
+    assert.equal(await target.getAttribute("title"), null, `${id} has no native title`);
+  }
+  await B.page.mouse.move(2, 2);
   // moving between neighbouring controls is quick
   const hopStart = Date.now();
   await B.page.getByTestId("mode-global").hover(); // R20D: neighbouring listed terms (the Simple / Studio switch has no tooltip any more)

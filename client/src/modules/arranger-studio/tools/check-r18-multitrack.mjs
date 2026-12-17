@@ -632,8 +632,10 @@ try {
   await shot(Q, "r18-old-project-opened");
   check("Older project (schema 1, R17 era) opens in Studio: 5 chord blocks, the old MIDI performance is now one MIDI track with one clip, chords untouched");
   await menuItem(Q, "menu-save-project");
-  await Q.waitForTimeout(800);
-  const upgraded = (await storedProjects(Q)).find(p => p.id !== made.id && p.title === "Old R17 project") ?? (await storedProjects(Q)).at(-1);
+  // R20F: wait for the saved state (the stored project is schema 2), not a fixed pause, then read it.
+  const savedAsV2 = async () => (await storedProjects(Q)).find(p => p.id !== made.id && p.title === "Old R17 project" && p.schemaVersion === 2 && p.clips?.[0]?.notes?.length === 2);
+  for (let attempt = 0; attempt < 100 && !(await savedAsV2()); attempt += 1) await Q.waitForTimeout(100);
+  const upgraded = (await savedAsV2()) ?? (await storedProjects(Q)).at(-1);
   assert.equal(upgraded.schemaVersion, 2);
   assert.deepEqual(upgraded.globalProgression, made.globalProgression, "chords equal after the upgrade");
   assert.equal(upgraded.clips[0].notes.length, 2, "both old notes are kept");
@@ -813,6 +815,108 @@ try {
     report.observations.midiUnplug = { stopped, state, note: note.slice(0, 160), clips: await page.locator('[data-lane="rec"] [data-testid="clip"]').count() };
     assert(stopped, `unplugging the keyboard while recording stops safely (state "${state}", notice "${note}")`);
     check("Keyboard unplugged during recording: recording stops safely", JSON.stringify(report.observations.midiUnplug));
+  });
+  // R20F: the playhead sits exactly on the timeline at every width (the name column has one source of truth).
+  await deviceCase("dev-playhead", "keyboard", undefined, async page => {
+    const centre = async () => page.evaluate(() => { const r = document.querySelector('[data-testid="playhead"]').getBoundingClientRect(); return r.left + r.width / 2; });
+    const barLeft = async index => page.evaluate(i => document.querySelectorAll('[data-testid="ruler"] .as-ruler-bar')[i].getBoundingClientRect().left, index);
+    /** Scroll the lanes so that bar `index` starts a little right of the name column, so it can be clicked. */
+    const bringBar = async index => page.evaluate(i => {
+      const scroller = document.querySelector('[data-testid="track-scroll"]');
+      const head = document.querySelector(".as-ta-head").getBoundingClientRect().width;
+      const bar = document.querySelectorAll('[data-testid="ruler"] .as-ruler-bar')[i].getBoundingClientRect();
+      scroller.scrollLeft += bar.left - (scroller.getBoundingClientRect().left + head + 10);
+    }, index);
+    const sizes = [[1800, 1000, "zoom 80%"], [1440, 900, ""], [1024, 768, ""], [900, 800, ""], [768, 1024, ""], [720, 800, "zoom 200%"], [390, 844, "phone"]];
+    const rows = [];
+    for (const [width, height, note] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      if (width < 600 && (await page.getByTestId("mode-studio-ui").isVisible().catch(() => false))) { await page.getByTestId("mode-studio-ui").click(); await page.waitForTimeout(600); }
+      await page.getByTestId("track-area").waitFor({ timeout: 15000 });
+      await page.getByTestId("track-scroll").evaluate(el => { el.scrollLeft = 0; });
+      await page.getByTestId("track-area").scrollIntoViewIfNeeded();
+      const bars = await page.locator('[data-testid="ruler"] .as-ruler-bar').count();
+      assert(bars >= 3, `at least 3 bars in the ruler at ${width}px (${bars})`);
+      const headCss = await page.evaluate(() => getComputedStyle(document.querySelector(".as-ta-inner")).getPropertyValue("--as-head-w").trim());
+      const startAt = await position(page);
+      if (!/Bar 1 : Beat 1/.test(startAt)) { // the page may open part-way in; put the song at the start by clicking the very start of bar 1
+        const first = await page.locator('[data-testid="ruler"] .as-ruler-bar').first().boundingBox();
+        await page.mouse.click(first.x + 2, first.y + first.height / 2);
+        await page.waitForTimeout(250);
+      }
+      const a = Math.abs(await centre() - await barLeft(0));
+      if (a > 1) await shot(page, `r20f-playhead-FAIL-${width}`);
+      const why = await page.evaluate(() => { const r = e => { const b = e?.getBoundingClientRect(); return b && [Math.round(b.left), Math.round(b.width)]; }; return JSON.stringify({ playhead: r(document.querySelector('[data-testid="playhead"]')), bar1: r(document.querySelector('[data-testid="ruler"] .as-ruler-bar')), ruler: r(document.querySelector('[data-testid="ruler"]')), head: r(document.querySelector(".as-ta-head")), inner: r(document.querySelector(".as-ta-inner")), left: document.querySelector('[data-testid="playhead"]').style.left, scroll: document.querySelector('[data-testid="track-scroll"]').scrollLeft }); });
+      assert(a <= 1, `${width}px: resting playhead is ${a.toFixed(2)} px from the start of bar 1 at ${await position(page)} ${why}`);
+      if (width === 1440 || width === 900 || width === 390) await shot(page, `r20f-playhead-${width}`);
+      // (b) seek to bar 3: click the ruler at the start of bar 3 (the app rounds down to the beat)
+      await bringBar(2);
+      let box = await page.locator('[data-testid="ruler"] .as-ruler-bar').nth(2).boundingBox();
+      await page.mouse.click(box.x + 2, box.y + box.height / 2);
+      await page.waitForTimeout(250);
+      const where3 = await position(page);
+      assert(/Bar 3\b/.test(where3), `${width}px: seeking to bar 3 reads "${where3}"`);
+      const b = Math.abs(await centre() - await barLeft(2));
+      assert(b <= 1, `${width}px: playhead after seeking to bar 3 is ${b.toFixed(2)} px from the start of bar 3`);
+      // (c) click in the middle of bar 2
+      await bringBar(1);
+      box = await page.locator('[data-testid="ruler"] .as-ruler-bar').nth(1).boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(250);
+      const where2 = await position(page);
+      assert(/Bar 2\b/.test(where2), `${width}px: a click in the middle of bar 2 reads "${where2}"`);
+      rows.push({ width, note, startedAt: startAt.replace(/\s+/g, " "), head: headCss, bars, rest: +a.toFixed(2), bar3: +b.toFixed(2), clickBar2: where2.replace(/\s+/g, " ") });
+    }
+    report.observations.r20fPlayhead = rows;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check("R20F · Playhead on the timeline at 1800 (zoom 80%), 1440, 1024, 900, 768, 720 (zoom 200%) and 390 px: at rest on bar 1 and after a seek to bar 3 within 1 px; a click in bar 2 reads Bar 2", JSON.stringify(rows));
+  });
+  // R20F (d): a Section dragged into the middle shows the insertion line at the right boundary and lands there.
+  await deviceCase("dev-section-drag", "keyboard", undefined, async page => {
+    const rows = [];
+    for (const [width, height] of [[1440, 900], [900, 800], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      if (width < 600 && (await page.getByTestId("mode-studio-ui").isVisible().catch(() => false))) { await page.getByTestId("mode-studio-ui").click(); await page.waitForTimeout(600); }
+      const types = async () => page.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
+      const before = await types();
+      if (before.length < 2) throw new Error(`a drag target needs 2+ Sections, found ${before.length}`);
+      const palette = page.getByTestId("add-main-b");
+      await palette.scrollIntoViewIfNeeded();
+      const from = await palette.boundingBox();
+      await page.getByTestId("timeline-strip").scrollIntoViewIfNeeded();
+      const target = await page.locator('[data-testid="timeline-strip"] [data-block]').nth(1).boundingBox();
+      const strip = await page.getByTestId("timeline-strip").boundingBox();
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 4 });
+      await page.mouse.move(target.x + 3, strip.y + strip.height / 2, { steps: 12 });
+      const marker = await page.getByTestId("drop-marker").boundingBox();
+      const gap = Math.abs(marker.x + marker.width / 2 - target.x);
+      assert(gap <= 4, `${width}px: insertion line is ${gap.toFixed(1)} px from the start of Section 2`);
+      await shot(page, `r20f-section-drag-${width}`);
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      const after = await types();
+      assert.equal(after.length, before.length + 1, `${width}px: one Section added`);
+      assert.deepEqual([after[0], ...after.slice(2)], before, `${width}px: the new Section went in at position 2 (${before} → ${after})`);
+      rows.push({ width, gap: +gap.toFixed(1), before: before.join(","), after: after.join(",") });
+    }
+    report.observations.r20fSectionDrag = rows;
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check("R20F · Dragging a Section into the middle: the insertion line sits on the boundary and the Section lands there at 1440, 900 and 390 px", JSON.stringify(rows));
+  });
+  // R20F (3): what the speakers lag behind the audio clock, as this browser reports it (evidence for the Audit).
+  await deviceCase("dev-latency", "keyboard", undefined, async page => {
+    report.observations.r20fLatency = await page.evaluate(async () => {
+      const context = new AudioContext();
+      await context.resume().catch(() => undefined);
+      await new Promise(done => setTimeout(done, 400));
+      const stamp = context.getOutputTimestamp ? context.getOutputTimestamp() : {};
+      return { state: context.state, baseLatency: context.baseLatency, outputLatency: context.outputLatency, stamp: { contextTime: stamp.contextTime, performanceTime: stamp.performanceTime }, currentTime: context.currentTime, sinkId: typeof context.sinkId };
+    });
+    check("R20F · Output latency reported by this browser (headless: no real sound card)", JSON.stringify(report.observations.r20fLatency));
   });
   assert.deepEqual(report.consoleErrors, [], "no console errors");
   check("No console errors in any browser", `${report.ignoredConsole.length} network notes ignored`);

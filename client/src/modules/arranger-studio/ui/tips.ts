@@ -115,15 +115,33 @@ function rawTip(element: HTMLElement): TipInfo | undefined {
 /** The terms that keep a one-sentence explanation (type B). Matched on the English heading of the tooltip. */
 export const explainedTerm = /^(Record Arm|Overdub|Count-in|Metronome|Transpose|Loop|Global Chords|Section Chords|Quick Entry|(Main|Fill) [A-D]|(Intro|Outro)\b.*|Arranger Bus|Arranger Mixer|Project Mixer|Solo|Mute|Pan|Snap\b.*|Quantize\b.*|Velocity\b.*|Glue\b.*|Split\b.*|Scissors|Range\b.*|Fade\b.*|Gain\b.*|(Input )?Latency\b.*|CASM|Mapping|Basic Mix|Calibration|GM\b.*|Bank\b.*|Program\b.*|Draft|Save Draft|Publish|Unpublish|Hard Revoke|Submission)$/i;
 
-/** What a tooltip may show after the policy: the reason for a locked control, or the explanation of a listed term. Otherwise nothing. */
-export function applyTipPolicy(info: TipInfo | undefined): TipInfo | undefined {
+/**
+ * Is the control locked right now? A button, field or menu item is locked only when it is disabled (its `data-tip-off` is then the
+ * reason; while it works the same attribute must stay silent). A plain badge that is not a control (CLIP, Revoked, Out of range)
+ * is "locked" when it carries its own reason in `data-tip-off`.
+ */
+export const isLocked = (element: HTMLElement): boolean => {
+  if ((element as HTMLButtonElement).disabled === true || element.getAttribute("aria-disabled") === "true" || !!element.closest("fieldset:disabled")) return true;
+  return !element.matches("button, input, select, textarea, summary, a, [role='button'], [role='menuitem'], [role='tab']") && element.hasAttribute("data-tip-off");
+};
+
+/**
+ * THE ONE RULE (R20F; owner 17/12 and Codex check of 89a51b8). What a tooltip may show:
+ *   - the control is LOCKED and has a reason  → only the reason (plus the explanation when it is also a listed term);
+ *   - not locked, but a listed term (type B)  → the explanation, no reason;
+ *   - everything else                         → nothing, not even the heading (Save, Play, Export, Tempo… while they work).
+ */
+export function applyTipPolicy(info: TipInfo | undefined, locked = false): TipInfo | undefined {
   if (!info) return undefined;
   const term = explainedTerm.test(info.title.trim());
-  if (term) return info;
-  if (info.off) return { title: info.title, off: info.off, hold: info.hold };
+  if (locked) {
+    if (term) return info;
+    return info.off ? { title: info.title, off: info.off, hold: info.hold } : undefined;
+  }
+  if (term) { const { off: _reason, ...rest } = info; return rest; }
   return undefined;
 }
 
 export function tipFor(element: HTMLElement): TipInfo | undefined {
-  return applyTipPolicy(rawTip(element));
+  return applyTipPolicy(rawTip(element), isLocked(element));
 }

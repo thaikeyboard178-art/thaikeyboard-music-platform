@@ -28,7 +28,8 @@ import { fitLength, isLoopLength, isPracticeSection, loopLengths, practiceSectio
 import { MidiSettingsDialog, SectionPopup, SoundSelector } from "./Popovers";
 import { download, renderMp3, renderWav, safeFileBase, type ExportClip } from "./exporters";
 import { DragGhost, SectionPalette, SectionStrip, useSectionDrag } from "./TimelineEditor";
-import { headWidth, TrackArea, zoomRange, type ChordLaneProps } from "./TrackArea";
+import { TrackArea, zoomRange, type ChordLaneProps } from "./TrackArea";
+import { measureHead } from "./timeline-geometry";
 import { TrackInspector } from "./TrackInspector";
 import {
   addClip, addTrack, armTrack, clipBlocked, clipEndTick, disarmTrack, duplicateTrack, editTrack, lastClipTick, midiClipFromTake, midiExportable, mixerWithRecTracks,
@@ -884,7 +885,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     fit: () => {
       const scroller = globalThis.document.querySelector<HTMLElement>('[data-testid="track-scroll"]');
       const bars = Math.max(1, timeline.reduce((sum, entry) => sum + entry.bars, 0));
-      if (scroller) setPxPerBar(Math.max(zoomRange[0], Math.min(zoomRange[1], Math.floor((scroller.clientWidth - headWidth - 24) / bars))));
+      if (scroller) setPxPerBar(Math.max(zoomRange[0], Math.min(zoomRange[1], Math.floor((scroller.clientWidth - measureHead(scroller) - 24) / bars))));
     },
   }), [timeline]);
 

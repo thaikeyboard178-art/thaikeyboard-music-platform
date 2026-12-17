@@ -9,6 +9,7 @@ import { clipBlocked, clipEndTick, snapTick, stripId, type Clip, type RecTrack }
 import { labelEvery, peaksOf } from "./waveform";
 import { createPortal } from "react-dom";
 import { scopeKey, type BarSource, type ChordBlock } from "./chord-lane";
+import { contentX, followScroll, measureHead } from "./timeline-geometry";
 
 /** Width of the track-list column; the lanes start right of it. */
 /** R20D · The one sentence that says why this armed track cannot record, with the button or link that fixes it, right on the track. */
@@ -21,7 +22,6 @@ function InputNote(props: { id: string; problem: InputProblem; onRetry: () => vo
   </span>;
 }
 
-export const headWidth = 208;
 export const zoomRange = [16, 480] as const;
 
 export interface ChordLaneProps {
@@ -121,10 +121,9 @@ export function TrackArea(props: TrackAreaProps) {
   useEffect(() => {
     const box = scroller.current;
     if (!box || !props.playing) return;
-    const x = headWidth + xOf(props.tick, props);
-    const left = box.scrollLeft + headWidth;
-    const right = box.scrollLeft + box.clientWidth - 24;
-    if (x > right || x < left) box.scrollLeft = Math.max(0, x - headWidth - 80);
+    const head = measureHead(box);
+    const next = followScroll(box, head, contentX(head, props.tick, props.barTicks, props.pxPerBar));
+    if (next !== undefined) box.scrollLeft = next;
   }, [props.tick, props.playing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function seek(event: React.MouseEvent<HTMLElement>) {
@@ -204,7 +203,7 @@ export function TrackArea(props: TrackAreaProps) {
       </div>
     </div>
     <div className="as-ta-scroll" ref={scroller} data-testid="track-scroll">
-      <div className="as-ta-inner" style={{ width: headWidth + width }}>
+      <div className="as-ta-inner" style={{ width: `calc(var(--as-head-w) + ${width}px)` }}>
         <div className="as-ta-row as-ta-rulerrow">
           <div className="as-ta-head as-ta-corner">{t("Bars")}</div>
           <div className="as-ruler" data-testid="ruler" style={{ width }} onClick={seek}>
@@ -284,7 +283,7 @@ export function TrackArea(props: TrackAreaProps) {
           </div>;
         })}
         {!props.simple && props.tracks.length === 0 && <div className="as-ta-row as-ta-hint"><div className="as-ta-head" /><p className="as-lane-note">{t("Add a MIDI or Audio Track to record your own parts over the Arranger.")}</p></div>}
-        <i className="as-playhead as-ta-playhead" data-testid="playhead" style={{ left: headWidth + xOf(props.tick, props) }} aria-hidden="true" />
+        <i className="as-playhead as-ta-playhead" data-testid="playhead" style={{ left: `calc(var(--as-head-w) + ${xOf(props.tick, props)}px)` }} aria-hidden="true" />
       </div>
     </div>
     {menu && <TrackMenu anchor={menu.anchor} track={props.tracks.find(track => track.id === menu.id)} index={props.tracks.findIndex(track => track.id === menu.id)} count={props.tracks.length}

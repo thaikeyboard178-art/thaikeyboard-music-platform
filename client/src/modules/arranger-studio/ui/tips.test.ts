@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTipPolicy, explainedTerm, tipsByTestId, type TipInfo } from "./tips";
+import { applyTipPolicy, explainedTerm, isLocked, tipsByTestId, type TipInfo } from "./tips";
 
 /**
  * R20D · The tooltip policy (owner request 17/12): a tooltip appears only for (A) the reason a control is locked / an error, or
@@ -29,15 +29,60 @@ describe("tooltip policy (R20D)", () => {
   });
   it("always keeps the reason a control is locked (type A), even for a control with no explanation", () => {
     for (const title of ["Save", "Play", "Stop", "Record", "Export", "Tempo", "Anything at all"]) {
-      const shown = applyTipPolicy(tip(title, { off: "Chưa có dự án." }));
+      const shown = applyTipPolicy(tip(title, { off: "Chưa có dự án." }), true);
       expect(shown?.off, title).toBe("Chưa có dự án.");
       expect(shown?.body, `${title}: only the reason, no extra words`).toBeUndefined();
     }
   });
   it("keeps the explanation and the reason together on a listed term that is locked", () => {
-    const shown = applyTipPolicy(tip("Metronome", { off: "Chưa có dự án." }));
+    const shown = applyTipPolicy(tip("Metronome", { off: "Chưa có dự án." }), true);
     expect(shown?.body).toBeTruthy();
     expect(shown?.off).toBe("Chưa có dự án.");
+  });
+});
+
+describe("the one rule (R20F)", () => {
+  const reason = { off: "Chưa có dự án." };
+  it("branch 1: a locked control with a reason shows only the reason", () => {
+    for (const title of ["Save", "Save Project", "Save Project As", "Export", "Export Project", "Export Audio (WAV / MP3)", "Play", "Stop", "Tempo", "Record", "Save Draft Now", "Export Style"]) {
+      const shown = applyTipPolicy(tip(title, reason), true);
+      expect(shown?.off, title).toBe(reason.off);
+      expect(shown?.body, title).toBeUndefined();
+    }
+    expect(applyTipPolicy(tip("Play"), true), "locked with no reason: nothing").toBeUndefined();
+  });
+  it("branch 2: a working control that is a listed term shows the explanation and never the reason", () => {
+    for (const title of ["Metronome", "Count-in", "Transpose", "Loop", "Snap to Grid", "Publish", "Save Draft"]) {
+      const shown = applyTipPolicy(tip(title, reason), false);
+      expect(shown?.body, title).toBeTruthy();
+      expect(shown?.off, title).toBeUndefined();
+    }
+  });
+  it("branch 3: a working control that is not a listed term shows nothing at all, not even its heading", () => {
+    for (const title of ["Save", "Save Project", "Save Project As", "Export", "Export Project", "Export Audio (WAV / MP3)", "Export MIDI", "Play", "Stop", "Tempo", "Lưu bản nháp", "Export Style", "Record"]) {
+      expect(applyTipPolicy(tip(title, reason), false), title).toBeUndefined();
+      expect(applyTipPolicy(tip(title), false), title).toBeUndefined();
+    }
+  });
+  it("a term that is also a lock shows the reason when locked and the explanation when it works", () => {
+    for (const title of ["Metronome", "Count-in", "Transpose", "Loop"]) {
+      const locked = applyTipPolicy(tip(title, reason), true);
+      const working = applyTipPolicy(tip(title, reason), false);
+      expect(locked?.off, `${title} locked`).toBe(reason.off);
+      expect(working?.off, `${title} working`).toBeUndefined();
+      expect(working?.body, `${title} working`).toBeTruthy();
+    }
+  });
+  const fake = (tag: string, attrs: Record<string, string> = {}, disabled = false) => ({
+    disabled, getAttribute: (name: string) => attrs[name] ?? null, hasAttribute: (name: string) => name in attrs, closest: () => null,
+    matches: (selector: string) => selector.split(",").map(item => item.trim().toLowerCase()).includes(tag),
+  }) as unknown as HTMLElement;
+  it("isLocked: a working button is not locked even if it carries a reason; a disabled one is; a badge with its own reason is", () => {
+    expect(isLocked(fake("button", { "data-tip-off": reason.off }))).toBe(false);
+    expect(isLocked(fake("button", { "data-tip-off": reason.off }, true))).toBe(true);
+    expect(isLocked(fake("button", { "aria-disabled": "true" }))).toBe(true);
+    expect(isLocked(fake("small", { "data-tip-off": "Out of range" }))).toBe(true);
+    expect(isLocked(fake("small"))).toBe(false);
   });
 });
 
