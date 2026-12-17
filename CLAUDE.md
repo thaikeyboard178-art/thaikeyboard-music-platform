@@ -5,6 +5,19 @@ Chỉ làm Module 5 (`client/src/modules/arranger-studio/`, `docs/arranger-studi
 
 **Ngoại lệ đã duyệt cho R04 (chỉ bốn hạng mục, không mở rộng):** route Style Library trong `worker/index.js` (3 dòng), module Worker riêng `worker/styles.js`, migration `drizzle/0006_style_library.sql` (+ journal, snapshot) và các bảng `style_*` trong `db/schema.ts`. Không đổi xác thực/phân quyền, Admin Dashboard, chấm điểm, DB của module khác, hosting, binding hay bí mật production. Mọi thay đổi hạ tầng dùng chung khác cần duyệt riêng. Không áp migration lên D1 production.
 
+**Các ngoại lệ đã duyệt sau đó (mỗi mục chỉ đúng phạm vi ghi ở đây, không cấp quyền mở rộng):**
+- R06B: `AdminPage.tsx`, `adminData.ts`, `AdminPage.test.tsx`.
+- R08: `App.tsx` thêm route `/arranger-studio`, `Home.tsx` banner.
+- R11: `package.json`/lock thêm `@breezystack/lamejs`.
+- R20: API Module 5 (Personal Styles), `db/schema.ts`, migration add-only `drizzle/0007_personal_styles.sql` + metadata. Không đổi auth/role/Worker entry point chung.
+- R20B: không có ngoại lệ mới (chỉ mã Module 5, công cụ và tài liệu).
+
+## Quyết định dữ liệu của chủ dự án (R20B, 17/12/2026)
+- Máy ở lớp dùng chung → Project và bản thu cục bộ tách theo tài khoản; dữ liệu cũ chưa gắn tài khoản chỉ được người dùng tự chép, không tự gán chủ, không xóa.
+- Nội dung của học viên để học viên dùng: Admin không tải được Personal Style của học viên. Backup trên web Admin chỉ là kho Factory; bản sao lưu toàn hệ thống chỉ qua công cụ vận hành `tools/style-full-backup.mjs`.
+- Yêu cầu "bản thu audio phải được Admin xem xét" đã ghi nhận, chưa có đặc tả, chưa làm.
+- Xem `docs/arranger-studio/MT-05V2-R20B.md`.
+
 ## Nhánh
 Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Không sửa trực tiếp `main`, không merge `main`, không deploy production khi chưa được yêu cầu.
 
