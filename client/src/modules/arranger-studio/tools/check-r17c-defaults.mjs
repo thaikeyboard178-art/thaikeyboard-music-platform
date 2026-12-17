@@ -362,7 +362,7 @@ try {
   // ==== R17C · default starting points ===========================================================================================================
   const style = evidence.styles.pop;
   const stored = async page => page.evaluate(() => {
-    const keys = Object.keys(localStorage).filter(key => key.startsWith("thaikeyboard.arranger-studio.project.v1."));
+    const keys = Object.keys(localStorage).filter(key => /^thaikeyboard\.arranger-studio\.(a\.[0-9a-f]{16}\.)?project\.v1\./.test(key));
     return keys.map(key => JSON.parse(localStorage.getItem(key)));
   });
   const savedNow = async page => {

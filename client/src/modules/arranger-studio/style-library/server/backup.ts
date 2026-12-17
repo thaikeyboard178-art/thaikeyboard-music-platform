@@ -6,6 +6,13 @@ import { d1Limits } from "./d1";
 /**
  * Backup and recovery of the Style Library. GitHub is not a backup of server data: this is.
  *
+ * R20B · Two kinds of backup:
+ *  - the FACTORY backup (format v1, unchanged): the six Factory tables. This is what the Admin page downloads. It does NOT contain
+ *    members' Personal Styles, favourites, slot limits or submissions — by the owner's decision, members' own content is theirs
+ *    and is not handed to the Admin page;
+ *  - the FULL backup (`exportFullBackup`): Factory plus the five R20 tables. It is not served over HTTP; it is made by the operator
+ *    tool (tools/style-full-backup.mjs) on the server side, for disaster recovery only.
+ *
  * A backup is a JSON file holding every row of the style_* tables exactly as stored (documents stay gzip+base64), plus a digest.
  * Restore is for a freshly migrated, EMPTY database: published revisions can never be deleted (database triggers), so a half-finished
  * restore is discarded together with its database and started again, never repaired in place.
@@ -41,14 +48,15 @@ export interface BackupFile {
 
 const pageSize = 50;
 
-async function readAll(db: D1Like, table: BackupTable, order: string): Promise<Row[]> {
+async function readRows(db: D1Like, names: readonly string[], table: string, order: string): Promise<Row[]> {
   const rows: Row[] = [];
   for (let offset = 0; ; offset += pageSize) {
-    const page = (await db.prepare(`SELECT ${columns[table].join(", ")} FROM ${tableOf[table]} ORDER BY ${order} LIMIT ${pageSize} OFFSET ?`).bind(offset).all<Row>()).results;
+    const page = (await db.prepare(`SELECT ${names.join(", ")} FROM ${table} ORDER BY ${order} LIMIT ${pageSize} OFFSET ?`).bind(offset).all<Row>()).results;
     rows.push(...page);
     if (page.length < pageSize) return rows;
   }
 }
+const readAll = (db: D1Like, table: BackupTable, order: string) => readRows(db, columns[table], tableOf[table], order);
 
 export async function exportBackup(db: D1Like, now: () => Date = () => new Date()): Promise<BackupFile> {
   const tables = {
@@ -125,31 +133,137 @@ export async function restoreBackup(db: D1Like, file: BackupFile, actor: Actor, 
   if (await sha256Hex(canonicalJson(file.tables)) !== file.digest) throw new CatalogError("invalid", "Mã kiểm tra của bản sao lưu không khớp. Không khôi phục.");
   const existing = await db.prepare("SELECT (SELECT COUNT(*) FROM styles) AS styles, (SELECT COUNT(*) FROM style_audit) AS audit").first<{ styles: number; audit: number }>();
   if (!existing || existing.styles > 0 || existing.audit > 0) throw new CatalogError("blocked", "Chỉ khôi phục vào kho Style trống (cơ sở dữ liệu vừa được migrate).");
-  for (const row of file.tables.revisions) {
-    if (row.state === "draft") continue;
-    const document = JSON.parse(await decodeDocument(String(row.document_gzip_b64), d1Limits.maxDocumentBytes + 1024 * 1024)) as unknown;
-    if (await sha256Hex(canonicalJson(document)) !== row.content_hash) throw new CatalogError("invalid", `Nội dung ${String(row.style_id)}@${String(row.revision)} không khớp mã băm. Không khôi phục.`);
-  }
-  const insert = (table: BackupTable, row: Row): D1Statement => {
-    const names = columns[table];
-    return db.prepare(`INSERT INTO ${tableOf[table]} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`).bind(...names.map(name => row[name] ?? null));
-  };
-  const statements: D1Statement[] = [db.prepare("DELETE FROM style_categories").bind(), ...file.tables.categories.map(row => insert("categories", row))];
+  await verifyDocumentHashes(file.tables.revisions);
+  await loadRows(db, file.tables, []);
+  await recordRestore(db, actor, now, { counts: file.counts, exportedAt: file.exportedAt });
+  return { counts: file.counts, problems: await checkIntegrity(db, { verifyHashes: true }) };
+}
+
+const insertRow = (db: D1Like, table: string, names: readonly string[], row: Row): D1Statement =>
+  db.prepare(`INSERT INTO ${table} (${names.join(", ")}) VALUES (${names.map(() => "?").join(", ")})`).bind(...names.map(name => row[name] ?? null));
+
+/** Factory rows (and any extra statements after them) in dependency order, in batches. The caller has checked the database is empty. */
+async function loadRows(db: D1Like, tables: Readonly<Record<BackupTable, readonly Row[]>>, extra: readonly D1Statement[]) {
+  const insert = (table: BackupTable, row: Row) => insertRow(db, tableOf[table], columns[table], row);
+  const statements: D1Statement[] = [db.prepare("DELETE FROM style_categories").bind(), ...tables.categories.map(row => insert("categories", row))];
   // Styles first (a published pointer is allowed on INSERT), then their revisions, references and audit.
-  for (const table of ["styles", "revisions", "soundRefs", "audit"] as const) statements.push(...file.tables[table].map(row => insert(table, row)));
-  const meta = file.tables.meta[0];
+  for (const table of ["styles", "revisions", "soundRefs", "audit"] as const) statements.push(...tables[table].map(row => insert(table, row)));
+  const meta = tables.meta[0];
   if (!meta) throw new CatalogError("invalid", "Bản sao lưu thiếu dòng phiên bản danh mục.");
   // The catalog version moves forward so every open member library revalidates after a restore.
   statements.push(db.prepare("UPDATE style_catalog_meta SET catalog_version = ?, categories_version = ? WHERE singleton = 1").bind(Number(meta.catalog_version) + 1, Number(meta.categories_version) + 1));
+  statements.push(...extra);
   try {
     for (let offset = 0; offset < statements.length; offset += statementsPerBatch) await db.batch(statements.slice(offset, offset + statementsPerBatch));
   } catch (reason) {
     throw new CatalogError("unavailable", `Khôi phục dừng giữa chừng (${reason instanceof Error ? reason.message : String(reason)}). Hủy cơ sở dữ liệu này và khôi phục lại từ đầu.`);
   }
+}
+
+async function recordRestore(db: D1Like, actor: Actor, now: () => number, detail: Record<string, unknown>) {
   const at = now();
   await db.prepare("INSERT INTO style_audit (id, occurred_at, actor, action, style_id, revision, outcome, detail_json) VALUES (?, ?, ?, 'backup.restore', NULL, NULL, 'success', ?)")
-    .bind(`aud_${at.toString(16).padStart(12, "0")}restore`, at, actor.id, JSON.stringify({ actorName: actor.name, counts: file.counts, exportedAt: file.exportedAt })).run();
-  return { counts: file.counts, problems: await checkIntegrity(db, { verifyHashes: true }) };
+    .bind(`aud_${at.toString(16).padStart(12, "0")}restore`, at, actor.id, JSON.stringify({ actorName: actor.name, ...detail })).run();
+}
+
+async function verifyDocumentHashes(revisions: readonly Row[]) {
+  for (const row of revisions) {
+    if (row.state === "draft") continue;
+    const document = JSON.parse(await decodeDocument(String(row.document_gzip_b64), d1Limits.maxDocumentBytes + 1024 * 1024)) as unknown;
+    if (await sha256Hex(canonicalJson(document)) !== row.content_hash) throw new CatalogError("invalid", `Nội dung ${String(row.style_id)}@${String(row.revision)} không khớp mã băm. Không khôi phục.`);
+  }
+}
+
+// ---- R20B · full backup (Factory + Personal Styles), for the operator only --------------------------------------------------
+
+export const fullBackupFormat = "thaikeyboard-style-library-full-backup";
+export const fullBackupFormatVersion = 1;
+
+const personalColumns = {
+  personal: ["id", "owner", "head", "deleted"],
+  versions: ["id", "rev", "origin_id", "origin_rev", "category", "summary", "payload", "created"],
+  limits: ["owner", "slots"],
+  stars: ["owner", "id"],
+  submissions: ["ticket", "id", "rev", "submitted", "consent", "decision"],
+} as const;
+const personalTableOf = { personal: "style_personal", versions: "style_versions", limits: "style_limits", stars: "style_stars", submissions: "style_submissions" } as const;
+const personalOrder = { personal: "id", versions: "id, rev", limits: "owner", stars: "owner, id", submissions: "ticket" } as const;
+export type PersonalTable = keyof typeof personalColumns;
+export type FullBackupTable = BackupTable | PersonalTable;
+/** Insert order: a version needs its Personal Style, a submission needs its version. */
+const personalTables = ["personal", "versions", "limits", "stars", "submissions"] as const;
+
+export interface FullBackupFile {
+  readonly format: typeof fullBackupFormat;
+  readonly formatVersion: typeof fullBackupFormatVersion;
+  /** Holds members' private content: keep it with the database's own backups, never in Git or shared folders. */
+  readonly scope: "operator";
+  readonly exportedAt: string;
+  readonly tables: Readonly<Record<FullBackupTable, readonly Row[]>>;
+  readonly counts: Readonly<Record<FullBackupTable, number>>;
+  readonly digest: string;
+}
+
+export async function exportFullBackup(db: D1Like, now: () => Date = () => new Date()): Promise<FullBackupFile> {
+  const factory = await exportBackup(db, now);
+  const tables: Record<string, readonly Row[]> = { ...factory.tables };
+  for (const table of personalTables) tables[table] = await readRows(db, personalColumns[table], personalTableOf[table], personalOrder[table]);
+  const counts = Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, rows.length])) as Record<FullBackupTable, number>;
+  return { format: fullBackupFormat, formatVersion: fullBackupFormatVersion, scope: "operator", exportedAt: factory.exportedAt,
+    tables: tables as Record<FullBackupTable, readonly Row[]>, counts, digest: await sha256Hex(canonicalJson(tables)) };
+}
+
+function validateFullShape(file: FullBackupFile) {
+  if (file?.format !== fullBackupFormat || file.formatVersion !== fullBackupFormatVersion) throw new CatalogError("invalid", "Tệp không phải bản sao lưu toàn hệ thống hợp lệ.");
+  const all: Record<string, readonly string[]> = { ...columns, ...personalColumns };
+  for (const [name, names] of Object.entries(all)) {
+    const rows = (file.tables as Record<string, readonly Row[] | undefined>)?.[name];
+    if (!Array.isArray(rows)) throw new CatalogError("invalid", `Bản sao lưu thiếu bảng ${name}.`);
+    if ((file.counts as Record<string, number> | undefined)?.[name] !== rows.length) throw new CatalogError("invalid", `Số dòng bảng ${name} không khớp bản sao lưu (có thể tệp bị cắt).`);
+    const allowed = new Set(names);
+    for (const row of rows) for (const key of Object.keys(row)) if (!allowed.has(key)) throw new CatalogError("invalid", `Cột lạ trong bảng ${name}: ${key}.`);
+  }
+}
+
+/** Loads a full backup into an EMPTY, freshly migrated database (no Factory Style, no audit, no Personal Style). */
+export async function restoreFullBackup(db: D1Like, file: FullBackupFile, actor: Actor, now: () => number = Date.now): Promise<RestoreReport & { personalProblems: readonly string[] }> {
+  validateFullShape(file);
+  if (await sha256Hex(canonicalJson(file.tables)) !== file.digest) throw new CatalogError("invalid", "Mã kiểm tra của bản sao lưu không khớp. Không khôi phục.");
+  const existing = await db.prepare(`SELECT (SELECT COUNT(*) FROM styles) AS styles, (SELECT COUNT(*) FROM style_audit) AS audit,
+    (SELECT COUNT(*) FROM style_personal) AS personal, (SELECT COUNT(*) FROM style_versions) AS versions, (SELECT COUNT(*) FROM style_submissions) AS submissions,
+    (SELECT COUNT(*) FROM style_stars) AS stars, (SELECT COUNT(*) FROM style_limits) AS limits`).first<Record<string, number>>();
+  if (!existing || Object.values(existing).some(count => count > 0)) throw new CatalogError("blocked", "Chỉ khôi phục vào cơ sở dữ liệu trống (vừa được migrate).");
+  await verifyDocumentHashes(file.tables.revisions);
+  const extra: D1Statement[] = [];
+  for (const table of personalTables) extra.push(...file.tables[table].map(row => insertRow(db, personalTableOf[table], personalColumns[table], row)));
+  await loadRows(db, file.tables, extra);
+  await recordRestore(db, actor, now, { scope: "full", counts: file.counts, exportedAt: file.exportedAt });
+  return { counts: file.counts, problems: await checkIntegrity(db, { verifyHashes: true }), personalProblems: await checkPersonalIntegrity(db) };
+}
+
+/** R20B · Facts that must hold for the R20 tables. An empty list means consistent. */
+export async function checkPersonalIntegrity(db: D1Like): Promise<string[]> {
+  const problems: string[] = [];
+  const check = async (message: string, sql: string) => {
+    const rows = (await db.prepare(sql).all<Row>()).results;
+    if (rows.length) problems.push(`${message}: ${rows.slice(0, 5).map(row => JSON.stringify(row)).join(", ")}${rows.length > 5 ? ` (+${rows.length - 5})` : ""}`);
+  };
+  await check("Personal Style đang dùng có head không tồn tại", "SELECT p.id FROM style_personal p WHERE p.deleted = 0 AND NOT EXISTS (SELECT 1 FROM style_versions v WHERE v.id = p.id AND v.rev = p.head)");
+  await check("head không phải phiên bản mới nhất", "SELECT p.id FROM style_personal p WHERE p.head <> (SELECT MAX(rev) FROM style_versions v WHERE v.id = p.id)");
+  await check("Personal Style không có phiên bản nào", "SELECT p.id FROM style_personal p WHERE NOT EXISTS (SELECT 1 FROM style_versions v WHERE v.id = p.id)");
+  await check("Phiên bản riêng ghim Factory không tồn tại", "SELECT v.id, v.rev FROM style_versions v WHERE v.origin_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM style_revisions r WHERE r.style_id = v.origin_id AND r.revision = v.origin_rev)");
+  await check("Submission trỏ tới phiên bản không tồn tại", "SELECT s.ticket FROM style_submissions s WHERE NOT EXISTS (SELECT 1 FROM style_versions v WHERE v.id = s.id AND v.rev = s.rev)");
+  await check("Submission thiếu đồng ý điều khoản", "SELECT ticket FROM style_submissions WHERE consent IS NULL OR consent = ''");
+  return problems;
+}
+
+/** What a full restore must reproduce, Factory and Personal alike. */
+export async function fullFingerprint(db: D1Like): Promise<string> {
+  const rows = async (table: PersonalTable) => readRows(db, personalColumns[table], personalTableOf[table], personalOrder[table]);
+  return sha256Hex(canonicalJson({
+    factory: await libraryFingerprint(db),
+    personal: await rows("personal"), versions: await rows("versions"), limits: await rows("limits"), stars: await rows("stars"), submissions: await rows("submissions"),
+  }));
 }
 
 /** What a restore must reproduce. Compare the fingerprints of the source and the restored database. */

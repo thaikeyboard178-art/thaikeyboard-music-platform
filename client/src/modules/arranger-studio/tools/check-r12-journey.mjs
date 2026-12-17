@@ -330,11 +330,12 @@ async function chordsHeard(page, ms) {
   }
   return seen;
 }
-const storedProjects = page => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("thaikeyboard.arranger-studio.project.v1.")).map(([, value]) => JSON.parse(value)));
+const storedProjects = page => page.evaluate(() => Object.entries(localStorage).filter(([key]) => /^thaikeyboard\.arranger-studio\.(a\.[0-9a-f]{16}\.)?project\.v1\./.test(key)).map(([, value]) => JSON.parse(value)));
 const stripOf = page => page.locator('[data-testid="studio-mixer"] li[data-track-id="audio-take"]');
 const meterOf = locator => locator.locator('[role="meter"]').evaluate(element => Number(element.getAttribute("aria-valuenow")));
-const takeKeys = page => page.evaluate(() => new Promise((done, fail) => {
-  const opening = indexedDB.open("thaikeyboard-arranger-takes", 1);
+const takeKeys = page => page.evaluate(() => indexedDB.databases().then(list => list.map(item => item.name)).then(names => new Promise((done, fail) => {
+  // R20B: one take database per account ("thaikeyboard-arranger-takes.a.<namespace>", version 2); the legacy name when none.
+  const opening = indexedDB.open(names.find(name => name?.startsWith("thaikeyboard-arranger-takes.a.")) ?? "thaikeyboard-arranger-takes");
   opening.onsuccess = () => {
     const database = opening.result;
     const request = database.transaction("takes").objectStore("takes").getAllKeys();
@@ -342,7 +343,7 @@ const takeKeys = page => page.evaluate(() => new Promise((done, fail) => {
     request.onerror = () => fail(request.error);
   };
   opening.onerror = () => fail(opening.error);
-}));
+})));
 /** Mono view of a 16-bit stereo WAV: the first frame whose level passes `threshold`, and the peak. */
 function wavOnset(bytes, threshold = 0.02) {
   const rate = bytes.readUInt32LE(24);

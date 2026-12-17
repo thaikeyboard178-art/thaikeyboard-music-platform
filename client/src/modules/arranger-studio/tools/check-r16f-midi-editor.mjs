@@ -268,7 +268,13 @@ try {
   const rowsBefore = await ed.getByTestId("vse-track-row").count();
   await panel.getByLabel("Tên track mới").fill("Marimba thêm");
   const presetNote = await panel.locator(".hint").first().innerText();
-  assert.match(presetNote, /126 preset/, presetNote);
+  // R20B · was /126 preset/, frozen before R18C added four brass/sax presets (130). The exact catalog (IDs, uniqueness, 130) is pinned
+  // by sound-library-r15.test.ts against the manifests; here the page must add up and never offer fewer than the 126 presets of R15.
+  const counted = presetNote.match(/\((\d+) nhạc cụ giai điệu \+ (\d+) bộ trống = (\d+) preset\)/);
+  assert.ok(counted, presetNote);
+  const [melodicCount, drumCount, presetTotal] = counted.slice(1).map(Number);
+  assert.equal(melodicCount + drumCount, presetTotal, presetNote);
+  assert.ok(presetTotal >= 126, presetNote);
   await panel.getByTestId("vse-add-track").click(); await pause(page, 500);
   assert.equal(await ed.getByTestId("vse-track-row").count(), rowsBefore + 1, "track added to the editor");
   assert.equal(await page.getByTestId("saved-style-editor").locator(".saved-track").count(), storedTracks + 1, "the same new track appears in the Style Manager's mixer (one mixer, not two)");

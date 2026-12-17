@@ -86,7 +86,7 @@ export const tipsByTestId: Readonly<Record<string, Entry>> = {
   // — admin
   "play-pinned": { title: "Preview", body: "Nghe thử đúng bản Style đang ghim." },
   "publish-check": { title: "Publish Check", body: "Danh sách điều kiện cần đạt trước khi Publish." },
-  "download-backup": { title: "Backup", body: "Tải về bản sao lưu toàn bộ thư viện Style." },
+  "download-backup": { title: "Factory backup", body: "Tải về bản sao lưu kho Factory (danh mục, Style, phiên bản, âm sắc, nhật ký). Không gồm Personal Style, Favorites hay Submission của học viên." },
   "dock-position": { title: "Position", body: "Vị trí phát hiện tại." },
 };
 

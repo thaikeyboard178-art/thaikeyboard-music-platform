@@ -268,7 +268,7 @@ async function chordsHeard(page, ms) {
   }
   return seen;
 }
-const storedProjects = page => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("thaikeyboard.arranger-studio.project.v1.")).map(([, value]) => JSON.parse(value)));
+const storedProjects = page => page.evaluate(() => Object.entries(localStorage).filter(([key]) => /^thaikeyboard\.arranger-studio\.(a\.[0-9a-f]{16}\.)?project\.v1\./.test(key)).map(([, value]) => JSON.parse(value)));
 const stripOf = page => page.locator('[data-testid="studio-mixer"] li[data-track-id="performance"]');
 let failure;
 try {
@@ -606,6 +606,11 @@ try {
   await Q.reload();
   await S(Q).waitFor({ timeout: 60000 });
   await menuItem(Q, "open-project");
+  // R20B: a project in the pre-R20B (unowned) store is listed under "Older projects on this device" and is copied into the account first.
+  await Q.getByTestId("legacy-projects").getByRole("button", { name: /^Copy Old R17 project/ }).click();
+  await Q.getByTestId("open-dialog").getByRole("button", { name: /^Open Old R17 project/ }).first().waitFor({ timeout: 15000 });
+  assert.equal(await Q.evaluate(() => localStorage.getItem("thaikeyboard.arranger-studio.project.v1.old-r17-project") !== null), true, "the original stays where it was");
+  check("R20B · the older unowned project is offered under 'Older projects on this device' and copied into the signed-in account; the original stays");
   await Q.getByTestId("open-dialog").getByRole("button", { name: /^Open Old R17 project/ }).first().click();
   await Q.waitForTimeout(1500);
   if (!(await Q.getByTestId("track-area").isVisible().catch(() => false))) await menuItem(Q, "menu-view-studio");

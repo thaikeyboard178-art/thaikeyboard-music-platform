@@ -440,10 +440,9 @@ try {
   const dom = async () => P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => ({ id: item.getAttribute("data-section-id"), text: item.textContent.replace(/\s+/g, " ").trim(), width: item.getBoundingClientRect().width })));
   const deleteFirstSection = async page => { await page.locator('[data-testid="timeline-strip"] [data-block]').first().click(); await page.getByTestId("section-delete").click(); };
   const typesOf = async () => P.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
-  const stored = async () => P.evaluate(() => {
-    const index = JSON.parse(localStorage.getItem("thaikeyboard.arranger-studio.projects.v1") ?? "[]");
-    return index.map(item => JSON.parse(localStorage.getItem(`thaikeyboard.arranger-studio.project.v1.${item.id}`)));
-  });
+  // R20B: projects are kept per account (thaikeyboard.arranger-studio.a.<namespace>.…); read whichever store holds them.
+  const stored = async () => P.evaluate(() => Object.keys(localStorage).filter(key => /^thaikeyboard\.arranger-studio\.(a\.[0-9a-f]{16}\.)?project\.v1\./.test(key))
+    .map(key => JSON.parse(localStorage.getItem(key))).sort((x, y) => x.updatedAt < y.updatedAt ? -1 : 1));
   const savedOrder = async () => {
     const all = await stored();
     const project = all.at(-1)?.project ?? all.at(-1);

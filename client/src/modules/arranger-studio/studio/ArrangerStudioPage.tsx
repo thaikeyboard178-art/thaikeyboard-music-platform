@@ -48,5 +48,5 @@ export default function ArrangerStudioPage() {
     </div>;
   }
   if (!session) return <div className="arranger-studio" data-testid="studio-gate"><p className="as-muted" style={{ padding: 24 }}>{t("Đang mở Arranger Studio…")}</p></div>;
-  return <ArrangerStudio catalog={catalog} who={session.name} homeHref="/" />;
+  return <ArrangerStudio catalog={catalog} who={session.name} account={session.account} homeHref="/" />;
 }

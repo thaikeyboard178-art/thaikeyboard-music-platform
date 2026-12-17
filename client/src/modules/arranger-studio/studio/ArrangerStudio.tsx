@@ -41,9 +41,10 @@ import {
   barsToText, changeArrangerBus, changeMasterGain, changeTrackMix, compileProject, createProject, applyStart, isStartOf, describePosition, describeTimeline, durationSeconds, effectiveMixer, formatTime, silenceTracks,
   inheritSectionChords, loopRange, newId, performanceInstruments, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
 } from "./project";
-import { DeviceProjectStore, projectFileName, projectFileWithAssets, readProjectFileWithAssets, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
+import { DeviceProjectStore, localNamespace, projectFileName, projectFileWithAssets, readProjectFileWithAssets, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
 import { StudioLibrary } from "./StudioLibrary";
-import { collectTakes, DeviceTakeStore, MemoryTakeStore, type TakeStore } from "./take-storage";
+import { collectTakes, DeviceTakeStore, MemoryTakeStore, takeDatabaseName, takeGraceMs, type TakeStore } from "./take-storage";
+import { LiveTakeRegistry, registryRefreshMs } from "./take-registry";
 import { StudioMixer } from "./StudioMixer";
 import { heardSymbol } from "./project";
 import { instrumentLabels } from "../style-import-lab/sound-pack";
@@ -68,6 +69,11 @@ export interface ArrangerStudioProps {
   readonly projects?: ProjectStore;
   /** Signed-in person, for the header only. */
   readonly who?: string;
+  /**
+   * R20B · The signed-in account (server session). Projects and recordings on this device are kept per account, so classmates who
+   * share one computer do not see each other's work. Without it (tests, dev pages) the store of projects saved before R20B is used.
+   */
+  readonly account?: string;
   /** In the main app: where "Trang chủ" leads. Leaving asks first when the project has unsaved changes. */
   readonly homeHref?: string;
 }
@@ -158,8 +164,12 @@ const formatLabel: Record<AudioFormat, string> = { wav: "WAV", mp3: "MP3" };
 const exportName: Record<WavPart, string> = { accompaniment: "backing track", all: "mixdown (everything you hear)" };
 const zoomStep = 1.25;
 
-export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref }: ArrangerStudioProps) {
-  const [projects] = useState<ProjectStore>(() => projectStore ?? new DeviceProjectStore(window.localStorage));
+export function ArrangerStudio({ catalog, projects: projectStore, who, account, homeHref }: ArrangerStudioProps) {
+  const [namespace] = useState(() => account ? localNamespace(account) : undefined);
+  const [projects] = useState<ProjectStore>(() => projectStore ?? new DeviceProjectStore(window.localStorage, namespace));
+  /** R20B · projects saved on this device before R20B, linked to no account. Read only: they can be copied into the account, never changed here. */
+  const [legacyProjects] = useState(() => namespace && !projectStore ? new DeviceProjectStore(window.localStorage) : undefined);
+  const [legacyList, setLegacyList] = useState<ProjectSummary[]>([]);
   const lang = useLang();
   const keyMap = useKeyMap();
   const { setRoot, layout } = useLayout();
@@ -204,7 +214,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   const session = useRef<Session | undefined>(undefined);
   const [latencyMs, setLatencyMs] = useState(readLatency);
   const audioInput = useAudioInput();
-  const [takeStore] = useState<TakeStore>(() => typeof indexedDB !== "undefined" ? new DeviceTakeStore() : new MemoryTakeStore());
+  const [takeStore] = useState<TakeStore>(() => typeof indexedDB !== "undefined" ? new DeviceTakeStore(indexedDB, takeDatabaseName(namespace)) : new MemoryTakeStore());
+  const [registry] = useState(() => new LiveTakeRegistry(window.localStorage, namespace ?? "device", newId("tab")));
   const [assets, setAssets] = useState<ReadonlyMap<string, AssetAudio>>(new Map());
   const [audioLatencyMs, setAudioLatencyMs] = useState(() => readStoredMs(audioLatencyKey, takeLatencyRangeMs));
   // R18 · the student's tracks: which are armed, which is selected, the clip clipboard, zoom and snap. None of this is stored in the project.
@@ -756,14 +767,29 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     setLatencyMs(ms);
     try { window.localStorage.setItem(latencyKey, String(ms)); } catch { /* the value still applies to this session */ }
   }
-  /** Deletes the stored audio that no saved project uses any more (kept: the audio of the project on screen). */
+  /**
+   * Deletes the stored audio that no saved project uses any more (kept: the audio of the project on screen).
+   * R20B · Nothing is deleted when a saved project cannot be read. The takes other open tabs hold are kept, and so is every take
+   * written in the last 24 hours, so a recording another tab has not saved yet is never lost.
+   */
   function tidyTakes(current: StudioProject | undefined) {
-    const referenced = projects.list().flatMap(summary => {
-      try { return [...usedAssets(projects.load(summary.id).clips)]; } catch { return []; }
-    });
-    for(const p of [...history.past,...history.future,history.present])if(p)referenced.push(...usedAssets(p.clips))
-    referenced.push(...usedAssets(editor.copies))
-    void collectTakes(takeStore, referenced, current ? [...usedAssets(current.clips)] : []).catch(() => undefined);
+    let referenced: string[];
+    if (projects.referencedAssets) {
+      const saved = projects.referencedAssets();
+      if (!saved.complete) return;
+      referenced = [...saved.ids];
+    } else {
+      try { referenced = projects.list().flatMap(summary => [...usedAssets(projects.load(summary.id).clips)]); } catch { return; }
+    }
+    referenced.push(...heldTakes(), ...registry.othersInUse());
+    void collectTakes(takeStore, referenced, current ? [...usedAssets(current.clips)] : [], { now: Date.now(), graceMs: takeGraceMs }).catch(() => undefined);
+  }
+  /** The takes this tab holds: Undo/Redo and the clip clipboard. */
+  function heldTakes(): string[] {
+    const held: string[] = [];
+    for (const p of [...history.past, ...history.future, history.present]) if (p) held.push(...usedAssets(p.clips));
+    held.push(...usedAssets(editor.copies));
+    return held;
   }
 
   // ---- track and clip operations ------------------------------------------------------------------------------------------------
@@ -943,7 +969,28 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
   }
   function openList() {
     setList(projects.list());
+    setLegacyList(legacyProjects?.list() ?? []);
     setDialog("open");
+  }
+  /**
+   * R20B · Copies a project saved before R20B (no account) into this account, with its recordings. The original stays where it is,
+   * untouched, so whoever made it can still copy it into their own account.
+   */
+  async function copyLegacy(summary: ProjectSummary) {
+    if (!legacyProjects) return;
+    try {
+      const original = legacyProjects.load(summary.id);
+      const legacyTakes = typeof indexedDB !== "undefined" ? new DeviceTakeStore(indexedDB, takeDatabaseName()) : undefined;
+      const { text } = await projectFileWithAssets(original, legacyTakes);
+      const at = nowIso();
+      const { project: copy, missing } = await readProjectFileWithAssets(text, newId("project"), at, takeStore);
+      projects.save({ ...copy, createdAt: original.createdAt });
+      setList(projects.list());
+      setNotice({ kind: missing.length ? "error" : "ok", text: [t("Copied “{title}” into your projects.", { title: summary.title }),
+        missing.length ? t("{n} audio recordings are missing from the file and from this device.", { n: missing.length }) : ""].filter(Boolean).join(" ") });
+    } catch (error) {
+      setNotice({ kind: "error", text: (error as Error).message });
+    }
   }
   function checkOpenedMode(loaded: StudioProject) {
     setSectionIssue(undefined);
@@ -1224,6 +1271,19 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
     audition:(key,v)=>{if(selectedRec?.instrumentId)void listenSound(selectedRec.id,selectedRec.instrumentId,key,v)},seek:seekTick,
     undo:history.past.length&&!rec?()=>goHistory(false):undefined,redo:history.future.length&&!rec?()=>goHistory(true):undefined,toggleSnap:()=>setSnapOn(!snapOn)
   })
+  // R20B · tells the other open tabs of this account which recordings this tab holds (refreshed while open, cleared on close).
+  const heldKey = [...new Set(heldTakes())].sort().join("|");
+  useEffect(() => {
+    const ids = heldKey ? heldKey.split("|") : [];
+    registry.publish(ids);
+    const timer = window.setInterval(() => registry.publish(ids), registryRefreshMs);
+    return () => window.clearInterval(timer);
+  }, [heldKey, registry]);
+  useEffect(() => {
+    const gone = () => registry.clear();
+    window.addEventListener("pagehide", gone);
+    return () => { window.removeEventListener("pagehide", gone); registry.clear(); };
+  }, [registry]);
   const trackAreaPanel = project && document && chordLane && <TrackArea editing={editor} simple={simple} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
     {sectionIssue && <span role="status" tabIndex={0} className="as-warn" data-tip="Loop Length" data-tip-body={sectionIssue} aria-label={sectionIssue}>⚠</span>}</>}
     loopLength={{ bars: totalBars, options: loopLengths, onPick: setLoopLength }}
@@ -1566,6 +1626,16 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, homeHref 
             <button type="button" className="as-ghost" aria-label={`Delete ${item.title}`} onClick={() => removeProject(item)}>{t("Delete")}</button>
           </li>)}
         </ul>}
+        {legacyList.length > 0 && <section className="as-legacy" data-testid="legacy-projects">
+          <h3>{t("Older projects on this device")}</h3>
+          <p className="as-hint">{t("Saved before projects were kept per account, so they belong to no account. Copy one into your projects to open it; the original stays here.")}</p>
+          <ul className="as-project-list">
+            {legacyList.map(item => <li key={item.id} data-legacy-id={item.id}>
+              <span><b>{item.title}</b><small>{item.styleName} · Rev {item.styleRevision} · {new Date(item.updatedAt).toLocaleString("vi-VN")}</small></span>
+              <button type="button" className="as-primary" aria-label={`Copy ${item.title}`} onClick={() => void copyLegacy(item)}>{t("Copy to my projects")}</button>
+            </li>)}
+          </ul>
+        </section>}
       </div>
     </div>}
     {dialog === "export" && project && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-export-title" data-testid="export-dialog">

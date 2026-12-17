@@ -367,4 +367,10 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["One strip for each instrument of the Style, and the Arranger Bus for the whole backing.", "Mỗi nhạc cụ của Style có một kênh, và Arranger Bus điều chỉnh cả phần nhạc đệm."],
   ["The Arranger Bus, each MIDI and Audio Track, and the Master.", "Arranger Bus, từng MIDI Track và Audio Track, và Master."],
   ["Beat {beat}: {chord}", "Phách {beat}: {chord}"],
+  // R20B · projects kept per account on a shared computer
+  ["Older projects on this device", "Dự án cũ trên máy này"],
+  ["Saved before projects were kept per account, so they belong to no account. Copy one into your projects to open it; the original stays here.",
+    "Được lưu trước khi dự án được tách theo tài khoản nên chưa thuộc tài khoản nào. Chép về dự án của bạn để mở; bản gốc vẫn ở đây."],
+  ["Copy to my projects", "Chép về dự án của tôi"],
+  ["Copied “{title}” into your projects.", "Đã chép “{title}” về dự án của bạn."],
 ];

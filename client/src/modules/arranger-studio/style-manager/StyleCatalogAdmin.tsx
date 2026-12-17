@@ -203,7 +203,7 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
     <section className="panel pad store-panel" aria-labelledby="store-heading">
       <h2 id="store-heading">Kho thử nghiệm</h2>
       <p>{noticeFor(catalog.environment)}</p>
-      {catalog.backup && <button type="button" data-testid="download-backup" onClick={() => void attempt(async () => { const file = await catalog.backup!(); downloadConfiguration(`style-library-backup-${new Date().toISOString().slice(0, 10)}.json`, file); return "Đã tải bản sao lưu toàn bộ kho Style. Hãy cất ở nơi an toàn ngoài GitHub."; })}>Tải bản sao lưu kho Style (JSON)</button>}
+      {catalog.backup && <button type="button" data-testid="download-backup" onClick={() => void attempt(async () => { const file = await catalog.backup!(); downloadConfiguration(`style-library-factory-backup-${new Date().toISOString().slice(0, 10)}.json`, file); return "Đã tải bản sao lưu kho Factory. Tệp này không gồm Personal Style, Favorites hay Submission của học viên; bản sao lưu toàn hệ thống do người vận hành máy chủ thực hiện. Hãy cất ở nơi an toàn ngoài GitHub."; })}>Tải bản sao lưu kho Factory (JSON, không gồm Personal Style)</button>}
       {catalog.reset && <button type="button" onClick={() => { if (window.confirm("Xóa toàn bộ dữ liệu trong kho thử nghiệm của trình duyệt này? Không thể hoàn tác.")) void attempt(async () => { await catalog.reset!(); return "Đã xóa kho thử nghiệm."; }); }}>Xóa kho thử nghiệm</button>}
     </section>
   </div>;

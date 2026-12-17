@@ -291,6 +291,8 @@
 .arranger-studio .as-project-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .arranger-studio .as-project-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--as-line); border-radius: 10px; }
 .arranger-studio .as-project-list li span { display: grid; flex: 1; min-width: 0; }
+.arranger-studio .as-legacy { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--as-line); }
+.arranger-studio .as-legacy h3 { margin: 0 0 4px; font-size: 0.95rem; }
 .arranger-studio .as-project-list small { color: var(--as-muted); font-size: 12px; }
 .arranger-studio .as-export-list { display: grid; gap: 8px; margin: 6px 0 12px; }
 .arranger-studio .as-export-format { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 6px; padding: 0; border: 0; }

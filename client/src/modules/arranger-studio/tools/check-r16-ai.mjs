@@ -250,7 +250,7 @@ async function chordsHeard(page, ms) {
   }
   return seen;
 }
-const storedProjects = page => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("thaikeyboard.arranger-studio.project.v1.")).map(([, value]) => JSON.parse(value)));
+const storedProjects = page => page.evaluate(() => Object.entries(localStorage).filter(([key]) => /^thaikeyboard\.arranger-studio\.(a\.[0-9a-f]{16}\.)?project\.v1\./.test(key)).map(([, value]) => JSON.parse(value)));
 const stripOf = page => page.locator('[data-testid="studio-mixer"] li[data-track-id="performance"]');
 
 
