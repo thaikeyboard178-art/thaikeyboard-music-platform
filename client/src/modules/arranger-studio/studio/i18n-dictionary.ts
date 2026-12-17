@@ -4,6 +4,10 @@
  * Not translated on purpose: Style names, instrument names, project names. A Vitest check keeps every sentence used by the code in here.
  */
 export const dictionary: ReadonlyArray<readonly [string, string]> = [
+  ["Out of range", "Ngoài tầm âm"], ["Arm", "Arm"],
+  ["Menu", "Menu"],
+  ["Light", "Sáng"],
+  ["Dark", "Tối"],
   // R20D · why an armed track cannot record yet (input-help.ts) and the recording notes
   ["No MIDI keyboard found. Plug it in by USB, then press Try again.", "Chưa thấy đàn MIDI. Cắm đàn qua USB rồi bấm Thử lại."],
   ["This browser does not support MIDI keyboards. Use Chrome or Edge on a computer.", "Trình duyệt này không hỗ trợ đàn MIDI. Hãy dùng Chrome hoặc Edge trên máy tính."],

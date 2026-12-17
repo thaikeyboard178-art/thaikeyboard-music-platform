@@ -670,6 +670,23 @@ try {
   if (await publishLike.count()) assert.equal(adminSample.title, "Publish");
   check("Tooltip is the same component in Pattern / Piano Roll (Studio) and in the Admin Style Manager; only listed terms and lock reasons show one (R20D)", `Studio editor ${editorTips}/6 · Admin ${adminTips}/${adminChecked} · e.g. "${adminSample.title}"`);
 
+  // ---- 8b. R20E: icons come with words; no native title attribute (the browser's own tooltip) anywhere in the Studio -------------------------------
+  await B.page.getByTestId("worktab-song").click();
+  const studioAudit = await B.page.evaluate(() => {
+    const root = document.querySelector('[data-testid="arranger-studio"]');
+    const titled = [...root.querySelectorAll("[title]")].map(el => `${el.tagName}[${el.getAttribute("data-testid") ?? el.textContent.trim().slice(0, 20)}]`);
+    // visible buttons whose shown text has fewer than 3 letters; allowed: transport ▶ ■ ❚❚, ✕ / × that close, ± beside Tempo / Transpose number boxes
+    const allowed = new Set(["✕", "×", "▶", "■", "❚❚", "−", "+", "＋"]);
+    const letters = b => (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length;
+    const symbolOnly = [...root.querySelectorAll("button")].filter(b => b.offsetParent && letters(b) < 2 && !b.closest(".as-chord, .as-bar-body") && !b.matches(".as-chord-cell, .as-chord-block") /* the chords of the Chord Track are the chords themselves (symbols, or an empty cell to click), not icon controls */)
+      .map(b => `${(b.textContent ?? "").trim()}|${b.getAttribute("data-testid") ?? ""}|${b.getAttribute("aria-label") ?? ""}|${b.className}`)
+      .filter(text => !allowed.has(text.split("|")[0]) && !/^[0-9\s.:/]+\|/.test(text)); // a number (Loop Length 4 / 8 / 12 / 16) is a word; chord symbols (C, Dm, F) are text
+    return { titled, symbolOnly };
+  });
+  assert.deepEqual(studioAudit.titled, [], "R20E: no native title attribute is left in the Studio (lock reasons use data-tip-off)");
+  assert.deepEqual(studioAudit.symbolOnly, [], "R20E: every visible Studio button shows a word, except ▶ ■ ❚❚ ✕ × and ± beside number boxes");
+  check("R20E: no native title attribute in the Studio; every visible button shows a word (exceptions only ▶ ■ ❚❚ ✕ × ±)", "0 titles, 0 symbol-only buttons");
+
   // ---- 9. Touch: long press shows the tooltip and never triggers the control ---------------------------------------------------------------------
   const touchContext = await browserB.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
   await touchContext.addCookies([{ name: "tk-test-user", value: "member", url: origin }]);

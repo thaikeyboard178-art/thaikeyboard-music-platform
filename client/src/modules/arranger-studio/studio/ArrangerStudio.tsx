@@ -1583,7 +1583,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       </main>
       {layout === "wide" && <aside className={`as-side as-right${mixerCollapsed ? " is-collapsed" : ""}`} aria-label={t("Mixer")}>
         <button type="button" className="as-collapse" data-testid="toggle-mixer" aria-expanded={!mixerCollapsed} aria-label={t(mixerCollapsed ? "Show Mixer" : "Hide Mixer")}
-          onClick={() => setMixerCollapsed(current => !current)}>{mixerCollapsed ? "‹ Mixer" : "›"}</button>
+          onClick={() => setMixerCollapsed(current => !current)}>{mixerCollapsed ? "‹ Mixer" : "› Mixer"}</button>
         {!mixerCollapsed && mixerPanel}
       </aside>}
       {layout === "medium" && drawer && <div className="as-drawer-backdrop" onClick={() => setDrawer(undefined)} aria-hidden="true" />}

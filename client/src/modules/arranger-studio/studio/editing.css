@@ -2,8 +2,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  white-space: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap; /* R20E: words next to the icons make the bar wider; on a narrow screen it wraps instead of scrolling sideways */
+  overflow-x: hidden;
   padding: 3px;
   background: var(--as-panel);
   min-height: 36px;
@@ -20,6 +20,7 @@
   font: inherit;
   font-size: 12px;
   flex: none;
+  white-space: nowrap;
 }
 .arranger-studio .re-bar button:hover {
   border-color: var(--as-brand);

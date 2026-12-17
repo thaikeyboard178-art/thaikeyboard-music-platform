@@ -42,8 +42,8 @@ export function EditBar(props: EditBarProps) {
   const [lane, setLane] = useState("");
   const none = props.selectedCount === 0;
   return <div className="vse-editbar" role="toolbar" aria-label="Công cụ chỉnh sửa MIDI" data-testid="vse-editbar">
-    <div className="vse-eg"><button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Hoàn tác" title="Hoàn tác (Ctrl/⌘+Z)">↶ Hoàn tác</button>
-      <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label="Làm lại" title="Làm lại (Ctrl/⌘+Shift+Z hoặc Ctrl+Y)">↷ Làm lại</button></div>
+    <div className="vse-eg"><button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Hoàn tác">↶ Hoàn tác</button>
+      <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label="Làm lại">↷ Làm lại</button></div>
     <div className="vse-eg" role="group" aria-label="Công cụ">
       <button type="button" className={props.tool === "select" ? "on" : ""} aria-pressed={props.tool === "select"} data-tool="select" onClick={() => props.onTool("select")} title="Chọn: bấm, Shift-bấm hoặc kéo khung để chọn; kéo nốt để dời, kéo mép phải để đổi độ dài">Chọn</button>
       <button type="button" className={props.tool === "draw" ? "on" : ""} aria-pressed={props.tool === "draw"} data-tool="draw" onClick={() => props.onTool("draw")} title="Vẽ: bấm vào vùng trống để thêm nốt (bấm đúp cũng thêm nốt)">Vẽ</button></div>
@@ -55,11 +55,11 @@ export function EditBar(props: EditBarProps) {
     <label className="vse-eg">Velocity <input type="range" min={1} max={127} aria-label="Velocity của nốt đang chọn" value={props.velocity ?? 100} disabled={none} onChange={event => props.onVelocity(Number(event.target.value))} />
       <output data-testid="vse-velocity-value">{none ? "—" : props.velocity}</output></label>
     <div className="vse-eg">
-      <button type="button" onClick={props.onCopy} disabled={none} aria-label="Sao chép nốt" title="Ctrl/⌘+C">Copy</button>
-      <button type="button" onClick={props.onCut} disabled={none} aria-label="Cắt nốt" title="Ctrl/⌘+X">Cut</button>
-      <button type="button" onClick={props.onPaste} disabled={!props.canPaste} aria-label="Dán nốt" title="Ctrl/⌘+V: dán tại con trỏ (vị trí vừa bấm) của track đang chọn">Paste</button>
-      <button type="button" onClick={props.onDuplicate} disabled={none} aria-label="Nhân đôi nốt" title="Ctrl/⌘+D: nhân đôi ngay sau vùng chọn">Duplicate</button>
-      <button type="button" onClick={props.onDelete} disabled={none} aria-label="Xóa nốt" title="Delete">Xóa</button></div>
+      <button type="button" onClick={props.onCopy} disabled={none} aria-label="Sao chép nốt">Copy</button>
+      <button type="button" onClick={props.onCut} disabled={none} aria-label="Cắt nốt">Cut</button>
+      <button type="button" onClick={props.onPaste} disabled={!props.canPaste} aria-label="Dán nốt">Paste</button>
+      <button type="button" onClick={props.onDuplicate} disabled={none} aria-label="Nhân đôi nốt">Duplicate</button>
+      <button type="button" onClick={props.onDelete} disabled={none} aria-label="Xóa nốt">Xóa</button></div>
     {props.drumChoices && <div className="vse-eg"><label>Thêm tiếng <select aria-label="Thêm tiếng trống vào track" value={lane} onChange={event => setLane(event.target.value)}>
       <option value="">Chọn tiếng…</option>{props.drumChoices.map(hit => <option key={hit} value={hit}>{drumName(hit)}</option>)}</select></label>
       <button type="button" disabled={!lane} onClick={() => { props.onAddLane(lane); setLane(""); }}>＋ Hàng</button></div>}
@@ -116,7 +116,7 @@ export function TrackPanel({ api, style, section, trackId, onSelectTrack, onMess
         {style.tracks.map(track => {
           const k = trackKind(style, track.id);
           return <li key={track.id} className={track.id === trackId ? "on" : ""} data-track-row={track.id}>
-            <button type="button" className="vse-tp-pick" onClick={() => onSelectTrack(track.id)} aria-label={`Chọn track ${track.label ?? track.id}`}>{k === "drum" ? "🥁" : "♪"}</button>
+            <button type="button" className="vse-tp-pick" onClick={() => onSelectTrack(track.id)} aria-label={`Chọn track ${track.label ?? track.id}`}>{k === "drum" ? "🥁" : "♪"} Chọn</button>
             <input type="text" aria-label={`Tên track ${track.id}`} defaultValue={track.label ?? track.id} key={`${track.id}-${track.label}`} maxLength={60}
               onBlur={event => { if (event.target.value !== (track.label ?? track.id)) guard(() => api.commit(renameTrack(api.style, track.id, event.target.value))); }}
               onKeyDown={event => { if (event.key === "Enter") (event.target as HTMLInputElement).blur(); }} />

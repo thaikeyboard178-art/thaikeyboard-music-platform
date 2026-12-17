@@ -10,6 +10,6 @@ export function LevelMeter({ reading, label, master = false }: { readonly readin
   return <span className={`level-meter${master ? " master-meter" : ""}`} role="meter" aria-label={label} aria-valuemin={floorDb} aria-valuemax={0}
     aria-valuenow={Number.isFinite(peak) ? Math.round(peak * 10) / 10 : floorDb} aria-valuetext={Number.isFinite(peak) ? `${peak.toFixed(1)} dBFS` : "silent"} data-state={state}>
     <i style={{ width: `${percent(peak)}%` }} />
-    {state === "clip" && <b className="clip-flag" title="The signal reached 0 dBFS (clip)">CLIP</b>}
+    {state === "clip" && <b className="clip-flag" data-tip="Clip" data-tip-off="The signal reached 0 dBFS (clip)">CLIP</b>}
   </span>;
 }

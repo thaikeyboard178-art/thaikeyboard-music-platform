@@ -89,7 +89,7 @@ export function BasicMixPanel(props: BasicMixPanelProps) {
         <input type="range" min="0" max="100" step="5" aria-label="Mức giữ ý đồ Source Mix" value={weight} disabled={locked || busy} onChange={event => { setWeight(Number(event.target.value)); setPreview(undefined); }} /></label>
     </div>
     <div className="basic-mix-actions">
-      <button type="button" disabled={locked || busy || !measure} title={unavailable} onClick={() => void runMeasure()}>
+      <button type="button" disabled={locked || busy || !measure} data-tip="Basic Mix" data-tip-off={unavailable} onClick={() => void runMeasure()}>
         {fresh ? "Đo lại mức khi nghe thử" : "Đo mức khi nghe thử"}</button>
       <button type="button" className="primary" disabled={locked || busy || !tracks.length} onClick={() => setPreview(compute())}>Tạo Basic Mix</button>
       {busy && <button type="button" onClick={() => abort?.abort()}>Hủy đo</button>}

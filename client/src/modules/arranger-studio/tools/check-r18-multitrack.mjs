@@ -69,7 +69,12 @@ function fakeMidi(mode) {
   if (mode === "nodevice") {
     // R20D: the browser allows MIDI, but no keyboard is plugged in (the owner's own case).
     window.__midi = { asked: 0, sent: [] };
-    Navigator.prototype.requestMIDIAccess = function requestMIDIAccess() { window.__midi.asked++; return Promise.resolve({ inputs: new Map(), outputs: new Map(), sysexEnabled: false, onstatechange: null }); };
+    const input = { id: "r20e-input", name: "Đàn thử R20E", manufacturer: "THAIKEYBOARD test", type: "input", state: "connected", connection: "open", onmidimessage: null };
+    const access = { inputs: new Map(), outputs: new Map(), sysexEnabled: false, onstatechange: null };
+    Navigator.prototype.requestMIDIAccess = function requestMIDIAccess() { window.__midi.asked++; return Promise.resolve(access); };
+    /** R20E: plugs the keyboard in / pulls it out after the page is open; the browser tells the page by a state change. */
+    window.__midiPlug = () => { input.state = "connected"; input.connection = "open"; access.inputs.set(input.id, input); access.onstatechange?.({ port: input }); };
+    window.__midiUnplug = () => { input.state = "disconnected"; input.connection = "closed"; access.inputs.delete(input.id); access.onstatechange?.({ port: input }); };
     return;
   }
   if (mode === "denied") {
@@ -720,6 +725,73 @@ try {
     await page.locator(`[data-testid^="input-retry-"]`).first().click();
     await page.waitForFunction(() => window.__midi.asked >= 3, null, { timeout: 5000 });
     check("R20D · the owner's case — MIDI allowed, no keyboard: «Chưa thấy đàn MIDI. Cắm đàn qua USB rồi bấm Thử lại.» on the track; Record and Try again ask again", (await note.innerText()).replace(/\s+/g, " ").slice(0, 90));
+  });
+  await deviceCase("r20e-midi-hotplug", "nodevice", undefined, async page => {
+    await page.getByTestId("add-midi-track").click();
+    await page.locator('[data-testid^="arm-"]').first().click();
+    const note = page.locator('[data-testid^="track-input-note-"]');
+    await note.waitFor({ timeout: 10000 });
+    assert.equal(await note.getAttribute("data-problem"), "midi-no-device");
+    await page.evaluate(() => window.__midiPlug());
+    await note.waitFor({ state: "detached", timeout: 5000 });
+    await page.waitForFunction(() => !document.querySelector('[data-testid="record"]')?.hasAttribute("disabled"), null, { timeout: 5000 });
+    await page.evaluate(() => window.__midiUnplug());
+    await note.waitFor({ timeout: 5000 });
+    assert.equal(await note.getAttribute("data-problem"), "midi-no-device");
+    await page.evaluate(() => window.__midiPlug());
+    await note.waitFor({ state: "detached", timeout: 5000 });
+    check("R20E · plugging the keyboard in after Arm removes the 'no MIDI keyboard' sentence and the track is usable at once; pulling it out brings the sentence back");
+  });
+  // ---- R20E · words next to every icon; the Recording Editor and Chord Track toolbars fit at 1440, 1024 and 390 px (no sideways scrolling) ------------------
+  await deviceCase("r20e-layout", "keyboard", undefined, async page => {
+    await page.getByTestId("add-midi-track").click();
+    await page.locator('[data-testid^="arm-"]').first().click();
+    await page.waitForFunction(() => !document.querySelector('[data-testid="record"]')?.hasAttribute("disabled"), null, { timeout: 15000 });
+    await page.getByTestId("record").click();
+    await waitForBar(page, 1, 2);
+    await page.evaluate(() => window.__midiSend([0x90, 60, 100]));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.__midiSend([0x80, 60, 0]));
+    await page.getByTestId("stop").click();
+    await page.locator('[data-lane="rec"] [data-testid="clip"]').first().waitFor({ timeout: 15000 });
+    await page.locator('[data-lane="rec"] [data-testid="clip"]').first().dblclick();
+    await page.getByTestId("recording-tools").waitFor({ timeout: 15000 });
+    // every icon button in the toolbar and the Chord Track carries a visible word
+    const words = await page.evaluate(() => [...document.querySelectorAll('[data-testid="recording-tools"] button')].map(b => (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length));
+    assert(words.every(n => n >= 3), `every Recording Editor button shows a word: ${JSON.stringify(words)}`);
+    const labels = (await page.getByTestId("recording-tools").locator("button").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim());
+    for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: resolve(output, `r20e-state-${width}.png`) });
+      if (!(await page.getByTestId("recording-tools").isVisible().catch(() => false))) { // a narrower layout closes the editor: open it again at this width
+        if (width < 600 && (await page.getByTestId("mode-studio-ui").isVisible().catch(() => false))) { await page.getByTestId("mode-studio-ui").click(); await page.waitForTimeout(600); } // a phone starts in Simple
+        const clip = page.locator('[data-lane="rec"] [data-testid="clip"]').first();
+        if (await clip.count()) {
+          await clip.scrollIntoViewIfNeeded();
+          await clip.dblclick();
+          await page.getByTestId("recording-tools").waitFor({ timeout: 15000 });
+        } else { report.observations.r20eNoEditorAt = [...(report.observations.r20eNoEditorAt ?? []), width]; }
+      }
+      const fit = await page.evaluate(() => {
+        const bar = document.querySelector('[data-testid="recording-tools"]');
+        return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, bar: bar ? bar.scrollWidth - bar.clientWidth : -1,
+          right: bar ? Math.round(bar.getBoundingClientRect().right) : -1 };
+      });
+      assert(fit.page <= 1, `no sideways page scroll at ${width}px (${fit.page})`);
+      assert(fit.bar <= 1, `the Recording Editor toolbar does not overflow at ${width}px (${fit.bar})`);
+      if (await page.getByTestId("recording-tools").isVisible().catch(() => false)) {
+        await page.getByTestId("recording-tools").scrollIntoViewIfNeeded();
+        await page.getByTestId("recording-tools").screenshot({ path: resolve(output, `r20e-recording-tools-${width}.png`) });
+      }
+      await page.getByTestId("lane-chords").scrollIntoViewIfNeeded().catch(() => undefined);
+      await page.screenshot({ path: resolve(output, `r20e-studio-${width}.png`) });
+      report.screenshots.push(`r20e-recording-tools-${width}.png`, `r20e-studio-${width}.png`);
+      const pageOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert(pageOverflow <= 1, `no sideways page scroll at ${width}px with the Chord Track in view (${pageOverflow})`);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    check("R20E · Recording Editor tools, Undo and Redo show a word beside the icon; toolbar and page do not overflow sideways at 1440, 1024 and 390 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
   });
   await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();

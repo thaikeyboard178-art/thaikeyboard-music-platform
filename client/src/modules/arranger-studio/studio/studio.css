@@ -393,7 +393,7 @@
 .arranger-studio .as-segmented { display: inline-flex; border: 1px solid var(--as-line); border-radius: 9px; overflow: hidden; }
 .arranger-studio .as-mode-switch button { min-height: 30px; border: 0; border-radius: 0; padding: 3px 12px; font-size: 13px; }
 .arranger-studio .as-mode-switch button[aria-pressed="true"] { background: var(--as-brand); color: #fff; font-weight: 600; }
-.arranger-studio .as-theme { min-width: 34px; font-size: 16px; line-height: 1; }
+.arranger-studio .as-theme { min-width: 34px; font-size: 13px; line-height: 1.1; white-space: nowrap; }
 
 /* Denser workstation body: the page itself does not scroll on a desktop, the three areas scroll on their own */
 .arranger-studio { --as-transport-h: 118px; }
@@ -669,7 +669,7 @@
 .arranger-studio.as-wide .as-head-center .as-title { grid-column: 2; width: 100%; }
 .arranger-studio .as-toolbar .as-mode-switch { display: inline-flex; flex: none; }
 .arranger-studio .as-toolbar .as-mode-switch button { padding: 0 12px; }
-.arranger-studio .as-toolbar .as-theme { width: 34px; padding: 0; }
+.arranger-studio .as-toolbar .as-theme { width: auto; padding: 0 10px; }
 .arranger-studio .as-toolbar .as-save { min-width: 64px; padding: 0 14px; }
 .arranger-studio .as-home { display: inline-flex; align-items: center; flex: none; text-decoration: none; }
 .arranger-studio .as-home .as-logo { width: 30px; height: 30px; }

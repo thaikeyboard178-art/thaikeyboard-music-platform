@@ -41,10 +41,10 @@ function strip(name: string, sub: string, mix: TrackMix, color: string, reading:
   return <>
     <div className="as-strip-head">
       <span><b><i className="as-trk" style={{ background: color }} aria-hidden="true" />{label}</b><small>{sub}</small>
-        {outside && <small className="as-range-badge" title={t("Notes are outside the sound's range — track muted for now")}>{t("Out of range · muted")}</small>}</span>
+        {outside && <small className="as-range-badge" data-tip="Out of range" data-tip-off={t("Notes are outside the sound's range — track muted for now")}>{t("Out of range · muted")}</small>}</span>
       <span className="as-ms">
-        <button type="button" className="as-mute" aria-pressed={mix.mute} aria-label={t("Mute {name}", { name: label })} data-testid={isBus ? "bus-mute" : undefined} onClick={() => onEdit({ mute: !mix.mute })}>M</button>
-        <button type="button" className="as-solo" aria-pressed={mix.solo} aria-label={t("Solo {name}", { name: label })} data-testid={isBus ? "bus-solo" : undefined} onClick={onSolo}>S</button>
+        <button type="button" className="as-mute" aria-pressed={mix.mute} aria-label={t("Mute {name}", { name: label })} data-testid={isBus ? "bus-mute" : undefined} onClick={() => onEdit({ mute: !mix.mute })}>{t("Mute")}</button>
+        <button type="button" className="as-solo" aria-pressed={mix.solo} aria-label={t("Solo {name}", { name: label })} data-testid={isBus ? "bus-solo" : undefined} onClick={onSolo}>{t("Solo")}</button>
       </span>
     </div>
     <LevelMeter reading={reading} label={t("Level {name}", { name: label })} />

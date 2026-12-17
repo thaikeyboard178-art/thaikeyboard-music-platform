@@ -157,9 +157,9 @@ export function ChordEditor(props: ChordEditorProps) {
             <div className="as-bar-head">
               <span>Bar {barIndex + 1}</span>
               <span className="as-bar-tools">
-                <button type="button" aria-label={t("Add chord to bar {n}", { n: barIndex + 1 })} title={t("Add chord")} disabled={bar.chords.length >= units} onClick={() => addChord(barIndex)}>＋♪</button>
-                <button type="button" aria-label={t("Duplicate bar {n}", { n: barIndex + 1 })} title={t("Duplicate bar")} onClick={() => duplicateBar(barIndex)}>⧉</button>
-                <button type="button" aria-label={t("Delete bar {n}", { n: barIndex + 1 })} title={t("Delete bar")} disabled={bars.length <= 1} onClick={() => deleteBar(barIndex)}>✕</button>
+                <button type="button" aria-label={t("Add chord to bar {n}", { n: barIndex + 1 })} disabled={bar.chords.length >= units} onClick={() => addChord(barIndex)}><span aria-hidden="true">＋♪</span> {t("Chord")}</button>
+                <button type="button" aria-label={t("Duplicate bar {n}", { n: barIndex + 1 })} onClick={() => duplicateBar(barIndex)}><span aria-hidden="true">⧉</span> {t("Duplicate")}</button>
+                <button type="button" aria-label={t("Delete bar {n}", { n: barIndex + 1 })} disabled={bars.length <= 1} onClick={() => deleteBar(barIndex)}><span aria-hidden="true">✕</span> {t("Delete")}</button>
               </span>
             </div>
             <div className="as-bar-body" style={{ gridTemplateColumns: `repeat(${units}, minmax(0, 1fr))` }}>

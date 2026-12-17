@@ -19,12 +19,13 @@ export async function checkEdits(P, clipsIn, piano, guitar, check) {
   console.log("Piano roll opened");
   const note = editor.getByTestId("roll-note").first();
   await note.waitFor({ timeout: 5000 });
-  const old = await note.getAttribute("title");
+  // R20E: the native title attribute is gone; the note's accessible name carries the same "MIDI key · velocity" text.
+  const old = await note.getAttribute("aria-label");
   await drag(note, 0, -15, 0.25);
-  assert.notEqual(old, await note.getAttribute("title"));
+  assert.notEqual(old, await note.getAttribute("aria-label"));
   await drag(note.locator("i"), 40, 0);
   await editor.getByLabel("Velocity", { exact: true }).fill("87");
-  assert.match(await note.getAttribute("title"), /87$/);
+  assert.match(await note.getAttribute("aria-label"), /87$/);
   await editor.getByText("Quantize", { exact: true }).click();
   await exit();
   await P.keyboard.press("3");

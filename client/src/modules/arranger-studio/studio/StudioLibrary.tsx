@@ -311,7 +311,7 @@ export function StudioLibrary({
           data-tip="Refresh"
           data-tip-body="Tải lại danh sách Style đã xuất bản."
         >
-          ↻
+          <span aria-hidden="true">↻</span> {t("Refresh")}
         </button>
       </div>
       <div className="as-chips" role="group" aria-label={t("Genres")}>

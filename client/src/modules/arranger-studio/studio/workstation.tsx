@@ -46,7 +46,7 @@ export function ModeSwitch({ mode, onMode }: { readonly mode: UiMode; readonly o
 export function ThemeButton({ theme, onTheme }: { readonly theme: Theme; readonly onTheme: (theme: Theme) => void }) {
   const dark = theme === "dark";
   return <button type="button" className="as-ghost as-theme" data-testid="theme-toggle" aria-pressed={dark} aria-label={t(dark ? "Switch to Light Mode" : "Switch to Dark Mode")}
-    data-tip={dark ? "Light Mode" : "Dark Mode"} data-tip-body={dark ? "Chuyển sang giao diện sáng." : "Chuyển sang giao diện tối."} onClick={() => onTheme(dark ? "light" : "dark")}>{dark ? "☀" : "☾"}</button>;
+    data-tip={dark ? "Light Mode" : "Dark Mode"} data-tip-body={dark ? "Chuyển sang giao diện sáng." : "Chuyển sang giao diện tối."} onClick={() => onTheme(dark ? "light" : "dark")}><span aria-hidden="true">{dark ? "☀" : "☾"}</span> {t(dark ? "Light" : "Dark")}</button>;
 }
 
 /** EN / VI right in the header: the language switches at once, without reloading the project or interrupting playback. */
@@ -65,7 +65,7 @@ export function WorkTabs({ tab, onTab }: { readonly tab: WorkTab; readonly onTab
     { id: "editor", label: "Pattern · Piano Roll · Arrangement", title: "Dữ liệu thật của Style: Channel Rack, Piano Roll, Velocity, Arrangement" },
   ];
   return <div className="as-worktabs" role="tablist" aria-label={t("Workspace")} data-testid="work-tabs">
-    {items.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} data-testid={`worktab-${item.id}`} title={t(item.title)} onClick={() => onTab(item.id)}>{t(item.label)}</button>)}
+    {items.map(item => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} data-testid={`worktab-${item.id}`} onClick={() => onTab(item.id)}>{t(item.label)}</button>)}
   </div>;
 }
 

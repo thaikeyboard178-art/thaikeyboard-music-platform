@@ -45,6 +45,8 @@ const tools = [
 ] as const;
 type Tool = (typeof tools)[number];
 const icons = ["➤", "⊏⊐", "✂", "⛓", "⌫", "✎"];
+/** R20E: the short word shown next to each tool icon (the long description stays as the accessible name). */
+const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), tr("Split", "Cắt"), tr("Glue", "Nối"), tr("Erase", "Xóa"), tr("Draw", "Vẽ")];
 const tr = (en: string, vi: string) => (getLang() === "vi" ? vi : en);
 type Action = "copy" | "cut" | "paste" | "duplicate" | "delete" | "quantize";
 type Options = {
@@ -429,7 +431,6 @@ export function useRecordingEditor(o: Options) {
       </select>
       <button
         disabled={!selected.some(x => x.kind === "midi")}
-        title={keyLabel("quantize")}
         onClick={() => action("quantize")}
       >
         Quantize
@@ -451,31 +452,27 @@ export function useRecordingEditor(o: Options) {
         <button
           key={k}
           aria-label={labels[i]}
-          title={labels[i] + " · " + keyLabel(k)}
           data-tip={labels[i]}
-          data-tip-keys={keyLabel(k)}
           aria-pressed={tool === k}
           onClick={() => pick(k)}
         >
-          {icons[i]}
+          <span aria-hidden="true">{icons[i]}</span> {toolWords()[i]}
         </button>
       ))}
       {settings}
       <button
-        title={t("Undo") + " " + keyLabel("undo")}
         aria-label={t("Undo")}
         disabled={!o.undo}
         onClick={o.undo}
       >
-        ↶
+        <span aria-hidden="true">↶</span> {t("Undo")}
       </button>
       <button
-        title={t("Redo") + " " + keyLabel("redo")}
         aria-label={t("Redo")}
         disabled={!o.redo}
         onClick={o.redo}
       >
-        ↷
+        <span aria-hidden="true">↷</span> {t("Redo")}
       </button>
       {warning && <small role="status">{warning}</small>}
     </div>
@@ -680,8 +677,8 @@ function Zone({
         >
           ×
         </button>
-        <button onClick={() => setZoom(Math.max(0.5, zoom / 2))}>−</button>
-        <button onClick={() => setZoom(Math.min(8, zoom * 2))}>+</button>
+        <button onClick={() => setZoom(Math.max(0.5, zoom / 2))}>{tr("Zoom", "Thu phóng")} −</button>
+        <button onClick={() => setZoom(Math.min(8, zoom * 2))}>{tr("Zoom", "Thu phóng")} +</button>
         <button aria-pressed={o.snapOn} onClick={o.toggleSnap}>
           Snap
         </button>
@@ -777,12 +774,12 @@ function Zone({
               <button
                 key={d}
                 disabled={!first}
-                title="Transpose"
+                aria-label={d > 0 ? tr("Raise one semitone", "Lên nửa cung") : tr("Lower one semitone", "Xuống nửa cung")}
                 onClick={() =>
                   change(n => ({ ...n, key: bound(n.key + d, 0, 127) }))
                 }
               >
-                {d > 0 ? "♯" : "♭"}
+                {d > 0 ? "♯ +1" : "♭ −1"}
               </button>
             ))}
             <button onClick={() => action("delete")}>
@@ -930,7 +927,6 @@ function Zone({
                           width: Math.max(5, (n.endTick - n.startTick) * px),
                         }}
                         aria-label={"MIDI " + n.key + " · " + n.velocity}
-                        title={n.key + " · " + n.velocity}
                         onPointerDown={e => start(e, i)}
                         onContextMenu={e => {
                           e.preventDefault();
@@ -960,7 +956,6 @@ function Zone({
                       left: n.startTick * px,
                       height: (n.velocity / 127) * 100 + "%",
                     }}
-                    title={"Velocity " + n.velocity}
                     onPointerDown={e => {
                       const ids = notes.includes(i) ? notes : [i];
                       choose(ids);

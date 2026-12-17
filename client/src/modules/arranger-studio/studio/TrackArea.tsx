@@ -198,9 +198,9 @@ export function TrackArea(props: TrackAreaProps) {
         <button type="button" className={`as-toggle`} aria-pressed={props.snapOn} data-testid="snap-toggle" data-tip-keys={keyLabel("snap") || undefined} data-tip="Snap to Grid" data-tip-body="Clips snap to the beat when you move them." onClick={() => props.onSnap(!props.snapOn)}>Snap {props.snapOn ? "On" : "Off"}</button>
       </>}
       <div className="as-zoom" role="group" aria-label={t("Zoom")}>
-        <button type="button" aria-label={t("Zoom out")} data-testid="zoom-out" data-tip-keys={keyLabel("zoomOut") || undefined} data-tip="Zoom Out" onClick={props.zoom.out}>−</button>
+        <button type="button" aria-label={t("Zoom out")} data-testid="zoom-out" data-tip-keys={keyLabel("zoomOut") || undefined} data-tip="Zoom Out" onClick={props.zoom.out}>{t("Zoom")} −</button>
         <button type="button" aria-label={t("Fit song")} data-testid="zoom-fit" data-tip="Fit Song" data-tip-body="Shows the whole song in the window." onClick={props.zoom.fit}>{t("Fit")}</button>
-        <button type="button" aria-label={t("Zoom in")} data-testid="zoom-in" data-tip-keys={keyLabel("zoomIn") || undefined} data-tip="Zoom In" onClick={props.zoom.in}>＋</button>
+        <button type="button" aria-label={t("Zoom in")} data-testid="zoom-in" data-tip-keys={keyLabel("zoomIn") || undefined} data-tip="Zoom In" onClick={props.zoom.in}>{t("Zoom")} ＋</button>
       </div>
     </div>
     <div className="as-ta-scroll" ref={scroller} data-testid="track-scroll">
@@ -250,16 +250,16 @@ export function TrackArea(props: TrackAreaProps) {
                     data-tip={track.name} data-tip-body={t("Click to select. Double-click to rename.")}>{track.name}</button>}
                 <em className="as-kind">{track.kind === "midi" ? "MIDI" : "Audio"}</em>
                 <button type="button" className="as-ghost as-track-more" aria-label={t("Track menu {name}", { name: track.name })} aria-haspopup="menu" data-testid={`track-menu-${track.id}`} data-tip="Track Menu" data-tip-body="Rename, colour, duplicate, move or delete this track."
-                  onClick={event => { event.stopPropagation(); props.onSelectTrack(track.id); setMenu({ id: track.id, anchor: event.currentTarget.getBoundingClientRect() }); }}>⋯</button></span>
+                  onClick={event => { event.stopPropagation(); props.onSelectTrack(track.id); setMenu({ id: track.id, anchor: event.currentTarget.getBoundingClientRect() }); }}>⋯ {t("Menu")}</button></span>
               {track.kind === "midi"
                 ? <button type="button" className="as-track-sound" data-testid={`track-sound-${track.id}`} disabled={props.recordingNow} data-tip="Sound" data-tip-body={t("Click to choose another sound. The notes you recorded stay.")}
                   onClick={event => { event.stopPropagation(); props.onPickSound(track.id, event.currentTarget.getBoundingClientRect()); }}>♪ {instrumentLabels[track.instrumentId ?? ""] ?? track.instrumentId}</button>
                 : <small className="as-track-sub">{track.inputLabel || t("Audio input")}</small>}
               <span className="as-track-btns">
                 <button type="button" className={`as-arm${armed ? " is-on" : ""}`} aria-pressed={armed} aria-label={t("Record Arm {name}", { name: track.name })} data-testid={`arm-${track.id}`}
-                  data-tip="Record Arm" data-tip-body={armed ? t("This track will receive the next recording. Click to disarm.") : t("Click to make this track receive the next recording.")} onClick={event => { event.stopPropagation(); props.onArm(track.id); }}>●</button>
-                <button type="button" className="as-mute" aria-pressed={props.muted(track.id)} aria-label={t("Mute {name}", { name: track.name })} data-testid={`mute-${track.id}`} data-tip="Mute" data-tip-keys={keyLabel("mute") || undefined} onClick={event => { event.stopPropagation(); props.onMute(track.id); }}>M</button>
-                <button type="button" className="as-solo" aria-pressed={props.solo.has(strip)} aria-label={t("Solo {name}", { name: track.name })} data-testid={`solo-${track.id}`} data-tip="Solo" data-tip-keys={keyLabel("solo") || undefined} onClick={event => { event.stopPropagation(); props.onSolo(track.id); }}>S</button>
+                  data-tip="Record Arm" data-tip-body={armed ? t("This track will receive the next recording. Click to disarm.") : t("Click to make this track receive the next recording.")} onClick={event => { event.stopPropagation(); props.onArm(track.id); }}>● {t("Arm")}</button>
+                <button type="button" className="as-mute" aria-pressed={props.muted(track.id)} aria-label={t("Mute {name}", { name: track.name })} data-testid={`mute-${track.id}`} data-tip="Mute" data-tip-keys={keyLabel("mute") || undefined} onClick={event => { event.stopPropagation(); props.onMute(track.id); }}>{t("Mute")}</button>
+                <button type="button" className="as-solo" aria-pressed={props.solo.has(strip)} aria-label={t("Solo {name}", { name: track.name })} data-testid={`solo-${track.id}`} data-tip="Solo" data-tip-keys={keyLabel("solo") || undefined} onClick={event => { event.stopPropagation(); props.onSolo(track.id); }}>{t("Solo")}</button>
               </span>
               <LevelMeter reading={props.levels?.tracks[strip]} label={t("Level {name}", { name: track.name })} />
             </div>
