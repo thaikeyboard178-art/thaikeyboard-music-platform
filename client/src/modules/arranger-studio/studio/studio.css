@@ -913,3 +913,7 @@
 .arranger-studio .as-strip-bus { border-color: var(--as-brand-line) !important; background: color-mix(in srgb, var(--as-brand) 7%, var(--as-surface)) !important; }
 .arranger-studio .as-strip-bus .as-strip-head b { color: var(--as-brand-ink); }
 .arranger-studio .as-strips > li.as-empty { padding: 10px; border: 1px dashed var(--as-line); border-radius: 8px; color: var(--as-muted); font-size: 12px; }
+
+/* R20D · why an armed track cannot record yet, on the track itself */
+.arranger-studio .as-input-note { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 12px; line-height: 1.3; color: var(--as-text); background: var(--as-surface, transparent); border: 1px solid #d97706; border-radius: 6px; padding: 3px 8px; z-index: 3; }
+.arranger-studio .as-input-retry { font-size: 12px; padding: 1px 8px; border-radius: 5px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; text-decoration: none; }

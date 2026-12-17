@@ -1,32 +1,72 @@
 import { describe, expect, it } from "vitest";
-import { tipsByTestId } from "./tips";
+import { applyTipPolicy, explainedTerm, tipsByTestId, type TipInfo } from "./tips";
 
-describe("tooltip registry (R17B)", () => {
-  const entries = Object.entries(tipsByTestId);
+/**
+ * R20D · The tooltip policy (owner request 17/12): a tooltip appears only for (A) the reason a control is locked / an error, or
+ * (B) a term a beginner would not know. This replaces the R17B expectations that every menu, transport and file button had a tooltip.
+ */
+const tip = (title: string, extra: Partial<TipInfo> = {}): TipInfo => ({ title, body: "Một câu giải thích.", hold: true, ...extra });
 
-  it("gives every entry an English heading and a Vietnamese explanation", () => {
-    for (const [id, entry] of entries) {
-      expect(entry.title.trim(), id).not.toBe("");
-      // Headings are the English DAW terms: plain ASCII, short.
-      expect(/^[\x20-\x7e]+$/.test(entry.title), `${id}: heading "${entry.title}" is English`).toBe(true);
-      expect(entry.title.length, id).toBeLessThanOrEqual(32);
-      expect(entry.body?.trim().length ?? 0, `${id}: has an explanation`).toBeGreaterThan(8);
+describe("tooltip policy (R20D)", () => {
+  it("shows nothing for controls whose own words say what they do", () => {
+    for (const title of ["File", "Edit", "View", "Tools", "Help", "Load Style", "Close", "Save", "Save Project", "Open Project", "New Project", "Home", "Project Name",
+      "Simple Mode", "Studio Mode", "Light / Dark Mode", "Play", "Pause", "Stop", "Export", "Rename", "Copy", "Cut", "Paste", "Duplicate", "Delete", "Track Menu", "Zoom In"]) {
+      expect(applyTipPolicy(tip(title)), title).toBeUndefined();
     }
   });
+  it("keeps the explanation of every listed term (type B)", () => {
+    for (const title of ["Record Arm", "Overdub", "Count-in", "Metronome", "Transpose", "Loop", "Global Chords", "Section Chords", "Quick Entry", "Main A", "Fill B", "Intro 1", "Outro",
+      "Arranger Bus", "Arranger Mixer", "Project Mixer", "Solo", "Mute", "Pan", "Snap to Grid", "Quantize", "Velocity", "Glue clips", "Split clip", "Range selection", "Fade", "Gain", "Input Latency",
+      "CASM", "Mapping", "Basic Mix", "Calibration", "GM", "Bank / Program", "Draft", "Publish", "Unpublish", "Hard Revoke", "Submission"]) {
+      expect(applyTipPolicy(tip(title)), title).toBeDefined();
+      expect(explainedTerm.test(title), title).toBe(true);
+    }
+  });
+  it("does not widen the list: other words stay silent", () => {
+    for (const title of ["Transpose −1", "Loop Length", "Mixer Scope", "Add Bar", "Apply Chords", "Preview", "Position", "Time", "Zoom Out", "Fit Song", "Inspector", "Erase clip", "Select clips"]) {
+      expect(applyTipPolicy(tip(title)), title).toBeUndefined();
+    }
+  });
+  it("always keeps the reason a control is locked (type A), even for a control with no explanation", () => {
+    for (const title of ["Save", "Play", "Stop", "Record", "Export", "Tempo", "Anything at all"]) {
+      const shown = applyTipPolicy(tip(title, { off: "Chưa có dự án." }));
+      expect(shown?.off, title).toBe("Chưa có dự án.");
+      expect(shown?.body, `${title}: only the reason, no extra words`).toBeUndefined();
+    }
+  });
+  it("keeps the explanation and the reason together on a listed term that is locked", () => {
+    const shown = applyTipPolicy(tip("Metronome", { off: "Chưa có dự án." }));
+    expect(shown?.body).toBeTruthy();
+    expect(shown?.off).toBe("Chưa có dự án.");
+  });
+});
 
-  it("never invents a shortcut: the registry carries none (only the Style Editor's real keys are added by name)", () => {
+describe("tooltip registry (R20D)", () => {
+  const entries = Object.entries(tipsByTestId);
+  it("holds only entries that can show: a listed term or a lock reason", () => {
+    for (const [id, entry] of entries) expect(explainedTerm.test(entry.title) || !!entry.off, `${id} (${entry.title}) is neither a listed term nor a lock reason`).toBe(true);
+  });
+  it("keeps headings in English and every explanation to one short sentence", () => {
+    for (const [id, entry] of entries) {
+      expect(/^[\x20-\x7e]+$/.test(entry.title), `${id}: heading is English`).toBe(true);
+      const words = (entry.body ?? "").trim().split(/\s+/).filter(Boolean).length;
+      if (explainedTerm.test(entry.title)) expect(words, `${id}: explanation of ${words} words`).toBeLessThanOrEqual(24);
+    }
+  });
+  it("never invents a shortcut: the registry carries none", () => {
     for (const [id, entry] of entries) expect((entry as { keys?: string }).keys, id).toBeUndefined();
   });
-
-  it("explains controls that can be disabled", () => {
-    for (const id of ["play", "stop", "save-project", "tempo", "export-menu", "transport-export"]) {
+  it("explains every control that can be locked", () => {
+    for (const id of ["play", "stop", "save-project", "tempo", "export-menu", "transport-export", "record", "loop-mode", "metronome", "count-in"]) {
       expect(tipsByTestId[id]?.off, `${id} says why it is off`).toBeTruthy();
     }
   });
-
-  it("covers the controls the owner named", () => {
-    for (const id of ["play", "pause", "stop", "tempo", "transport-transpose", "loop-mode", "metronome", "count-in", "transport-rec-midi", "transport-rec-audio", "transport-export", "mode-global", "mode-section", "menu-file", "menu-edit", "menu-view", "menu-tools", "menu-help"]) {
-      expect(tipsByTestId[id], id).toBeDefined();
+  it("lists the type-B terms of the Studio that have a registry entry", () => {
+    for (const id of ["transport-transpose", "loop-mode", "metronome", "count-in", "mode-global", "mode-section", "quick-open", "midi-latency", "audio-latency"]) expect(tipsByTestId[id], id).toBeDefined();
+  });
+  it("removes the tooltips of obvious controls from the registry", () => {
+    for (const id of ["menu-file", "menu-edit", "menu-view", "menu-tools", "menu-help", "menu-load-style", "styles-close", "studio-home", "project-title", "mode-simple-ui", "mode-studio-ui", "theme-toggle", "pause", "new-project", "open-project"]) {
+      expect(tipsByTestId[id], id).toBeUndefined();
     }
   });
 });

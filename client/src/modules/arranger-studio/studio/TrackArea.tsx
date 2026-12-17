@@ -1,3 +1,4 @@
+import type { InputProblem } from "./input-help";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t, useLang } from "./i18n";
 import { keyLabel } from "./key-store";
@@ -10,6 +11,16 @@ import { createPortal } from "react-dom";
 import { scopeKey, type BarSource, type ChordBlock } from "./chord-lane";
 
 /** Width of the track-list column; the lanes start right of it. */
+/** R20D · The one sentence that says why this armed track cannot record, with the button or link that fixes it, right on the track. */
+function InputNote(props: { id: string; problem: InputProblem; onRetry: () => void }) {
+  const { problem } = props;
+  return <span className="as-input-note" role="alert" data-testid={`track-input-note-${props.id}`} data-problem={problem.code} onPointerDown={event => event.stopPropagation()}>
+    <span>{problem.message}</span>
+    {problem.retry && <button type="button" className="as-input-retry" data-testid={`input-retry-${props.id}`} onClick={event => { event.stopPropagation(); props.onRetry(); }}>{t("Try again")}</button>}
+    {problem.newTab && <a className="as-input-retry" data-testid={`input-newtab-${props.id}`} href={typeof window === "undefined" ? "#" : window.location.href} target="_blank" rel="noopener noreferrer">{t("Open in a new tab")}</a>}
+  </span>;
+}
+
 export const headWidth = 208;
 export const zoomRange = [16, 480] as const;
 
@@ -71,6 +82,9 @@ export interface TrackAreaProps {
   readonly onSelectTrack: (id: string) => void;
   readonly onSelectClip: (id: string | undefined) => void;
   readonly onArm: (id: string) => void;
+  /** R20D: why an armed track cannot record yet (per kind), shown on the track itself. */
+  readonly inputProblems?: Partial<Record<"midi" | "audio", InputProblem>>;
+  readonly onRetryInput?: (kind: "midi" | "audio") => void;
   readonly onMute: (id: string) => void;
   readonly onSolo: (id: string) => void;
   readonly onMoveClip: (id: string, startTick: number, trackId: string) => void;
@@ -263,7 +277,9 @@ export function TrackArea(props: TrackAreaProps) {
                   onPointerDown={event => { if(props.editing.tool!=="rangeTool"){event.stopPropagation(); startDrag(event, clip);} }} />;
               })}
               {recordingHere && props.recording && <i className="as-rec-live-clip" data-testid="recording-clip" style={{ left: xOf(props.recording.fromTick, props), width: Math.max(4, xOf(Math.max(0, props.tick - props.recording.fromTick), props)) }} aria-hidden="true" />}
-              {myClips.length === 0 && !recordingHere && <span className="as-lane-empty">{armed ? t("Armed. Press Record.") : t("Arm this track, then press Record.")}</span>}
+              {armed && !recordingHere && props.inputProblems?.[track.kind]
+                ? <InputNote id={track.id} problem={props.inputProblems[track.kind] as InputProblem} onRetry={() => props.onRetryInput?.(track.kind)} />
+                : myClips.length === 0 && !recordingHere && <span className="as-lane-empty">{armed ? t("Armed. Press Record.") : t("Arm this track, then press Record.")}</span>}
             </div>
           </div>;
         })}

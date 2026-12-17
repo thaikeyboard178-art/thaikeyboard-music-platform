@@ -1,3 +1,4 @@
+import { frameBlocks, inputProblem } from "./input-help";
 import {useRecordingEditor} from "./RecordingEditor"
 import {audioData,remember,travel,type HistoryState} from "./editing"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -545,6 +546,18 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const audioReady = audioInput.status === "ready" && !!audioInput.stream;
   const armedTracks = trackSet.recTracks.filter(track => armed.has(track.id));
   const recordReason = reason ?? (!score ? "There is no backing track to record over." : armBlocked(trackSet, armed, { midi: midiReady, audio: audioReady }));
+  // R20D: a missing input is not a reason to lock Record: the click itself asks the browser for the device (it needs a user gesture).
+  const inputsMissing = armedTracks.some(track => track.kind === "midi" ? !midiReady : !audioReady);
+  const recordLocked = reason ?? (!score ? "There is no backing track to record over." : armBlocked(trackSet, armed, { midi: true, audio: true }));
+  const inputProblems = {
+    midi: inputProblem({ kind: "midi", status: midi.status, devices: midi.inputs.length, errorName: midi.errorName, blockedByFrame: midi.status === "denied" && frameBlocks("midi") }, t),
+    audio: inputProblem({ kind: "audio", status: audioInput.status, devices: audioInput.devices.length, errorName: audioInput.errorName, blockedByFrame: audioInput.status === "denied" && frameBlocks("audio") }, t),
+  };
+  /** Asks the browser for the device of a kind. Called inside a click, so the permission box can open. */
+  const askInput = (kind: "midi" | "audio") => {
+    if (kind === "midi") { if (midi.status !== "asking") void midi.connect(); }
+    else if (audioInput.status !== "asking") void audioInput.connect();
+  };
   const editTracks = useCallback((change: (set: TrackSet) => TrackSet) => {
     edit(current => ({ ...current, ...change({ recTracks: current.recTracks, clips: current.clips }) }));
   }, [edit]);
@@ -660,6 +673,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }
   function toggleRecord() {
     if (session.current) pause();
+    else if (recordReason && inputsMissing && !recordLocked) { for (const kind of new Set(armedTracks.map(track => track.kind))) if (kind === "midi" ? !midiReady : !audioReady) askInput(kind); }
     else void startRecording();
   }
   // The run ends with the music: at the end of the song, or when playback stops for any other reason.
@@ -845,8 +859,15 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }
   function toggleArm(id: string) {
     if (session.current) return;
+    const turningOn = !armed.has(id);
     setArmed(current => current.has(id) ? disarmTrack(current, id) : armTrack(trackSet, current, id));
     setSelectedTrack(id);
+    // R20D: the first Arm is the click that asks the browser for the device. Already allowed (even with no device yet): nothing to ask.
+    const kind = trackSet.recTracks.find(track => track.id === id)?.kind;
+    if (turningOn && kind) {
+      const status = kind === "midi" ? midi.status : audioInput.status;
+      if (status === "idle" || status === "denied") askInput(kind);
+    }
   }
   function toggleTrackMute(id: string) { editTracks(set => ({ ...set, recTracks: set.recTracks.map(track => track.id === id ? { ...track, mix: { ...track.mix, mute: !track.mix.mute } } : track) })); }
   function toggleTrackSolo(id: string) {
@@ -1295,7 +1316,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     armed={armed} solo={solo} muted={id => !!trackSet.recTracks.find(track => track.id === id)?.mix.mute} selectedTrack={selectedTrack} selectedClip={selectedClip} levels={levels}
     recording={rec && score ? { fromTick: rec.fromTick, trackIds: new Set(armedTracks.map(track => track.id)) } : undefined} recordingNow={!!rec}
     snapTicks={editor.step} snapOn={snapOn} onSnap={setSnapOn} inspectorOpen={inspectorOpen} onInspector={setInspectorOpen}
-    onSelectTrack={id => { setSelectedTrack(id); }} onSelectClip={id => { setSelectedClip(id); if (id) setChordSel(undefined); }} onArm={toggleArm} onMute={toggleTrackMute} onSolo={toggleTrackSolo}
+    onSelectTrack={id => { setSelectedTrack(id); }} onSelectClip={id => { setSelectedClip(id); if (id) setChordSel(undefined); }} onArm={toggleArm} inputProblems={inputProblems} onRetryInput={askInput} onMute={toggleTrackMute} onSolo={toggleTrackSolo}
     onMoveClip={editor.move} onAddTrack={addRecTrack}
     onMoveTrack={(id, offset) => editTracks(set => moveTrack(set, id, set.recTracks.findIndex(track => track.id === id) + offset))} zoom={zoom}
     onPickSound={(trackId, anchor) => { setChordPop(undefined); setSectionPop(undefined); setSoundPick({ trackId, anchor }); }}
@@ -1368,11 +1389,11 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     else addRecTrack(kind);
     setNotice({ kind: "info", text: t(kind === "midi" ? "Connect your MIDI keyboard in Tools ▸ MIDI Settings, then arm the track and press Record." : "Allow the microphone in the Inspector, then arm the track and press Record.") });
   };
-  const armedText = armedTracks.length ? `Armed: ${armedTracks.map(track => track.name).join(", ")}` : undefined;
+  const armedText = armedTracks.length ? t("Armed: {names}", { names: armedTracks.map(track => track.name).join(", ") }) : undefined;
   const record: RecordButton | undefined = simpleMode ? undefined : {
     status: rec ? "recording" : armedTracks.length && !recordReason ? "ready" : "offline", elapsed: formatTime(rec?.seconds ?? 0), ...(armedText ? { armedText } : {}),
-    disabled: !project || !document || (!rec && !!recordReason), off: rec ? undefined : recordReason,
-    note: armedTracks.length ? `Records into: ${armedTracks.map(track => track.name).join(", ")}. The backing and your other tracks play while you record.` : "Arm a track first.",
+    disabled: !project || !document || (!rec && !!recordLocked), off: rec ? undefined : recordReason,
+    note: armedTracks.length ? t("Records into: {names}. The backing and your other tracks play while you record.", { names: armedTracks.map(track => track.name).join(", ") }) : t("Arm a track first."),
     onClick: toggleRecord,
   };
 

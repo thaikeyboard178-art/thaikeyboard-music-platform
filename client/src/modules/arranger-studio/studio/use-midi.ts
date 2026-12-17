@@ -19,6 +19,7 @@ export function useMidiInputs() {
   const [inputs, setInputs] = useState<MidiInputInfo[]>([]);
   const [inputId, setInputId] = useState<string>("");
   const [error, setError] = useState("");
+  const [errorName, setErrorName] = useState("");
   const access = useRef<Access | undefined>(undefined);
   const listener = useRef<((message: MidiInputMessage) => void) | undefined>(undefined);
   const attached = useRef<MIDIInput | undefined>(undefined);
@@ -34,6 +35,7 @@ export function useMidiInputs() {
     if (!midiSupported()) return;
     setStatus("asking");
     setError("");
+    setErrorName("");
     try {
       const granted = await navigator.requestMIDIAccess({ sysex: false });
       access.current = granted;
@@ -42,6 +44,7 @@ export function useMidiInputs() {
       setStatus("ready");
     } catch (failure) {
       setStatus("denied");
+      setErrorName((failure as Error)?.name ?? "");
       setError((failure as Error)?.message ?? "");
     }
   }, [refresh]);
@@ -65,5 +68,5 @@ export function useMidiInputs() {
 
   const listen = useCallback((handler: ((message: MidiInputMessage) => void) | undefined) => { listener.current = handler; }, []);
   const inputName = inputs.find(input => input.id === inputId)?.name;
-  return { status, inputs, inputId, setInputId, inputName, error, connect, listen };
+  return { status, inputs, inputId, setInputId, inputName, error, errorName, connect, listen };
 }

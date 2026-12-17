@@ -4,6 +4,18 @@
  * Not translated on purpose: Style names, instrument names, project names. A Vitest check keeps every sentence used by the code in here.
  */
 export const dictionary: ReadonlyArray<readonly [string, string]> = [
+  // R20D · why an armed track cannot record yet (input-help.ts) and the recording notes
+  ["No MIDI keyboard found. Plug it in by USB, then press Try again.", "Chưa thấy đàn MIDI. Cắm đàn qua USB rồi bấm Thử lại."],
+  ["This browser does not support MIDI keyboards. Use Chrome or Edge on a computer.", "Trình duyệt này không hỗ trợ đàn MIDI. Hãy dùng Chrome hoặc Edge trên máy tính."],
+  ["This browser cannot record from a microphone. Use Chrome or Edge on a computer.", "Trình duyệt này không thu được từ micro. Hãy dùng Chrome hoặc Edge trên máy tính."],
+  ["This page runs inside a frame that does not allow devices. Open the page directly in a new tab.", "Trang đang chạy trong khung không cho dùng thiết bị. Hãy mở trang trực tiếp trong tab mới."],
+  ["No microphone found. Plug in a microphone or audio interface, then press Try again.", "Không thấy micro. Cắm micro hoặc thiết bị âm thanh rồi bấm Thử lại."],
+  ["The microphone is busy in another app. Close that app, then press Try again.", "Micro đang được ứng dụng khác dùng. Hãy tắt ứng dụng đó rồi bấm Thử lại."],
+  ["MIDI access is blocked. Click the lock icon in the address bar, set MIDI to Allow, then reload the page.", "Trình duyệt đang chặn MIDI. Bấm biểu tượng ổ khóa trên thanh địa chỉ, chọn MIDI → Cho phép (Allow), rồi tải lại trang."],
+  ["Microphone access is blocked. Click the lock icon in the address bar, set Microphone to Allow, then reload the page.", "Trình duyệt đang chặn micro. Bấm biểu tượng ổ khóa trên thanh địa chỉ, chọn Micro → Cho phép (Allow), rồi tải lại trang."],
+  ["Open in a new tab", "Mở trong tab mới"],
+  ["Records into: {names}. The backing and your other tracks play while you record.", "Thu vào: {names}. Nhạc đệm và các track khác vẫn phát khi bạn thu."],
+  ["Arm a track first.", "Hãy arm một track trước."], ["Armed: {names}", "Đã arm: {names}"],
   ["Select clips", "Chọn clip"],
   ["Range selection", "Chọn vùng"],
   ["Split clip", "Cắt clip"],
@@ -179,7 +191,7 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["Transport", "Phát/Thu"], ["Clips", "Clip"], ["Project", "Dự án"],
   ["Play / Stop", "Phát / Dừng"], ["Return to Start", "Về đầu bài"], ["Delete selection", "Xóa phần đang chọn"],
   // — User Guide
-  ["Topics", "Chủ đề"], ["Screenshot: {topic}", "Ảnh chụp: {topic}"], ["Got it", "Đã hiểu"], ["Hover a button (or press and hold on a touch screen) for a short explanation.", "Rê chuột vào một nút (hoặc nhấn giữ trên màn hình cảm ứng) để xem giải thích ngắn."],
+  ["Topics", "Chủ đề"], ["Screenshot: {topic}", "Ảnh chụp: {topic}"], ["Got it", "Đã hiểu"], ["Point at a special term (or press and hold on a touch screen) for a short explanation. A locked button tells you why.", "Rê chuột vào một thuật ngữ đặc biệt (hoặc nhấn giữ trên màn hình cảm ứng) để xem giải thích ngắn. Nút bị khóa sẽ cho biết lý do."],
   // — chord editor, library, AI panel, welcome, export dialog, workspace
   ["AI Variant", "Biến thể AI"], ["Add chord", "Thêm hợp âm"], ["Arranger Studio", "Arranger Studio"], ["Audio format", "Định dạng âm thanh"],
   ["Audio tracks are in the WAV/MP3 mixdown but cannot be exported as MIDI.", "Audio track có trong bản trộn WAV/MP3 nhưng không thể xuất thành MIDI."],

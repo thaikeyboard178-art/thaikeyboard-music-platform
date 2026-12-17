@@ -66,6 +66,12 @@ async function waitFor(url, headers = {}) {
 // ---- the stand-in for Web MIDI (runs in the page before any script) ----------------------------------------------------------
 function fakeMidi(mode) {
   if (mode === "unsupported") { delete Navigator.prototype.requestMIDIAccess; return; }
+  if (mode === "nodevice") {
+    // R20D: the browser allows MIDI, but no keyboard is plugged in (the owner's own case).
+    window.__midi = { asked: 0, sent: [] };
+    Navigator.prototype.requestMIDIAccess = function requestMIDIAccess() { window.__midi.asked++; return Promise.resolve({ inputs: new Map(), outputs: new Map(), sysexEnabled: false, onstatechange: null }); };
+    return;
+  }
   if (mode === "denied") {
     Navigator.prototype.requestMIDIAccess = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
     return;
@@ -662,6 +668,58 @@ try {
     await page.getByTestId("audio-denied").waitFor({ timeout: 10000 });
     assert.equal(await page.getByTestId("record").isDisabled(), true, "Record stays disabled");
     check("Microphone permission refused: a clear message, Record stays disabled", (await page.getByTestId("audio-denied").innerText()).slice(0, 90));
+  });
+  // ---- R20D · arming a track is the click that asks the browser for the device; the problem is told ON the track ----------------------------
+  const countMic = () => { window.__micAsked = 0; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = c => { window.__micAsked++; return real(c); }; };
+  const inspectorShut = async page => assert.equal(await page.getByTestId("audio-connect").count() + await page.getByTestId("midi-settings").count(), 0, "no Inspector or MIDI Settings is open");
+  await deviceCase("r20d-first-arm-mic", "keyboard", countMic, async page => {
+    await page.getByTestId("add-audio-track").click();
+    assert.equal(await page.evaluate(() => window.__micAsked), 0, "adding a track asks nothing");
+    await page.locator('[data-testid^="arm-"]').first().click();
+    await page.waitForFunction(() => window.__micAsked >= 1, null, { timeout: 10000 });
+    await inspectorShut(page);
+    await page.waitForFunction(() => !document.querySelector('[data-testid^="track-input-note-"]'), null, { timeout: 10000 });
+    check("R20D · the first Arm of an Audio track calls getUserMedia in that click, with the Inspector closed; once allowed there is no notice on the track");
+  });
+  await deviceCase("r20d-mic-denied", "keyboard", () => { window.__micAsked = 0; navigator.mediaDevices.getUserMedia = () => { window.__micAsked++; return Promise.reject(new DOMException("Permission denied", "NotAllowedError")); }; }, async page => {
+    await page.getByTestId("add-audio-track").click();
+    await page.locator('[data-testid^="arm-"]').first().click();
+    const note = page.locator('[data-testid^="track-input-note-"]');
+    await note.waitFor({ timeout: 10000 });
+    assert.equal(await note.getAttribute("data-problem"), "audio-denied");
+    assert.match(await note.innerText(), /lock icon/);
+    await inspectorShut(page);
+    await shot(page, "r20d-after-mic-denied");
+    check("R20D · microphone refused: the sentence on how to allow it appears on the track itself", (await note.innerText()).replace(/\s+/g, " ").slice(0, 100));
+  });
+  await deviceCase("r20d-no-webmidi", "unsupported", undefined, async page => {
+    await page.getByTestId("add-midi-track").click();
+    await page.locator('[data-testid^="arm-"]').first().click();
+    const note = page.locator('[data-testid^="track-input-note-"]');
+    await note.waitFor({ timeout: 10000 });
+    assert.equal(await note.getAttribute("data-problem"), "midi-unsupported");
+    assert.match(await note.innerText(), /Chrome or Edge/);
+    await inspectorShut(page);
+    check("R20D · a browser without Web MIDI: the 'use Chrome or Edge' sentence is on the track", (await note.innerText()).slice(0, 90));
+  });
+  await deviceCase("r20d-midi-no-device", "nodevice", undefined, async page => {
+    await page.getByTestId("lang-vi").click();
+    await page.getByTestId("add-midi-track").click();
+    await page.locator('[data-testid^="arm-"]').first().click();
+    const note = page.locator('[data-testid^="track-input-note-"]');
+    await note.waitFor({ timeout: 10000 });
+    assert.equal(await note.getAttribute("data-problem"), "midi-no-device");
+    assert.match(await note.innerText(), /Chưa thấy đàn MIDI\. Cắm đàn qua USB rồi bấm Thử lại\./);
+    assert.equal(await page.evaluate(() => window.__midi.asked), 1, "the click asked for MIDI access once");
+    await inspectorShut(page);
+    await shot(page, "r20d-after-midi-no-device");
+    // The Record button is not locked just because the input is missing: pressing it asks again (inside the click).
+    assert.equal(await page.getByTestId("record").isDisabled(), false, "Record can be pressed");
+    await page.getByTestId("record").click();
+    await page.waitForFunction(() => window.__midi.asked >= 2, null, { timeout: 5000 });
+    await page.locator(`[data-testid^="input-retry-"]`).first().click();
+    await page.waitForFunction(() => window.__midi.asked >= 3, null, { timeout: 5000 });
+    check("R20D · the owner's case — MIDI allowed, no keyboard: «Chưa thấy đàn MIDI. Cắm đàn qua USB rồi bấm Thử lại.» on the track; Record and Try again ask again", (await note.innerText()).replace(/\s+/g, " ").slice(0, 90));
   });
   await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();

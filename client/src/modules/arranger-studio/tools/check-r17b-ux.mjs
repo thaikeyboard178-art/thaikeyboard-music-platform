@@ -376,9 +376,12 @@ try {
   const earlySave = await hoverTip(B.page, B.page.getByTestId("save-project"));
   assert.equal(earlySave.title, "Save");
   assert.match(earlySave.text, /(Chưa dùng được: Chưa có dự án|Not available: No project yet)/);
-  const readout = await hoverTip(B.page, B.page.getByTestId("now-chord"));
-  assert.equal(readout.title, "Chord");
-  check("Tooltip on disabled controls: Play and Save say they cannot be used and why (no project); the Chord readout explains itself", `${early.text.replace(/\s+/g, " ")}`);
+  // R20D (owner request 17/12): the Chord readout is self-explanatory, so it shows no tooltip any more; only the lock reasons above remain.
+  await B.page.mouse.move(2, 2);
+  await B.page.getByTestId("now-chord").hover();
+  await B.page.waitForTimeout(900);
+  assert.equal(await tip(B.page).count(), 0, "R20D: the Chord readout has no tooltip");
+  check("Tooltip on disabled controls: Play and Save say they cannot be used and why (no project); the Chord readout has no tooltip (R20D policy)", `${early.text.replace(/\s+/g, " ")}`);
 
   // The readouts of an empty transport say something readable, never a bare dash.
   for (const id of ["now-chord", "now-position", "now-time"]) assert(!dashOnly(await B.page.getByTestId(id).innerText()), `${id} is not a bare dash`);
@@ -428,7 +431,8 @@ try {
   assert.match(await B.page.getByTestId("save-state").innerText(), /Unsaved|Saved/);
   await B.page.getByTestId("menu-file").click();
   const fileItems = (await B.page.getByTestId("menu-list-file").getByRole("menuitem").allInnerTexts()).map(text => text.replace(/^[●\s]+/, "").split("\n")[0].trim()); // R18: a menu item may also show its shortcut on a second line
-  assert.deepEqual(fileItems, ["New Project", "Open Project…", "Save Project", "Save Project As…", "Load Style…", "Import Project…", "Export Project", "Export Audio (WAV / MP3)…", "Export MIDI…"]);
+  // Stale since commit 1cc5a19 (Personal Styles): File ▸ "Save as My Style…" sits after Save Project As…; found while running this check for R20D, expectation updated.
+  assert.deepEqual(fileItems, ["New Project", "Open Project…", "Save Project", "Save Project As…", "Save as My Style…", "Load Style…", "Import Project…", "Export Project", "Export Audio (WAV / MP3)…", "Export MIDI…"]);
   await B.page.keyboard.press("Escape");
   assert.equal(await B.page.getByTestId("menu-list-file").count(), 0, "Escape closes the menu");
   await B.page.getByTestId("menu-edit").click();
@@ -566,7 +570,7 @@ try {
   // delay: not at once, present within 300–500 ms
   await B.page.mouse.move(2, 2);
   await B.page.waitForTimeout(900);
-  const target = B.page.getByTestId("tempo");
+  const target = B.page.getByTestId("metronome"); // R20D: Tempo is self-explanatory and has no tooltip; Metronome is a listed term
   const box = await target.boundingBox();
   await B.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await B.page.waitForTimeout(150);
@@ -574,8 +578,7 @@ try {
   await B.page.waitForTimeout(420);
   assert.equal(await tip(B.page).count(), 1, "the tooltip is there ~570 ms after the pointer arrives");
   const tempoTip = await tip(B.page).innerText();
-  assert.match(tempoTip, /Tempo/);
-  assert.match(tempoTip, /BPM/);
+  assert.match(tempoTip, /Metronome/);
   assert.equal(await tip(B.page).getAttribute("role"), "tooltip");
   assert.equal(await tip(B.page).getAttribute("id"), await target.getAttribute("aria-describedby"), "the control is described by the tooltip");
   await B.page.keyboard.press("Escape");
@@ -586,24 +589,24 @@ try {
   await B.page.getByTestId("metronome").focus();
   await tip(B.page).waitFor({ state: "visible", timeout: 3000 });
   assert.match(await tip(B.page).innerText(), /Metronome/, "keyboard focus shows the tooltip");
-  await B.page.getByTestId("loop-mode").focus();
+  await B.page.getByTestId("loop-mode").focus(); // Loop is a listed term too
   await B.page.waitForFunction(() => /Loop/.test(document.querySelector('[data-testid="tooltip"]')?.textContent ?? ""), null, { timeout: 3000 });
   // edges: the rightmost control stays inside the viewport, a control at the bottom opens upward
-  const exportTip = await hoverTip(B.page, B.page.getByTestId("transport-export"));
+  const exportTip = await hoverTip(B.page, B.page.getByTestId("count-in")); // R20D: Export has no tooltip; Count-in is a listed term in the same bar
   const placed = await tip(B.page).boundingBox();
   const viewport = B.page.viewportSize();
   assert(placed.x >= 0 && placed.x + placed.width <= viewport.width, `tooltip inside the viewport horizontally ${JSON.stringify(placed)}`);
   assert(placed.y >= 0 && placed.y + placed.height <= viewport.height, "tooltip inside the viewport vertically");
-  const exportBox = await B.page.getByTestId("transport-export").boundingBox();
+  const exportBox = await B.page.getByTestId("count-in").boundingBox();
   assert(placed.y + placed.height <= exportBox.y + 1 || placed.y >= exportBox.y + exportBox.height - 1, "tooltip does not cover its control");
   assert.equal(await tip(B.page).getAttribute("data-side"), "above", "near the bottom edge it flips above the control");
-  const saveTip = await hoverTip(B.page, B.page.getByTestId("save-project"));
+  const saveTip = await hoverTip(B.page, B.page.locator('[data-tip="Snap to Grid"]').first()); // R20D: Save has no tooltip while a project is open; Snap is a listed term near the top
   assert.equal(await tip(B.page).getAttribute("data-side"), "below", "near the top it opens below");
   // moving between neighbouring controls is quick
   const hopStart = Date.now();
-  await B.page.getByTestId("mode-simple-ui").hover();
-  await B.page.getByTestId("mode-studio-ui").hover();
-  await tip(B.page).filter({ hasText: /Studio/ }).waitFor({ timeout: 2500 });
+  await B.page.getByTestId("mode-global").hover(); // R20D: neighbouring listed terms (the Simple / Studio switch has no tooltip any more)
+  await B.page.getByTestId("mode-section").hover();
+  await tip(B.page).filter({ hasText: /Section Chords/ }).waitFor({ timeout: 2500 });
   assert(Date.now() - hopStart < 2500);
   // shortcut: only where it is real (the Style Editor keys), never invented
   assert.equal(await tip(B.page).locator('[data-testid="tooltip-keys"]').count(), 0, "no invented shortcut on a plain button");
@@ -613,17 +616,17 @@ try {
   // Dark Mode: the tip follows the theme
   await B.page.getByTestId("theme-toggle").click();
   assert.equal(await themeOf(B.page), "dark");
-  await hoverTip(B.page, B.page.getByTestId("tempo"));
+  await hoverTip(B.page, B.page.getByTestId("metronome"));
   assert.equal(await tip(B.page).getAttribute("data-theme"), "dark");
   const darkBg = await tip(B.page).evaluate(el => getComputedStyle(el).backgroundColor);
   await shot(B.page, "r17b-03-tooltip-dark");
   await B.page.getByTestId("theme-toggle").click();
-  await hoverTip(B.page, B.page.getByTestId("tempo"));
+  await hoverTip(B.page, B.page.getByTestId("metronome"));
   const lightBg = await tip(B.page).evaluate(el => getComputedStyle(el).backgroundColor);
   assert.notEqual(darkBg, lightBg, "the tooltip has a design for each theme");
   await shot(B.page, "r17b-04-tooltip-light");
   check("Tooltip: appears after ~0.4 s (not at once), Esc hides it, keyboard focus shows it, links the control with aria-describedby, stays inside the viewport and flips above near the bottom, quick between neighbours, no invented shortcuts, one design per theme",
-    `tempo "${tempoTip.replace(/\s+/g, " ")}" · export ${JSON.stringify(placed)} · dark ${darkBg} / light ${lightBg}`);
+    `metronome "${tempoTip.replace(/\s+/g, " ")}" · export ${JSON.stringify(placed)} · dark ${darkBg} / light ${lightBg}`);
 
   // ---- 8. Tooltips in Piano Roll / Pattern and in the Admin Style Manager -----------------------------------------------------------------------
   await B.page.getByTestId("worktab-editor").click();
@@ -632,19 +635,25 @@ try {
   const editorButtons = B.page.locator('[data-testid="editor-pane"] button:visible');
   const countEditor = await editorButtons.count();
   let editorTips = 0;
+  const editorTitles = [];
+  // Keep in sync with explainedTerm in ui/tips.ts (R20D policy, the closed list of terms that keep a tooltip).
+  const listedTerm = /^(Record Arm|Overdub|Count-in|Metronome|Transpose|Loop|Global Chords|Section Chords|Quick Entry|(Main|Fill) [A-D]|(Intro|Outro)\b|Arranger Bus|Arranger Mixer|Project Mixer|Solo|Mute|Pan|Snap|Quantize|Velocity|Glue|Split|Scissors|Range|Fade|Gain|(Input )?Latency|CASM|Mapping|Basic Mix|Calibration|GM|Bank|Program|Draft|Save Draft|Publish|Unpublish|Hard Revoke|Submission)/i;
   for (let index = 0; index < Math.min(countEditor, 6); index += 1) {
     const candidate = editorButtons.nth(index);
     await B.page.mouse.move(2, 2);
     await candidate.hover({ timeout: 3000 }).catch(() => undefined);
     await B.page.waitForTimeout(650);
-    if (await tip(B.page).count()) editorTips += 1;
+    if (await tip(B.page).count()) { editorTips += 1; editorTitles.push((await tip(B.page).innerText()).replace(/\s+/g, " ").trim()); }
   }
-  assert(editorTips >= 5, `the Pattern / Piano Roll controls explain themselves (${editorTips} of ${Math.min(countEditor, 6)} first controls)`);
+  // R20D (owner request 17/12): a Pattern / Piano Roll control shows a tooltip only for a listed term or a lock reason.
+  assert(editorTips <= Math.min(countEditor, 6), "tips counted");
+  assert.equal(editorTitles.filter(title => !listedTerm.test(title) && !/Chưa dùng được|Not available/.test(title)).length, 0, `every editor tooltip is a listed term or a lock reason: ${JSON.stringify(editorTitles)}`);
   await B.page.getByTestId("worktab-song").click();
   await tab(A.page, "Quản lý kho").click();
   const publishLike = A.page.getByRole("button", { name: /^Xuất bản / }).first();
   await publishLike.waitFor({ state: "visible" }).catch(() => undefined);
   let adminTips = 0;
+  const adminTitles = [];
   const adminButtons = A.page.locator('.style-manager button:visible');
   const adminChecked = Math.min(await adminButtons.count(), 6);
   assert(adminChecked >= 4, `enough Admin buttons to check (${adminChecked})`);
@@ -652,11 +661,14 @@ try {
     await A.page.mouse.move(2, 2);
     await adminButtons.nth(index).hover({ timeout: 3000 }).catch(() => undefined);
     await A.page.waitForTimeout(650);
-    if (await tip(A.page).count()) adminTips += 1;
+    if (await tip(A.page).count()) { adminTips += 1; adminTitles.push((await tip(A.page).innerText()).replace(/\s+/g, " ").trim()); }
   }
-  assert.equal(adminTips, adminChecked, `every Admin button shows the same tooltip (${adminTips}/${adminChecked})`);
-  const adminSample = await hoverTip(A.page, A.page.getByTestId("download-backup"));
-  check("Tooltip is the same component in Pattern / Piano Roll (Studio) and in the Admin Style Manager", `Studio editor ${editorTips}/6 · Admin ${adminTips}/${adminChecked} · e.g. "${adminSample.title}"`);
+  // R20D (owner request 17/12): an Admin button shows a tooltip only for a listed term or a lock reason.
+  assert.equal(adminTitles.filter(title => !listedTerm.test(title) && !/Chưa dùng được|Not available/.test(title)).length, 0, `every Admin tooltip is a listed term or a lock reason: ${JSON.stringify(adminTitles)}`);
+  // "Publish" is a listed term: where this tab shows that button it keeps its tooltip (not every Admin tab has it, so this part is optional).
+  const adminSample = (await publishLike.count()) ? await hoverTip(A.page, publishLike) : { title: "(no Publish button on this tab)" };
+  if (await publishLike.count()) assert.equal(adminSample.title, "Publish");
+  check("Tooltip is the same component in Pattern / Piano Roll (Studio) and in the Admin Style Manager; only listed terms and lock reasons show one (R20D)", `Studio editor ${editorTips}/6 · Admin ${adminTips}/${adminChecked} · e.g. "${adminSample.title}"`);
 
   // ---- 9. Touch: long press shows the tooltip and never triggers the control ---------------------------------------------------------------------
   const touchContext = await browserB.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });
@@ -669,18 +681,19 @@ try {
   assert.equal(await root(touchPage).getAttribute("data-ui-mode"), "simple", "a phone starts in Simple Mode");
   const cdp = await touchContext.newCDPSession(touchPage);
   const centre = async locator => { const rect = await locator.boundingBox(); return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }; };
-  const touchTarget = touchPage.getByTestId("mode-studio-ui");
+  // R20D: the Simple / Studio switch has no tooltip any more. On a phone with no project open the controls that can show one are the locked ones: Play says why it cannot be used (lock reason).
+  const touchTarget = touchPage.getByTestId("play");
   const spot = await centre(touchTarget);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: spot.x, y: spot.y }] });
   await touchPage.waitForTimeout(900);
   await tip(touchPage).waitFor({ state: "visible", timeout: 3000 });
-  assert.match(await tip(touchPage).innerText(), /Studio/, "long press shows the tooltip");
+  assert.match(await tip(touchPage).innerText(), /Chưa dùng được|Not available/, "long press shows the reason the control is locked");
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await touchPage.waitForTimeout(300);
-  assert.equal(await root(touchPage).getAttribute("data-ui-mode"), "simple", "the long press did not trigger the button");
+  assert.equal(await root(touchPage).getAttribute("data-ui-mode"), "simple", "the long press did not trigger anything");
   await touchPage.waitForTimeout(2800);
   await tip(touchPage).waitFor({ state: "detached", timeout: 3000 });
-  await touchTarget.tap();
+  await touchPage.getByTestId("mode-studio-ui").tap();
   await touchPage.waitForFunction(() => document.querySelector('[data-testid="arranger-studio"]')?.getAttribute("data-ui-mode") === "studio");
   // a quick tap on a control shows nothing (no accidental tooltip while editing)
   assert.equal(await tip(touchPage).count(), 0, "a normal tap shows no tooltip");
@@ -691,7 +704,7 @@ try {
   await touchPage.waitForTimeout(800);
   assert.equal(await tip(touchPage).count(), 0, "moving the finger cancels the long press");
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  check("Touch: a long press shows the tooltip and does not trigger the control, it goes away by itself, a normal tap works and shows nothing, a swipe cancels", "390×844 touch");
+  check("Touch: a long press shows the lock reason (R20D: Play, no project) and does not trigger the control, it goes away by itself, a normal tap works and shows nothing, a swipe cancels", "390×844 touch");
 
   // ---- 10. Responsive transport and menu (phone portrait / landscape / tablet) ----------------------------------------------------------------
   await touchPage.getByTestId("mode-simple-ui").tap();

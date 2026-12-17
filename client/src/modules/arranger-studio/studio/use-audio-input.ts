@@ -21,6 +21,8 @@ export function useAudioInput() {
   const [devices, setDevices] = useState<AudioInputInfo[]>([]);
   const [deviceId, setDeviceIdState] = useState("");
   const [error, setError] = useState("");
+  /** Name of the browser error behind a "denied" status (NotAllowedError, NotFoundError, NotReadableError…). */
+  const [errorName, setErrorName] = useState("");
   const stream = useRef<MediaStream | undefined>(undefined);
   const [current, setCurrent] = useState<MediaStream>();
 
@@ -52,6 +54,7 @@ export function useAudioInput() {
     if (!captureSupported()) return;
     setStatus("asking");
     setError("");
+    setErrorName("");
     try {
       await open();
       await list();
@@ -59,7 +62,8 @@ export function useAudioInput() {
     } catch (failure) {
       close();
       setStatus("denied");
-      setError((failure as Error)?.name === "NotFoundError" ? "không tìm thấy micro" : (failure as Error)?.message ?? "");
+      setErrorName((failure as Error)?.name ?? "");
+      setError((failure as Error)?.message ?? "");
     }
   }, [open, list, close]);
 
@@ -92,5 +96,5 @@ export function useAudioInput() {
   };
   /** The stream open right now, also between a state change and the next render (the recording engine needs it at once). */
   const getStream = useCallback(() => stream.current, []);
-  return { status, devices, deviceId, setDeviceId, deviceName, error, connect, stream: current, getStream, inputLatency };
+  return { status, devices, deviceId, setDeviceId, deviceName, error, errorName, connect, stream: current, getStream, inputLatency };
 }

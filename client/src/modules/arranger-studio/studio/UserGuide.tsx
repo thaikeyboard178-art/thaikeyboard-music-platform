@@ -29,7 +29,7 @@ export function UserGuide(props: { readonly onClose: () => void }) {
           {topic.body[lang].map((paragraph, index) => <p key={index}><Rich text={paragraph} /></p>)}
         </article>
       </div>
-      <p className="as-hint">{t("Hover a button (or press and hold on a touch screen) for a short explanation.")}</p>
+      <p className="as-hint">{t("Point at a special term (or press and hold on a touch screen) for a short explanation. A locked button tells you why.")}</p>
       <div className="as-dialog-actions"><button type="button" className="as-primary" data-testid="help-close" onClick={props.onClose}>{t("Got it")}</button></div>
     </div>
   </div>;
