@@ -465,22 +465,31 @@ try {
   assert.equal(await B.page.getByTestId("studio-transport").getAttribute("data-phase"), "stopped", `stopped by itself: ${JSON.stringify(after)}`);
   check("Studio playback: 14 bars, no loop, stops by itself after the Outro", `bars seen up to ${Math.max(...barsSeen)}`);
 
-  // 6. Edits are kept when the mode changes: the project is no longer untouched, so neither mode rewrites it.
+  // 6. Studio -> Simple -> Studio (rule: Audit R18C "Simple does not offer Intro or Outro ... Entering Simple from that project offers an explicitly
+  //    confirmed eight-bar practice copy. The original remains saved"; Simple defaults 8 bars, Loop on, Count-in 1; see studio/ArrangerStudio.tsx changeMode).
+  //    This 14-bar Studio project has Intro/Outro and is not a valid Simple length, so Simple works on its own practice copy and the Studio edits stay untouched.
   await B.page.getByTestId("loop-mode").selectOption("song");
   await B.page.getByTestId("count-in").selectOption("2");
-  await B.page.getByTestId("mode-simple-ui").click();
+  await B.page.getByTestId("mode-simple-ui").click(); // the confirmation dialog is answered "yes" by watch()
   await B.page.getByTestId("count-in").waitFor();
-  assert.deepEqual(await controls(B.page), { loop: "song", countIn: "2" });
-  const edited = await savedNow(B.page);
-  assert.deepEqual(shape(edited), studioShape, "the edited arrangement is not replaced when changing mode");
+  assert.deepEqual(await controls(B.page), { loop: "song", countIn: "1" }, "the practice copy starts from the Simple defaults (Loop on, Count-in 1)");
+  const practice = await savedNow(B.page);
+  assert.match(practice.title, /\(practice\)$/, "Simple works on a separate practice copy");
+  assert.equal(practice.sections.reduce((sum, section) => sum + (section.bars ?? 0) * (section.repeat ?? 1), 0) > 0, true);
+  assert(!shape(practice).some(item => /^(intro|outro)/.test(item)), `the practice copy has no Intro/Outro: ${shape(practice)}`);
+  assert.deepEqual(shape(practice), ["main-a:3", "fill-a", "main-b:3", "fill-b"], "the practice copy uses the Simple starting pattern (8 bars)");
+  assert.equal(await B.page.locator('[data-testid="timeline-strip"] [role="listitem"]').last().getAttribute("aria-label").then(label => Number(/to (\d+)$/.exec(label)[1])), 8, "the practice copy is 8 bars long");
   await B.page.getByTestId("mode-studio-ui").click();
   await B.page.getByTestId("loop-mode").waitFor();
+  assert.deepEqual(await controls(B.page), { loop: "song", countIn: "2" }, "back in Studio the original Loop and Count-in are intact");
   const back = await savedNow(B.page);
-  assert.deepEqual(shape(back), studioShape);
+  assert.notEqual(back.id, practice.id, "the original is a different project from the practice copy");
+  assert.deepEqual(shape(back), studioShape, "back in Studio the original 14-bar arrangement is intact");
   assert.equal(back.loop.mode, "song");
   assert.equal(back.countInBars, 2);
   assert.equal(back.tempoBpm, 300);
-  check("Changing mode keeps the user's edits (Loop ON, Count-in 2, tempo 300, Studio arrangement stay in both modes)", `loop ${back.loop.mode} · count-in ${back.countInBars}`);
+  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Total:\\s*${studioBars}\\s*bars`));
+  check("Studio edits (Loop ON, Count-in 2, tempo 300, 14 bars with Intro/Outro) are kept; Simple works on a separate 8-bar practice copy (Loop on, Count-in 1, no Intro/Outro) and Studio returns to the original", `loop ${back.loop.mode} · count-in ${back.countInBars} · practice ${shape(practice).join(",")}`);
 
   // 7. A saved project is opened exactly as saved, whatever mode the screen is in; a fresh project in that mode still gets its own start.
   const savedTitle = back.title;
@@ -504,10 +513,18 @@ try {
   await B.page.getByTestId("loop-mode").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" }, "New Project in Studio Mode starts from the Studio defaults");
   const savedDefault = await savedNow(B.page);
-  await B.page.getByTestId("mode-simple-ui").click();
-  assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" }, "saving an untouched project keeps its settings when switching modes");
-  assert.deepEqual(shape(await snapshot(B.page)), studioShape);
-  assert.deepEqual((await stored(B.page)).find(project => project.id === savedDefault.id), savedDefault);
+  // Rule (Audit R17C "after Save the project keeps its layout when switching modes" + Audit R18C "Simple does not offer Intro or Outro ... entering Simple
+  // from that project offers an explicitly confirmed eight-bar practice copy. The original remains saved"): the saved 14-bar Studio project is not
+  // changed; Simple opens its own 8-bar practice copy with the Simple defaults, and returning to Studio shows the saved original again.
+  await B.page.getByTestId("mode-simple-ui").click(); // the confirmation dialog is answered "yes" by watch()
+  await B.page.getByTestId("count-in").waitFor();
+  assert.deepEqual(await controls(B.page), { loop: "song", countIn: "1" }, "Simple opens a practice copy with the Simple defaults");
+  assert.deepEqual(shape(await snapshot(B.page)), ["main-a:3", "fill-a", "main-b:3", "fill-b"], "the practice copy is the 8-bar Simple pattern without Intro/Outro");
+  assert.deepEqual((await stored(B.page)).find(project => project.id === savedDefault.id), savedDefault, "the saved Studio original is untouched in storage");
+  await B.page.getByTestId("mode-studio-ui").click();
+  await B.page.getByTestId("loop-mode").waitFor();
+  assert.deepEqual(await controls(B.page), { loop: "off", countIn: "0" }, "back in Studio the original settings are intact");
+  assert.deepEqual(shape(await snapshot(B.page)), studioShape, "back in Studio the original 14-bar arrangement is intact");
   check("A saved project opens exactly as saved (sections, Loop, Count-in) in either mode; New Project starts from the current mode's defaults", `${savedTitle}`);
 
 } catch (error) {

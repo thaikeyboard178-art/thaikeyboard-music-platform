@@ -1,3 +1,6 @@
+// HISTORICAL — superseded by check-r18-multitrack.mjs (R18); not part of the baseline; kept for reference.
+// It drives the R09–R12 design (REC MIDI / REC AUDIO buttons, single-take panels) and is not expected to pass on the current UI.
+// Without ARRANGER_RUN_HISTORICAL=1 it prints a notice and exits 0 without starting anything.
 // SUPERSEDED BY R18 (not in the regression): this check drives the R09–R12 design — separate REC MIDI / REC AUDIO buttons and the single-take
 // Performance / Audio panels — which R18 replaced by one common Record button, Recording Tracks and Clips. Its coverage now lives in
 // check-r18-multitrack.mjs (see docs/arranger-studio/audits/MT-05V2-R18-AUDIT.md, section "Old Chromium checks"). Kept for history; it fails on the R18 UI.
@@ -21,6 +24,12 @@ import { mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+// HISTORICAL guard: skip unless explicitly asked (see the notice at the top of this file).
+if (process.env.ARRANGER_RUN_HISTORICAL !== "1") {
+  console.log("SKIPPED %s: historical script, superseded by check-r18-multitrack.mjs (set ARRANGER_RUN_HISTORICAL=1 to run it anyway).", import.meta.url.split("/").pop());
+  process.exit(0);
+}
 
 /** R17D: the Style Library is a dialog opened from File > Load Style (no permanent sidebar any more). */
 async function loadStyleDialog(page, name, opts = {}) {

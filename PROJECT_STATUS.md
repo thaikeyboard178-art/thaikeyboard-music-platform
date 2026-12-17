@@ -350,3 +350,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - Chưa deploy staging, production V42 và `main` giữ nguyên. R20 vẫn chờ nghiệm thu bằng tài khoản thật. R21 tạm dừng. Yêu cầu mới "Admin xem xét bản thu audio" đã ghi nhận, chưa đặc tả.
 
 - R20B được reviewer duyệt lên staging 17/12; deploy V21; chờ chủ dự án nghiệm thu R20 + R20B bằng tài khoản thật
+- R20C (bảo trì công cụ kiểm thử, không đổi mã ứng dụng): `check-r17c-defaults` và `check-r17d-ux` cập nhật theo luật Simple 4/8/12/16, không Intro/Outro, bản luyện tập riêng (R18C) — retry PASS 9/9 và 25/25; `check-r09/r10/r11/r12` đánh dấu HISTORICAL (bỏ qua mã 0 nếu không đặt `ARRANGER_RUN_HISTORICAL=1`); `CLAUDE.md` mục baseline viết lại. Xem [Audit R20C](docs/arranger-studio/audits/MT-05V2-R20C-TESTS-AUDIT.md).

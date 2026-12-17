@@ -793,12 +793,24 @@ try {
   const order = () => sectionRows.evaluateAll(rows => rows.map(row => row.getAttribute("data-section-type")));
   await sectionRows.first().waitFor();
   assert.deepEqual(await order(), ["main-a", "fill-a", "main-b", "fill-b"]);
+  // Rule (Audit R18C "Simple does not offer Intro or Outro"; studio/ArrangerStudio.tsx offers only Main and Fill in Simple): even for a Style that has six
+  // Sections, Simple has no + Intro / + Outro. Dragging Intro and Outro and re-opening all six Sections is therefore checked in Studio.
+  assert.equal(await full.page.getByTestId("add-intro").count(), 0, "Simple does not offer + Intro");
+  assert.equal(await full.page.getByTestId("add-outro").count(), 0, "Simple does not offer + Outro");
+  assert.equal(await full.page.getByTestId("add-main-a").count(), 1, "Simple still offers Main A");
+  assert.equal(await full.page.getByTestId("add-fill-b").count(), 1, "Simple still offers Fill B");
+  await full.page.getByTestId("mode-studio-ui").click();
+  await sectionRows.first().waitFor();
+  assert.equal(await full.page.getByTestId("add-intro").count(), 1, "Studio offers + Intro");
+  assert.equal(await full.page.getByTestId("add-outro").count(), 1, "Studio offers + Outro");
+  // Start the six-section arrangement from an empty Timeline in Studio (Section popup > Delete), so the order below is the one dragged here.
+  while (await sectionRows.count()) { await sectionRows.first().click(); await full.page.getByTestId("section-popup").waitFor(); await full.page.getByTestId("section-delete").click(); }
+  for (const type of ["main-a", "fill-a", "main-b", "fill-b"]) await full.page.getByTestId(`add-${type}`).click();
+  const sixSections = ["intro", "main-a", "fill-a", "main-b", "fill-b", "outro"];
+  assert.deepEqual(await order(), ["main-a", "fill-a", "main-b", "fill-b"]);
   await dragPalette("intro", 0, { page: full.page });
   await dragPalette("outro", 99, { page: full.page });
-  const sixSections = ["intro", "main-a", "fill-a", "main-b", "fill-b", "outro"];
-  assert.deepEqual(await order(), sixSections, "Simple accepts dragging Intro and Outro from a six-section Style");
-  await full.page.getByTestId("mode-studio-ui").click();
-  assert.deepEqual(await order(), sixSections, "Studio preserves the edited Simple timeline");
+  assert.deepEqual(await order(), sixSections, "Studio accepts dragging Intro and Outro from a six-section Style");
   await full.page.getByTestId("project-title").fill("Six section test");
   await full.page.getByTestId("save-project").click();
   await full.page.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor();
@@ -808,7 +820,7 @@ try {
   await full.page.getByTestId("open-dialog").getByRole("button", { name: "Open Six section test", exact: true }).click();
   await sectionRows.first().waitFor();
   assert.deepEqual(await order(), sixSections, "the six-section project reopens with the edited order");
-  check("Six-section Style: drag Intro and Outro in Simple, switch to Studio, then save and reopen the same arrangement", sixSections.join(" → "));
+  check("Six-section Style: Simple offers no Intro/Outro; drag Intro and Outro in Studio, then save and reopen the same arrangement", sixSections.join(" → "));
 
 } catch (error) {
   if (!error?.seedOnly) {
