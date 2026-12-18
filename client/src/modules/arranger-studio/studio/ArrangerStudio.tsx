@@ -23,7 +23,7 @@ import { audioTrackId, maxTakeSeconds, peakOf, takeLatencyRangeMs } from "./audi
 import { AiStylePanel, type Candidate } from "./AiStylePanel";
 import { AudioCapture, trimCapture } from "./capture";
 import { ChordPopup, ChordQuickEntry } from "./ChordPopup";
-import { upgradeHistory } from "./harmony-upgrade";
+import { historyTooLong, upgradeHistory } from "./harmony-upgrade";
 import { barSources, barsSharing, chordBlocks, editChord as editChordAt, moveChord, nextFreeBeat, progressionOf, putChord, removeChord as removeChordAt, sameScope, scopeKey, type ChordBlock, type ChordScope } from "./chord-lane";
 import { fitLength, isLoopLength, isPracticeSection, loopLengths, practiceSections } from "./loop-length";
 import { MidiSettingsDialog, SectionPopup, SoundSelector } from "./Popovers";
@@ -264,6 +264,11 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     if (!document || candidate) return;
     const next = upgradeHistory(history, document.style);
     if (next === history) return;
+    if (historyTooLong(next)) {
+      // R20M1 · beyond every limit the app allows (only a hand-edited file): read-only, never saved, never shown with other chords than it plays.
+      setStyleState({ status: "blocked", code: "too-long", message: t("This project's chords are longer than the app allows. It is shown read-only and cannot be played or saved.") });
+      return;
+    }
     const before = history.present;
     setSavedKey(key => before && key === keyOf(before) ? keyOf(next.present) : key);
     setHistory(next);

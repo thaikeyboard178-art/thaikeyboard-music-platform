@@ -396,4 +396,5 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["Stop, return to start", "Dừng, về đầu"],
   ["Stop and Return to Start", "Dừng và về đầu bài"],
   ["Chords · {n} bars", "Hợp âm · {n} ô nhịp"],
+  ["This project's chords are longer than the app allows. It is shown read-only and cannot be played or saved.", "Hợp âm của dự án này dài hơn mức ứng dụng cho phép. Dự án chỉ để xem, không thể phát hay lưu."],
 ];

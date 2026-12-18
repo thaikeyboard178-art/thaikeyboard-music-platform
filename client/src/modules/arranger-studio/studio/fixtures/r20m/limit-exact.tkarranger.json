@@ -1,0 +1,10304 @@
+{
+ "format": "thaikeyboard-arranger-project",
+ "schemaVersion": 2,
+ "id": "fixture-limit-exact",
+ "title": "limit-exact",
+ "createdAt": "2026-12-19T00:00:00.000Z",
+ "updatedAt": "2026-12-19T00:00:00.000Z",
+ "style": {
+  "styleId": "style-fixture",
+  "revision": 1,
+  "name": "Test Style",
+  "categoryName": "Pop",
+  "meter": {
+   "numerator": 4,
+   "denominator": 4
+  }
+ },
+ "tempoBpm": 100,
+ "transposeSemitones": 0,
+ "harmonyMode": "section",
+ "globalProgression": [
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "F",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "G",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-1",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-2",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-3",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-4",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-5",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-6",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-7",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-8",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-9",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-10",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-11",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-12",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-13",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-14",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-15",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-16",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-17",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-18",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-19",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-20",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-21",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-22",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-23",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-24",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-25",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-26",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-27",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-28",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-29",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-30",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-31",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-32",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-33",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-34",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-35",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-36",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-37",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-38",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-39",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-40",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-41",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-42",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-43",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-44",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-45",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-46",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-47",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-48",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-49",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-50",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-51",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-52",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-53",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-54",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-55",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-56",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-57",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-58",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-59",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-60",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-61",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-62",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-63",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-64",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-65",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-66",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-67",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-68",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-69",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-70",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-71",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-72",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-73",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-74",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-75",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-76",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-77",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-78",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-79",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-80",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-81",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-82",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-83",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-84",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-85",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-86",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-87",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-88",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-89",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-90",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-91",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-92",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-93",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-94",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-95",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-96",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-97",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-98",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-99",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-100",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-101",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-102",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-103",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-104",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-105",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-106",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-107",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-108",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-109",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-110",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-111",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-112",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-113",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-114",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-115",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-116",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-117",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-118",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-119",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-120",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-121",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-122",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-123",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-124",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-125",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-126",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-127",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-128",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-129",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-130",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-131",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-132",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-133",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-134",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-135",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-136",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-137",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-138",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-139",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-140",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-141",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-142",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-143",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-144",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-145",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-146",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-147",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-148",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-149",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-150",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-151",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-152",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-153",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-154",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-155",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-156",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-157",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-158",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-159",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-160",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-161",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-162",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-163",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-164",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-165",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-166",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-167",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-168",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-169",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-170",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-171",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-172",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-173",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-174",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-175",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-176",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-177",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-178",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-179",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-180",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-181",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-182",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-183",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-184",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-185",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-186",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-187",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-188",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-189",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-190",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-191",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-192",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-193",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-194",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-195",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-196",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-197",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-198",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-199",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-200",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-201",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-202",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-203",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-204",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-205",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-206",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-207",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-208",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-209",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-210",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-211",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-212",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-213",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-214",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-215",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-216",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-217",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-218",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-219",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-220",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-221",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-222",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-223",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-224",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-225",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-226",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-227",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-228",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-229",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-230",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-231",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-232",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-233",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-234",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-235",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-236",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-237",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-238",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-239",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-240",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-241",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-242",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-243",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-244",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-245",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-246",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-247",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-248",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-249",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-250",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-251",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-252",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-253",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-254",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-255",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C/E",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 64,
+   "repeat": 16,
+   "id": "main-a-256",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "loop": {
+  "mode": "off"
+ },
+ "countInBars": 0,
+ "metronome": false,
+ "recTracks": [],
+ "clips": []
+}

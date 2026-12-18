@@ -13,7 +13,7 @@ import { coreInstrumentCatalog } from "../core-sound-library";
 import { parseChord } from "../chords";
 import {
   arrangerBusId, arrangerBusOf, isMain, mixForTrack, usesHarmony, type Harmony, type MixerSettings, type Progression, type Project, type SectionInstance,
-  type SectionProgression, type StudioSectionType, type StudioStyle, type TrackMix,
+  type StudioSectionType, type StudioStyle, type TrackMix,
 } from "../model";
 import { readProgressionText } from "../progression-text";
 import { secondsPerTick } from "../schedule";
@@ -28,8 +28,15 @@ export const projectFormat = "thaikeyboard-arranger-project";
 export const projectSchemaVersion = 2;
 export const maxRepeat = 16;
 export const maxMainBars = 64;
-/** R20M: the one chord sequence now spans the whole song (a converted Section project can be long), so the limit is no longer 128. */
-export const maxBarsInProgression = 1024;
+/** The most Sections a project can hold (the file reader refuses more). */
+export const maxSections = 256;
+/**
+ * R20M1 · The one chord sequence spans the whole song, so its limit is the longest song the existing limits allow:
+ * 256 Sections × 64 bars (the most a Section can be set to) × 16 repeats = 262,144 bars. ONE constant, used by the file reader, the chord
+ * text parser (Quick Entry), the bar buttons of the popup and the Section → single-mode conversion, so nothing that an older version
+ * of the app could create is ever too long for the sequence.
+ */
+export const maxBarsInProgression = maxSections * maxMainBars * maxRepeat;
 export const tempoRange = [30, 300] as const;
 export const transposeRange = [-11, 11] as const;
 
@@ -467,28 +474,14 @@ export function compileProject(document: Playback, project: StudioProject, solo:
     }
   }
   const harmonic = timeline.filter(entry => entry.harmony);
-  let harmony: Harmony;
-  if (project.harmonyMode === "global") {
-    if (harmonic.length) {
-      const issues = progressionIssues(project.globalProgression, meter);
-      if (issues.length) throw new ProjectError(`Vòng hợp âm chung · ${issues[0]}`);
-    }
-    harmony = { mode: "global", progression: harmonic.length ? toProgression(project.globalProgression, meter) : { bars: 0, changes: [] } };
-  } else {
-    const progressions: Record<string, SectionProgression> = {};
-    for (const entry of harmonic) {
-      const { section } = entry;
-      const issues = progressionIssues(section.progression, meter);
-      if (issues.length) throw new ProjectError(`${entry.label} (đoạn ${entry.index + 1}) · ${issues[0]}`, { sectionId: section.id });
-      const passBars = entry.bars / section.repeat;
-      for (let pass = 0; pass < section.repeat; pass++) {
-        const bars = section.continuousHarmony ? chordWindow(section.progression, pass * passBars, passBars) : section.progression;
-        const progression = toProgression(bars, meter);
-        progressions[engineSectionId(section, pass)] = { ...progression, fit: progression.bars === passBars ? "exact" : "repeat" };
-      }
-    }
-    harmony = { mode: "section", progressions };
+  // R20M1 · there is ONE harmony source: the project's chord sequence. A project that still keeps chords per Section is converted
+  // (harmony-upgrade.ts) before anything plays; it is never played from the old per-Section chords any more.
+  if (project.harmonyMode !== "global") throw new ProjectError("Dự án này còn giữ hợp âm theo từng đoạn và chưa được đổi sang một dãy hợp âm.");
+  if (harmonic.length) {
+    const issues = progressionIssues(project.globalProgression, meter);
+    if (issues.length) throw new ProjectError(`Vòng hợp âm chung · ${issues[0]}`);
   }
+  const harmony: Harmony = { mode: "global", progression: harmonic.length ? toProgression(project.globalProgression, meter) : { bars: 0, changes: [] } };
   const engineProject: Project = {
     schemaVersion: 1, id: project.id, title: project.title, revision: 1, style: { id: style.id, revision: style.revision },
     tempoBpm: project.tempoBpm, transposeSemitones: project.transposeSemitones, sections: instances, harmony,
@@ -598,7 +591,7 @@ export function readProject(value: unknown): StudioProject {
       !isInt(value.transposeSemitones, transposeRange[0], transposeRange[1]) || (value.harmonyMode !== "global" && value.harmonyMode !== "section")) {
     throw new Error("Tempo, dịch giọng hoặc chế độ hòa âm không hợp lệ.");
   }
-  if (!Array.isArray(value.sections) || value.sections.length > 256) throw new Error("Cấu trúc bài không hợp lệ.");
+  if (!Array.isArray(value.sections) || value.sections.length > maxSections) throw new Error("Cấu trúc bài không hợp lệ.");
   const ids = new Set<string>();
   const sections = value.sections.map((section, index): StudioSection => {
     if (!isRecord(section) || !isText(section.id, 80) || !section.id || ids.has(section.id) || !sectionOrder.includes(section.type as StudioSectionType) ||

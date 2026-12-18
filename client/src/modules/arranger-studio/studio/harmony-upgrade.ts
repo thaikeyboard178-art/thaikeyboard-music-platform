@@ -10,8 +10,9 @@
  * exported MIDI bytes, that the old Section mode produced. The tests prove it for every kind of project listed in
  * harmony-upgrade.test.ts, by compiling the old project with the old Section path and the upgraded project, then comparing.
  *
- * Why the engine's Section path (compileProject / compileArrangement, mode "section") is kept: it is the reference this module is
- * checked against, and it still plays a project that cannot be upgraded (see `upgradeToSingleHarmony`, last rule).
+ * R20M1: there is NO way back to Section mode. compileProject refuses a project that still keeps chords per Section, so what the Chord
+ * Track, the popups, Quick Entry, the Transport and the exports show is always the sequence that compiles. The reference for the tests
+ * is the stored result of the old code (fixtures/r20m/golden.json), not a second playing path.
  */
 import { chordWindow, describeTimeline, maxBarsInProgression, type ChordBar, type StudioProject, type StudioSection } from "./project";
 import type { StudioStyle } from "../model";
@@ -23,14 +24,6 @@ const copyBar = (bar: ChordBar): ChordBar => ({ chords: bar.chords.map(chord => 
 
 const sameBar = (a: ChordBar, b: ChordBar) =>
   a.chords.length === b.chords.length && a.chords.every((chord, at) => chord.symbol === b.chords[at]!.symbol && chord.position === b.chords[at]!.position);
-
-/** Smallest length p such that the sequence is its first p bars repeated: the same music in fewer bars. */
-function smallestPeriod(bars: readonly ChordBar[]): number {
-  for (let period = 1; period < bars.length; period += 1) {
-    if (bars.every((bar, at) => sameBar(bar, bars[at % period]!))) return period;
-  }
-  return bars.length;
-}
 
 /**
  * The chords that every harmonic bar of the song plays under the OLD Section rules, in song order, one entry per bar:
@@ -67,20 +60,22 @@ const withoutSectionChords = (sections: readonly StudioSection[]): StudioSection
  * Old Section project → the single harmony mode, losing no chord. A project already in the single mode is returned as it is (the same
  * object). The Style is needed because the number of bars of a Section and whether it has harmony come from the Style.
  *
- * Rules, in order:
+ * ALWAYS converts (R20M1): the sequence is the full list from `sectionHarmonyBars`, chord for chord, never shortened and never given up.
  * 1. No Section has harmony (a drum-only song): only the mode changes; the old Global loop is kept as it was.
- * 2. Otherwise the sequence is the full list from `sectionHarmonyBars`; when it would be longer than the limit it is shortened to
- *    its smallest repeating part (the same music).
- * 3. If even that does not fit the limit, the project is returned unchanged and keeps playing through the old Section path.
+ * 2. Otherwise the sequence is as long as the harmonic part of the song.
+ * Every project an older version could create fits `maxBarsInProgression` (see project.ts). A sequence longer than that can only come
+ * from a hand-edited file or a Style that does not exist in the app's limits; `harmonyTooLong` tells, and the Studio then opens the
+ * project read-only instead of showing or saving anything different from what would play.
  */
 export function upgradeToSingleHarmony(project: StudioProject, style: StudioStyle): StudioProject {
   if (!hasSectionHarmony(project)) return project;
   const song = sectionHarmonyBars(project, style);
   if (!song.length) return { ...project, harmonyMode: "global", sections: withoutSectionChords(project.sections) };
-  const sequence = song.length > maxBarsInProgression ? song.slice(0, smallestPeriod(song)) : song;
-  if (sequence.length > maxBarsInProgression) return project;
-  return { ...project, harmonyMode: "global", globalProgression: sequence, sections: withoutSectionChords(project.sections) };
+  return { ...project, harmonyMode: "global", globalProgression: song, sections: withoutSectionChords(project.sections) };
 }
+
+/** True when a converted sequence is beyond every limit the app allows (hand-edited data). Such a project is shown read-only and cannot be saved. */
+export const harmonyTooLong = (project: Pick<StudioProject, "globalProgression">): boolean => project.globalProgression.length > maxBarsInProgression;
 
 /**
  * The whole undo/redo history of an open project moved to the single mode, step for step (no step is dropped, none is added).
@@ -96,3 +91,7 @@ export function upgradeHistory<H extends { past: (StudioProject | undefined)[]; 
   const same = present === history.present && past.every((project, at) => project === history.past[at]) && future.every((project, at) => project === history.future[at]);
   return same ? history : { ...history, past, present, future };
 }
+
+/** True when any step of an (already upgraded) history is too long for the single sequence. */
+export const historyTooLong = (history: { past: (StudioProject | undefined)[]; present: StudioProject | undefined; future: (StudioProject | undefined)[] }): boolean =>
+  [history.present, ...history.past, ...history.future].some(project => !!project && harmonyTooLong(project));

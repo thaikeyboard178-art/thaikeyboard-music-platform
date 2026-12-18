@@ -72,6 +72,25 @@ export const fixtures: readonly Fixture[] = [
     { type: "main-b", bars: 6, repeat: 1, text: "Am | Dm, E7@3 | Am" }, { type: "fill-b", repeat: 1, text: "E7" }, { type: "main-a", bars: 3, repeat: 1, text: "F | G | C" }, { type: "outro", repeat: 1, text: "C" }] }),
 ];
 
+/** R20M1 · the case the independent check found: 1,035 bars (1,034 with harmony), the last bars break any short repeating cycle. */
+const longSong = build("long-1035", "1,035 bars: Main A of 64 bars × 16, then Fill, Main A again, Fill, Main B, Outro (the sequence is longer than the old 1,024 limit and its tail breaks the cycle)", { sections: [
+  { type: "intro", repeat: 1 },
+  { type: "main-a", bars: 64, repeat: 16, text: "F | G | Am | F" }, { type: "fill-a", repeat: 1, text: "Bb" },
+  { type: "main-a", bars: 3, repeat: 1, text: "Em | Am | Dm" }, { type: "fill-b", repeat: 1, text: "G7" },
+  { type: "main-b", bars: 4, repeat: 1, text: "C | Am | F | G7" }, { type: "outro", repeat: 1, text: "C" }] });
+
+/**
+ * R20M1 · exactly the longest song the app's limits allow: 256 Sections × 64 bars × 16 repeats = 262,144 harmonic bars. Four different
+ * four-bar loops are used in turn, so the song has no shorter cycle that could hide an error.
+ */
+const loops = ["C | F | G | Am", "Dm | G7 | Em | Am", "F | C/E | Dm | G", "Am | E7 | F | G"] as const;
+const limitSong = build("limit-exact", "the longest song the limits allow: 256 Sections of 64 bars × 16 repeats = 262,144 bars", { sections:
+  Array.from({ length: 256 }, (_, at) => ({ type: "main-a" as const, bars: 64, repeat: 16, text: loops[at % loops.length]! })) });
+
+/** Fixtures whose old-code result is stored as hashes only (their event lists are too large to keep in a file). */
+export const hashOnly: ReadonlySet<string> = new Set([limitSong.name]);
+export const allFixtures: readonly Fixture[] = [...fixtures, longSong, limitSong];
+
 export const fixtureFileName = (name: string) => `${name}.tkarranger.json`;
 export const fixtureText = (fixture: Fixture, schemaVersion: 1 | 2 = 2) => {
   const stored: Record<string, unknown> = { ...storedProject(fixture.project) };

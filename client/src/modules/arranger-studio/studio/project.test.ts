@@ -1,3 +1,4 @@
+import { upgradeToSingleHarmony } from "./harmony-upgrade";
 import { describe, expect, it } from "vitest";
 import { clicksBetween, pulseTicks } from "../click";
 import { PPQ, type StudioStyle } from "../model";
@@ -143,20 +144,22 @@ describe("R07 project → engine", () => {
     expect(describePosition(compileProject(document, project), 0, 0)).toMatchObject({ sectionLabel: "Intro", chord: undefined, harmonic: false });
   });
 
-  it("old Section Mode path (kept only to read old projects, R20M): each section plays its own progression from its first bar; repeats and transpose", () => {
+  it("old Section project (R20M1: converted to the one sequence before it plays): each section plays its own progression from its first bar; repeats and transpose", () => {
     const document = doc();
     const base = createProject(choice(document), now);
     const project: StudioProject = { ...base, harmonyMode: "section", transposeSemitones: 2, sections: [
       { id: "a", type: "main-a", bars: 2, repeat: 2, progression: textToBars("C | G/B", document.meta.meter) },
       { id: "b", type: "main-b", bars: 3, repeat: 1, progression: textToBars("Am, F@3", document.meta.meter) },
     ] };
-    const compiled = compileProject(document, project);
+    // R20M1: the old project plays only after it is converted to the one chord sequence (the music is the same as before)
+    const compiled = compileProject(document, upgradeToSingleHarmony(project, document.style));
+    expect(() => compileProject(document, project)).toThrow(/theo từng đoạn/);
     const { score } = compiled;
     expect(score.sections.map(span => span.id)).toEqual(["a", "a~2", "b"]);
     expect(score.durationTicks).toBe(7 * score.barTicks);
     const startsOfBar = (bar: number) => score.chords.filter(span => span.startTick >= (bar - 1) * score.barTicks && span.startTick < bar * score.barTicks).map(span => span.chord.symbol);
     expect([1, 2, 3, 4, 5, 6, 7].map(startsOfBar)).toEqual([["D"], ["A/C#"], ["D"], ["A/C#"], ["Bm", "G"], ["Bm", "G"], ["Bm", "G"]]);
-    expect(describePosition(compiled, 4 * score.barTicks + 2 * score.beatTicks, 2)).toMatchObject({ sectionId: "b", chord: "G", progressionBar: 0 });
+    expect(describePosition(compiled, 4 * score.barTicks + 2 * score.beatTicks, 2)).toMatchObject({ sectionId: "b", chord: "G", progressionBar: 4 }); // R20M1: counted in the one sequence (bar 5 of it), was 0 = first bar of Section b
     expect(loopRange(compiled, { mode: "section", sectionId: "a" })).toEqual({ startTick: 0, endTick: 4 * score.barTicks });
     expect(loopRange(compiled, { mode: "song" })).toEqual({ startTick: 0, endTick: score.durationTicks });
   });

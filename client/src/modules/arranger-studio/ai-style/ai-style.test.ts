@@ -3,6 +3,7 @@ import type { StudioStyle } from "../model";
 import { validateStyle } from "../style";
 import type { Playback } from "../style-library/document";
 import { exportMidi, inspectMidi } from "../studio/midi-export";
+import { upgradeToSingleHarmony } from "../studio/harmony-upgrade";
 import { compileProject, createProject, readProject, storedProject, switchStyle, textToBars, type StudioProject } from "../studio/project";
 import { resolveVariant, withStyle } from "./apply";
 import { analyzeStyle } from "./analysis";
@@ -94,7 +95,8 @@ describe.each(acceptanceFixtures)("R16 · $group", ({ style }) => {
       }
     }
     const sectionMode: StudioProject = { ...createProject(choice(variant), now), harmonyMode: "section" };
-    const compiled = compileProject(document, { ...sectionMode, sections: sectionMode.sections.map((s, i) => ({ ...s, progression: textToBars(progressions[i % progressions.length]!, style.meter) })) });
+    // R20M1 (chủ dự án 19/12): an old Section project plays only after it is converted to the one chord sequence
+    const compiled = compileProject(document, upgradeToSingleHarmony({ ...sectionMode, sections: sectionMode.sections.map((s, i) => ({ ...s, progression: textToBars(progressions[i % progressions.length]!, style.meter) })) }, document.style));
     expect(compiled.score.events.length).toBeGreaterThan(0);
   });
 
