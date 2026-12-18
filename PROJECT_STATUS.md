@@ -362,3 +362,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 
 - R20I (18/12/2026) — đã deploy Sites staging V22 (387cd10) từ f035256, kiểm live và D1 đạt theo ngoại lệ reviewer. Chờ chủ dự án mở Style kiểm payload bằng tài khoản thật. Xem docs/arranger-studio/audits/MT-05V2-R20I-STAGING.md.
 - R20J (18/12/2026) — theo phản hồi V22 của chủ dự án: Recording Editor có chữ + tooltip công dụng; Transport chia 3 khung (Metronome đầy đủ); Space luôn là transport (trừ ô gõ chữ), tùy chọn Space dừng/tạm dừng, phím riêng Pause (Shift+Space) và Stop (Shift+Home). Xem docs/arranger-studio/MT-05V2-R20J.md và audits/MT-05V2-R20J-AUDIT.md.
+- 18/12/2026 — Chủ dự án nghiệm thu V22, mở đủ Personal Style và xác nhận vạch chạy điện thoại khớp tiếng. R20J 6a68f4d đã phát hành staging V23 (15e7d69), kiểm live và D1 đạt theo phạm vi V22. Chờ nghiệm thu V23. Xem docs/arranger-studio/audits/MT-05V2-R20J-STAGING.md.
