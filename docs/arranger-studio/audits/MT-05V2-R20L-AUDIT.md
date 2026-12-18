@@ -68,3 +68,42 @@ Cả 14 phép đo có ba khung bằng chiều cao, cùng tọa độ y, không t
 | r17d-ux | 5476 | ALL 25 CHECKS PASSED | 0 |
 
 Không có lỗi console trong các lượt này. Bản sao lưu Factory mới nhất do chủ dự án gửi có thời điểm xuất 2026-12-18T13:50:31.344Z. Thử restoreBackup vào SQLite trống đã áp dụng migration thành công, Problems 0. Đối chiếu D1 staging trước phát hành là bước riêng.
+
+## Biên bản phát hành V24 ngày 18/12/2026
+
+- GitHub R20L `20d624437d7a77d10c023fe22c30b282e04f56ee`. Diff từ 0649741 rỗng trên worker, db, drizzle, style-library/server và style-library/api.ts. Đối chiếu Git tree client giữa hai repo bằng cmp, exit 0.
+- Staging riêng fast-forward từ 15e7d69 lên `1c109cb13ac5992d38d451f8d998fcb1b390d43c`. Không force push. Build lại trong repo staging bằng pnpm build:sites, pnpm exec tsc --noEmit và pnpm test:sites (5/5), exit 0 cho cả ba. Giữ cấu hình DB, ARRANGER_ASSETS và quyền truy cập.
+- Sites V24, deployment `appgdep_6b256bc98b608191abd109fa4697a50c`, succeeded. [Arranger Studio](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio).
+- GET ẩn danh /arranger-studio, /api/styles/personal và /api/styles/submissions đều trả 401. Đọc bundle ArrangerStudioPage-B24ZM4lk.js bằng quyền kiểm tra Sites, HTTP 200, có Shift+Space và rotate-device. Chưa kiểm tài khoản thật trên V24.
+- Production V42 vẫn ở `8d960db691aee07c9efff226f468ee6bff9ceb9b`, trùng GitHub main. Không ghi R2, không đổi Sound Library, không merge hay rollback.
+
+### Backup và D1
+
+JSON Factory v1 mới nhất SHA-256 `bbea2b183ff29e123907449f7d5e52f726df49d1bb5b95a16bd6e5bd96714814`. Digest `05f7cf69cb08de42ff70eeee8753c0f387060129d4de1cbf7e1899b61c191a74`. Khôi phục SQLite thử và kiểm hash revision qua restoreBackup, exit 0. Đối chiếu SQL trên dữ liệu đọc từ Sites có 22 ID audit duy nhất, gồm đủ 21 ID từ JSON và đúng 1 dòng backup.export success của Admin chủ dự án tại 1797601831344 ms, trùng exportedAt. Dòng này phát sinh sau khi tạo file, được lưu cùng snapshot 12 bảng. SHA-256 snapshot `b3d15ec760b27f01f13d0f4fa5f2696a069b9e1ad83d522b10176d1dd1134f05`. Lưu riêng trong workspace tạm ngoài Git và thư mục chia sẻ.
+
+Số dòng trước và sau giống nhau ở cả 18 bảng.
+
+| Bảng | Trước | Sau |
+|---|---:|---:|
+| admin_audit | 1 | 1 |
+| data_updates | 1 | 1 |
+| leaderboard_cache | 1 | 1 |
+| member_profiles | 2 | 2 |
+| practice_sessions | 0 | 0 |
+| scored_sessions | 0 | 0 |
+| style_audit | 22 | 22 |
+| style_catalog_meta | 1 | 1 |
+| style_categories | 9 | 9 |
+| style_guard | 0 | 0 |
+| style_limits | 0 | 0 |
+| style_personal | 6 | 6 |
+| style_revisions | 6 | 6 |
+| style_sound_refs | 33 | 33 |
+| style_stars | 0 | 0 |
+| style_submissions | 1 | 1 |
+| style_versions | 8 | 8 |
+| styles | 4 | 4 |
+
+So sánh mọi dòng và cột của style_limits, style_personal, style_stars và style_submissions. Với style_versions, so id, rev, origin_id, origin_rev, category, summary, created. Kết quả Mismatches [], cmp exit 0. SHA-256 dữ liệu đối chiếu hai lần cùng là `6cdbc9cef3e5fae5c77489f8201c921cd956c45fc7dfefd869019023c22c14d8`.
+
+**Rủi ro đã chấp nhận.** Sites cắt trường dài ở style_revisions và style_versions. Factory có JSON đã khôi phục thử. Riêng payload của 8 dòng style_versions không được đối chiếu toàn văn, snapshot không thể khôi phục đầy đủ bảng này. Chủ dự án kiểm thêm bằng cách mở Personal Styles. Điều kiện R22/production vẫn yêu cầu backup và restore thử thành công toàn bộ D1.

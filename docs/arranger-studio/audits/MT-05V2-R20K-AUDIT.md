@@ -59,3 +59,7 @@ Chưa có JSON Factory tải mới cho V24. Chưa xác minh digest, số dòng, 
 ### Đối chiếu V24 khi tiếp quản R20L
 
 Chủ dự án báo đã triển khai V24. Khi kiểm tra lại đúng Site thaikeyboard-module5-staging, get_site trả latest_version_number 23, list_site_versions trả V23 rồi V22. V23 tại 15e7d69b66924ac063249bddb72d21a3fe96dc0a có trạng thái succeeded. GitHub 0649741 là commit mã R20K. Chưa có bằng chứng commit staging V24, kết quả kiểm live hoặc đối chiếu 18 bảng D1 cho V24.
+
+### Xác nhận phát hành gộp
+
+Sau đối chiếu, chủ dự án duyệt gộp R20K và R20L thành V24. Sites staging đã fast-forward từ V23 15e7d69 lên 1c109cb13ac5992d38d451f8d998fcb1b390d43c, triển khai thành công. Bundle có Shift+Space, cả ba kiểm tra khách trả 401. Số dòng 18 bảng D1 và đối chiếu R20 theo phạm vi duyệt khớp trước/sau. Chi tiết trong MT-05V2-R20L-AUDIT.md.

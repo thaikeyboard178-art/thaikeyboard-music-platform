@@ -365,4 +365,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - 18/12/2026 — Chủ dự án nghiệm thu V22, mở đủ Personal Style và xác nhận vạch chạy điện thoại khớp tiếng. R20J 6a68f4d đã phát hành staging V23 (15e7d69), kiểm live và D1 đạt theo phạm vi V22. Chờ nghiệm thu V23. Xem docs/arranger-studio/audits/MT-05V2-R20J-STAGING.md.
 - 18/12/2026 — R20K đã kiểm thử Space phát/tạm dừng và Shift+Space về đầu. V24 chờ bản sao lưu Factory mới từ staging V23.
 - Đối chiếu R20K — Chủ dự án báo V24 đã triển khai. Sites vẫn trả V23 15e7d69, chưa xác minh được commit staging, kiểm live và D1 của V24.
-- 18/12/2026 — R20L kiểm thử đạt trên Chromium, giới hạn 667×375 ghi trong Audit. Chủ dự án chọn phát hành gộp R20K + R20L thành V24 từ V23.
+- 18/12/2026 — R20L 20d6244 gộp R20K lên Sites staging V24 1c109cb. Kiểm live và 18 bảng D1 đạt theo phạm vi duyệt, chờ nghiệm thu trên thiết bị thật. Giới hạn 667×375 ghi trong Audit.
