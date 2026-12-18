@@ -85,8 +85,8 @@ export function SoundSelector({ anchor, current, canListen, listenOff, onChoose,
   return <Popover anchor={anchor} onClose={onClose} label={t("Choose a sound")} className="as-soundpop" testId="sound-selector" width={340}>
     <header className="as-chordpop-head"><b>{t("Sound")}</b>
       <span className="as-chordpop-scope" data-testid="sound-current">{t("Now: {name}", { name: sounds.find(sound => sound.id === current)?.name ?? current ?? "" })}</span>
-      <button type="button" className="as-ghost as-chordpop-close" aria-label={t("Close")} onClick={onClose}>✕</button></header>
-    <input type="search" className="as-sound-search" autoFocus placeholder={t("Search sounds…")} aria-label={t("Search sounds")} data-testid="sound-search" value={query} onChange={event => setQuery(event.target.value)} />
+      <button autoFocus type="button" className="as-ghost as-chordpop-close" aria-label={t("Close")} onClick={onClose}>✕</button></header>
+    <input type="search" className="as-sound-search" placeholder={t("Search sounds…")} aria-label={t("Search sounds")} data-testid="sound-search" value={query} onChange={event => setQuery(event.target.value)} />
     <div className="as-sound-families" role="tablist" aria-label={t("Instrument groups")}>
       <button type="button" role="tab" aria-selected={family === "all"} onClick={() => setFamily("all")}>{t("All")}</button>
       {families.map(item => <button key={item} type="button" role="tab" aria-selected={family === item} data-testid={`sound-family-${item}`} onClick={() => setFamily(item)}>{familyName(item)}</button>)}

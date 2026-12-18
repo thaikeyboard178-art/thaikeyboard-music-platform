@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assign, commandForEvent, commandIds, commands, comboOf, conflictsOf, defaultKeys, formatCombo, isTextTarget, isTypingTarget, keyMapOf, pauseAction, readOverrides, readSpaceMode, resetOne, spaceAction, steal, type CommandId, type KeyLike } from "./keys";
+import { assign, commandForEvent, commandIds, commands, comboOf, conflictsOf, defaultKeys, formatCombo, isTextTarget, isTypingTarget, keyMapOf, readOverrides, resetOne, spaceAction, steal, type CommandId, type KeyLike } from "./keys";
 
 const press = (key: string, extra: Partial<KeyLike> = {}): KeyLike => ({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...extra });
 const all = new Set<CommandId>(commandIds);
@@ -26,7 +26,8 @@ describe("Key Commands", () => {
     expect(commandForEvent(press(" "), defaultKeys, all, free)).toBe("play");
     expect(commandForEvent(press(" "), defaultKeys, new Set<CommandId>(["save"]), free)).toBeUndefined();
     expect(commandForEvent(press(" "), defaultKeys, all, { typing: true, dialogOpen: false })).toBeUndefined();
-    expect(commandForEvent(press(" "), defaultKeys, all, { typing: false, dialogOpen: true })).toBeUndefined();
+    expect(commandForEvent(press(" "), defaultKeys, all, { typing: false, dialogOpen: true })).toBe("play");
+    expect(commandForEvent(press("r"), defaultKeys, all, { typing: false, dialogOpen: true })).toBeUndefined();
     expect(commandForEvent(press("r", { isComposing: true }), defaultKeys, all, free)).toBeUndefined();
     expect(commandForEvent(press("Process", { keyCode: 229 }), defaultKeys, all, free)).toBeUndefined();
     expect(commandForEvent(press("r", { repeat: true }), defaultKeys, all, free)).toBeUndefined();
@@ -73,20 +74,20 @@ describe("Key Commands", () => {
   });
 });
 
-describe("Space and the own Pause / Stop keys (R20J, owner 18/12)", () => {
-  it("Pause is Shift+Space and Stop is Shift+Home by default, and no two commands share a key", () => {
-    expect(defaultKeys.pause).toBe("Shift+Space");
-    expect(defaultKeys.stop).toBe("Shift+Home");
+describe("R20K transport shortcuts", () => {
+  it("Play/Pause is Space and Stop is Shift+Space by default, and no two commands share a key", () => {
+    expect(defaultKeys.play).toBe("Space");
+    expect(defaultKeys.stop).toBe("Shift+Space");
     expect(conflictsOf(defaultKeys)).toEqual([]);
-    expect(commandForEvent(press(" ", { shiftKey: true }), defaultKeys, all, free)).toBe("pause");
-    expect(commandForEvent(press("Home", { shiftKey: true }), defaultKeys, all, free)).toBe("stop");
+    expect(commandForEvent(press(" ", { shiftKey: true }), defaultKeys, all, free)).toBe("stop");
+    expect(commandForEvent(press("Home", { shiftKey: true }), defaultKeys, all, free)).toBeUndefined();
     expect(commandForEvent(press(" "), defaultKeys, all, free)).toBe("play");
     expect(commandForEvent(press("Home"), defaultKeys, all, free)).toBe("home");
   });
   it("they can be changed, with a conflict check", () => {
-    const changed = assign({}, "pause", "J");
+    const changed = assign({}, "play", "J");
     expect(changed.ok).toBe(true);
-    if (changed.ok) { expect(keyMapOf(changed.overrides).pause).toBe("J"); expect(commandForEvent(press("j"), keyMapOf(changed.overrides), all, free)).toBe("pause"); }
+    if (changed.ok) { expect(keyMapOf(changed.overrides).play).toBe("J"); expect(commandForEvent(press("j"), keyMapOf(changed.overrides), all, free)).toBe("play"); }
     expect(assign({}, "stop", "Space")).toMatchObject({ ok: false, reason: "conflict", with: "play" });
   });
   it("Space is a transport key everywhere except a box where text is typed", () => {
@@ -96,20 +97,24 @@ describe("Space and the own Pause / Stop keys (R20J, owner 18/12)", () => {
     expect(isTextTarget({ tagName: "DIV", isContentEditable: true })).toBe(true);
     for (const type of ["number", "range", "checkbox", "radio", "button"]) expect(isTextTarget(el("INPUT", type)), type).toBe(false);
     for (const tag of ["BUTTON", "SELECT", "A", "DIV"]) expect(isTextTarget(el(tag)), tag).toBe(false);
-    // the generic key rule still holds back every key while typing, and while a dialog is open
-    expect(commandForEvent(press(" "), defaultKeys, all, { typing: true, dialogOpen: false })).toBeUndefined();
-    expect(commandForEvent(press(" "), defaultKeys, all, { typing: false, dialogOpen: true })).toBeUndefined();
+    for (const shiftKey of [false, true]) {
+      const inDialog = (target: unknown) => commandForEvent(press(" ", { shiftKey }), defaultKeys, all,
+        { typing: isTextTarget(target), dialogOpen: true });
+      for (const target of [el("input", "text"), el("textarea"), { isContentEditable: true }]) expect(inDialog(target)).toBeUndefined();
+      for (const type of ["number", "range", "button"]) expect(inDialog(el("input", type))).toBe(shiftKey ? "stop" : "play");
+    }
   });
-  it("the Space option: (a) stop and return, (b) pause and resume; Shift+Space always pauses / resumes", () => {
-    expect(readSpaceMode(null)).toBe("stop");
-    expect(readSpaceMode("pause")).toBe("pause");
-    expect(readSpaceMode("nonsense")).toBe("stop");
-    expect(spaceAction("stop", "playing")).toBe("stop");
-    expect(spaceAction("pause", "playing")).toBe("pause");
-    for (const mode of ["stop", "pause"] as const) for (const phase of ["stopped", "paused"] as const) expect(spaceAction(mode, phase), `${mode}/${phase}`).toBe("play");
-    expect(pauseAction("playing")).toBe("pause");
-    expect(pauseAction("loading")).toBe("pause");
-    expect(pauseAction("paused")).toBe("play");
-    expect(pauseAction("stopped")).toBe("play");
+  it("plays from rest, pauses and resumes without rewinding", () => {
+    expect(spaceAction("stopped")).toBe("play");
+    expect(spaceAction("loading")).toBe("pause");
+    expect(spaceAction("playing")).toBe("pause");
+    expect(spaceAction("paused")).toBe("play");
+    expect(commandForEvent(press(" ", { repeat: true }), defaultKeys, all, free)).toBeUndefined();
+  });
+  it("ignores the obsolete Pause command and preserves custom bindings without conflicts", () => {
+    const saved = readOverrides(JSON.stringify({ pause: "J", play: "P", stop: "K" }));
+    expect(saved).toEqual({ play: "P", stop: "K" });
+    expect(commandForEvent(press("k"), keyMapOf(saved), all, free)).toBe("stop");
+    expect(conflictsOf(keyMapOf({ loop: "Shift+Space" }))).toEqual([]);
   });
 });

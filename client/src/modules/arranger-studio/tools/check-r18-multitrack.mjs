@@ -932,7 +932,7 @@ try {
     });
     check("R20F · Output latency reported by this browser (headless: no real sound card)", JSON.stringify(report.observations.r20fLatency));
   });
-  // R20J (owner 18/12): Recording Editor + Transport tooltips (EN and VI), Space is always the Transport key, Space option (a)/(b), own Pause / Stop keys.
+  // R20J (owner 18/12): Recording Editor + Transport tooltips (EN and VI), Space is always the Transport key, Space plays and pauses, Shift+Space rewinds.
   await deviceCase("r20j-space-tips", "keyboard", undefined, async page => {
     const phase = () => page.getByTestId("studio-transport").getAttribute("data-phase");
     const waitPhase = want => page.waitForFunction(w => document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === w, want, { timeout: 20000, polling: 20 });
@@ -976,104 +976,109 @@ try {
         if (/Tool$/.test(id)) assert(got.keys.length > 0, `${lang}: ${id} tooltip shows its key`);
       }
       assert((await hoverTip(page.getByTestId("re-redo"))).text.length > 0);
+      // R20K: saved R20J preferences cannot turn Pause back into Stop.
+      const press = async (key, expected) => {
+        await page.keyboard.press(key);
+        await waitPhase(expected);
+      };
+      const rewind = async () => {
+        await press("Shift+Space", "stopped");
+        assert.equal(await bar(), 1, lang + ": Shift+Space returns to bar one");
+      };
+      const cycle = async () => {
+        await press("Space", "playing");
+        await press("Space", "paused");
+        await rewind();
+      };
+      await page.mouse.move(2, 2);
+      await page.getByTestId("play").focus();
+      await press("Space", "playing");
+      await waitBarAtLeast(3, 1);
+      await page.keyboard.press("Space");
+      await page.waitForFunction(() => document.querySelector('[data-testid="studio-transport"]').dataset.phase !== "playing", null, { timeout: 5000 });
+      assert.equal(await phase(), "paused", lang + ": Space should pause at bar 3");
+      assert.equal(await bar(), 3);
+      await page.waitForTimeout(500);
+      assert.equal(await bar(), 3);
+      await press("Space", "playing");
+      assert.equal(await bar(), 3);
+      await rewind();
+
       // (b) Play / Pause / Stop show their keys
-      for (const [id, key] of [["play", "Space"], ["pause", "Shift+Space"], ["stop", "Shift+Home"]]) {
+      for (const [id, key] of [["play", "Space"], ["pause", "Space"], ["stop", "Shift+Space"]]) {
         const got = await hoverTip(page.getByTestId(id));
-        assert(got.keys === key || got.text.includes(key), `${lang}: ${id} tooltip shows ${key}: ${got.text}`);
+        assert(got.keys === key, `${lang}: ${id} tooltip shows ${key}: ${got.text}`);
         assert(got.body.length > 8, `${lang}: ${id} tooltip says its purpose`);
       }
       assert((await hoverTip(page.getByTestId("record"))).keys === "R", `${lang}: Record tooltip shows R`);
       assert((await hoverTip(page.getByTestId("transport-export"))).body.length > 8, `${lang}: Export tooltip says its purpose`);
-      await page.mouse.move(2, 2);
-      // (c) after pressing Solo in the Mixer, Space is still the Transport key and Solo does not change
       const solo = page.getByTestId("studio-mixer").locator("button.as-solo").first();
-      await solo.click();
-      assert.equal(await solo.getAttribute("aria-pressed"), "true");
-      await page.keyboard.press("Space");
-      await waitPhase("playing");
-      assert.equal(await solo.getAttribute("aria-pressed"), "true", `${lang}: Space after Solo played the music and left Solo as it was`);
-      await page.keyboard.press("Space");
-      await waitPhase("stopped");
-      assert.equal(await solo.getAttribute("aria-pressed"), "true", `${lang}: Solo unchanged after Space stopped it`);
-      await solo.click();
-      // (d) Mute on a track header, then Space
       const mute = page.locator('[data-testid^="mute-"]').first();
-      await mute.click();
-      assert.equal(await mute.getAttribute("aria-pressed"), "true");
-      await page.keyboard.press("Space");
-      await waitPhase("playing");
-      assert.equal(await mute.getAttribute("aria-pressed"), "true", `${lang}: Space after Mute played the music and left Mute as it was`);
-      await page.keyboard.press("Space");
-      await waitPhase("stopped");
-      await mute.click();
-      // (e) typing in the project name: Space is a space, the music does not start
+      for (const button of [solo, mute]) {
+        await button.click();
+        assert.equal(await button.getAttribute("aria-pressed"), "true");
+        for (const expected of ["playing", "paused"]) {
+          await press("Space", expected);
+          assert.equal(await button.getAttribute("aria-pressed"), "true");
+        }
+        await rewind();
+        assert.equal(await button.getAttribute("aria-pressed"), "true");
+        await button.click();
+      }
       const title = page.getByTestId("project-title");
-      await title.click();
-      await page.keyboard.press("End");
       const before = await title.inputValue();
-      await page.keyboard.type(" x y");
-      assert.equal(await title.inputValue(), before + " x y", `${lang}: Space typed a space in the project name`);
-      assert.equal(await phase(), "stopped", `${lang}: typing a space did not start the music`);
+      await title.fill("");
+      await page.keyboard.type("Bai tap 1");
+      assert.equal(await title.inputValue(), "Bai tap 1");
+      assert.equal(await phase(), "stopped");
       await title.fill(before);
-      // a number box (Tempo) does not take Space: it is the Transport key there
       await page.getByTestId("tempo").focus();
+      await cycle();
+      await page.getByTestId("studio-mixer").locator('input[type="range"]').first().focus();
+      await cycle();
+      await page.getByTestId("re-selectTool").focus();
+      await cycle();
+      await page.locator('[data-testid^="track-sound-"]').first().click();
+      const picker = page.getByTestId("sound-selector");
+      await picker.waitFor();
+      await cycle();
+      assert(await picker.isVisible());
+      await page.getByTestId("sound-search").fill("Grand");
       await page.keyboard.press("Space");
-      await waitPhase("playing");
-      await page.keyboard.press("Space");
-      await waitPhase("stopped");
-      // (f) option (a): Space stops and returns to the start
-      await page.getByTestId("play").click();
-      await waitPhase("playing");
-      await waitBarAtLeast(1, 2);
-      await page.keyboard.press("Space");
-      await waitPhase("stopped");
-      assert.equal(await bar(), 1, `${lang}: option (a): Space stopped and went back to the start (${await position(page)})`);
-      // option (b): Space pauses where it is, the next Space continues from there
+      assert.equal(await page.getByTestId("sound-search").inputValue(), "Grand ");
+      assert.equal(await phase(), "stopped");
+      await page.keyboard.press("Escape");
+      await page.getByTestId("menu-edit").click();
+      await page.getByTestId("menu-list-edit").waitFor();
+      await cycle();
+      assert(await page.getByTestId("menu-list-edit").isVisible());
+      await page.keyboard.press("Escape");
       await menuItem(page, "menu-preferences");
-      await page.getByTestId("pref-space-pause").check();
+      assert.equal(await page.getByTestId("pref-space").count(), 0);
+      await page.getByTestId("preferences-done").focus();
+      await cycle();
+      assert(await page.getByTestId("preferences-dialog").isVisible());
       await page.getByTestId("preferences-done").click();
-      await page.keyboard.press("Space");
-      await waitPhase("playing");
-      await waitBarAtLeast(2, 1);
-      await page.keyboard.press("Space");
-      await waitPhase("paused");
-      const pausedBar = await bar();
-      assert(pausedBar >= 2, `${lang}: option (b): paused at bar ${pausedBar}, not at the start`);
-      await page.waitForTimeout(500);
-      assert.equal(await bar(), pausedBar, `${lang}: option (b): it stays where it paused`);
-      await page.keyboard.press("Space");
-      await waitPhase("playing");
-      assert(await bar() >= pausedBar, `${lang}: option (b): the next Space continues from bar ${pausedBar}, now ${await position(page)}`);
-      // (g) own keys: Shift+Space pauses / resumes, Shift+Home stops and returns to the start
-      await page.keyboard.press("Shift+Space");
-      await waitPhase("paused");
-      await page.keyboard.press("Shift+Space");
-      await waitPhase("playing");
-      await page.keyboard.press("Shift+Home");
-      await waitPhase("stopped");
-      assert.equal(await bar(), 1, `${lang}: Shift+Home stopped and returned to the start`);
-      await menuItem(page, "menu-preferences");
-      await page.getByTestId("pref-space-stop").check();
-      await page.getByTestId("preferences-done").click();
-      // keys can be changed in Key Commands, with a conflict check
       await menuItem(page, "menu-key-commands");
-      await page.getByTestId("key-set-pause").click();
+      await page.getByTestId("key-set-play").click();
       await page.keyboard.press("J");
-      assert.match(await page.getByTestId("key-row-pause").innerText(), /\bJ\b/, `${lang}: Pause key changed to J`);
+      assert.match(await page.getByTestId("key-row-play").innerText(), /\bJ\b/);
       await page.getByTestId("key-set-stop").click();
       await page.keyboard.press("J");
       await page.getByTestId("keys-message").waitFor({ timeout: 3000 });
       await page.keyboard.press("Escape");
+      await page.getByTestId("key-set-stop").click();
+      await page.keyboard.press("K");
+      assert.match(await page.getByTestId("key-row-stop").innerText(), /\bK\b/);
       await page.getByTestId("keys-done").click();
+      await press("J", "playing");
       await page.keyboard.press("Space");
-      await waitPhase("playing");
       await page.keyboard.press("Shift+Space");
       await page.waitForTimeout(300);
-      assert.equal(await phase(), "playing", `${lang}: the old Pause key does nothing after it was changed`);
-      await page.keyboard.press("J");
-      await waitPhase("paused");
-      await page.keyboard.press("Shift+Home");
-      await waitPhase("stopped");
+      assert.equal(await phase(), "playing");
+      await press("J", "paused");
+      await press("K", "stopped");
+      assert.equal(await bar(), 1);
       await menuItem(page, "menu-key-commands");
       await page.getByTestId("keys-reset-all").click();
       await page.getByTestId("keys-done").click();
@@ -1081,7 +1086,7 @@ try {
     for (const id of Object.keys(seen)) assert.notEqual(seen[id].en.body, seen[id].vi.body, `the tooltip of ${id} is translated`);
     await page.getByTestId("lang-en").click();
     report.observations.r20jTips = Object.fromEntries(Object.entries(seen).map(([id, v]) => [id, { en: v.en.text, vi: v.vi.text }]));
-    check("R20J · Recording Editor tooltips (purpose, key, lock reason) in EN and VI; Play / Pause / Stop / Record / Export tooltips with keys; Space is always the Transport key (after Solo, after Mute, in a number box) except in a text box; Space option (a) stop / (b) pause; Shift+Space and Shift+Home; keys changeable with a conflict check", `${Object.keys(seen).length} editor controls × 2 languages`);
+    check("R20J · Recording Editor tooltips (purpose, key, lock reason) in EN and VI; Play / Pause / Stop / Record / Export tooltips with keys; Space is always the Transport key (after Solo, after Mute, in a number box) except in a text box; Space pauses and resumes at bar 3, Shift+Space rewinds in overlays; keys changeable with a conflict check", `${Object.keys(seen).length} editor controls × 2 languages`);
   });
   assert.deepEqual(report.consoleErrors, [], "no console errors");
   check("No console errors in any browser", `${report.ignoredConsole.length} network notes ignored`);

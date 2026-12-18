@@ -370,7 +370,7 @@ try {
 
   // ---- 1. Tooltip on a disabled control, before any project exists (Member B is on the welcome screen) -------------------------------------------
   const early = await hoverTip(B.page, B.page.getByTestId("play"));
-  assert.equal(early.title, "Play");
+  assert.equal(early.title, "Play / Pause");
   assert.match(early.text, /Chưa dùng được|Not available/, "a disabled Play says it cannot be used and why");
   assert.match(early.text, /Chọn Style|Load Style|Chưa có dự án|No project|lỗi cần sửa|error to fix|Choose a Style/);
   const earlySave = await hoverTip(B.page, B.page.getByTestId("save-project"));

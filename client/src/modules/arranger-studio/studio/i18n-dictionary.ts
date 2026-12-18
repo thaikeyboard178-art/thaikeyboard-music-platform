@@ -193,7 +193,7 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["Keys do nothing while you type in a box, enter chords, use an input method (IME) or have a dialog open. There is no Undo/Redo: the Studio keeps no edit history.", "Phím tắt không hoạt động khi bạn đang gõ vào ô, nhập hợp âm, dùng bộ gõ (IME) hoặc đang mở hộp thoại. Không có Undo/Redo: Studio không lưu lịch sử chỉnh sửa."],
   ["Applies at once to menus, tooltips, dialogs and messages. Style names, instrument names and project names are not translated. Saved on this device.", "Áp dụng ngay cho menu, tooltip, hộp thoại và thông báo. Tên Style, tên nhạc cụ và tên dự án không được dịch. Được lưu trên thiết bị này."],
   ["Transport", "Phát/Thu"], ["Clips", "Clip"], ["Project", "Dự án"],
-  ["Play / Stop", "Phát / Dừng"], ["Return to Start", "Về đầu bài"], ["Delete selection", "Xóa phần đang chọn"],
+  ["Play / Pause", "Phát / tạm dừng"], ["Return to Start", "Về đầu bài"], ["Delete selection", "Xóa phần đang chọn"],
   // — User Guide
   ["Topics", "Chủ đề"], ["Screenshot: {topic}", "Ảnh chụp: {topic}"], ["Got it", "Đã hiểu"], ["Point at a special term (or press and hold on a touch screen) for a short explanation. A locked button tells you why.", "Rê chuột vào một thuật ngữ đặc biệt (hoặc nhấn giữ trên màn hình cảm ứng) để xem giải thích ngắn. Nút bị khóa sẽ cho biết lý do."],
   // — chord editor, library, AI panel, welcome, export dialog, workspace
@@ -398,10 +398,6 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["Stops and returns to the start of the song.", "Dừng và quay về đầu bài."],
   ["Already stopped at the start.", "Đang dừng ở đầu bài."],
   ["Opens the dialog to export audio (WAV / MP3), MIDI or the project file.", "Mở hộp xuất âm thanh (WAV / MP3), MIDI hoặc tệp dự án."],
-  ["Space key", "Phím Space"],
-  ["Stop and return to the start", "Dừng và về đầu bài"],
-  ["Pause here, press again to continue from here", "Tạm dừng tại đây, bấm lần nữa để phát tiếp từ đây"],
-  ["What Space does while the music plays. Shift+Space always pauses and resumes; Shift+Home always stops and returns to the start. Saved on this device.", "Space làm gì khi nhạc đang phát. Shift+Space luôn là tạm dừng / tiếp tục; Shift+Home luôn là dừng và về đầu bài. Lưu trên thiết bị này."],
-  ["Pause / Resume", "Tạm dừng / Tiếp tục"],
+  ["Stop, return to start", "Dừng, về đầu"],
   ["Stop and Return to Start", "Dừng và về đầu bài"],
 ];
