@@ -239,8 +239,8 @@ export function App() {
                 onChange={event => changeSection(section.id, { bars: event.target.valueAsNumber })} /></label>
                 : <span className="fixed-bars">{section.type === "intro" ? "Trống · 1 ô" : "1 ô"}</span>}
               <div className="section-actions">
-                <button type="button" disabled={locked || index === 0} aria-label={`Đưa ${label} ${index + 1} lên`} onClick={() => move(index, -1)}>↑ Lên</button>
-                <button type="button" disabled={locked || index === draft.sections.length - 1} aria-label={`Đưa ${label} ${index + 1} xuống`} onClick={() => move(index, 1)}>↓ Xuống</button>
+                <button type="button" style={{ minWidth: 32, minHeight: 32 }} disabled={locked || index === 0} aria-label={`Đưa ${label} ${index + 1} lên`} onClick={() => move(index, -1)}><span aria-hidden="true">↑</span></button>
+                <button type="button" style={{ minWidth: 32, minHeight: 32 }} disabled={locked || index === draft.sections.length - 1} aria-label={`Đưa ${label} ${index + 1} xuống`} onClick={() => move(index, 1)}><span aria-hidden="true">↓</span></button>
                 <button type="button" disabled={locked} aria-label={`Nhân bản ${label} ${index + 1}`} onClick={() => duplicate(index)}>Nhân bản</button>
                 <button type="button" disabled={locked} aria-label={`Xóa ${label} ${index + 1}`} onClick={() => replaceSections(draft.sections.filter(s => s.id !== section.id))}>Xóa</button>
               </div>

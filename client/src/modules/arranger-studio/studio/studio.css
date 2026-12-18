@@ -966,3 +966,28 @@
 /* R20G · phone: the labels of the settings row sit beside their controls too (the row scrolls sideways) */
 .arranger-studio.as-narrow .as-controls .as-tgroup { flex-direction: row; align-items: center; gap: 5px; }
 .arranger-studio.as-narrow .as-controls .as-tlabel { margin: 0; }
+
+/* R20H · icon-only buttons (owner, 18/12): symbols everyone knows carry no word. They stay big enough to hit: 32 x 32 px on a desktop, 40 x 40 px on touch. */
+.arranger-studio :is(.as-rec, [data-testid="transport-export"], .as-play, .as-pause, .as-stop, .as-track-more, [data-testid="studio-library-refresh"], .as-theme, .as-drawer-close, .as-panel-head > .as-ghost, .as-chordpop-close, .re-bar button[data-icon]) {
+  min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; font-size: 16px; line-height: 1;
+}
+.arranger-studio .as-rec { padding: 0 8px; }
+.arranger-studio .as-rec .as-rec-dot { font-size: 16px; }
+.arranger-studio .as-rec.is-on { padding: 0 10px; gap: 6px; }
+.arranger-studio .as-theme { min-width: 32px; width: 32px; padding: 0; font-size: 16px; }
+.arranger-studio .as-track-more { font-size: 18px; letter-spacing: 0; }
+.arranger-studio.as-wide .as-transport .as-rec, .arranger-studio:not(.as-narrow) .as-transport .as-rec { padding: 0 8px; }
+@media (min-width: 1280px) {
+  .arranger-studio:not(.as-narrow) .as-pause, .arranger-studio:not(.as-narrow) .as-stop { width: 32px; height: 32px; }
+  .arranger-studio:not(.as-narrow) .as-transport button.as-play { min-height: 36px; }
+  .arranger-studio:not(.as-narrow) .as-tg-rec, .arranger-studio:not(.as-narrow) .as-tg-export { padding: 0; }
+  /* the Transport setting labels must not be cut: give the scroll row a little room above and below */
+  .arranger-studio:not(.as-narrow) .as-controls { padding: 3px 2px; }
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .arranger-studio :is(.as-rec, [data-testid="transport-export"], .as-play, .as-pause, .as-stop, .as-track-more, [data-testid="studio-library-refresh"], .as-theme, .as-drawer-close, .as-panel-head > .as-ghost, .as-chordpop-close, .re-bar button[data-icon]) {
+    min-width: 40px; min-height: 40px;
+  }
+  .arranger-studio .as-theme { width: 40px; }
+  .arranger-studio .as-transport :is(.as-pause, .as-stop, .as-play) { width: 40px; height: 40px; }
+}

@@ -525,7 +525,8 @@ try {
 
   // ---- 5. Transport: groups, readouts, states --------------------------------------------------------------------------------------------------
   const labels = (await B.page.locator('[data-testid="studio-transport"] .as-tlabel').allInnerTexts()).map(text => text.trim().toLowerCase());
-  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metro", "count-in", "recording", "export"]) assert(labels.includes(name), `transport has the fixed label ${name}: ${labels.join(", ")}`); // R20G: the Metronome label is "Metro"
+  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metro", "count-in"]) assert(labels.includes(name), `transport has the setting label ${name}: ${labels.join(", ")}`); // R20G: the Metronome label is "Metro"; R20H (owner 18/12): Record and Export are icon-only, so there is no "recording" / "export" label any more
+  for (const gone of ["recording", "export"]) assert(!labels.includes(gone), `R20H: the Transport has no word label ${gone}`);
   for (const sel of [".as-lcd-chord", ".as-lcd-pos", ".as-lcd-time"]) {
     const border = await B.page.locator(`[data-testid="studio-transport"] ${sel}`).evaluate(el => { const style = getComputedStyle(el); return { width: parseFloat(style.borderTopWidth), visible: el.getBoundingClientRect().width > 60 }; });
     assert(border.width >= 1 && border.visible, `${sel} is a framed readout`);
@@ -682,22 +683,25 @@ try {
   if (await publishLike.count()) assert.equal(adminSample.title, "Publish");
   check("Tooltip is the same component in Pattern / Piano Roll (Studio) and in the Admin Style Manager; only listed terms and lock reasons show one (R20D)", `Studio editor ${editorTips}/6 · Admin ${adminTips}/${adminChecked} · e.g. "${adminSample.title}"`);
 
-  // ---- 8b. R20E: icons come with words; no native title attribute (the browser's own tooltip) anywhere in the Studio -------------------------------
+  // ---- 8b. R20E / R20H: only hard-to-read icons come with words (owner 18/12); no native title attribute (the browser's own tooltip) anywhere in the Studio -------------------------------
   await B.page.getByTestId("worktab-song").click();
   const studioAudit = await B.page.evaluate(() => {
     const root = document.querySelector('[data-testid="arranger-studio"]');
     const titled = [...root.querySelectorAll("[title]")].map(el => `${el.tagName}[${el.getAttribute("data-testid") ?? el.textContent.trim().slice(0, 20)}]`);
     // visible buttons whose shown text has fewer than 3 letters; allowed: transport ▶ ■ ❚❚, ✕ / × that close, ± beside Tempo / Transpose number boxes
-    const allowed = new Set(["✕", "×", "▶", "■", "❚❚", "−", "+", "＋"]);
+    // R20H (owner, 18/12): also icon-only: ● Record, ⤓ Export, ↶ ↷, ✂ ✎, ⋯, ↻, ☀ ☾, ↑ ↓. Each must carry an aria-label.
+    const allowed = new Set(["✕", "×", "▶", "■", "❚❚", "−", "+", "＋", "●", "⤓", "↶", "↷", "✂", "✎", "⋯", "↻", "☀", "☾", "↑", "↓"]);
     const letters = b => (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length;
     const symbolOnly = [...root.querySelectorAll("button")].filter(b => b.offsetParent && letters(b) < 2 && !b.closest(".as-chord, .as-bar-body") && !b.matches(".as-chord-cell, .as-chord-block") /* the chords of the Chord Track are the chords themselves (symbols, or an empty cell to click), not icon controls */)
       .map(b => `${(b.textContent ?? "").trim()}|${b.getAttribute("data-testid") ?? ""}|${b.getAttribute("aria-label") ?? ""}|${b.className}`)
       .filter(text => !allowed.has(text.split("|")[0]) && !/^[0-9\s.:/]+\|/.test(text)); // a number (Loop Length 4 / 8 / 12 / 16) is a word; chord symbols (C, Dm, F) are text
-    return { titled, symbolOnly };
+    const unnamed = [...root.querySelectorAll("button")].filter(b => b.offsetParent && letters(b) < 2 && allowed.has((b.textContent ?? "").trim()) && !(b.getAttribute("aria-label") ?? "").trim()).map(b => `${(b.textContent ?? "").trim()}|${b.getAttribute("data-testid") ?? ""}`);
+    return { titled, symbolOnly, unnamed };
   });
   assert.deepEqual(studioAudit.titled, [], "R20E: no native title attribute is left in the Studio (lock reasons use data-tip-off)");
-  assert.deepEqual(studioAudit.symbolOnly, [], "R20E: every visible Studio button shows a word, except ▶ ■ ❚❚ ✕ × and ± beside number boxes");
-  check("R20E: no native title attribute in the Studio; every visible button shows a word (exceptions only ▶ ■ ❚❚ ✕ × ±)", "0 titles, 0 symbol-only buttons");
+  assert.deepEqual(studioAudit.symbolOnly, [], "R20H: a symbol-only button must be on the owner's icon-only list (18/12)");
+  assert.deepEqual(studioAudit.unnamed, [], "R20H: every icon-only button has an aria-label");
+  check("R20E: no native title attribute in the Studio; icon-only buttons only from the owner list (R20H, 18/12) and each has an aria-label", "0 titles, 0 unlisted symbol-only buttons, 0 unnamed icons");
 
   // ---- 9. Touch: long press shows the tooltip and never triggers the control ---------------------------------------------------------------------
   const touchContext = await browserB.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });

@@ -308,10 +308,8 @@ export function StudioLibrary({
           data-testid="studio-library-refresh"
           onClick={() => void refresh()}
           aria-label={t("Refresh")}
-          data-tip="Refresh"
-          data-tip-body="Tải lại danh sách Style đã xuất bản."
         >
-          <span aria-hidden="true">↻</span> {t("Refresh")}
+          <span aria-hidden="true">↻</span>
         </button>
       </div>
       <div className="as-chips" role="group" aria-label={t("Genres")}>

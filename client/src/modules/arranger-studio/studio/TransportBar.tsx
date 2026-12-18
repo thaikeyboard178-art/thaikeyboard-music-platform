@@ -115,10 +115,10 @@ export function TransportBar(props: TransportBarProps) {
               <option value={0}>{t("Off")}</option><option value={1}>{t("1 bar")}</option><option value={2}>{t("2 bars")}</option></select></div>
         </fieldset>
         {ws && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
-          {ws.record && <div className="as-tgroup as-tg-rec"><span className="as-tlabel">{t("Recording")}</span>
+          {ws.record && <div className="as-tgroup as-tg-rec">
             <div className="as-rec-pair"><RecButton data={ws.record} testId="record" label={t("Record")} /></div></div>}
-          <div className="as-tgroup as-tg-export"><span className="as-tlabel">{t("Export")}</span>
-            <button type="button" data-testid="transport-export" aria-label={t("Export audio or MIDI")} onClick={ws.onExport}>⤓<span className="as-export-word"> {t("Export")}</span></button></div>
+          <div className="as-tgroup as-tg-export">
+            <button type="button" data-testid="transport-export" aria-label={t("Export audio or MIDI")} onClick={ws.onExport}><span aria-hidden="true">⤓</span></button></div>
         </fieldset>}
       </div>
     </div>
@@ -131,7 +131,7 @@ function RecButton({ data, testId, label }: { readonly data: RecordButton; reado
   return <span className={`as-rec-wrap is-${data.status}`} data-status={data.status}>
     <button type="button" className={`as-rec${recording ? " is-on" : ""}`} data-testid={testId} data-tip-keys={keyLabel("record") || undefined} aria-pressed={recording} aria-label={label} disabled={data.disabled}
       data-tip={recording ? "Stop Recording" : label} data-tip-body={recording ? "Stops recording and keeps the new clip." : data.note} data-tip-off={data.off} onClick={data.onClick}>
-      <span className="as-rec-dot" aria-hidden="true">●</span><b>{label}</b>
+      <span className="as-rec-dot" aria-hidden="true">●</span>
       {recording && <span className="as-rec-live" data-testid="record-live"><i>{t("REC")}</i><time>{data.elapsed ?? "0:00"}</time></span>}
     </button>
     <small className="as-rec-state" data-testid="record-state" data-status={data.status}>{recording || !data.armedText ? statusText()[data.status] : data.armedText}</small>

@@ -251,7 +251,7 @@ export function TrackArea(props: TrackAreaProps) {
                     data-tip={track.name} data-tip-body={t("Click to select. Double-click to rename.")}>{track.name}</button>}
                 <em className="as-kind">{track.kind === "midi" ? "MIDI" : "Audio"}</em>
                 <button type="button" className="as-ghost as-track-more" aria-label={t("Track menu {name}", { name: track.name })} aria-haspopup="menu" data-testid={`track-menu-${track.id}`} data-tip="Track Menu" data-tip-body="Rename, colour, duplicate, move or delete this track."
-                  onClick={event => { event.stopPropagation(); props.onSelectTrack(track.id); setMenu({ id: track.id, anchor: event.currentTarget.getBoundingClientRect() }); }}>⋯ {t("Menu")}</button></span>
+                  onClick={event => { event.stopPropagation(); props.onSelectTrack(track.id); setMenu({ id: track.id, anchor: event.currentTarget.getBoundingClientRect() }); }}><span aria-hidden="true">⋯</span></button></span>
               {track.kind === "midi"
                 ? <button type="button" className="as-track-sound" data-testid={`track-sound-${track.id}`} disabled={props.recordingNow} data-tip="Sound" data-tip-body={t("Click to choose another sound. The notes you recorded stay.")}
                   onClick={event => { event.stopPropagation(); props.onPickSound(track.id, event.currentTarget.getBoundingClientRect()); }}>♪ {instrumentLabels[track.instrumentId ?? ""] ?? track.instrumentId}</button>

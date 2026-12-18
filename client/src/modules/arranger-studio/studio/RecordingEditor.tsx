@@ -46,7 +46,7 @@ const tools = [
 type Tool = (typeof tools)[number];
 const icons = ["➤", "⊏⊐", "✂", "⛓", "⌫", "✎"];
 /** R20E: the short word shown next to each tool icon (the long description stays as the accessible name). */
-const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), tr("Split", "Cắt"), tr("Glue", "Nối"), tr("Erase", "Xóa"), tr("Draw", "Vẽ")];
+const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), "", tr("Glue", "Nối"), tr("Erase", "Xóa"), ""]; // R20H: ✂ Split and ✎ Draw are icon-only (owner, 18/12); the accessible name stays
 const tr = (en: string, vi: string) => (getLang() === "vi" ? vi : en);
 type Action = "copy" | "cut" | "paste" | "duplicate" | "delete" | "quantize";
 type Options = {
@@ -451,28 +451,31 @@ export function useRecordingEditor(o: Options) {
       {tools.map((k, i) => (
         <button
           key={k}
+          data-icon={toolWords()[i] ? undefined : "true"}
           aria-label={labels[i]}
-          data-tip={labels[i]}
+          data-tip={toolWords()[i] ? labels[i] : undefined}
           aria-pressed={tool === k}
           onClick={() => pick(k)}
         >
-          <span aria-hidden="true">{icons[i]}</span> {toolWords()[i]}
+          <span aria-hidden="true">{icons[i]}</span>{toolWords()[i] ? " " + toolWords()[i] : ""}
         </button>
       ))}
       {settings}
       <button
+        data-icon="true"
         aria-label={t("Undo")}
         disabled={!o.undo}
         onClick={o.undo}
       >
-        <span aria-hidden="true">↶</span> {t("Undo")}
+        <span aria-hidden="true">↶</span>
       </button>
       <button
+        data-icon="true"
         aria-label={t("Redo")}
         disabled={!o.redo}
         onClick={o.redo}
       >
-        <span aria-hidden="true">↷</span> {t("Redo")}
+        <span aria-hidden="true">↷</span>
       </button>
       {warning && <small role="status">{warning}</small>}
     </div>

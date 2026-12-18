@@ -2,9 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
- * R20E · No button that is only a symbol, and no native `title` attribute.
- * The owner's rule: never make a user hover to learn what an icon means, so every button shows a word next to its symbol.
- * Exceptions (everyone knows them): ▶ ■ ❚❚ transport, ✕ / × that closes a dialog or panel, ± next to a number box or a slider.
+ * R20E / R20H · Only a hard-to-read symbol gets a word; a symbol everyone knows stays alone (with an aria-label for screen readers).
+ * Source: the project owner, 18/12 (R20H), replacing the R20E rule "every button shows a word".
+ * Icon-only (everyone knows them): ▶ ■ ❚❚, ● Record, ⤓ Export, ↶ ↷ Undo / Redo, ✂ Cut, ✎ Draw, ⋯ track menu, ↻ Refresh, ↑ ↓ (Admin),
+ * ☀ ☾ theme, ✕ / × close, ± next to a number box or a slider. Everything else keeps its word: Arm, Select ➤, Range ⊏⊐, Glue ⛓, Erase ⌫,
+ * ✕ Delete, ＋♪ Chord, ⧉ Duplicate, Mute, Solo, zoom −/+, the Transport setting labels.
  */
 const here = new URL(".", import.meta.url);
 const files = readdirSync(here).filter(name => name.endsWith(".tsx") && !name.includes(".test."));
@@ -35,7 +37,7 @@ function buttons(source: string): { line: number; text: string; tag: string }[] 
 }
 
 describe("every button shows a word (R20E)", () => {
-  const allowed = new Set(["✕", "×", "▶", "■", "❚❚", "−", "+", "＋"]);
+  const allowed = new Set(["✕", "×", "▶", "■", "❚❚", "−", "+", "＋", "●", "⤓", "↶", "↷", "⋯", "↻", "☀", "☾", "↑", "↓"]);
   it("has no button that is only a symbol, except the listed ones", () => {
     const bad: string[] = [];
     for (const name of files) for (const b of buttons(readFileSync(new URL(name, here), "utf8"))) {

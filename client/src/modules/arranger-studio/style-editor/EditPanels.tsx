@@ -42,8 +42,8 @@ export function EditBar(props: EditBarProps) {
   const [lane, setLane] = useState("");
   const none = props.selectedCount === 0;
   return <div className="vse-editbar" role="toolbar" aria-label="Công cụ chỉnh sửa MIDI" data-testid="vse-editbar">
-    <div className="vse-eg"><button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Hoàn tác">↶ Hoàn tác</button>
-      <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label="Làm lại">↷ Làm lại</button></div>
+    <div className="vse-eg"><button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Hoàn tác"><span aria-hidden="true">↶</span></button>
+      <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label="Làm lại"><span aria-hidden="true">↷</span></button></div>
     <div className="vse-eg" role="group" aria-label="Công cụ">
       <button type="button" className={props.tool === "select" ? "on" : ""} aria-pressed={props.tool === "select"} data-tool="select" onClick={() => props.onTool("select")} title="Chọn: bấm, Shift-bấm hoặc kéo khung để chọn; kéo nốt để dời, kéo mép phải để đổi độ dài">Chọn</button>
       <button type="button" className={props.tool === "draw" ? "on" : ""} aria-pressed={props.tool === "draw"} data-tool="draw" onClick={() => props.onTool("draw")} title="Vẽ: bấm vào vùng trống để thêm nốt (bấm đúp cũng thêm nốt)">Vẽ</button></div>

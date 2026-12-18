@@ -187,8 +187,8 @@ export function StyleCatalogAdmin({ catalog, refreshKey, changed, onOpen }: Styl
             : <>
               <strong>{category.name}</strong>{category.archived && <small>đã lưu trữ</small>}
               <span className="row-actions">
-                {!category.archived && <><button type="button" aria-label={`Đưa ${category.name} lên`} disabled={index === 0} onClick={() => moveCategory(index, -1)}>↑ Lên</button>
-                  <button type="button" aria-label={`Đưa ${category.name} xuống`} disabled={index === categories.filter(item => !item.archived).length - 1} onClick={() => moveCategory(index, 1)}>↓ Xuống</button></>}
+                {!category.archived && <><button type="button" style={{ minWidth: 32, minHeight: 32 }} aria-label={`Đưa ${category.name} lên`} disabled={index === 0} onClick={() => moveCategory(index, -1)}><span aria-hidden="true">↑</span></button>
+                  <button type="button" style={{ minWidth: 32, minHeight: 32 }} aria-label={`Đưa ${category.name} xuống`} disabled={index === categories.filter(item => !item.archived).length - 1} onClick={() => moveCategory(index, 1)}><span aria-hidden="true">↓</span></button></>}
                 <button type="button" aria-label={`Đổi tên ${category.name}`} onClick={() => setRenaming({ id: category.id, name: category.name })}>Đổi tên</button>
                 <button type="button" aria-label={`${category.archived ? "Khôi phục" : "Lưu trữ"} ${category.name}`} onClick={() => void attempt(async () => { await catalog.archiveCategory(category.id, !category.archived, testAdmin); return category.archived ? "Đã khôi phục danh mục." : "Đã lưu trữ danh mục."; })}>{category.archived ? "Khôi phục" : "Lưu trữ"}</button>
               </span></>}

@@ -349,11 +349,13 @@ try {
   await P.setViewportSize({ width: 1440, height: 900 });
   check("Desktop Header stays aligned across the 520px height boundary and in Pattern, Piano Roll and Arrangement");
   await P.waitForTimeout(600);
-  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metro", "Count-in", "Export"]; // R20G: the Metronome label is "Metro" (owner decision 17/12)
+  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metro", "Count-in"]; // R20G: the Metronome label is "Metro" (owner 17/12). R20H (owner 18/12): Record and Export are icon-only, so only the setting labels remain
   const labelsNow = async () => P.evaluate(() => [...document.querySelectorAll('[data-testid="arranger-studio"] .as-tlabel')].map(e => ({ text: e.textContent.trim(), shown: getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0 })));
   let labels = await labelsNow();
   for (const word of wantLabels) assert(labels.some(l => l.text === word && l.shown), `Transport label "${word}" is visible: ${JSON.stringify(labels)}`);
-  assert(labels.some(l => /^Record/.test(l.text) && l.shown), "a Record label is visible in Studio Mode");
+  assert(!labels.some(l => /^(Record|Export)/.test(l.text)), "R20H: Record and Export carry no word label (icon-only, aria-label)");
+  assert.equal(await P.getByTestId("record").getAttribute("aria-label"), "Record");
+  assert.equal(await P.getByTestId("transport-export").getAttribute("aria-label"), "Export audio or MIDI");
   await P.setViewportSize({ width: 1100, height: 760 });
   await P.waitForTimeout(500);
   labels = await labelsNow();

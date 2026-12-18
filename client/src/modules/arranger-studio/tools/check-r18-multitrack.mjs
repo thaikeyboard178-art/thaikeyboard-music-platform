@@ -758,9 +758,10 @@ try {
     await page.locator('[data-lane="rec"] [data-testid="clip"]').first().waitFor({ timeout: 15000 });
     await page.locator('[data-lane="rec"] [data-testid="clip"]').first().dblclick();
     await page.getByTestId("recording-tools").waitFor({ timeout: 15000 });
-    // every icon button in the toolbar and the Chord Track carries a visible word
-    const words = await page.evaluate(() => [...document.querySelectorAll('[data-testid="recording-tools"] button')].map(b => (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length));
-    assert(words.every(n => n >= 3), `every Recording Editor button shows a word: ${JSON.stringify(words)}`);
+    // R20H (owner, 18/12): only the hard-to-read tools keep a word (Select, Range, Glue, Erase); Split ✂, Draw ✎, Undo ↶, Redo ↷ are icon-only with an aria-label
+    const words = await page.evaluate(() => [...document.querySelectorAll('[data-testid="recording-tools"] button')].map(b => ({ icon: b.hasAttribute("data-icon"), n: (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length, name: (b.getAttribute("aria-label") ?? "").length })));
+    assert(words.every(b => b.icon ? b.n === 0 && b.name > 0 : b.n >= 3), `R20H: icon-only tools carry no word and a name; the others keep a word: ${JSON.stringify(words)}`);
+    assert.equal(words.filter(b => b.icon).length, 4, "R20H: exactly Split, Draw, Undo and Redo are icon-only");
     const labels = (await page.getByTestId("recording-tools").locator("button").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim());
     for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
       await page.setViewportSize({ width, height });
@@ -781,6 +782,15 @@ try {
           right: bar ? Math.round(bar.getBoundingClientRect().right) : -1 };
       });
       assert(fit.page <= 1, `no sideways page scroll at ${width}px (${fit.page})`);
+      { // R20H: icon buttons are big enough to hit (32 px on a desktop, 40 px on a phone / touch) and the Transport labels are not cut
+        const sizes = await page.evaluate(() => [...document.querySelectorAll('[data-icon], [data-testid="record"], [data-testid="transport-export"], [data-testid="play"], [data-testid="pause"], [data-testid="stop"], [data-testid="theme-toggle"], [data-testid^="track-menu-"]')].filter(b => b.offsetParent).map(b => { const rect = b.getBoundingClientRect(); return { id: b.getAttribute("data-testid") ?? b.getAttribute("aria-label"), w: Math.round(rect.width), h: Math.round(rect.height) }; }));
+        const need = width <= 600 ? 40 : 32;
+        assert(sizes.length >= 8, `R20H: found the icon buttons at ${width}px: ${JSON.stringify(sizes)}`);
+        assert(sizes.every(b => b.w >= need && b.h >= need), `R20H: every icon-only button is at least ${need}x${need}px at ${width}px: ${JSON.stringify(sizes.filter(b => b.w < need || b.h < need))}`);
+        const cut = await page.evaluate(() => { const box = document.querySelector(".as-controls")?.getBoundingClientRect(); return [...document.querySelectorAll(".as-controls .as-tlabel")].filter(l => l.offsetParent).map(l => { const rect = l.getBoundingClientRect(); return { text: l.textContent, top: Math.round(rect.top - box.top), bottom: Math.round(box.bottom - rect.bottom), left: Math.round(rect.left - box.left) }; }).filter(l => l.top < 0 || l.bottom < 0 || l.left < 0 || l.top + l.bottom < 0); });
+        if (width >= 1280) assert.deepEqual(cut, [], `R20H: no Transport label is cut at ${width}px`);
+        (report.observations.r20hIconSizes ??= {})[width] = sizes;
+      }
       assert(fit.bar <= 1, `the Recording Editor toolbar does not overflow at ${width}px (${fit.bar})`);
       if (await page.getByTestId("recording-tools").isVisible().catch(() => false)) {
         await page.getByTestId("recording-tools").scrollIntoViewIfNeeded();
@@ -793,7 +803,7 @@ try {
       assert(pageOverflow <= 1, `no sideways page scroll at ${width}px with the Chord Track in view (${pageOverflow})`);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    check("R20E · Recording Editor tools, Undo and Redo show a word beside the icon; toolbar and page do not overflow sideways at 1440, 1024 and 390 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
+    check("R20H · Recording Editor: Split, Draw, Undo and Redo are icon-only, Select / Range / Glue / Erase keep their word; icon buttons are 32 px (40 px on a phone); Transport labels not cut; toolbar and page do not overflow sideways at 1440, 1024 and 390 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
   });
   await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();

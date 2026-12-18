@@ -46,7 +46,7 @@ export function ModeSwitch({ mode, onMode }: { readonly mode: UiMode; readonly o
 export function ThemeButton({ theme, onTheme }: { readonly theme: Theme; readonly onTheme: (theme: Theme) => void }) {
   const dark = theme === "dark";
   return <button type="button" className="as-ghost as-theme" data-testid="theme-toggle" aria-pressed={dark} aria-label={t(dark ? "Switch to Light Mode" : "Switch to Dark Mode")}
-    data-tip={dark ? "Light Mode" : "Dark Mode"} data-tip-body={dark ? "Chuyển sang giao diện sáng." : "Chuyển sang giao diện tối."} onClick={() => onTheme(dark ? "light" : "dark")}><span aria-hidden="true">{dark ? "☀" : "☾"}</span> {t(dark ? "Light" : "Dark")}</button>;
+    onClick={() => onTheme(dark ? "light" : "dark")}><span aria-hidden="true">{dark ? "☀" : "☾"}</span></button>;
 }
 
 /** EN / VI right in the header: the language switches at once, without reloading the project or interrupting playback. */
