@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { PlayerPhase } from "../player";
 import { t, useLang } from "./i18n";
 import { keyLabel } from "./key-store";
@@ -62,8 +63,16 @@ export interface RecordButton {
 const phaseText = (): Readonly<Record<PlayerPhase, string>> => ({ stopped: t("Stopped"), loading: t("Loading…"), playing: t("Playing"), paused: t("Paused") });
 const statusText = (): Readonly<Record<RecordStatus, string>> => ({ offline: t("No armed track"), ready: t("Ready"), recording: t("Recording") });
 
+const compactQuery = "(max-width: 899px)";
+function watchCompact(change: () => void) {
+  const query = window.matchMedia?.(compactQuery);
+  query?.addEventListener("change", change);
+  return () => query?.removeEventListener("change", change);
+}
+
 /** Fixed at the bottom on every screen size: Play/Stop and where the music is stay reachable. Groups: Play · Chord/Position/Time · Tempo · Transpose · Loop/Metro/Count-in · Rec · Export. */
 export function TransportBar(props: TransportBarProps) {
+  const compact = useSyncExternalStore(watchCompact, () => !!window.matchMedia?.(compactQuery).matches, () => false);
   const busy = props.phase === "playing" || props.phase === "loading";
   const ws = props.workstation;
   const shownChord = props.countingIn ? "Count-in" : props.chord ?? (props.hasProject ? "No chord" : "No project");
@@ -75,7 +84,8 @@ export function TransportBar(props: TransportBarProps) {
       <section className="as-frame as-frame-left" aria-label={t("Tempo and position")} data-testid="frame-left">
         <fieldset className="as-settings" disabled={!props.hasProject}>
           <div className="as-tgroup as-tg-tempo"><span className="as-tlabel">{t("Tempo")}</span>
-            <div className="as-tempo" role="group" aria-label={t("Tempo")}>
+            <button type="button" className="as-adjust" popoverTarget="adjust-Tempo" aria-label={t("Tempo")}>{props.tempo}</button>
+            <div className="as-tempo" id="adjust-Tempo" popover={compact ? "auto" : undefined} role="group" aria-label={t("Tempo")}>
               <button type="button" aria-label={t("Tempo down")} onClick={() => props.onTempo(Math.max(tempoRange[0], props.tempo - 1))}>−</button>
               <input type="number" min={tempoRange[0]} max={tempoRange[1]} aria-label={t("Tempo (BPM)")} data-testid="tempo" value={props.hasProject ? props.tempo : ""} placeholder={t("BPM")}
                 onChange={event => { const value = Math.round(Number(event.target.value)); if (value >= tempoRange[0] && value <= tempoRange[1]) props.onTempo(value); }} />
@@ -83,7 +93,8 @@ export function TransportBar(props: TransportBarProps) {
               <span>{t("BPM")}</span>
             </div></div>
           {ws && <div className="as-tgroup as-tg-transpose"><span className="as-tlabel">{t("Transpose")}</span>
-            <div className="as-tempo as-tr-transpose" role="group" aria-label={t("Transpose")} data-tip="Transpose" data-tip-body="Dịch giọng cả bài theo nửa cung (bán cung). Tiếng trống không đổi.">
+            <button type="button" className="as-adjust" popoverTarget="adjust-Transpose" aria-label={t("Transpose")}>{ws.transpose}</button>
+            <div className="as-tempo as-tr-transpose" id="adjust-Transpose" popover={compact ? "auto" : undefined} role="group" aria-label={t("Transpose")} data-tip="Transpose" data-tip-body="Dịch giọng cả bài theo nửa cung (bán cung). Tiếng trống không đổi.">
               <button type="button" aria-label={t("Transpose down")} disabled={ws.transpose <= transposeRange[0]} onClick={() => ws.onTranspose(ws.transpose - 1)}>−</button>
               <output data-testid="transpose-value" aria-label={t("Current Transpose")}>{ws.transpose > 0 ? `+${ws.transpose}` : ws.transpose}</output>
               <button type="button" aria-label={t("Transpose up")} disabled={ws.transpose >= transposeRange[1]} onClick={() => ws.onTranspose(ws.transpose + 1)}>+</button>

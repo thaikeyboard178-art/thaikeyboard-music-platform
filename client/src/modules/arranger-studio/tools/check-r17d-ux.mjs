@@ -629,8 +629,12 @@ try {
   watch(T, "C-touch");
   await T.goto(`${origin}/dev/arranger-studio`);
   await S(T).waitFor({ timeout: 60000 });
+  // R20L, chủ dự án 18/12: rotate the touch device before exercising drag.
+  await T.getByTestId("rotate-device").waitFor();
+  await T.setViewportSize({width:844,height:390});
+  await T.getByTestId("rotate-device").waitFor({state:"hidden"});
   await chooseStyle(T, "Fixture Pop R07");
-  await T.getByTestId("tab-timeline").click();
+  await T.getByTestId("mode-studio-ui").click();
   await T.getByTestId("timeline-strip").waitFor();
   const cdp = await touchCtx.newCDPSession(T);
   const touch = async (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
@@ -689,7 +693,7 @@ try {
   check("Load Style with a different meter (4/4 → 3/4) gives a valid project that plays", "");
 
   // ==== 10. Header geometry + menus on four viewports =============================================================================
-  const sizes = [[1440, 900, "desktop"], [1024, 768, "tablet"], [390, 844, "phone"], [844, 390, "landscape"]];
+  const sizes = [[1440, 900, "desktop"], [1024, 768, "tablet"], [667, 375, "phone"], [844, 390, "landscape"]];
   for (const [width, height, label] of sizes) {
     const ctx = await browserB.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: width < 900, acceptDownloads: true });
     await ctx.addCookies([{ name: "tk-test-user", value: "member", url: origin }]);
@@ -735,7 +739,7 @@ try {
     await noOverflow(H, label);
     await ctx.close();
   }
-  check("Header: menu left, name centre, Save + Simple/Studio right, one line, equal heights; all five menus fully visible and on top at 1440, 1024, 390 and 844×390", "");
+  check("Header: menu left, name centre, Save + Simple/Studio right, one line, equal heights; all five menus fully visible and on top at 1440, 1024, 667 and 844×390", "");
 
   // ==== 11. Chords: no long help; tooltips ============================================================================================
   await P.getByTestId("lane-chords").waitFor();

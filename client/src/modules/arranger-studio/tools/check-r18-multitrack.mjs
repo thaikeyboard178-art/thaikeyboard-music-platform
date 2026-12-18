@@ -744,7 +744,8 @@ try {
     await note.waitFor({ state: "detached", timeout: 5000 });
     check("R20E · plugging the keyboard in after Arm removes the 'no MIDI keyboard' sentence and the track is usable at once; pulling it out brings the sentence back");
   });
-  // ---- R20E · words next to every icon; the Recording Editor and Chord Track toolbars fit at 1440, 1024 and 390 px (no sideways scrolling) ------------------
+  // R20L, chủ dự án 18/12: test minimum landscape here, portrait cover in R17B and R17D.
+  // ---- R20E · words next to every icon; the Recording Editor and Chord Track toolbars fit at 1440, 1024 and 667 px (no sideways scrolling) ------------------
   await deviceCase("r20e-layout", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();
     await page.locator('[data-testid^="arm-"]').first().click();
@@ -762,12 +763,11 @@ try {
     const words = await page.evaluate(() => [...document.querySelectorAll('[data-testid="recording-tools"] button')].map(b => ({ n: (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length, name: (b.getAttribute("aria-label") ?? "").length })));
     assert(words.length >= 8 && words.every(b => b.n >= 3), `R20J: every Recording Editor button shows a word: ${JSON.stringify(words)}`);
     const labels = (await page.getByTestId("recording-tools").locator("button").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim());
-    for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
+    for (const [width, height] of [[1440, 900], [1024, 768], [667, 375]]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(500);
       await page.screenshot({ path: resolve(output, `r20e-state-${width}.png`) });
       if (!(await page.getByTestId("recording-tools").isVisible().catch(() => false))) { // a narrower layout closes the editor: open it again at this width
-        if (width < 600 && (await page.getByTestId("mode-studio-ui").isVisible().catch(() => false))) { await page.getByTestId("mode-studio-ui").click(); await page.waitForTimeout(600); } // a phone starts in Simple
         const clip = page.locator('[data-lane="rec"] [data-testid="clip"]').first();
         if (await clip.count()) {
           await clip.scrollIntoViewIfNeeded();
@@ -791,7 +791,7 @@ try {
         const frames = await page.evaluate(() => [...document.querySelectorAll(".as-transport .as-frame")].map(f => { const r = f.getBoundingClientRect(); return { id: f.getAttribute("data-testid"), x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), over: f.scrollWidth - f.clientWidth, row: document.querySelector(".as-transport-row").scrollWidth - document.querySelector(".as-transport-row").clientWidth }; }));
         assert.equal(frames.length, 3, "R20J: the Transport has three frames");
         assert(frames.every(f => f.over <= 1 && f.row <= 1), `R20J: nothing scrolls sideways inside the Transport at ${width}px: ${JSON.stringify(frames)}`);
-        if (width >= 1280) assert(Math.max(...frames.map(f => f.y)) - Math.min(...frames.map(f => f.y)) <= 12, `R20J: three frames on one row at ${width}px: ${JSON.stringify(frames)}`);
+        assert(Math.max(...frames.map(f => f.y)) - Math.min(...frames.map(f => f.y)) === 0, `R20J: three frames on one row at ${width}px: ${JSON.stringify(frames)}`);
         (report.observations.r20jFrames ??= {})[width] = frames;
         (report.observations.r20hIconSizes ??= {})[width] = sizes;
       }
@@ -807,7 +807,7 @@ try {
       assert(pageOverflow <= 1, `no sideways page scroll at ${width}px with the Chord Track in view (${pageOverflow})`);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    check("R20J · Recording Editor: every button shows a word; icon buttons are 32 px (40 px on a phone); Transport labels not cut; toolbar and page do not overflow sideways at 1440, 1024 and 390 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
+    check("R20J · Recording Editor: every button shows a word; icon buttons are 32 px (40 px on a phone); Transport labels not cut; toolbar and page do not overflow sideways at 1440, 1024 and 667 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
   });
   await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();
@@ -841,12 +841,11 @@ try {
       const bar = document.querySelectorAll('[data-testid="ruler"] .as-ruler-bar')[i].getBoundingClientRect();
       scroller.scrollLeft += bar.left - (scroller.getBoundingClientRect().left + head + 10);
     }, index);
-    const sizes = [[1800, 1000, "zoom 80%"], [1440, 900, ""], [1024, 768, ""], [900, 800, ""], [768, 1024, ""], [720, 800, "zoom 200%"], [390, 844, "phone"]];
+    const sizes = [[1800, 1000, "zoom 80%"], [1440, 900, ""], [1024, 768, ""], [900, 800, ""], [768, 1024, ""], [720, 800, "zoom 200%"], [667, 375, "phone"]];
     const rows = [];
     for (const [width, height, note] of sizes) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(500);
-      if (width < 600 && (await page.getByTestId("mode-studio-ui").isVisible().catch(() => false))) { await page.getByTestId("mode-studio-ui").click(); await page.waitForTimeout(600); }
       await page.getByTestId("track-area").waitFor({ timeout: 15000 });
       await page.getByTestId("track-scroll").evaluate(el => { el.scrollLeft = 0; });
       await page.getByTestId("track-area").scrollIntoViewIfNeeded();
@@ -863,7 +862,7 @@ try {
       if (a > 1) await shot(page, `r20f-playhead-FAIL-${width}`);
       const why = await page.evaluate(() => { const r = e => { const b = e?.getBoundingClientRect(); return b && [Math.round(b.left), Math.round(b.width)]; }; return JSON.stringify({ playhead: r(document.querySelector('[data-testid="playhead"]')), bar1: r(document.querySelector('[data-testid="ruler"] .as-ruler-bar')), ruler: r(document.querySelector('[data-testid="ruler"]')), head: r(document.querySelector(".as-ta-head")), inner: r(document.querySelector(".as-ta-inner")), left: document.querySelector('[data-testid="playhead"]').style.left, scroll: document.querySelector('[data-testid="track-scroll"]').scrollLeft }); });
       assert(a <= 1, `${width}px: resting playhead is ${a.toFixed(2)} px from the start of bar 1 at ${await position(page)} ${why}`);
-      if (width === 1440 || width === 900 || width === 390) await shot(page, `r20f-playhead-${width}`);
+      if (width === 1440 || width === 900 || width === 667) await shot(page, `r20f-playhead-${width}`);
       // (b) seek to bar 3: click the ruler at the start of bar 3 (the app rounds down to the beat)
       await bringBar(2);
       let box = await page.locator('[data-testid="ruler"] .as-ruler-bar').nth(2).boundingBox();
@@ -884,15 +883,14 @@ try {
     }
     report.observations.r20fPlayhead = rows;
     await page.setViewportSize({ width: 1440, height: 900 });
-    check("R20F · Playhead on the timeline at 1800 (zoom 80%), 1440, 1024, 900, 768, 720 (zoom 200%) and 390 px: at rest on bar 1 and after a seek to bar 3 within 1 px; a click in bar 2 reads Bar 2", JSON.stringify(rows));
+    check("R20F · Playhead on the timeline at 1800 (zoom 80%), 1440, 1024, 900, 768, 720 (zoom 200%) and 667 px: at rest on bar 1 and after a seek to bar 3 within 1 px; a click in bar 2 reads Bar 2", JSON.stringify(rows));
   });
   // R20F (d): a Section dragged into the middle shows the insertion line at the right boundary and lands there.
   await deviceCase("dev-section-drag", "keyboard", undefined, async page => {
     const rows = [];
-    for (const [width, height] of [[1440, 900], [900, 800], [390, 844]]) {
+    for (const [width, height] of [[1440, 900], [900, 800], [667, 375]]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(500);
-      if (width < 600 && (await page.getByTestId("mode-studio-ui").isVisible().catch(() => false))) { await page.getByTestId("mode-studio-ui").click(); await page.waitForTimeout(600); }
       const types = async () => page.locator('[data-testid="timeline-strip"] [data-block]').evaluateAll(list => list.map(item => item.getAttribute("data-section-type")));
       const before = await types();
       if (before.length < 2) throw new Error(`a drag target needs 2+ Sections, found ${before.length}`);
@@ -919,7 +917,7 @@ try {
     }
     report.observations.r20fSectionDrag = rows;
     await page.setViewportSize({ width: 1440, height: 900 });
-    check("R20F · Dragging a Section into the middle: the insertion line sits on the boundary and the Section lands there at 1440, 900 and 390 px", JSON.stringify(rows));
+    check("R20F · Dragging a Section into the middle: the insertion line sits on the boundary and the Section lands there at 1440, 900 and 667 px", JSON.stringify(rows));
   });
   // R20F (3): what the speakers lag behind the audio clock, as this browser reports it (evidence for the Audit).
   await deviceCase("dev-latency", "keyboard", undefined, async page => {

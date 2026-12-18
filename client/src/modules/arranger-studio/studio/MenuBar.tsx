@@ -76,7 +76,7 @@ export function MenuBar(props: { readonly menus: readonly Menu[] }) {
           else if (event.key === "ArrowLeft") move(menu.id, -1);
           else if (event.key === "Escape") setOpen(undefined);
         }}>{t(menu.label)}</button>
-      {open === menu.id && portalTarget() && createPortal(<div className="as-menu-list" ref={list} data-menu={menu.id} role="menu" aria-label={t(menu.label)} data-testid={`menu-list-${menu.id}`} style={anchor ? { left: anchor.left, top: anchor.top } : undefined}
+      {open === menu.id && portalTarget() && createPortal(<div className="as-menu-list" ref={list} data-menu={menu.id} role="menu" aria-label={t(menu.label)} data-testid={`menu-list-${menu.id}`} style={anchor ? { left: anchor.left, top: anchor.top, maxHeight: `calc(100dvh - ${anchor.top + 4}px)` } : undefined}
         onKeyDown={event => {
           if (event.key === "ArrowDown") { event.preventDefault(); focusItem(menu.id, "next"); }
           else if (event.key === "ArrowUp") { event.preventDefault(); focusItem(menu.id, "prev"); }

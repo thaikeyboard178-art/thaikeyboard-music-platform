@@ -763,6 +763,10 @@ try {
   await touchPage.goto(`${origin}/dev/arranger-studio`);
   await root(touchPage).waitFor({ timeout: 60000 });
   assert.equal(await root(touchPage).getAttribute("data-ui-mode"), "simple", "a phone starts in Simple Mode");
+  // R20L, chủ dự án 18/12: portrait touch is gated, rotate before operating controls.
+  await touchPage.getByTestId("rotate-device").waitFor();
+  await touchPage.setViewportSize({width:844,height:390});
+  await touchPage.getByTestId("rotate-device").waitFor({state:"hidden"});
   const cdp = await touchContext.newCDPSession(touchPage);
   const centre = async locator => { const rect = await locator.boundingBox(); return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }; };
   // R20D: the Simple / Studio switch has no tooltip any more. On a phone with no project open the controls that can show one are the locked ones: Play says why it cannot be used (lock reason).
@@ -794,22 +798,24 @@ try {
   await touchPage.getByTestId("mode-simple-ui").tap();
   await touchPage.getByTestId("menu-file").tap();
   const listBox = await touchPage.getByTestId("menu-list-file").boundingBox();
-  assert(listBox.x >= 0 && listBox.x + listBox.width <= 390 + 1 && listBox.y + listBox.height <= 844 + 1, `the File menu fits the phone screen ${JSON.stringify(listBox)}`);
+  assert(listBox.x >= 0 && listBox.x + listBox.width <= 844 + 1 && listBox.y + listBox.height <= 390 + 1, `the File menu fits the phone screen ${JSON.stringify(listBox)}`);
   await touchPage.keyboard.press("Escape");
   await touchPage.mouse.click(200, 400);
   await touchContext.close();
   const phoneP = await actor(browserB, "member", "P-phone", { width: 390, height: 844 });
   await openStudio(phoneP);
   await root(phoneP.page).waitFor();
+  assert(!await phoneP.page.getByTestId("rotate-device").isVisible(), "Desktop portrait stays usable");
+  await phoneP.page.setViewportSize({width:667,height:375});
   const transportBox = await phoneP.page.getByTestId("studio-transport").boundingBox();
   const playBox = await phoneP.page.getByTestId("play").boundingBox();
-  assert(playBox && playBox.y >= 0 && playBox.y + playBox.height <= 844 + 1, "phone: Play is inside the viewport");
+  assert(playBox && playBox.y >= 0 && playBox.y + playBox.height <= 375 + 1, "phone: Play is inside the viewport");
   const parts = await phoneP.page.evaluate(() => { const box = el => el ? Math.round(el.getBoundingClientRect().height) : -1; const tr = document.querySelector('[data-testid="studio-transport"]'); return { transport: box(tr), minH: getComputedStyle(tr).minHeight, seek: box(tr.querySelector(".as-seek")), row: box(tr.querySelector(".as-transport-row")), frames: [...tr.querySelectorAll(".as-frame")].map(box), note: box(tr.querySelector(".as-transport-note")) }; });
-  assert(transportBox.height <= 844 * 0.34, `phone: the transport leaves most of the screen to the work (${Math.round(transportBox.height)}px) ${JSON.stringify(parts)}`);
+  assert(transportBox.height <= 375 * 0.34, `phone: the transport leaves most of the screen to the work (${Math.round(transportBox.height)}px) ${JSON.stringify(parts)}`);
   const phoneReadouts = await phoneP.page.evaluate(() => ["now-chord", "now-position", "now-time"].map(id => { const el = document.querySelector(`[data-testid="${id}"]`); return { id, text: el.textContent, clipped: el.scrollWidth > el.clientWidth + 1 }; }));
   for (const item of phoneReadouts) assert(!item.clipped, `phone readout ${item.id} is not cut off: ${JSON.stringify(item)}`);
-  await noOverflow(phoneP.page, "phone portrait (R17B)");
-  await shot(phoneP.page, "r17b-05-phone-portrait");
+  await noOverflow(phoneP.page, "phone landscape 667 (R20L)");
+  await shot(phoneP.page, "r20l-05-phone-landscape");
   const land = await actor(browserB, "member", "P-landscape", { width: 844, height: 390 });
   await openStudio(land);
   await root(land.page).waitFor();

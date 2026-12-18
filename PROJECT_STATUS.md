@@ -364,3 +364,5 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - R20J (18/12/2026) — theo phản hồi V22 của chủ dự án: Recording Editor có chữ + tooltip công dụng; Transport chia 3 khung (Metronome đầy đủ); Space luôn là transport (trừ ô gõ chữ), tùy chọn Space dừng/tạm dừng, phím riêng Pause (Shift+Space) và Stop (Shift+Home). Xem docs/arranger-studio/MT-05V2-R20J.md và audits/MT-05V2-R20J-AUDIT.md.
 - 18/12/2026 — Chủ dự án nghiệm thu V22, mở đủ Personal Style và xác nhận vạch chạy điện thoại khớp tiếng. R20J 6a68f4d đã phát hành staging V23 (15e7d69), kiểm live và D1 đạt theo phạm vi V22. Chờ nghiệm thu V23. Xem docs/arranger-studio/audits/MT-05V2-R20J-STAGING.md.
 - 18/12/2026 — R20K đã kiểm thử Space phát/tạm dừng và Shift+Space về đầu. V24 chờ bản sao lưu Factory mới từ staging V23.
+- Đối chiếu R20K — Chủ dự án báo V24 đã triển khai. Sites vẫn trả V23 15e7d69, chưa xác minh được commit staging, kiểm live và D1 của V24.
+- 18/12/2026 — R20L kiểm thử đạt trên Chromium, giới hạn 667×375 ghi trong Audit. Chủ dự án chọn phát hành gộp R20K + R20L thành V24 từ V23.

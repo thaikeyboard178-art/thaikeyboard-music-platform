@@ -55,3 +55,7 @@ Lỗi r17b-ux loại (b). Cập nhật duy nhất chuỗi kỳ vọng của tiê
 Kiểm tra chỉ đọc trên Sites xác nhận staging V23 tại `15e7d69` và production V42 tại `8d960db`, cùng SHA với GitHub main cho production. Diff so với 6a68f4d trên worker, db, drizzle, client/src/modules/arranger-studio/style-library/server và style-library/api.ts rỗng.
 
 Chưa có JSON Factory tải mới cho V24. Chưa xác minh digest, số dòng, ngoại lệ backup.export, hash revision hoặc restore thử, chưa snapshot 12 bảng. Chưa cập nhật repo staging, triển khai V24 hoặc kiểm live và so sánh D1 sau phát hành. Không sử dụng lại backup cũ.
+
+### Đối chiếu V24 khi tiếp quản R20L
+
+Chủ dự án báo đã triển khai V24. Khi kiểm tra lại đúng Site thaikeyboard-module5-staging, get_site trả latest_version_number 23, list_site_versions trả V23 rồi V22. V23 tại 15e7d69b66924ac063249bddb72d21a3fe96dc0a có trạng thái succeeded. GitHub 0649741 là commit mã R20K. Chưa có bằng chứng commit staging V24, kết quả kiểm live hoặc đối chiếu 18 bảng D1 cho V24.

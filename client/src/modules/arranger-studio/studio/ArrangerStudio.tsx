@@ -86,8 +86,12 @@ type StyleState =
   | { readonly status: "ready"; readonly document: PlaybackDocument; readonly availability: PinnedStyle["availability"]; readonly categoryName: string; readonly contentHash: string }
   | { readonly status: "blocked"; readonly code: string; readonly message: string; readonly newer?: { readonly revision: number; readonly name: string } };
 
-type Layout = "wide" | "medium" | "narrow";
-type Pane = "harmony" | "timeline" | "mixer" | "editor";
+type Layout = "wide" | "medium";
+const mixerKey = (mode: "simple" | "studio") => "arranger.mixer." + mode;
+function storedMixer(mode: "simple" | "studio") {
+  try { return localStorage.getItem(mixerKey(mode)) ?? undefined; }
+  catch { return undefined; }
+}
 
 function useLayout() {
   const [root, setRoot] = useState<HTMLElement | null>(null);
@@ -104,7 +108,7 @@ function useLayout() {
       const width = box.width;
       // Whatever the host shows above the Studio (a dev banner, a site header) is taken off the workstation's height so the page itself never scrolls.
       root.style.setProperty("--as-top", `${Math.max(0, Math.round(box.top + window.scrollY))}px`);
-      setLayout(width >= 1180 ? "wide" : width >= 760 ? "medium" : "narrow");
+      setLayout(width >= 1280 ? "wide" : "medium");
     };
     measure();
     if (typeof ResizeObserver === "undefined") { window.addEventListener("resize", measure); return () => { window.removeEventListener("resize", measure); watcher?.disconnect(); }; }
@@ -175,7 +179,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const lang = useLang();
   const keyMap = useKeyMap();
   const { setRoot, layout } = useLayout();
-  const ui = useUiPrefs(layout === "narrow");
+  const ui = useUiPrefs(typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches);
   const [workTab, setWorkTab] = useState<WorkTab>("song");
   const [history,setHistory]=useState<HistoryState<StudioProject|undefined>>({past:[],present:undefined,future:[]})
   const project=history.present
@@ -198,9 +202,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const [notice, setNotice] = useState<{ kind: "ok" | "error" | "info"; text: string }>();
   const [busy, setBusy] = useState("");
   const [audioFormat, setAudioFormat] = useState<AudioFormat>("wav");
-  const [collapsedBy, setCollapsedBy] = useState({ simple: true, studio: false });
-  const [drawer, setDrawer] = useState<"mixer">();
-  const [pane, setPane] = useState<Pane>("timeline");
+  const [mixerByMode, setMixerByMode] = useState(() => ({ simple: storedMixer("simple"), studio: storedMixer("studio") }));
   const [dialog, setDialog] = useState<"open" | "export" | "help" | "styles" | "mySave" | "keys" | "prefs" | "midi">();
   const titleInput = useRef<HTMLInputElement>(null);
   const [list, setList] = useState<ProjectSummary[]>([]);
@@ -946,7 +948,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       }
       if (preview) stopPreview();
       setDialog(undefined);
-      if (layout === "narrow") setPane("timeline");
     } catch (error) {
       setNotice({ kind: "error", text: describeError(error).message });
     }
@@ -1038,7 +1039,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       setSelected(undefined);
       setDialog(undefined);
       setNotice({ kind: "info", text: t("Opened “{title}”.", { title: loaded.title }) });
-      if (layout === "narrow") setPane("timeline");
     } catch (error) {
       setNotice({ kind: "error", text: (error as Error).message });
     }
@@ -1149,13 +1149,11 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     onPreview={summary => void previewStyle(summary)} onStopPreview={stopPreview} onChoose={summary => void chooseStyle(summary)} />;
 
   const simple = ui.mode === "simple";
-  const mixerCollapsed = collapsedBy[ui.mode];
-  const setMixerCollapsed = (change: (current: boolean) => boolean) => setCollapsedBy(current => ({ ...current, [ui.mode]: change(current[ui.mode]) }));
-  const mixerOpen = layout === "wide" ? !mixerCollapsed : layout === "medium" ? drawer === "mixer" : pane === "mixer";
+  const mixerOpen = (mixerByMode[ui.mode] ?? (!simple && layout === "wide" ? "open" : "closed")) === "open";
   const toggleMixer = () => {
-    if (layout === "wide") setMixerCollapsed(current => !current);
-    else if (layout === "medium") setDrawer(drawer === "mixer" ? undefined : "mixer");
-    else setPane(pane === "mixer" ? "timeline" : "mixer");
+    const next = mixerOpen ? "closed" : "open";
+    setMixerByMode(current => ({ ...current, [ui.mode]: next }));
+    try { localStorage.setItem(mixerKey(ui.mode), next); } catch { /* session only */ }
   };
   // R20G: the Style name lives in the Arranger Track's name column (a button, like the sound button of a MIDI track); only warnings need a strip.
   const styleBanner = project && <div className="as-style-banner as-style-head" data-testid="style-banner" data-availability={styleState.status === "ready" ? styleState.availability : styleState.status}>
@@ -1163,8 +1161,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     <small className="as-style-info">{t("Rev {revision}", { revision: project.style.revision })} · {project.style.categoryName} · {meterLabel(project.style.meter)}{savedVariant.status === "active" && ` · ${t("AI variant")}`}</small>
     {styleState.status === "loading" && <small className="as-muted">{t("Loading…")}</small>}
   </div>;
-  const styleNotices = project && (layout === "medium" || (styleState.status === "ready" && (styleState.availability === "superseded" || styleState.availability === "withdrawn")) || styleState.status === "blocked") ? <div className="as-style-notices" data-testid="style-notices">
-    {layout === "medium" && <button type="button" data-testid="open-mixer" aria-expanded={mixerOpen} data-tip="Mixer" data-tip-body="Mở hoặc đóng Mixer." onClick={toggleMixer}>{t("Mixer")}</button>}
+  const styleNotices = project && ((styleState.status === "ready" && (styleState.availability === "superseded" || styleState.availability === "withdrawn")) || styleState.status === "blocked") ? <div className="as-style-notices" data-testid="style-notices">
     {styleState.status === "ready" && styleState.availability === "superseded" && <span className="as-warn" data-testid="style-superseded">{t("A newer revision exists; the project still uses the pinned revision {revision}.", { revision: project.style.revision })}
       <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>{t("Use latest revision")}</button></span>}
     {styleState.status === "ready" && styleState.availability === "withdrawn" && <span className="as-warn" data-testid="style-withdrawn">{t("The Style was removed from the library; the project still plays with the pinned revision {revision}.", { revision: project.style.revision })}</span>}
@@ -1381,7 +1378,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     if (entry) { seekSection(entry.section.id); setSelected(entry.section.id); if (!busyPlayer) play(); }
     else if (capabilities.some(item => item.type === type)) addSection(type);
   };
-  const studioEditorOpen = ui.mode === "studio" && (layout === "narrow" ? pane === "editor" : workTab === "editor");
+  const studioEditorOpen = ui.mode === "studio" && workTab === "editor";
   const editorPane = project && document && studioEditorOpen ? <EditorPane playback={document} styleId={project.style.styleId} chords={editorChords} tempoBpm={project.tempoBpm}
     busy={snapshot.phase === "loading"} instrumentName={id => instrumentLabels[id] ?? id} section={playingType ?? timeline.find(entry => entry.section.id === selected)?.section.type}
     playing={score && source.current === "project" && snapshot.phase !== "stopped" ? { score, tick: snapshot.tick } : undefined} onPlaySection={editorPlay} onStop={stop} /> : null;
@@ -1424,7 +1421,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     // R18B · Copy, Cut, Paste, Duplicate and Delete act on what is selected: a chord of the Chord Track, or a clip.
     if (selectedChord) { keyActions.copy = () => chordCopy(); keyActions.cut = () => chordCopy(true); keyActions.duplicate = chordDuplicate; keyActions.delete = chordDelete; }
     if (chordClip && !selectedClipData) keyActions.paste = chordPaste;
-    if(!simple&&document&&!rec&&(layout==="narrow"?pane==="timeline":workTab==="song")){
+    if(!simple&&document&&!rec&&workTab==="song"){
       for(const [id,fn] of Object.entries(editor.keys))if(fn && (!selectedChord || id.endsWith("Tool")) && !(id==="paste" && chordClip&&!selectedClipData))keyActions[id as CommandId]=fn
     }
     if(!simple&&!rec){
@@ -1558,11 +1555,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     <p className="as-hint">{t("Chọn Style qua File ▸ Load Style để tiếp tục: vòng hợp âm được giữ khi nhịp giống nhau.")}</p>
   </div>;
 
-  const activePane: Pane = pane === "harmony" ? "timeline" : pane;
   const timelineBody = <>{!simple&&document&&editor.toolbar}{trackAreaPanel}{!simple&&editor.zone}{inspectorPanel}</>;
-  const workspace = layout === "narrow"
-    ? (activePane === "timeline" ? timelineBody : activePane === "editor" && !simple ? editorPane : null)
-    : simple ? timelineBody
+  const workspace = simple ? timelineBody
       : <>
         <WorkTabs tab={workTab} onTab={setWorkTab} />
         {workTab === "song" && timelineBody}
@@ -1610,22 +1604,16 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     </header>
     {notice && <div className={`as-notice is-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"} data-testid="studio-notice">
       <span>{notice.text}</span><button type="button" className="as-ghost" aria-label={t("Close")} onClick={() => setNotice(undefined)}>✕</button></div>}
-    {layout === "narrow" && <div className="as-tabs" role="tablist" aria-label={t("Areas")} style={{ gridTemplateColumns: `repeat(${simple ? 2 : 3}, 1fr)` }}>
-      {(simple ? ["timeline", "mixer"] as const : ["timeline", "editor", "mixer"] as const).map(item => <button key={item} type="button" role="tab" aria-selected={activePane === item} data-testid={`tab-${item}`}
-        onClick={() => setPane(item)}>{{ harmony: "Chords", timeline: "Timeline", editor: "Pattern", mixer: "Mixer" }[item]}</button>)}
-    </div>}
-    <div className="as-body" data-ui-mode={ui.mode} data-collapsed-mixer={mixerCollapsed}>
-      <main className="as-center" aria-label={t("Chords and timeline")}>
-        {layout === "narrow" && activePane === "mixer" ? mixerPanel : center}
-      </main>
-      {layout === "wide" && <aside className={`as-side as-right${mixerCollapsed ? " is-collapsed" : ""}`} aria-label={t("Mixer")}>
-        <button type="button" className="as-collapse" data-testid="toggle-mixer" aria-expanded={!mixerCollapsed} aria-label={t(mixerCollapsed ? "Show Mixer" : "Hide Mixer")}
-          onClick={() => setMixerCollapsed(current => !current)}>{mixerCollapsed ? "‹ Mixer" : "› Mixer"}</button>
-        {!mixerCollapsed && mixerPanel}
-      </aside>}
-      {layout === "medium" && drawer && <div className="as-drawer-backdrop" onClick={() => setDrawer(undefined)} aria-hidden="true" />}
-      {layout === "medium" && drawer && <aside className="as-drawer as-drawer-mixer" aria-label={t("Mixer")}>
-        <button type="button" className="as-ghost as-drawer-close" aria-label={t("Close")} onClick={() => setDrawer(undefined)}>✕</button>
+    <div className="as-rotate" role="status" data-testid="rotate-device">
+      <span aria-hidden="true">⟳</span>
+      {lang === "vi" ? "Xoay ngang thiết bị để dùng Arranger Studio" : "Rotate your device to landscape to use Arranger Studio"}
+    </div>
+    <div className="as-body" data-ui-mode={ui.mode} data-collapsed-mixer={!mixerOpen}>
+      <main className="as-center" aria-label={t("Chords and timeline")}>{center}</main>
+      <button type="button" className="as-mixer-tab" data-testid="toggle-mixer" aria-expanded={mixerOpen}
+        aria-label={t(mixerOpen ? "Hide Mixer" : "Show Mixer")} onClick={toggleMixer}>{t("Mixer")}</button>
+      {mixerOpen && <aside className="as-mixer-panel" aria-label={t("Mixer")}>
+        {layout === "medium" && <button type="button" data-testid="close-mixer" aria-label={t("Close")} onClick={toggleMixer}>✕</button>}
         {mixerPanel}
       </aside>}
     </div>
