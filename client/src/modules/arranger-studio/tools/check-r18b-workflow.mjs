@@ -349,7 +349,7 @@ try {
   await P.setViewportSize({ width: 1440, height: 900 });
   check("Desktop Header stays aligned across the 520px height boundary and in Pattern, Piano Roll and Arrangement");
   await P.waitForTimeout(600);
-  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metro", "Count-in"]; // R20G: the Metronome label is "Metro" (owner 17/12). R20H (owner 18/12): Record and Export are icon-only, so only the setting labels remain
+  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metronome", "Count-in"]; // R20J (owner 18/12) replaces R20G: the label is "Metronome" in full. R20G was: "Metro" (owner 17/12). R20H (owner 18/12): Record and Export are icon-only, so only the setting labels remain
   const labelsNow = async () => P.evaluate(() => [...document.querySelectorAll('[data-testid="arranger-studio"] .as-tlabel')].map(e => ({ text: e.textContent.trim(), shown: getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0 })));
   let labels = await labelsNow();
   for (const word of wantLabels) assert(labels.some(l => l.text === word && l.shown), `Transport label "${word}" is visible: ${JSON.stringify(labels)}`);

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { pairs } from "../studio/i18n";
 import { applyTipPolicy, explainedTerm, isInMenu, isLocked, isMenuOpen, tipsByTestId, type TipInfo } from "./tips";
 
 /**
@@ -135,5 +137,38 @@ describe("no tooltip in a menu (R20I, owner 17/12)", () => {
   it("isMenuOpen: true while a menu is in the page, false otherwise", () => {
     expect(isMenuOpen({ querySelector: () => ({}) } as unknown as ParentNode)).toBe(true);
     expect(isMenuOpen({ querySelector: () => null } as unknown as ParentNode)).toBe(false);
+  });
+});
+
+describe("tooltips that always explain their purpose (R20J, owner 18/12)", () => {
+  const always = (title: string, extra: Partial<TipInfo> = {}): TipInfo => ({ title, body: "Purpose.", keys: "Space", hold: true, always: true, ...extra });
+  it("shows purpose and key even for a plain word, and the reason is added only when locked", () => {
+    expect(applyTipPolicy(always("Play"), false)).toMatchObject({ title: "Play", body: "Purpose.", keys: "Space" });
+    expect(applyTipPolicy(always("Play"), false)?.off).toBeUndefined();
+    expect(applyTipPolicy(always("Quantize", { off: "Select a MIDI clip first." }), false)?.off).toBeUndefined();
+    expect(applyTipPolicy(always("Quantize", { off: "Select a MIDI clip first." }), true)?.off).toBe("Select a MIDI clip first.");
+    expect(applyTipPolicy(always("Quantize"), true)?.body).toBe("Purpose.");
+  });
+  it("still never inside a menu (R20I)", () => {
+    expect(applyTipPolicy(always("Play"), false, true)).toBeUndefined();
+  });
+  it("the same answer in English and in Vietnamese, for every pair of the dictionary", () => {
+    const wrong: string[] = [];
+    for (const [english, vietnamese] of pairs) {
+      for (const locked of [false, true]) {
+        const a = applyTipPolicy({ title: english, body: "b", off: "r", hold: true }, locked) !== undefined;
+        const b = applyTipPolicy({ title: vietnamese, body: "b", off: "r", hold: true }, locked) !== undefined;
+        if (a !== b) wrong.push(`${english} | ${vietnamese} (locked=${locked}): EN ${a}, VI ${b}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+  it("every Recording Editor tool, the grid, Quantize, Strength, Undo, Redo and Play / Pause / Stop / Record / Export carry data-tip-always, not a rule on screen words", () => {
+    const root = new URL("../studio/", import.meta.url);
+    const editor = readFileSync(new URL("RecordingEditor.tsx", root), "utf8");
+    const transport = readFileSync(new URL("TransportBar.tsx", root), "utf8");
+    expect(editor.match(/data-tip-always/g)?.length ?? 0).toBeGreaterThanOrEqual(6);
+    for (const id of ["play", "pause", "stop", "transport-export"]) expect(new RegExp(`data-testid="${id}"[^>]*data-tip-always`).test(transport), id).toBe(true);
+    expect(transport).toMatch(/data-tip-always="true" data-tip=\{recording/);
   });
 });

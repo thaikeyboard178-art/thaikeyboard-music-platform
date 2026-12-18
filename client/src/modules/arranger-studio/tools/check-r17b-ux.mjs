@@ -530,7 +530,7 @@ try {
 
   // ---- 5. Transport: groups, readouts, states --------------------------------------------------------------------------------------------------
   const labels = (await B.page.locator('[data-testid="studio-transport"] .as-tlabel').allInnerTexts()).map(text => text.trim().toLowerCase());
-  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metro", "count-in"]) assert(labels.includes(name), `transport has the setting label ${name}: ${labels.join(", ")}`); // R20G: the Metronome label is "Metro"; R20H (owner 18/12): Record and Export are icon-only, so there is no "recording" / "export" label any more
+  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metronome", "count-in"]) assert(labels.includes(name), `transport has the setting label ${name}: ${labels.join(", ")}`); // R20J (chủ dự án 18/12) replaces R20G: the label is "Metronome" in full, not "Metro". R20H (owner 18/12): Record and Export are icon-only, so there is no "recording" / "export" label any more
   for (const gone of ["recording", "export"]) assert(!labels.includes(gone), `R20H: the Transport has no word label ${gone}`);
   for (const sel of [".as-lcd-chord", ".as-lcd-pos", ".as-lcd-time"]) {
     const border = await B.page.locator(`[data-testid="studio-transport"] ${sel}`).evaluate(el => { const style = getComputedStyle(el); return { width: parseFloat(style.borderTopWidth), visible: el.getBoundingClientRect().width > 60 }; });
@@ -609,7 +609,8 @@ try {
   await hoverTip(B.page, B.page.locator('[data-tip="Snap to Grid"]').first()); // Snap is a listed term near the top (R20F: this is Snap, not Save)
   assert.equal(await tip(B.page).getAttribute("data-side"), "below", "near the top it opens below");
   // R20F: the one rule. Controls of type A that WORK show no bubble at all, not even their heading (Save, Play, Export, Tempo).
-  for (const id of ["save-project", "play", "transport-export", "tempo"]) {
+  // R20J (chủ dự án 18/12) replaces R20F for Play, Pause, Stop, Record and Export: they always explain their purpose and key (checked below); Save and Tempo stay silent.
+  for (const id of ["save-project", "tempo"]) {
     await B.page.mouse.move(2, 2);
     await B.page.waitForTimeout(100);
     const target = B.page.getByTestId(id).first();
@@ -618,6 +619,11 @@ try {
     await B.page.waitForTimeout(1200); // well past the ~0.4 s delay
     assert.equal(await B.page.locator('[role="tooltip"]').count(), 0, `hovering ${id} while it works shows no tooltip`);
     assert.equal(await target.getAttribute("title"), null, `${id} has no native title`);
+  }
+  for (const [id, keyText] of [["play", /Space/], ["transport-export", null]]) {
+    const hit = await hoverTip(B.page, B.page.getByTestId(id).first());
+    assert(hit.body.length > 5, `R20J: ${id} tooltip says its purpose: ${hit.text}`);
+    if (keyText) assert.match(hit.text, keyText, `R20J: ${id} tooltip shows its key`);
   }
   await B.page.mouse.move(2, 2);
   // moving between neighbouring controls is quick
@@ -798,7 +804,8 @@ try {
   const transportBox = await phoneP.page.getByTestId("studio-transport").boundingBox();
   const playBox = await phoneP.page.getByTestId("play").boundingBox();
   assert(playBox && playBox.y >= 0 && playBox.y + playBox.height <= 844 + 1, "phone: Play is inside the viewport");
-  assert(transportBox.height <= 844 * 0.34, `phone: the transport leaves most of the screen to the work (${Math.round(transportBox.height)}px)`);
+  const parts = await phoneP.page.evaluate(() => { const box = el => el ? Math.round(el.getBoundingClientRect().height) : -1; const tr = document.querySelector('[data-testid="studio-transport"]'); return { transport: box(tr), minH: getComputedStyle(tr).minHeight, seek: box(tr.querySelector(".as-seek")), row: box(tr.querySelector(".as-transport-row")), frames: [...tr.querySelectorAll(".as-frame")].map(box), note: box(tr.querySelector(".as-transport-note")) }; });
+  assert(transportBox.height <= 844 * 0.34, `phone: the transport leaves most of the screen to the work (${Math.round(transportBox.height)}px) ${JSON.stringify(parts)}`);
   const phoneReadouts = await phoneP.page.evaluate(() => ["now-chord", "now-position", "now-time"].map(id => { const el = document.querySelector(`[data-testid="${id}"]`); return { id, text: el.textContent, clipped: el.scrollWidth > el.clientWidth + 1 }; }));
   for (const item of phoneReadouts) assert(!item.clipped, `phone readout ${item.id} is not cut off: ${JSON.stringify(item)}`);
   await noOverflow(phoneP.page, "phone portrait (R17B)");

@@ -28,6 +28,9 @@ export function translate(lang: Lang, text: string, params?: Params): string {
   return params ? out.replace(/\{(\w+)\}/g, (whole, name: string) => name in params ? String(params[name]) : whole) : out;
 }
 
+/** The English of a text written in either language (the text itself when it is not in the dictionary). Used so that a rule that matches English words never depends on the language on screen. */
+export const toEnglish = (text: string): string => byText.get(text)?.[0] ?? text;
+
 export function readLang(raw: string | null | undefined): Lang { return raw === "vi" ? "vi" : "en"; }
 
 let current: Lang = "en";

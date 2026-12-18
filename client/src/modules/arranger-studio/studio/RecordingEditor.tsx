@@ -46,7 +46,8 @@ const tools = [
 type Tool = (typeof tools)[number];
 const icons = ["➤", "⊏⊐", "✂", "⛓", "⌫", "✎"];
 /** R20E: the short word shown next to each tool icon (the long description stays as the accessible name). */
-const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), "", tr("Glue", "Nối"), tr("Erase", "Xóa"), ""]; // R20H: ✂ Split and ✎ Draw are icon-only (owner, 18/12); the accessible name stays
+const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), tr("Split", "Cắt"), tr("Glue", "Nối"), tr("Erase", "Xóa"), tr("Draw", "Vẽ")];
+const toolNames = toolWords; // R20J (owner 18/12) replaces R20H here: every Recording Editor button shows a word again, ✂ Split and ✎ Draw included
 const tr = (en: string, vi: string) => (getLang() === "vi" ? vi : en);
 type Action = "copy" | "cut" | "paste" | "duplicate" | "delete" | "quantize";
 type Options = {
@@ -416,10 +417,24 @@ export function useRecordingEditor(o: Options) {
     tr("Erase clip", "Xóa clip"),
     tr("Draw MIDI clip", "Vẽ clip MIDI"),
   ];
+  // R20J (owner 18/12): every control here shows a word AND has a tooltip saying what it is for (with its key). The tooltip is recognised by `data-tip-always`,
+  // not by the English words on screen, so it is the same in English and in Vietnamese. A locked control says why instead.
+  const purposes = [
+    tr("Pick clips, drag them or drag their edges.", "Chọn clip, kéo clip hoặc kéo mép clip."),
+    tr("Select a span of time across the tracks.", "Chọn một đoạn thời gian xuyên qua các track."),
+    tr("Cut the selected clip in two at the cursor.", "Cắt clip đang chọn làm đôi tại con trỏ."),
+    tr("Join the selected clip to the next one.", "Nối clip đang chọn với clip kế tiếp."),
+    tr("Delete the clip you click.", "Xóa clip bạn bấm vào."),
+    tr("Drag across a MIDI track to draw a new clip.", "Kéo trên track MIDI để vẽ clip mới."),
+  ];
+  const noMidi = !selected.some(x => x.kind === "midi");
   const settings = (
     <>
       <select
-        aria-label="Grid"
+        aria-label={tr("Grid", "Lưới")}
+        data-tip-always="true"
+        data-tip={tr("Grid", "Lưới")}
+        data-tip-body={tr("The step that clips and notes snap to when you move or draw them.", "Bước mà clip và nốt bám vào khi bạn kéo hoặc vẽ.")}
         value={resolution}
         onChange={e => grid(e.target.value)}
       >
@@ -430,13 +445,23 @@ export function useRecordingEditor(o: Options) {
         ))}
       </select>
       <button
-        disabled={!selected.some(x => x.kind === "midi")}
+        disabled={noMidi}
+        data-tip-always="true"
+        data-tip={tr("Quantize", "Quantize")}
+        data-tip-body={tr("Moves the selected MIDI notes onto the grid, by the strength set beside it.", "Căn các nốt MIDI đang chọn vào lưới, theo độ mạnh đặt bên cạnh.")}
+        data-tip-keys={keyLabel("quantize") || undefined}
+        data-tip-off={noMidi ? tr("Select a MIDI clip first.", "Chọn một clip MIDI trước.") : undefined}
         onClick={() => action("quantize")}
       >
-        Quantize
+        {tr("Quantize", "Quantize")}
       </button>
       <input
-        aria-label="Quantize %"
+        aria-label={tr("Quantize %", "Quantize %")}
+        data-tip-always="true"
+        data-tip={tr("Strength", "Độ mạnh")}
+        data-tip-body={tr("How far Quantize pulls a note to the grid: 100 % puts it exactly on the grid, 0 % leaves it.", "Quantize kéo nốt về lưới bao nhiêu: 100 % là đúng lưới, 0 % là giữ nguyên.")}
+        data-tip-off={noMidi ? tr("Select a MIDI clip first.", "Chọn một clip MIDI trước.") : undefined}
+        disabled={noMidi}
         type="number"
         min={0}
         max={100}
@@ -451,31 +476,44 @@ export function useRecordingEditor(o: Options) {
       {tools.map((k, i) => (
         <button
           key={k}
-          data-icon={toolWords()[i] ? undefined : "true"}
+          data-testid={`re-${k}`}
           aria-label={labels[i]}
-          data-tip={toolWords()[i] ? labels[i] : undefined}
+          data-tip-always="true"
+          data-tip={toolWords()[i] || labels[i]}
+          data-tip-body={purposes[i]}
+          data-tip-keys={keyLabel(k) || undefined}
           aria-pressed={tool === k}
           onClick={() => pick(k)}
         >
-          <span aria-hidden="true">{icons[i]}</span>{toolWords()[i] ? " " + toolWords()[i] : ""}
+          <span aria-hidden="true">{icons[i]}</span>{" " + toolNames()[i]}
         </button>
       ))}
       {settings}
       <button
-        data-icon="true"
+        data-testid="re-undo"
         aria-label={t("Undo")}
+        data-tip-always="true"
+        data-tip={t("Undo")}
+        data-tip-body={tr("Takes back your last edit.", "Hoàn tác thao tác sửa vừa làm.")}
+        data-tip-keys={keyLabel("undo") || undefined}
+        data-tip-off={!o.undo ? tr("Nothing to undo.", "Chưa có gì để hoàn tác.") : undefined}
         disabled={!o.undo}
         onClick={o.undo}
       >
-        <span aria-hidden="true">↶</span>
+        <span aria-hidden="true">↶</span> {t("Undo")}
       </button>
       <button
-        data-icon="true"
+        data-testid="re-redo"
         aria-label={t("Redo")}
+        data-tip-always="true"
+        data-tip={t("Redo")}
+        data-tip-body={tr("Puts back the edit you just undid.", "Làm lại thao tác vừa hoàn tác.")}
+        data-tip-keys={keyLabel("redo") || undefined}
+        data-tip-off={!o.redo ? tr("Nothing to redo.", "Chưa có gì để làm lại.") : undefined}
         disabled={!o.redo}
         onClick={o.redo}
       >
-        <span aria-hidden="true">↷</span>
+        <span aria-hidden="true">↷</span> {t("Redo")}
       </button>
       {warning && <small role="status">{warning}</small>}
     </div>

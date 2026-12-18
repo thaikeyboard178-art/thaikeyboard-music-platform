@@ -5,7 +5,7 @@
  * R19 editing commands are dispatched by selection and editor focus.
  */
 
-export const commandIds = ["selectTool","rangeTool","splitTool","glueTool","eraseTool","drawTool","quantize","undo","redo","redoAlt","play", "home", "record", "loop", "metronome", "mute", "solo", "save", "copy", "cut", "paste", "duplicate", "delete", "snap", "zoomIn", "zoomOut", "mixer"] as const;
+export const commandIds = ["selectTool","rangeTool","splitTool","glueTool","eraseTool","drawTool","quantize","undo","redo","redoAlt","play", "pause", "stop", "home", "record", "loop", "metronome", "mute", "solo", "save", "copy", "cut", "paste", "duplicate", "delete", "snap", "zoomIn", "zoomOut", "mixer"] as const;
 export type CommandId = (typeof commandIds)[number];
 
 export interface CommandInfo {
@@ -31,6 +31,10 @@ export const commands: readonly CommandInfo[] = [
   { id: "redo", label: "Redo", group: "Edit", defaultKey: "Ctrl+Shift+Z" },
   { id: "redoAlt", label: "Redo (alternate)", group: "Edit", defaultKey: "Ctrl+Y" },
   { id: "play", label: "Play / Stop", group: "Transport", defaultKey: "Space" },
+  // R20J (owner 18/12): their own keys. Shift+Space pauses / resumes where it stopped; Shift+Home stops and returns to the start. Shift+Home: Home already means "go to start",
+  // the browser keeps no use for it, no Studio command or typing key shares it, and it is easy to find next to Home.
+  { id: "pause", label: "Pause / Resume", group: "Transport", defaultKey: "Shift+Space" },
+  { id: "stop", label: "Stop and Return to Start", group: "Transport", defaultKey: "Shift+Home" },
   { id: "home", label: "Return to Start", group: "Transport", defaultKey: "Home" },
   { id: "record", label: "Record", group: "Transport", defaultKey: "R" },
   { id: "loop", label: "Loop", group: "Transport", defaultKey: "L" },
@@ -128,6 +132,32 @@ export function isTypingTarget(target: unknown): boolean {
   if (tag === "INPUT") return !["checkbox", "radio", "button", "range", "submit", "reset"].includes((element.type ?? "text").toLowerCase());
   return false;
 }
+
+/**
+ * R20J (owner 18/12): Space is ALWAYS a transport key, whichever button has the focus. Only a box where text is typed takes it
+ * (text, search, email, password… inputs, text areas, editable content). Number boxes (Tempo, Transpose), sliders, selects and buttons do not.
+ */
+export function isTextTarget(target: unknown): boolean {
+  const element = target as { tagName?: string; isContentEditable?: boolean; type?: string } | null;
+  if (!element || typeof element !== "object") return false;
+  if (element.isContentEditable) return true;
+  const tag = element.tagName?.toUpperCase();
+  if (tag === "TEXTAREA") return true;
+  if (tag === "INPUT") return !["checkbox", "radio", "button", "range", "submit", "reset", "number", "color", "file"].includes((element.type ?? "text").toLowerCase());
+  return false;
+}
+
+/** Edit ▸ Preferences ▸ Space key: (a) stop and return to the start (the old behaviour, default); (b) pause where it is, then resume from there. */
+export type SpaceMode = "stop" | "pause";
+export const spaceModeStorageKey = "thaikeyboard.arranger-studio.space-mode.v1";
+export const readSpaceMode = (raw: string | null | undefined): SpaceMode => (raw === "pause" ? "pause" : "stop");
+/** What the Space key does for a given player phase. */
+export function spaceAction(mode: SpaceMode, phase: "stopped" | "loading" | "playing" | "paused"): "play" | "stop" | "pause" {
+  if (phase === "playing" || phase === "loading") return mode === "pause" ? "pause" : "stop";
+  return "play";
+}
+/** What Shift+Space (Pause / Resume) does: pause while playing, play (resume from the pause point) otherwise. */
+export const pauseAction = (phase: "stopped" | "loading" | "playing" | "paused"): "play" | "pause" => (phase === "playing" || phase === "loading" ? "pause" : "play");
 
 /** A press while an input method (IME) is composing text, or an auto-repeat that is not allowed. */
 export const isComposing = (event: KeyLike) => event.isComposing === true || event.keyCode === 229;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assign, commandForEvent, commandIds, commands, comboOf, conflictsOf, defaultKeys, formatCombo, isTypingTarget, keyMapOf, readOverrides, resetOne, steal, type CommandId, type KeyLike } from "./keys";
+import { assign, commandForEvent, commandIds, commands, comboOf, conflictsOf, defaultKeys, formatCombo, isTextTarget, isTypingTarget, keyMapOf, pauseAction, readOverrides, readSpaceMode, resetOne, spaceAction, steal, type CommandId, type KeyLike } from "./keys";
 
 const press = (key: string, extra: Partial<KeyLike> = {}): KeyLike => ({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...extra });
 const all = new Set<CommandId>(commandIds);
@@ -70,5 +70,46 @@ describe("Key Commands", () => {
     expect(formatCombo("Ctrl+S", true)).toBe("⌘S");
     expect(formatCombo("Plus")).toBe("+");
     expect(formatCombo("")).toBe("");
+  });
+});
+
+describe("Space and the own Pause / Stop keys (R20J, owner 18/12)", () => {
+  it("Pause is Shift+Space and Stop is Shift+Home by default, and no two commands share a key", () => {
+    expect(defaultKeys.pause).toBe("Shift+Space");
+    expect(defaultKeys.stop).toBe("Shift+Home");
+    expect(conflictsOf(defaultKeys)).toEqual([]);
+    expect(commandForEvent(press(" ", { shiftKey: true }), defaultKeys, all, free)).toBe("pause");
+    expect(commandForEvent(press("Home", { shiftKey: true }), defaultKeys, all, free)).toBe("stop");
+    expect(commandForEvent(press(" "), defaultKeys, all, free)).toBe("play");
+    expect(commandForEvent(press("Home"), defaultKeys, all, free)).toBe("home");
+  });
+  it("they can be changed, with a conflict check", () => {
+    const changed = assign({}, "pause", "J");
+    expect(changed.ok).toBe(true);
+    if (changed.ok) { expect(keyMapOf(changed.overrides).pause).toBe("J"); expect(commandForEvent(press("j"), keyMapOf(changed.overrides), all, free)).toBe("pause"); }
+    expect(assign({}, "stop", "Space")).toMatchObject({ ok: false, reason: "conflict", with: "play" });
+  });
+  it("Space is a transport key everywhere except a box where text is typed", () => {
+    const el = (tagName: string, type?: string) => ({ tagName, type }) as unknown;
+    for (const text of ["text", "search", "email", "password", "url", "tel"]) expect(isTextTarget(el("INPUT", text)), text).toBe(true);
+    expect(isTextTarget(el("TEXTAREA"))).toBe(true);
+    expect(isTextTarget({ tagName: "DIV", isContentEditable: true })).toBe(true);
+    for (const type of ["number", "range", "checkbox", "radio", "button"]) expect(isTextTarget(el("INPUT", type)), type).toBe(false);
+    for (const tag of ["BUTTON", "SELECT", "A", "DIV"]) expect(isTextTarget(el(tag)), tag).toBe(false);
+    // the generic key rule still holds back every key while typing, and while a dialog is open
+    expect(commandForEvent(press(" "), defaultKeys, all, { typing: true, dialogOpen: false })).toBeUndefined();
+    expect(commandForEvent(press(" "), defaultKeys, all, { typing: false, dialogOpen: true })).toBeUndefined();
+  });
+  it("the Space option: (a) stop and return, (b) pause and resume; Shift+Space always pauses / resumes", () => {
+    expect(readSpaceMode(null)).toBe("stop");
+    expect(readSpaceMode("pause")).toBe("pause");
+    expect(readSpaceMode("nonsense")).toBe("stop");
+    expect(spaceAction("stop", "playing")).toBe("stop");
+    expect(spaceAction("pause", "playing")).toBe("pause");
+    for (const mode of ["stop", "pause"] as const) for (const phase of ["stopped", "paused"] as const) expect(spaceAction(mode, phase), `${mode}/${phase}`).toBe("play");
+    expect(pauseAction("playing")).toBe("pause");
+    expect(pauseAction("loading")).toBe("pause");
+    expect(pauseAction("paused")).toBe("play");
+    expect(pauseAction("stopped")).toBe("play");
   });
 });

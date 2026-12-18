@@ -58,8 +58,8 @@ import { useAudioInput } from "./use-audio-input";
 import { EditorPane, LangButton, ModeSwitch, ThemeButton, useUiPrefs, WorkTabs, type WorkTab } from "./workstation";
 import { useMidiInputs } from "./use-midi";
 import { t, useLang } from "./i18n";
-import { commandForEvent, commands as keyCommands, isTypingTarget, type CommandId } from "./keys";
-import { getOverrides, keyLabel, saveOverrides, useKeyMap } from "./key-store";
+import { commandForEvent, commands as keyCommands, isComposing, isTextTarget, isTypingTarget, pauseAction, spaceAction, type CommandId } from "./keys";
+import { getOverrides, getSpaceMode, keyLabel, saveOverrides, useKeyMap } from "./key-store";
 import { KeyCommandsDialog } from "./KeyCommandsDialog";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { UserGuide } from "./UserGuide";
@@ -1406,7 +1406,12 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   // A command is available only when the feature behind it works right now; a key with no working feature does nothing.
   const keyActions: Partial<Record<CommandId, () => void>> = {};
   if (project) {
-    if (busyPlayer || (!!score && !reason && !rec)) keyActions.play = () => { if (snapshot.phase === "playing" || snapshot.phase === "loading") stop(); else play(); };
+    if (busyPlayer || (!!score && !reason && !rec)) {
+      // R20J (owner 18/12): Space follows Preferences ▸ Space key: (a) stop and return to the start, (b) pause where it is and resume from there.
+      keyActions.play = () => { const what = spaceAction(getSpaceMode(), snapshot.phase); if (what === "stop") stop(); else if (what === "pause") pause(); else play(); };
+      keyActions.pause = () => { if (pauseAction(snapshot.phase) === "pause") pause(); else play(); };
+      keyActions.stop = () => stop();
+    }
     if (!rec) keyActions.home = () => seek(0);
     keyActions.metronome = () => edit(current => ({ ...current, metronome: !current.metronome }));
     keyActions.loop = () => edit(current => ({ ...current, loop: current.loop.mode === "off" ? { mode: "song" } : { mode: "off" } }));
@@ -1436,16 +1441,33 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     const onKey = (event: KeyboardEvent) => {
       const state = keyState.current;
       const target = event.target as HTMLElement | null;
+      const space = event.key === " ";
+      // R20J (owner 18/12): Space is ALWAYS a transport key, whichever button has the focus (Mixer Mute / Solo, a track header, the Transport …). Only a box where
+      // text is typed keeps it as a character; a menu, a popover or a dialog that has the focus keeps it for its own items. Number boxes and sliders do not.
+      const inside = !!target?.closest?.("[role='menu'], [role='menubar'], [role='dialog'], [role='listbox'], [role='option']");
+      if (space) {
+        swallowSpaceUp = false;
+        if (isTextTarget(target) || inside || state.dialogOpen || isComposing(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+        event.preventDefault(); // the browser would press the focused button on Space
+        swallowSpaceUp = true;
+        const id = commandForEvent(event, state.keyMap, new Set(Object.keys(state.keyActions) as CommandId[]), { typing: false, dialogOpen: false });
+        if (id) state.keyActions[id]?.();
+        return;
+      }
       const typing = isTypingTarget(target);
-      // A focused button, link or menu item is already activated by Space and Enter: the Studio does not take those from it.
-      const activating = (event.key === " " || event.key === "Enter") && !!target?.closest?.("button, a[href], summary, [role='menuitem'], [role='menuitemradio'], [role='option'], [role='tab'], [role='slider'], input[type='range'], input[type='checkbox'], input[type='radio']");
+      // A focused button, link or menu item is already activated by Enter: the Studio does not take it from it.
+      const activating = event.key === "Enter" && !!target?.closest?.("button, a[href], summary, [role='menuitem'], [role='menuitemradio'], [role='option'], [role='tab'], [role='slider'], input[type='range'], input[type='checkbox'], input[type='radio']");
       const id = commandForEvent(event, state.keyMap, new Set(Object.keys(state.keyActions) as CommandId[]), { typing: typing || activating, dialogOpen: state.dialogOpen });
       if (!id) return;
       event.preventDefault();
       state.keyActions[id]?.();
     };
+    let swallowSpaceUp = false;
+    // A button is clicked when Space is RELEASED: this stops that too, for the press the Studio took.
+    const onKeyUp = (event: KeyboardEvent) => { if (event.key === " " && swallowSpaceUp) { swallowSpaceUp = false; event.preventDefault(); } };
+    window.addEventListener("keyup", onKeyUp);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKeyUp); };
   }, []);
 
   const needProject = "Chưa có dự án. Chọn File ▸ Load Style để bắt đầu.";

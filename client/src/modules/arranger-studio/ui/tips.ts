@@ -9,6 +9,8 @@
  * `keys` appears only where the control really has that shortcut. `off` says why the control cannot be used when it is disabled (a
  * control may also carry its own reason in `data-tip-off` or, as before R17B, in its `title`).
  */
+import { toEnglish } from "../studio/i18n";
+
 export interface TipInfo {
   readonly title: string;
   readonly body?: string;
@@ -16,6 +18,8 @@ export interface TipInfo {
   readonly off?: string;
   /** May a long press show it on a touch screen? False for sliders and other controls that are dragged. */
   readonly hold: boolean;
+  /** R20J: a control that always explains its purpose (and its key): Recording Editor tools, Play / Pause / Stop / Record / Export. Set by `data-tip-always`, never by the words on screen. */
+  readonly always?: boolean;
 }
 type Entry = Omit<TipInfo, "hold">;
 
@@ -82,6 +86,9 @@ function rawTip(element: HTMLElement): TipInfo | undefined {
   }
   const hold = !noHold(element);
   const explicit = element.getAttribute("data-tip");
+  // R20J (owner 18/12): recognised by the attribute, so the tooltip is the same whatever language the words are in.
+  if (explicit && element.hasAttribute("data-tip-always"))
+    return { title: explicit, body: element.getAttribute("data-tip-body") ?? undefined, keys: element.getAttribute("data-tip-keys") ?? undefined, off: element.getAttribute("data-tip-off") ?? undefined, hold: true, always: true };
   const testId = element.getAttribute("data-testid") ?? "";
   const fromId = tipsByTestId[testId];
   const old = element.getAttribute("data-tip-legacy") ?? undefined;
@@ -142,7 +149,9 @@ export const isMenuOpen = (root: ParentNode = globalThis.document): boolean =>
  */
 export function applyTipPolicy(info: TipInfo | undefined, locked = false, inMenu = false): TipInfo | undefined {
   if (!info || inMenu) return undefined; // R20I: nothing in a menu has a tooltip, reason (A) and term (B) included; a locked menu item is only dimmed
-  const term = explainedTerm.test(info.title.trim());
+  // R20J (owner 18/12, replaces "Play / Stop have no tooltip" of R20F for these controls): purpose + key; when locked, the reason is added.
+  if (info.always) return locked && info.off ? { title: info.title, body: info.body, keys: info.keys, off: info.off, hold: info.hold, always: true } : { title: info.title, body: info.body, keys: info.keys, hold: info.hold, always: true };
+  const term = explainedTerm.test(toEnglish(info.title.trim())); // R20J: matched on the English of the title, so Vietnamese on screen gives the same answer
   if (locked) {
     if (term) return info;
     return info.off ? { title: info.title, off: info.off, hold: info.hold } : undefined;

@@ -758,10 +758,9 @@ try {
     await page.locator('[data-lane="rec"] [data-testid="clip"]').first().waitFor({ timeout: 15000 });
     await page.locator('[data-lane="rec"] [data-testid="clip"]').first().dblclick();
     await page.getByTestId("recording-tools").waitFor({ timeout: 15000 });
-    // R20H (owner, 18/12): only the hard-to-read tools keep a word (Select, Range, Glue, Erase); Split ✂, Draw ✎, Undo ↶, Redo ↷ are icon-only with an aria-label
-    const words = await page.evaluate(() => [...document.querySelectorAll('[data-testid="recording-tools"] button')].map(b => ({ icon: b.hasAttribute("data-icon"), n: (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length, name: (b.getAttribute("aria-label") ?? "").length })));
-    assert(words.every(b => b.icon ? b.n === 0 && b.name > 0 : b.n >= 3), `R20H: icon-only tools carry no word and a name; the others keep a word: ${JSON.stringify(words)}`);
-    assert.equal(words.filter(b => b.icon).length, 4, "R20H: exactly Split, Draw, Undo and Redo are icon-only");
+    // R20J (owner, 18/12) replaces R20H here: EVERY Recording Editor button shows a word again (Split, Draw, Undo and Redo included) and has a name
+    const words = await page.evaluate(() => [...document.querySelectorAll('[data-testid="recording-tools"] button')].map(b => ({ n: (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length, name: (b.getAttribute("aria-label") ?? "").length })));
+    assert(words.length >= 8 && words.every(b => b.n >= 3), `R20J: every Recording Editor button shows a word: ${JSON.stringify(words)}`);
     const labels = (await page.getByTestId("recording-tools").locator("button").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim());
     for (const [width, height] of [[1440, 900], [1024, 768], [390, 844]]) {
       await page.setViewportSize({ width, height });
@@ -783,12 +782,17 @@ try {
       });
       assert(fit.page <= 1, `no sideways page scroll at ${width}px (${fit.page})`);
       { // R20H: icon buttons are big enough to hit (32 px on a desktop, 40 px on a phone / touch) and the Transport labels are not cut
-        const sizes = await page.evaluate(() => [...document.querySelectorAll('[data-icon], [data-testid="record"], [data-testid="transport-export"], [data-testid="play"], [data-testid="pause"], [data-testid="stop"], [data-testid="theme-toggle"], [data-testid^="track-menu-"]')].filter(b => b.offsetParent).map(b => { const rect = b.getBoundingClientRect(); return { id: b.getAttribute("data-testid") ?? b.getAttribute("aria-label"), w: Math.round(rect.width), h: Math.round(rect.height) }; }));
+        const sizes = await page.evaluate(() => [...document.querySelectorAll('[data-testid="record"], [data-testid="transport-export"], [data-testid="play"], [data-testid="pause"], [data-testid="stop"], [data-testid="theme-toggle"], [data-testid^="track-menu-"]')].filter(b => b.offsetParent).map(b => { const rect = b.getBoundingClientRect(); return { id: b.getAttribute("data-testid") ?? b.getAttribute("aria-label"), w: Math.round(rect.width), h: Math.round(rect.height) }; }));
         const need = width <= 600 ? 40 : 32;
-        assert(sizes.length >= 8, `R20H: found the icon buttons at ${width}px: ${JSON.stringify(sizes)}`);
+        assert(sizes.length >= 6, `R20H: found the icon buttons at ${width}px: ${JSON.stringify(sizes)}`);
         assert(sizes.every(b => b.w >= need && b.h >= need), `R20H: every icon-only button is at least ${need}x${need}px at ${width}px: ${JSON.stringify(sizes.filter(b => b.w < need || b.h < need))}`);
-        const cut = await page.evaluate(() => { const box = document.querySelector(".as-controls")?.getBoundingClientRect(); return [...document.querySelectorAll(".as-controls .as-tlabel")].filter(l => l.offsetParent).map(l => { const rect = l.getBoundingClientRect(); return { text: l.textContent, top: Math.round(rect.top - box.top), bottom: Math.round(box.bottom - rect.bottom), left: Math.round(rect.left - box.left) }; }).filter(l => l.top < 0 || l.bottom < 0 || l.left < 0 || l.top + l.bottom < 0); });
-        if (width >= 1280) assert.deepEqual(cut, [], `R20H: no Transport label is cut at ${width}px`);
+        const cut = await page.evaluate(() => { return [...document.querySelectorAll(".as-frame .as-tlabel")].filter(l => l.offsetParent).map(l => { const box = l.closest(".as-frame").getBoundingClientRect(); const rect = l.getBoundingClientRect(); return { text: l.textContent, top: Math.round(rect.top - box.top), bottom: Math.round(box.bottom - rect.bottom), left: Math.round(rect.left - box.left) }; }).filter(l => l.top < 0 || l.bottom < 0 || l.left < 0 || l.top + l.bottom < 0); });
+        assert.deepEqual(cut, [], `R20J: no Transport label is cut at ${width}px`);
+        const frames = await page.evaluate(() => [...document.querySelectorAll(".as-transport .as-frame")].map(f => { const r = f.getBoundingClientRect(); return { id: f.getAttribute("data-testid"), x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), over: f.scrollWidth - f.clientWidth, row: document.querySelector(".as-transport-row").scrollWidth - document.querySelector(".as-transport-row").clientWidth }; }));
+        assert.equal(frames.length, 3, "R20J: the Transport has three frames");
+        assert(frames.every(f => f.over <= 1 && f.row <= 1), `R20J: nothing scrolls sideways inside the Transport at ${width}px: ${JSON.stringify(frames)}`);
+        if (width >= 1280) assert(Math.max(...frames.map(f => f.y)) - Math.min(...frames.map(f => f.y)) <= 12, `R20J: three frames on one row at ${width}px: ${JSON.stringify(frames)}`);
+        (report.observations.r20jFrames ??= {})[width] = frames;
         (report.observations.r20hIconSizes ??= {})[width] = sizes;
       }
       assert(fit.bar <= 1, `the Recording Editor toolbar does not overflow at ${width}px (${fit.bar})`);
@@ -803,7 +807,7 @@ try {
       assert(pageOverflow <= 1, `no sideways page scroll at ${width}px with the Chord Track in view (${pageOverflow})`);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    check("R20H · Recording Editor: Split, Draw, Undo and Redo are icon-only, Select / Range / Glue / Erase keep their word; icon buttons are 32 px (40 px on a phone); Transport labels not cut; toolbar and page do not overflow sideways at 1440, 1024 and 390 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
+    check("R20J · Recording Editor: every button shows a word; icon buttons are 32 px (40 px on a phone); Transport labels not cut; toolbar and page do not overflow sideways at 1440, 1024 and 390 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
   });
   await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();
@@ -927,6 +931,157 @@ try {
       return { state: context.state, baseLatency: context.baseLatency, outputLatency: context.outputLatency, stamp: { contextTime: stamp.contextTime, performanceTime: stamp.performanceTime }, currentTime: context.currentTime, sinkId: typeof context.sinkId };
     });
     check("R20F · Output latency reported by this browser (headless: no real sound card)", JSON.stringify(report.observations.r20fLatency));
+  });
+  // R20J (owner 18/12): Recording Editor + Transport tooltips (EN and VI), Space is always the Transport key, Space option (a)/(b), own Pause / Stop keys.
+  await deviceCase("r20j-space-tips", "keyboard", undefined, async page => {
+    const phase = () => page.getByTestId("studio-transport").getAttribute("data-phase");
+    const waitPhase = want => page.waitForFunction(w => document.querySelector('[data-testid="studio-transport"]')?.getAttribute("data-phase") === w, want, { timeout: 20000, polling: 20 });
+    // the position reads "Bar 3 : Beat 2" in English and "Ô nhịp 3 : Phách 2" in Vietnamese: the first number is the bar
+    const bar = async () => Number(/(\d+)/.exec(await position(page))?.[1] ?? 0);
+    const waitBarAtLeast = (n, beat = 1) => page.waitForFunction(([b, k]) => { const m = /(\d+)\D+(\d+)/.exec(document.querySelector('[data-testid="now-position"]')?.textContent ?? ""); return !!m && (Number(m[1]) > b || (Number(m[1]) === b && Number(m[2]) >= k)); }, [n, beat], { timeout: 30000, polling: 10 });
+    const tipBox = page.getByTestId("tooltip");
+    const hoverTip = async locator => {
+      await page.mouse.move(2, 2); await page.waitForTimeout(120);
+      await locator.hover({ force: true });
+      await tipBox.waitFor({ state: "visible", timeout: 5000 });
+      return { text: (await tipBox.innerText()).replace(/\s+/g, " ").trim(), body: (await tipBox.locator(".as-tip-body").innerText().catch(() => "")).trim(), keys: (await tipBox.getByTestId("tooltip-keys").innerText().catch(() => "")).trim() };
+    };
+    await page.getByTestId("add-midi-track").click();
+    await page.locator('[data-testid^="arm-"]').first().click();
+    await page.waitForFunction(() => !document.querySelector('[data-testid="record"]')?.hasAttribute("disabled"), null, { timeout: 15000 });
+    await page.getByTestId("record").click();
+    await waitForBar(page, 1, 2);
+    await page.evaluate(() => window.__midiSend([0x90, 60, 100]));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => window.__midiSend([0x80, 60, 0]));
+    await page.getByTestId("stop").click();
+    await page.locator('[data-lane="rec"] [data-testid="clip"]').first().waitFor({ timeout: 15000 });
+    await page.locator('[data-lane="rec"] [data-testid="clip"]').first().dblclick();
+    await page.getByTestId("recording-tools").waitFor({ timeout: 15000 });
+    const tools = page.getByTestId("recording-tools");
+    const editorTargets = () => [
+      ...["selectTool", "rangeTool", "splitTool", "glueTool", "eraseTool", "drawTool"].map(id => [id, page.getByTestId(`re-${id}`)]),
+      ["grid", tools.locator("select").first()], ["quantize", tools.locator("button").filter({ hasText: /Quantize/ }).first()], ["strength", tools.locator('input[type="number"]').first()],
+      ["undo", page.getByTestId("re-undo")], ["redo", page.getByTestId("re-redo")],
+    ];
+    const seen = {};
+    for (const lang of ["en", "vi"]) {
+      await page.getByTestId(`lang-${lang}`).click();
+      await page.waitForTimeout(300);
+      // (a) every Recording Editor control says what it is for, in both languages (recognised by data-tip-always, not by the words on screen)
+      for (const [id, locator] of editorTargets()) {
+        const got = await hoverTip(locator);
+        assert(got.body.length > 8, `${lang}: Recording Editor "${id}" has a tooltip with its purpose: ${got.text}`);
+        (seen[id] ??= {})[lang] = got;
+        if (/Tool$/.test(id)) assert(got.keys.length > 0, `${lang}: ${id} tooltip shows its key`);
+      }
+      assert((await hoverTip(page.getByTestId("re-redo"))).text.length > 0);
+      // (b) Play / Pause / Stop show their keys
+      for (const [id, key] of [["play", "Space"], ["pause", "Shift+Space"], ["stop", "Shift+Home"]]) {
+        const got = await hoverTip(page.getByTestId(id));
+        assert(got.keys === key || got.text.includes(key), `${lang}: ${id} tooltip shows ${key}: ${got.text}`);
+        assert(got.body.length > 8, `${lang}: ${id} tooltip says its purpose`);
+      }
+      assert((await hoverTip(page.getByTestId("record"))).keys === "R", `${lang}: Record tooltip shows R`);
+      assert((await hoverTip(page.getByTestId("transport-export"))).body.length > 8, `${lang}: Export tooltip says its purpose`);
+      await page.mouse.move(2, 2);
+      // (c) after pressing Solo in the Mixer, Space is still the Transport key and Solo does not change
+      const solo = page.getByTestId("studio-mixer").locator("button.as-solo").first();
+      await solo.click();
+      assert.equal(await solo.getAttribute("aria-pressed"), "true");
+      await page.keyboard.press("Space");
+      await waitPhase("playing");
+      assert.equal(await solo.getAttribute("aria-pressed"), "true", `${lang}: Space after Solo played the music and left Solo as it was`);
+      await page.keyboard.press("Space");
+      await waitPhase("stopped");
+      assert.equal(await solo.getAttribute("aria-pressed"), "true", `${lang}: Solo unchanged after Space stopped it`);
+      await solo.click();
+      // (d) Mute on a track header, then Space
+      const mute = page.locator('[data-testid^="mute-"]').first();
+      await mute.click();
+      assert.equal(await mute.getAttribute("aria-pressed"), "true");
+      await page.keyboard.press("Space");
+      await waitPhase("playing");
+      assert.equal(await mute.getAttribute("aria-pressed"), "true", `${lang}: Space after Mute played the music and left Mute as it was`);
+      await page.keyboard.press("Space");
+      await waitPhase("stopped");
+      await mute.click();
+      // (e) typing in the project name: Space is a space, the music does not start
+      const title = page.getByTestId("project-title");
+      await title.click();
+      await page.keyboard.press("End");
+      const before = await title.inputValue();
+      await page.keyboard.type(" x y");
+      assert.equal(await title.inputValue(), before + " x y", `${lang}: Space typed a space in the project name`);
+      assert.equal(await phase(), "stopped", `${lang}: typing a space did not start the music`);
+      await title.fill(before);
+      // a number box (Tempo) does not take Space: it is the Transport key there
+      await page.getByTestId("tempo").focus();
+      await page.keyboard.press("Space");
+      await waitPhase("playing");
+      await page.keyboard.press("Space");
+      await waitPhase("stopped");
+      // (f) option (a): Space stops and returns to the start
+      await page.getByTestId("play").click();
+      await waitPhase("playing");
+      await waitBarAtLeast(1, 2);
+      await page.keyboard.press("Space");
+      await waitPhase("stopped");
+      assert.equal(await bar(), 1, `${lang}: option (a): Space stopped and went back to the start (${await position(page)})`);
+      // option (b): Space pauses where it is, the next Space continues from there
+      await menuItem(page, "menu-preferences");
+      await page.getByTestId("pref-space-pause").check();
+      await page.getByTestId("preferences-done").click();
+      await page.keyboard.press("Space");
+      await waitPhase("playing");
+      await waitBarAtLeast(2, 1);
+      await page.keyboard.press("Space");
+      await waitPhase("paused");
+      const pausedBar = await bar();
+      assert(pausedBar >= 2, `${lang}: option (b): paused at bar ${pausedBar}, not at the start`);
+      await page.waitForTimeout(500);
+      assert.equal(await bar(), pausedBar, `${lang}: option (b): it stays where it paused`);
+      await page.keyboard.press("Space");
+      await waitPhase("playing");
+      assert(await bar() >= pausedBar, `${lang}: option (b): the next Space continues from bar ${pausedBar}, now ${await position(page)}`);
+      // (g) own keys: Shift+Space pauses / resumes, Shift+Home stops and returns to the start
+      await page.keyboard.press("Shift+Space");
+      await waitPhase("paused");
+      await page.keyboard.press("Shift+Space");
+      await waitPhase("playing");
+      await page.keyboard.press("Shift+Home");
+      await waitPhase("stopped");
+      assert.equal(await bar(), 1, `${lang}: Shift+Home stopped and returned to the start`);
+      await menuItem(page, "menu-preferences");
+      await page.getByTestId("pref-space-stop").check();
+      await page.getByTestId("preferences-done").click();
+      // keys can be changed in Key Commands, with a conflict check
+      await menuItem(page, "menu-key-commands");
+      await page.getByTestId("key-set-pause").click();
+      await page.keyboard.press("J");
+      assert.match(await page.getByTestId("key-row-pause").innerText(), /\bJ\b/, `${lang}: Pause key changed to J`);
+      await page.getByTestId("key-set-stop").click();
+      await page.keyboard.press("J");
+      await page.getByTestId("keys-message").waitFor({ timeout: 3000 });
+      await page.keyboard.press("Escape");
+      await page.getByTestId("keys-done").click();
+      await page.keyboard.press("Space");
+      await waitPhase("playing");
+      await page.keyboard.press("Shift+Space");
+      await page.waitForTimeout(300);
+      assert.equal(await phase(), "playing", `${lang}: the old Pause key does nothing after it was changed`);
+      await page.keyboard.press("J");
+      await waitPhase("paused");
+      await page.keyboard.press("Shift+Home");
+      await waitPhase("stopped");
+      await menuItem(page, "menu-key-commands");
+      await page.getByTestId("keys-reset-all").click();
+      await page.getByTestId("keys-done").click();
+    }
+    for (const id of Object.keys(seen)) assert.notEqual(seen[id].en.body, seen[id].vi.body, `the tooltip of ${id} is translated`);
+    await page.getByTestId("lang-en").click();
+    report.observations.r20jTips = Object.fromEntries(Object.entries(seen).map(([id, v]) => [id, { en: v.en.text, vi: v.vi.text }]));
+    check("R20J · Recording Editor tooltips (purpose, key, lock reason) in EN and VI; Play / Pause / Stop / Record / Export tooltips with keys; Space is always the Transport key (after Solo, after Mute, in a number box) except in a text box; Space option (a) stop / (b) pause; Shift+Space and Shift+Home; keys changeable with a conflict check", `${Object.keys(seen).length} editor controls × 2 languages`);
   });
   assert.deepEqual(report.consoleErrors, [], "no console errors");
   check("No console errors in any browser", `${report.ignoredConsole.length} network notes ignored`);
