@@ -349,7 +349,7 @@ try {
   await P.setViewportSize({ width: 1440, height: 900 });
   check("Desktop Header stays aligned across the 520px height boundary and in Pattern, Piano Roll and Arrangement");
   await P.waitForTimeout(600);
-  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metronome", "Count-in", "Export"];
+  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metro", "Count-in", "Export"]; // R20G: the Metronome label is "Metro" (owner decision 17/12)
   const labelsNow = async () => P.evaluate(() => [...document.querySelectorAll('[data-testid="arranger-studio"] .as-tlabel')].map(e => ({ text: e.textContent.trim(), shown: getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0 })));
   let labels = await labelsNow();
   for (const word of wantLabels) assert(labels.some(l => l.text === word && l.shown), `Transport label "${word}" is visible: ${JSON.stringify(labels)}`);
@@ -360,7 +360,7 @@ try {
   for (const word of wantLabels) assert(labels.some(l => l.text === word && l.shown), `Transport label "${word}" survives a resize: ${JSON.stringify(labels)}`);
   await P.setViewportSize({ width: 1440, height: 900 });
   await P.waitForTimeout(400);
-  check("Transport labels (Chord, Position, Time, Tempo, Transpose, Loop, Metronome, Count-in, Record, Export) are always visible, also after a resize", labels.map(l => l.text).join(" · "));
+  check("Transport labels (Chord, Position, Time, Tempo, Transpose, Loop, Metro, Count-in, Record, Export) are always visible, also after a resize", labels.map(l => l.text).join(" · "));
   await shot(P, "r18b-01-studio-dark-en");
 
   // ==== B. The first-open layout problem: reproduction attempts (cold load, reload, cache disabled, slow network) ========================

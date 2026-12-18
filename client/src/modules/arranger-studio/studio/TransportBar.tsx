@@ -108,7 +108,7 @@ export function TransportBar(props: TransportBarProps) {
             <select aria-label={t("Loop mode")} data-testid="loop-mode" data-tip-keys={keyLabel("loop") || undefined} value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
               <option value="off">{t("Off")}</option><option value="song">{t("Song")}</option>
               <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ? t("Section: {name}", { name: props.loopSectionLabel }) : t("Selected Section")}</option></select></div>
-          <div className="as-tgroup as-tg-metro"><span className="as-tlabel">{t("Metronome")}</span>
+          <div className="as-tgroup as-tg-metro"><span className="as-tlabel">{t("Metro")}</span>
             <button type="button" className="as-toggle" aria-pressed={props.metronome} data-testid="metronome" data-tip-keys={keyLabel("metronome") || undefined} onClick={() => props.onMetronome(!props.metronome)}>{props.metronome ? t("On") : t("Off")}</button></div>
           <div className="as-tgroup as-tg-count"><span className="as-tlabel">{t("Count-in")}</span>
             <select aria-label={t("Count-in")} data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
@@ -118,7 +118,7 @@ export function TransportBar(props: TransportBarProps) {
           {ws.record && <div className="as-tgroup as-tg-rec"><span className="as-tlabel">{t("Recording")}</span>
             <div className="as-rec-pair"><RecButton data={ws.record} testId="record" label={t("Record")} /></div></div>}
           <div className="as-tgroup as-tg-export"><span className="as-tlabel">{t("Export")}</span>
-            <button type="button" data-testid="transport-export" aria-label={t("Export audio or MIDI")} onClick={ws.onExport}>⤓ {t("Export")}</button></div>
+            <button type="button" data-testid="transport-export" aria-label={t("Export audio or MIDI")} onClick={ws.onExport}>⤓<span className="as-export-word"> {t("Export")}</span></button></div>
         </fieldset>}
       </div>
     </div>

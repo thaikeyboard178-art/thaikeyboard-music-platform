@@ -713,7 +713,7 @@ try {
   };
   await openSaved("Bài Pop của em");
   await B.page.getByTestId("style-superseded").waitFor({ timeout: 30000 });
-  assert.match(await B.page.getByTestId("style-banner").innerText(), /bản 1|revision 1/);
+  assert.match(await B.page.getByTestId("style-superseded").innerText(), /bản 1|revision 1/); // R20G: the warning moved from the Style bar (now in the Arranger Track) to its own strip
   await play(B.page);
   assert(distinct(await observe(B.page, 2500), "chord").length >= 1);
   await stop(B.page);

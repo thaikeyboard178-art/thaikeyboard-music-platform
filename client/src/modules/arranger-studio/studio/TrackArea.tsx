@@ -56,6 +56,8 @@ export interface TrackAreaProps {
   readonly loop?: { readonly startTick: number; readonly endTick: number };
   /** Simple Mode: only the Chord and Arranger lanes, no recording tools. */
   readonly simple?: boolean;
+  /** R20G: the Style name and its details, drawn in the Arranger Track's name column (like the sound button of a MIDI track). */
+  readonly styleHead?: React.ReactNode;
   readonly chordLane: ChordLaneProps;
   /** The Available Sections buttons (drawn above the lanes, next to the track buttons). */
   readonly sections: ReactNode;
@@ -227,7 +229,7 @@ export function TrackArea(props: TrackAreaProps) {
         </div>
 
         <div className="as-ta-row" data-lane="arranger" data-testid="lane-arranger">
-          <div className="as-ta-head"><b>{t("Arranger Track")}</b><small className="as-total" data-testid="song-length">{t("Total:")} <b>{props.totalBars}</b> {t("bars")}</small></div>
+          <div className="as-ta-head as-arr-head"><b>{t("Arranger Track")}</b>{props.styleHead}<small className="as-total" data-testid="song-length">{t("Total:")} <b>{props.totalBars}</b> {t("bars")}</small></div>
           <div className="as-lane as-lane-arranger" style={laneStyle}>{props.arranger}</div>
         </div>
 

@@ -39,7 +39,7 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["Copy Clip", "Chép Clip"], ["Cut Clip", "Cắt Clip"], ["Paste Clip", "Dán Clip"], ["Duplicate Clip", "Nhân đôi Clip"], ["Delete Clip", "Xóa Clip"], ["Delete Track", "Xóa Track"],
   ["Key Commands…", "Phím tắt…"], ["Preferences…", "Tùy chọn…"],
   ["Simple Mode", "Chế độ Simple"], ["Studio Mode", "Chế độ Studio"], ["Hide Inspector", "Ẩn Inspector"], ["Show Inspector", "Hiện Inspector"], ["Hide Mixer", "Ẩn Mixer"], ["Show Mixer", "Hiện Mixer"],
-  ["Light Mode", "Giao diện sáng"], ["Dark Mode", "Giao diện tối"], ["MIDI Setup…", "Cài đặt MIDI…"], ["Audio Setup…", "Cài đặt Audio…"], ["User Guide", "Hướng dẫn sử dụng"],
+  ["Light Mode", "Giao diện sáng"], ["Dark Mode", "Giao diện tối"], ["MIDI Setup…", "Cài đặt MIDI…"], ["Audio Setup…", "Cài đặt Audio…"], ["AI Style…", "Style AI…"], ["AI Style", "Style AI"], ["Load a Style first.", "Hãy nạp một Style trước."], ["Ask the AI for a richer variant of this Style.", "Nhờ AI tạo bản phong phú hơn của Style này."], ["Style: {name}. Press to load another Style.", "Style: {name}. Bấm để nạp Style khác."], ["Metro", "Metro"], ["User Guide", "Hướng dẫn sử dụng"],
   ["Main menu", "Menu chính"],
   ["Save the Studio project and open a separate eight-bar practice copy?", "Lưu dự án Studio rồi mở một bản luyện tập 8 ô riêng?"],
   // — menu help lines and reasons

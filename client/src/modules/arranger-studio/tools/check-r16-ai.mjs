@@ -274,10 +274,12 @@ try {
   const p = B.page;
   await openStudioWithStyle(p);
   await chords(p, "C | Am | F | G");
-  assert.equal(await p.getByTestId("ai-open").count(), 1, "the AI button is next to the Style");
+  await p.getByTestId("menu-tools").click();
+  assert.equal(await p.getByTestId("menu-ai").count(), 1, "R20G: AI is an item of the Tools menu (the owner moved it off the Style bar)");
+  await p.keyboard.press("Escape");
   assert.equal(await p.getByTestId("ai-panel").count(), 0, "the panel is closed until asked for");
   const originalMid = readMidi((await downloadOf(p, "export-midi")).bytes);
-  await p.getByTestId("ai-open").click();
+  await menuItem(p, "menu-ai");
   await p.getByTestId("ai-panel").waitFor();
   assert(await p.getByTestId("ai-level-medium").isChecked(), "the default level is Vừa");
   assert(await p.getByTestId("ai-level-light").isEnabled() && await p.getByTestId("ai-level-high").isEnabled());
@@ -337,7 +339,7 @@ try {
   await menuItem(p, "open-project");
   await p.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
   await p.getByTestId("style-banner").filter({ hasText: "AI variant" }).waitFor({ timeout: 30000 });
-  await p.getByTestId("ai-open").click();
+  await menuItem(p, "menu-ai");
   await p.getByTestId("ai-saved").waitFor();
   const reopenedMid = readMidi((await downloadOf(p, "export-midi")).bytes);
   assert.equal(noteSignature(reopenedMid), noteSignature(variantMid), "the reopened project plays the same variant");

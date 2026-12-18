@@ -449,7 +449,7 @@ try {
   assert.equal(await B.page.getByTestId("menu-view-light").getAttribute("aria-checked"), "false");
   await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-tools").click();
-  assert.deepEqual((await B.page.getByTestId("menu-list-tools").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["MIDI Settings…", "Audio Setup…"]);
+  assert.deepEqual((await B.page.getByTestId("menu-list-tools").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["MIDI Settings…", "AI Style…", "Audio Setup…"]);
   await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-help").click();
   assert.deepEqual((await B.page.getByTestId("menu-list-help").getByRole("menuitem").allInnerTexts()).map(text => text.trim()), ["User Guide"]); // R18: Quick Guide became the bilingual User Guide
@@ -525,7 +525,7 @@ try {
 
   // ---- 5. Transport: groups, readouts, states --------------------------------------------------------------------------------------------------
   const labels = (await B.page.locator('[data-testid="studio-transport"] .as-tlabel').allInnerTexts()).map(text => text.trim().toLowerCase());
-  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metronome", "count-in", "recording", "export"]) assert(labels.includes(name), `transport has the fixed label ${name}: ${labels.join(", ")}`);
+  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metro", "count-in", "recording", "export"]) assert(labels.includes(name), `transport has the fixed label ${name}: ${labels.join(", ")}`); // R20G: the Metronome label is "Metro"
   for (const sel of [".as-lcd-chord", ".as-lcd-pos", ".as-lcd-time"]) {
     const border = await B.page.locator(`[data-testid="studio-transport"] ${sel}`).evaluate(el => { const style = getComputedStyle(el); return { width: parseFloat(style.borderTopWidth), visible: el.getBoundingClientRect().width > 60 }; });
     assert(border.width >= 1 && border.visible, `${sel} is a framed readout`);

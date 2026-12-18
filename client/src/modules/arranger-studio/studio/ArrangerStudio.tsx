@@ -1157,18 +1157,21 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     else if (layout === "medium") setDrawer(drawer === "mixer" ? undefined : "mixer");
     else setPane(pane === "mixer" ? "timeline" : "mixer");
   };
-  const styleBanner = project && <div className="as-style-banner" data-testid="style-banner" data-availability={styleState.status === "ready" ? styleState.availability : styleState.status}>
-    <span className="as-style-name"><b>{project.style.name}</b><small>{t("Rev {revision}", { revision: project.style.revision })} · {project.style.categoryName} · {meterLabel(project.style.meter)}{savedVariant.status === "active" && ` · ${t("AI variant")}`}</small></span>
+  // R20G: the Style name lives in the Arranger Track's name column (a button, like the sound button of a MIDI track); only warnings need a strip.
+  const styleBanner = project && <div className="as-style-banner as-style-head" data-testid="style-banner" data-availability={styleState.status === "ready" ? styleState.availability : styleState.status}>
+    <button type="button" className="as-style-btn" data-testid="style-name" aria-label={t("Style: {name}. Press to load another Style.", { name: project.style.name })} onClick={() => setDialog("styles")}>♪ {project.style.name}</button>
+    <small className="as-style-info">{t("Rev {revision}", { revision: project.style.revision })} · {project.style.categoryName} · {meterLabel(project.style.meter)}{savedVariant.status === "active" && ` · ${t("AI variant")}`}</small>
+    {styleState.status === "loading" && <small className="as-muted">{t("Loading…")}</small>}
+  </div>;
+  const styleNotices = project && (layout === "medium" || (styleState.status === "ready" && (styleState.availability === "superseded" || styleState.availability === "withdrawn")) || styleState.status === "blocked") ? <div className="as-style-notices" data-testid="style-notices">
     {layout === "medium" && <button type="button" data-testid="open-mixer" aria-expanded={mixerOpen} data-tip="Mixer" data-tip-body="Mở hoặc đóng Mixer." onClick={toggleMixer}>{t("Mixer")}</button>}
-    <button type="button" data-testid="ai-open" aria-expanded={aiOpen} disabled={styleState.status !== "ready"} onClick={() => setAiOpen(open => !open)}>{t("AI")}</button>
-    {styleState.status === "loading" && <span className="as-muted">{t("Loading…")}</span>}
     {styleState.status === "ready" && styleState.availability === "superseded" && <span className="as-warn" data-testid="style-superseded">{t("A newer revision exists; the project still uses the pinned revision {revision}.", { revision: project.style.revision })}
       <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>{t("Use latest revision")}</button></span>}
     {styleState.status === "ready" && styleState.availability === "withdrawn" && <span className="as-warn" data-testid="style-withdrawn">{t("The Style was removed from the library; the project still plays with the pinned revision {revision}.", { revision: project.style.revision })}</span>}
     {styleState.status === "blocked" && <span className="as-error" role="alert" data-testid="style-blocked">{styleState.code === "revoked"
       ? t("Revision {revision} of this Style was revoked and cannot be played.", { revision: project.style.revision }) : styleState.message}
       {styleState.newer ? <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>{t("Switch to revision {revision}", { revision: styleState.newer.revision })}</button> : " " + t("Choose another Style with File ▸ Load Style; your chords and structure are kept.")}</span>}
-  </div>;
+  </div> : null;
 
   const totalBars = timeline.reduce((sum, entry) => sum + entry.bars, 0);
   // The Section blocks are drawn in the Arranger lane; the Available Sections buttons add to it (click, or drag to a place).
@@ -1306,7 +1309,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     window.addEventListener("pagehide", gone);
     return () => { window.removeEventListener("pagehide", gone); registry.clear(); };
   }, [registry]);
-  const trackAreaPanel = project && document && chordLane && <TrackArea editing={editor} simple={simple} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
+  const trackAreaPanel = project && document && chordLane && <TrackArea editing={editor} simple={simple} styleHead={styleBanner} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
     {sectionIssue && <span role="status" tabIndex={0} className="as-warn" data-tip="Loop Length" data-tip-body={sectionIssue} aria-label={sectionIssue}>⚠</span>}</>}
     loopLength={{ bars: totalBars, options: loopLengths, onPick: setLoopLength }}
     totalBars={totalBars} barTicks={score?.barTicks ?? meterBarTicks(project.style.meter)} beatTicks={score?.beatTicks ?? meterUnitTicks(project.style.meter)} pxPerBar={pxPerBar}
@@ -1494,6 +1497,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     ] },
     { id: "tools", label: "Tools", items: [
       { id: "midisetup", label: "MIDI Settings…", testId: "menu-midi-settings", onSelect: () => setDialog("midi"), tip: "Connect your MIDI keyboard, choose the input and correct the delay. Shared by every MIDI track." },
+      { id: "ai", label: "AI Style…", testId: "menu-ai", onSelect: () => setAiOpen(open => !open), disabled: !project || styleState.status !== "ready", off: "Load a Style first.", tip: "Ask the AI for a richer variant of this Style.", tipTitle: "AI Style" },
       { id: "audiosetup", label: "Audio Setup…", testId: "menu-audio-setup", onSelect: () => openDeviceSetup("audio"), disabled: simple, off: "Switch to Studio Mode to record.", tip: "Allow the microphone and choose the audio input." },
     ] },
     { id: "help", label: "Help", items: [
@@ -1534,7 +1538,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
         {workTab === "editor" && editorPane}
       </>;
   const center = !project ? welcome : <>
-    {styleBanner}
+    {!trackAreaPanel && styleBanner}
+    {styleNotices}
     {project && (aiOpen || candidate || savedVariant.status === "invalid") && <AiStylePanel ready={styleState.status === "ready"} level={aiLevel} busy={aiBusy} error={aiError} candidate={candidate}
       hearOriginal={hearOriginal} saved={savedVariant} savedProposal={project.variant} onLevel={setAiLevel} onGenerate={() => void generateCandidate()}
       onHearOriginal={setHearOriginal} onUse={useCandidate} onCancel={() => { setCandidate(undefined); setHearOriginal(false); }} onRevert={revertVariant} />}

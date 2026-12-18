@@ -917,3 +917,52 @@
 /* R20D · why an armed track cannot record yet, on the track itself */
 .arranger-studio .as-input-note { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 12px; line-height: 1.3; color: var(--as-text); background: var(--as-surface, transparent); border: 1px solid #d97706; border-radius: 6px; padding: 3px 8px; z-index: 3; }
 .arranger-studio .as-input-retry { font-size: 12px; padding: 1px 8px; border-radius: 5px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; text-decoration: none; }
+
+/* R20G · the Style name sits in the Arranger Track's name column (like the sound button of a MIDI track); warnings get a slim strip */
+.arranger-studio .as-style-banner.as-style-head { display: grid; gap: 1px; justify-content: stretch; padding: 0; border: 0; background: transparent; box-shadow: none; min-width: 0; }
+.arranger-studio .as-style-btn { justify-self: start; max-width: 100%; min-height: 22px; padding: 0 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: var(--as-brand-ink); }
+.arranger-studio .as-style-head .as-style-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; }
+.arranger-studio .as-arr-head { gap: 1px; }
+.arranger-studio .as-style-notices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; }
+
+/* R20G · the Transport is one slim row on a wide screen: labels sit beside their controls, not above them */
+@media (min-width: 1280px) {
+  .arranger-studio:not(.as-narrow) { --as-transport-h: 56px; }
+  .arranger-studio:not(.as-narrow) .as-transport { padding: 0 12px 5px; min-height: 0; }
+  .arranger-studio:not(.as-narrow) .as-seek { height: 4px; margin: 0 -12px 4px; }
+  .arranger-studio:not(.as-narrow) .as-transport-row { flex-wrap: nowrap; align-items: center; gap: 6px 10px; }
+  .arranger-studio:not(.as-narrow) .as-controls { flex-wrap: nowrap; align-items: center; gap: 4px 6px; flex: 1 1 0; min-width: 0; overflow-x: auto; }
+  .arranger-studio:not(.as-narrow) .as-tgroup { flex-direction: row; align-items: center; gap: 5px; }
+  .arranger-studio:not(.as-narrow) .as-tlabel { margin: 0; font-size: 10px; }
+  .arranger-studio:not(.as-narrow) .as-readout { align-items: center; gap: 6px; padding-right: 10px; }
+  .arranger-studio:not(.as-narrow) .as-lcd { flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; padding: 3px 9px; }
+  .arranger-studio:not(.as-narrow) .as-lcd > small:not(.as-now-section) { display: none; }
+  .arranger-studio:not(.as-narrow) .as-lcd-chord .as-now-chord { font-size: 17px; }
+  .arranger-studio:not(.as-narrow) .as-lcd-pos .as-now-pos, .arranger-studio:not(.as-narrow) .as-lcd-time .as-now-time { font-size: 13.5px; }
+  .arranger-studio:not(.as-narrow) .as-lcd-chord, .arranger-studio:not(.as-narrow) .as-lcd-pos, .arranger-studio:not(.as-narrow) .as-lcd-time { min-width: 0; }
+  .arranger-studio:not(.as-narrow) .as-buttons.as-tgroup { padding-right: 10px; gap: 5px; }
+  .arranger-studio:not(.as-narrow) .as-play { width: 36px; height: 36px; }
+  .arranger-studio:not(.as-narrow) .as-pause, .arranger-studio:not(.as-narrow) .as-stop { width: 30px; height: 30px; }
+  .arranger-studio:not(.as-narrow) .as-rec-wrap { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+  .arranger-studio:not(.as-narrow) .as-controls .as-tgroup:not(:last-child) { padding-right: 6px; }
+  .arranger-studio:not(.as-narrow) .as-tlabel { font-size: 9.5px; letter-spacing: 0; }
+  .arranger-studio:not(.as-narrow) .as-controls { gap: 3px 4px; }
+  .arranger-studio:not(.as-narrow) .as-controls .as-tgroup:not(:last-child) { padding-right: 4px; }
+  .arranger-studio:not(.as-narrow) .as-readout { gap: 4px; padding-right: 6px; }
+  .arranger-studio:not(.as-narrow) .as-lcd { padding: 3px 6px; gap: 4px; }
+  .arranger-studio:not(.as-narrow) .as-buttons.as-tgroup { gap: 4px; padding-right: 6px; }
+  .arranger-studio:not(.as-narrow) .as-transport .as-rec { padding: 3px 7px; }
+  .arranger-studio:not(.as-narrow) .as-tempo input { width: 46px; }
+  .arranger-studio:not(.as-narrow) .as-tempo button { min-width: 26px; padding: 0 5px; }
+  /* the Section name, the idle "No armed track" line, the BPM / st units and the word on Export stay in the page for screen readers and tests but take no room; the labels beside the controls say the same */
+  .arranger-studio:not(.as-narrow) .as-lcd-chord .as-now-section,
+  .arranger-studio:not(.as-narrow) .as-rec-wrap[data-status="offline"] .as-rec-state,
+  .arranger-studio:not(.as-narrow) .as-tempo > span,
+  .arranger-studio:not(.as-narrow) .as-tr-transpose > span,
+  .arranger-studio:not(.as-narrow) .as-export-word { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .arranger-studio:not(.as-narrow) .as-transport button, .arranger-studio:not(.as-narrow) .as-transport select, .arranger-studio:not(.as-narrow) .as-transport input { min-height: 30px; }
+}
+
+/* R20G · phone: the labels of the settings row sit beside their controls too (the row scrolls sideways) */
+.arranger-studio.as-narrow .as-controls .as-tgroup { flex-direction: row; align-items: center; gap: 5px; }
+.arranger-studio.as-narrow .as-controls .as-tlabel { margin: 0; }
