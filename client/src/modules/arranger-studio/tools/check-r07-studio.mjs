@@ -103,7 +103,7 @@ function instrumentAudio() {
   };
 }
 async function actor(browser, kind, label, viewport = { width: 1440, height: 900 }) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true });
+  const context = await browser.newContext({ viewport, hasTouch: viewport.width === 390, deviceScaleFactor: 1, acceptDownloads: true });
   if (kind) await context.addCookies([{ name: "tk-test-user", value: kind, url: origin }]);
   await context.addInitScript(instrumentAudio);
   const page = await context.newPage();
@@ -787,30 +787,47 @@ try {
   await T.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(T.page, "tablet 1024");
   await shot(T.page, "r07-07-tablet-1024");
-  await T.page.getByTestId("open-mixer").click();
+  // R20L tab Mixer: the same vertical tab toggles an overlay below 1280.
+  const drawer = async page => {
+    const tab = page.getByTestId("toggle-mixer");
+    const center = page.locator(".as-center");
+    const before = await center.boundingBox();
+    assert.equal(await tab.evaluate(el => getComputedStyle(el).writingMode), "vertical-rl");
+    assert.equal(await tab.evaluate(el => el.getBoundingClientRect().right), page.viewportSize().width);
+    await tab.click();
+    await page.getByTestId("close-mixer").waitFor();
+    assert.equal(await page.locator(".as-mixer-panel").evaluate(el => getComputedStyle(el).position), "absolute");
+    assert.equal((await center.boundingBox()).width, before.width);
+  };
+  await drawer(T.page);
   await T.page.getByTestId("studio-mixer").waitFor();
   await shot(T.page, "r07-08-tablet-mixer-drawer");
   check("Tablet 1024×768: centre workspace with Library and Mixer as drawers; transport fixed and reachable; no horizontal overflow");
 
   const P = await actor(browserB, "member", "B-phone", { width: 390, height: 844 });
   await openStudio(P);
-  assert.equal(await S(P.page).getAttribute("data-layout"), "narrow");
+  // R20L tab Mixer and shared workspace: rotate the same touch session before interacting.
+  await P.page.getByTestId("rotate-device").waitFor();
+  await P.page.setViewportSize({ width: 844, height: 390 });
+  await P.page.getByTestId("rotate-device").waitFor({ state: "hidden" });
+  assert.equal(await P.page.getByTestId("arranger-studio").getAttribute("data-layout"), "medium");
   await loadStyleDialog(P.page, "Fixture Jazz R07");
   await P.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
-  await noOverflow(P.page, "phone 390 (harmony)");
+  await noOverflow(P.page, "phone 844×390 (harmony)");
   await play(P.page);
   await P.page.waitForTimeout(1000);
   await shot(P.page, "r07-09-phone-harmony-playing");
   // R17: a phone now starts in Simple Mode (no detailed timeline); the person switches to Studio Mode to reach the Timeline tab.
   await P.page.getByTestId("mode-studio-ui").click();
-  await P.page.getByTestId("tab-timeline").click();
-  await noOverflow(P.page, "phone 390 (timeline)");
+  await P.page.getByTestId("worktab-song").click();
+  await noOverflow(P.page, "phone 844×390 (timeline)");
   await shot(P.page, "r07-10-phone-timeline");
-  await P.page.getByTestId("tab-mixer").click();
-  await noOverflow(P.page, "phone 390 (mixer)");
+  await drawer(P.page);
+  await P.page.getByTestId("studio-mixer").waitFor();
+  await noOverflow(P.page, "phone 844×390 (mixer)");
   await shot(P.page, "r07-11-phone-mixer");
   await stop(P.page);
-  check("Phone 390×844: tabs Style / Hòa âm / Cấu trúc / Mixer; Play/Stop, chord and position always visible in the fixed transport; no horizontal overflow");
+  check("Phone 390×844 rotated: chords, timeline and Mixer drawer; Play/Stop, chord and position always visible in the fixed transport; no horizontal overflow");
 
   writeFileSync(resolve(output, "r07-evidence.json"), JSON.stringify({ ...evidence, observations: report.observations }, null, 1));
 } catch (error) {

@@ -100,7 +100,7 @@ function instrumentAudio() {
   };
 }
 async function actor(browser, kind, label, viewport = { width: 1440, height: 900 }) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, acceptDownloads: true });
+  const context = await browser.newContext({ viewport, hasTouch: viewport.width === 390, deviceScaleFactor: 1, acceptDownloads: true });
   if (kind) await context.addCookies([{ name: "tk-test-user", value: kind, url: origin }]);
   await context.addInitScript(instrumentAudio);
   const page = await context.newPage();
@@ -378,11 +378,14 @@ try {
   await B.page.getByTestId("work-tabs").waitFor();
   const metrics = await B.page.evaluate(() => ({ scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }));
   assert(metrics.scrollH <= metrics.innerH + 1 && metrics.scrollW <= metrics.innerW + 1, `desktop Studio does not scroll the page: ${JSON.stringify(metrics)}`);
-  const columns = await B.page.evaluate(() => ["as-center", "as-right"].map(cls => { const el = document.querySelector(`.${cls}`); const r = el.getBoundingClientRect(); return { cls, x: Math.round(r.x), w: Math.round(r.width), scrolls: getComputedStyle(el).overflowY }; }));
+  // R20L tab Mixer: docked column on desktop, overlay below 1280.
+  assert.equal(await B.page.getByTestId("toggle-mixer").evaluate(el => getComputedStyle(el).writingMode), "vertical-rl");
+  assert.equal((await B.page.locator(".as-mixer-panel").boundingBox()).width, 310);
+  const columns = await B.page.evaluate(() => ["as-center", "as-mixer-panel"].map(cls => { const el = document.querySelector(`.${cls}`); const r = el.getBoundingClientRect(); return { cls, x: Math.round(r.x), w: Math.round(r.width), scrolls: getComputedStyle(el).overflowY }; }));
   assert(columns[0].x < columns[1].x && columns[0].w > columns[1].w, `R17D: two columns now (workspace + Mixer; the Style Library column is a dialog), workspace widest: ${JSON.stringify(columns)}`);
   await noOverflow(B.page, "desktop Studio");
   await shot(B.page, "r17-01-studio-light");
-  check("Studio Mode (desktop 1440×900): left Style/Project column, wide centre workspace, right Mixer; the page itself does not scroll; transport fixed and inside the viewport", JSON.stringify(columns.map(c => c.w)));
+  check("Studio Mode (desktop 1440×900): Style dialog, wide centre workspace, right Mixer; the page itself does not scroll; transport fixed and inside the viewport", JSON.stringify(columns.map(c => c.w)));
 
   // ---- 2. Switching mode while the music plays: same Engine, same player ----------------------------------------------------------------------
   await play(B.page);
@@ -540,7 +543,7 @@ try {
   assert(narrowSides > wideCentre + 200, `centre gains the space of the collapsed sides (${wideCentre} → ${narrowSides})`);
   await B.page.getByTestId("toggle-mixer").click();
   assert.equal(await centerWidth(), wideCentre);
-  check("Both side columns collapse and expand; the centre workspace takes the space", `${wideCentre} → ${narrowSides} px`);
+  check("Mixer collapses and expands; the centre workspace takes the space", `${wideCentre} → ${narrowSides} px`);
 
   // ---- 9. Projects (left column), save, export ---------------------------------------------------------------------------------------------------------------
   await B.page.getByTestId("project-title").fill("Dự án R17");
@@ -563,7 +566,7 @@ try {
   // ---- 10. Light and Dark ----------------------------------------------------------------------------------------------------------------------------------------------
   // R18B: Dark is the default on first visit; the check measures Dark first, then switches to Light.
   assert.equal(await themeOf(B.page), "dark");
-  const darkContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
+  const darkContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-mixer-panel .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
   await shot(B.page, "r17-05-studio-dark");
   await B.page.getByTestId("mode-simple-ui").click();
   await shot(B.page, "r17-06-simple-dark");
@@ -571,7 +574,7 @@ try {
   await B.page.getByTestId("theme-toggle").click();
   assert.equal(await themeOf(B.page), "light");
   await B.page.waitForTimeout(300);
-  const lightContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-side .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
+  const lightContrast = { text: await contrastOf(B.page, ".as-title"), panel: await contrastOf(B.page, ".as-mixer-panel .as-panel-head h2"), muted: await contrastOf(B.page, ".as-save-state"), transport: await contrastOf(B.page, ".as-lcd-pos .as-now-pos") };
   for (const [theme, set] of Object.entries({ light: lightContrast, dark: darkContrast })) for (const [name, ratio] of Object.entries(set)) assert(ratio >= 4.5, `${theme} ${name} contrast ${ratio.toFixed(2)} ≥ 4.5`);
   await B.page.getByTestId("mode-simple-ui").click();
   await B.page.reload();
@@ -587,17 +590,21 @@ try {
   await openStudio(phone);
   await root(phone.page).waitFor();
   assert.equal(await modeOf(phone.page), "simple", "a phone starts in Simple Mode");
-  assert.equal(await phone.page.getByTestId("tab-timeline").count(), 1, "R17D: Simple Mode has the same Timeline editor, as its own tab (the old design hid it)");
+  // R20L tab Mixer and shared workspace: rotate the same touch session before interacting.
+  await phone.page.getByTestId("rotate-device").waitFor();
+  await phone.page.setViewportSize({ width: 844, height: 390 });
+  await phone.page.getByTestId("rotate-device").waitFor({ state: "hidden" });
+  assert.equal(await phone.page.getByTestId("arranger-studio").getAttribute("data-layout"), "medium");
   await loadStyleDialog(phone.page, `${style.name}`);
   await phone.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await phone.page.getByTestId("section-palette").waitFor();
-  await noOverflow(phone.page, "phone portrait Simple");
+  await noOverflow(phone.page, "phone rotated Simple");
   await shot(phone.page, "r17-07-phone-simple");
   await phone.page.getByTestId("mode-studio-ui").click();
-  assert.equal(await phone.page.getByTestId("tab-editor").count(), 1, "Studio Mode on a phone offers the editor tab");
-  await phone.page.getByTestId("tab-editor").click();
+  assert.equal(await phone.page.getByTestId("worktab-editor").count(), 1, "Studio Mode on a phone offers the editor tab");
+  await phone.page.getByTestId("worktab-editor").click();
   await phone.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
-  await noOverflow(phone.page, "phone portrait Studio");
+  await noOverflow(phone.page, "phone rotated Studio");
   await phone.page.getByTestId("mode-simple-ui").click();
   const landscape = await actor(browserB, "member", "P-landscape", { width: 844, height: 390 });
   await openStudio(landscape);
