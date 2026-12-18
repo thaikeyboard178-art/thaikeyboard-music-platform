@@ -44,8 +44,6 @@ export const tipsByTestId: Readonly<Record<string, Entry>> = {
   "count-in": { title: "Count-in", body: "Số ô đếm nhịp trước khi bắt đầu phát hoặc thu.", off: noProject },
   "transport-export": { title: "Export", body: "Mở hộp xuất âm thanh (WAV / MP3), MIDI và tệp dự án.", off: noProject },
   // — chords
-  "mode-global": { title: "Global Chords", body: "Vòng hợp âm chạy liên tục theo toàn bộ Timeline." },
-  "mode-section": { title: "Section Chords", body: "Thiết lập vòng hợp âm riêng cho từng Section." },
   "quick-open": { title: "Quick Entry", body: "Gõ cả vòng hợp âm bằng chữ, ví dụ C | Am | F | G7." },
   // — recording
   "record": { title: "Record", body: "Thu vào các track đã arm.", off: "Chưa có track nào được arm." },
@@ -120,7 +118,7 @@ function rawTip(element: HTMLElement): TipInfo | undefined {
 
 
 /** The terms that keep a one-sentence explanation (type B). Matched on the English heading of the tooltip. */
-export const explainedTerm = /^(Record Arm|Overdub|Count-in|Metronome|Transpose|Loop|Global Chords|Section Chords|Quick Entry|(Main|Fill) [A-D]|(Intro|Outro)\b.*|Arranger Bus|Arranger Mixer|Project Mixer|Solo|Mute|Pan|Snap\b.*|Quantize\b.*|Velocity\b.*|Glue\b.*|Split\b.*|Scissors|Range\b.*|Fade\b.*|Gain\b.*|(Input )?Latency\b.*|CASM|Mapping|Basic Mix|Calibration|GM\b.*|Bank\b.*|Program\b.*|Draft|Save Draft|Publish|Unpublish|Hard Revoke|Submission)$/i;
+export const explainedTerm = /^(Record Arm|Overdub|Count-in|Metronome|Transpose|Loop|Quick Entry|(Main|Fill) [A-D]|(Intro|Outro)\b.*|Arranger Bus|Arranger Mixer|Project Mixer|Solo|Mute|Pan|Snap\b.*|Quantize\b.*|Velocity\b.*|Glue\b.*|Split\b.*|Scissors|Range\b.*|Fade\b.*|Gain\b.*|(Input )?Latency\b.*|CASM|Mapping|Basic Mix|Calibration|GM\b.*|Bank\b.*|Program\b.*|Draft|Save Draft|Publish|Unpublish|Hard Revoke|Submission)$/i;
 
 /**
  * Is the control locked right now? A button, field or menu item is locked only when it is disabled (its `data-tip-off` is then the

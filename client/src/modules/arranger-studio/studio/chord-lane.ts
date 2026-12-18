@@ -5,9 +5,10 @@
  */
 import { sortedChords, progressionIssues, type ChordBar, type ChordSlot, type Meter, type StudioProject, type TimelineEntry } from "./project";
 
-export type ChordScope = { readonly kind: "global" } | { readonly kind: "section"; readonly sectionId: string };
-export const scopeKey = (scope: ChordScope) => scope.kind === "global" ? "global" : `section:${scope.sectionId}`;
-export const sameScope = (a: ChordScope, b: ChordScope) => scopeKey(a) === scopeKey(b);
+/** R20M: there is one chord sequence for the whole song, so the scope has one value. It stays as a type so a bar source still says where it is edited. */
+export type ChordScope = { readonly kind: "global" };
+export const scopeKey = (_scope: ChordScope) => "global";
+export const sameScope = (_a: ChordScope, _b: ChordScope) => true;
 
 export interface BarSource {
   /** Bar of the song, counted from 1. */
@@ -15,7 +16,7 @@ export interface BarSource {
   /** False for a bar that has no harmony (a drum-only Intro): there is nothing to edit there. */
   readonly harmonic: boolean;
   readonly scope: ChordScope;
-  /** Which bar of the source chord loop this bar plays (0-based). With an empty Section loop this is the bar the first edit creates. */
+  /** Which bar of the chord sequence this bar plays (0-based). */
   readonly index: number;
   /** Bars in the source loop. */
   readonly length: number;
@@ -23,32 +24,23 @@ export interface BarSource {
   readonly sectionLabel: string;
 }
 
-/** For every bar of the song, the bar of the chord loop it plays: Global counts one continuous loop over the harmonic bars, Section restarts in each pass. */
-export function barSources(timeline: readonly TimelineEntry[], project: Pick<StudioProject, "harmonyMode" | "globalProgression">): BarSource[] {
+/** For every bar of the song, the bar of the chord sequence it plays: one continuous sequence over the harmonic bars (a drum-only Intro takes none). */
+export function barSources(timeline: readonly TimelineEntry[], project: Pick<StudioProject, "globalProgression">): BarSource[] {
   const output: BarSource[] = [];
   let counter = 0;
-  const globalLength = project.globalProgression.length;
+  const length = project.globalProgression.length;
   for (const entry of timeline) {
-    const passBars = Math.max(1, entry.bars / entry.section.repeat);
     for (let at = 0; at < entry.bars; at++) {
-      const bar = entry.startBar + at;
-      const base = { bar, sectionId: entry.section.id, sectionLabel: entry.label };
+      const base = { bar: entry.startBar + at, sectionId: entry.section.id, sectionLabel: entry.label };
       if (!entry.harmony) { output.push({ ...base, harmonic: false, scope: { kind: "global" }, index: 0, length: 0 }); continue; }
-      if (project.harmonyMode === "global") {
-        output.push({ ...base, harmonic: true, scope: { kind: "global" }, index: globalLength ? counter % globalLength : counter, length: globalLength });
-        counter += 1;
-      } else {
-        const length = entry.section.progression.length;
-        const inPass = entry.section.continuousHarmony ? at : at % passBars;
-        output.push({ ...base, harmonic: true, scope: { kind: "section", sectionId: entry.section.id }, index: length ? inPass % length : inPass, length });
-      }
+      output.push({ ...base, harmonic: true, scope: { kind: "global" }, index: length ? counter % length : counter, length });
+      counter += 1;
     }
   }
   return output;
 }
 
-export const progressionOf = (project: Pick<StudioProject, "globalProgression" | "sections">, scope: ChordScope): readonly ChordBar[] =>
-  scope.kind === "global" ? project.globalProgression : project.sections.find(section => section.id === scope.sectionId)?.progression ?? [];
+export const progressionOf = (project: Pick<StudioProject, "globalProgression">, _scope: ChordScope = { kind: "global" }): readonly ChordBar[] => project.globalProgression;
 
 /** Every song bar that plays the same source bar: what a popup tells the person before they change a bar that repeats. */
 export const barsSharing = (sources: readonly BarSource[], of: BarSource) =>
@@ -68,7 +60,7 @@ export interface ChordBlock {
 }
 
 /** The blocks of the lane, from the source loops. A chord lasts until the next chord, through held bars, up to the end of the harmonic stretch. */
-export function chordBlocks(sources: readonly BarSource[], project: Pick<StudioProject, "globalProgression" | "sections">, units: number): ChordBlock[] {
+export function chordBlocks(sources: readonly BarSource[], project: Pick<StudioProject, "globalProgression">, units: number): ChordBlock[] {
   const blocks: ChordBlock[] = [];
   let open: { block: Omit<ChordBlock, "endUnit"> } | undefined;
   const close = (end: number) => { if (open) { blocks.push({ ...open.block, endUnit: end }); open = undefined; } };

@@ -1,0 +1,111 @@
+{
+ "format": "thaikeyboard-arranger-project",
+ "schemaVersion": 2,
+ "id": "fixture-section-without-chords",
+ "title": "section-without-chords",
+ "createdAt": "2026-12-19T00:00:00.000Z",
+ "updatedAt": "2026-12-19T00:00:00.000Z",
+ "style": {
+  "styleId": "style-fixture",
+  "revision": 1,
+  "name": "Test Style",
+  "categoryName": "Pop",
+  "meter": {
+   "numerator": 4,
+   "denominator": 4
+  }
+ },
+ "tempoBpm": 100,
+ "transposeSemitones": 0,
+ "harmonyMode": "section",
+ "globalProgression": [
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "Am",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "F",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "G",
+     "position": 1
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "type": "main-a",
+   "bars": 4,
+   "repeat": 1,
+   "id": "main-a-1",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Em",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-b",
+   "bars": 4,
+   "repeat": 1,
+   "id": "main-b-2",
+   "progression": []
+  }
+ ],
+ "loop": {
+  "mode": "off"
+ },
+ "countInBars": 0,
+ "metronome": false,
+ "recTracks": [],
+ "clips": []
+}

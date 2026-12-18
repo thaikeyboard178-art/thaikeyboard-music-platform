@@ -1,0 +1,129 @@
+{
+ "format": "thaikeyboard-arranger-project",
+ "schemaVersion": 2,
+ "id": "fixture-loop-section",
+ "title": "loop-section",
+ "createdAt": "2026-12-19T00:00:00.000Z",
+ "updatedAt": "2026-12-19T00:00:00.000Z",
+ "style": {
+  "styleId": "style-fixture",
+  "revision": 1,
+  "name": "Test Style",
+  "categoryName": "Pop",
+  "meter": {
+   "numerator": 4,
+   "denominator": 4
+  }
+ },
+ "tempoBpm": 100,
+ "transposeSemitones": 0,
+ "harmonyMode": "section",
+ "globalProgression": [
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "F",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "G",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "type": "main-a",
+   "bars": 4,
+   "repeat": 1,
+   "id": "a",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-b",
+   "bars": 2,
+   "repeat": 2,
+   "id": "b",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "loop": {
+  "mode": "section",
+  "sectionId": "b"
+ },
+ "countInBars": 0,
+ "metronome": false,
+ "recTracks": [],
+ "clips": []
+}

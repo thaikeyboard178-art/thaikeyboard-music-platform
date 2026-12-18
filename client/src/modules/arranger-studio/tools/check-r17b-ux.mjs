@@ -1,6 +1,6 @@
 // MT-05V2.R17B acceptance in Chromium: Workstation UX polish on the USER Arranger Studio and the shared Tooltip system, on the integrated development environment
 // (R06B). One Admin publishes one Style; a Member then uses the workstation: main menu (File / Edit / View / Tools / Help), the grouped transport with its own
-// CHORD / POSITION / TIME readouts, recording states with a real (fake-device) microphone, Global / Section Chords wording and defaults, Admin tooltips, and the
+// CHORD / POSITION / TIME readouts, recording states with a real (fake-device) microphone, Admin tooltips, and the
 // one Tooltip component on mouse, keyboard, touch (long press), disabled controls, viewport edges and both themes.
 // No Yamaha reference data is used: rights-clear original fixtures only.
 //
@@ -387,40 +387,21 @@ try {
   for (const id of ["now-chord", "now-position", "now-time"]) assert(!dashOnly(await B.page.getByTestId(id).innerText()), `${id} is not a bare dash`);
   assert.equal((await B.page.getByTestId("now-chord").innerText()).trim(), "No project");
 
-  // ---- 2. Start a project; Global Chords is the default ----------------------------------------------------------------------------------------
+  // ---- 2. Start a project; ONE chord sequence (R20M · chủ dự án 19/12 replaces "Global Chords is the default + Section Chords") -------------------------
   await refreshStudioLibrary(B.page);
   await chooseStyle(B.page, style.name);
   await B.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
-  assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true", "a new project starts in Global Chords");
-  assert.equal((await B.page.getByTestId("mode-global").innerText()).trim(), "Global"); // R18B: short labels on the Chord Track
-  assert.equal((await B.page.getByTestId("mode-section").innerText()).trim(), "Sections");
-  // R18B: the "using Global Chords · N-bar loop" line is gone; the mode is read from the selector on the Chord Track.
-  assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true");
-  // R17D: the long explanation list under the two modes is gone; the same words live in the shared Tooltip.
-  assert.equal(await B.page.getByTestId("chord-mode-help").count(), 0, "no explanation list under the harmony modes");
-  await B.page.mouse.move(2, 2);
-  await B.page.getByTestId("mode-global").scrollIntoViewIfNeeded(); // the hover itself would scroll the page and hide the tip
-  await B.page.mouse.move(2, 2);
-  await B.page.getByTestId("mode-global").hover();
-  assert.match(await B.page.getByTestId("tooltip").innerText(), /Vòng hợp âm chạy liên tục theo toàn bộ Timeline|runs through the whole Timeline/);
-  await B.page.mouse.move(2, 2);
-  await B.page.getByTestId("mode-section").hover();
-  await B.page.waitForFunction(() => /riêng cho từng Section|for each Section|each Section/.test(document.querySelector('[data-testid="tooltip"]')?.textContent ?? ""));
-  await B.page.mouse.move(2, 2);
-  await B.page.getByTestId("mode-section").click();
-  assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true");
+  assert.equal(await B.page.getByTestId("mode-global").count() + await B.page.getByTestId("mode-section").count(), 0, "no Global / Section switch on the Chord Track");
+  assert.ok(!/Global|Section/i.test(await B.page.locator(".as-chord-head").innerText()), "the Chord Track head has no Global / Section wording");
+  assert.equal(await B.page.getByTestId("chord-mode-help").count(), 0, "no explanation list under the Chord Track");
   await B.page.getByTestId("quick-open").click();
-  const editingSection = (await B.page.getByTestId("quick-target").innerText()).trim();
-  assert(editingSection.length > 0, "the Section being edited is named in Quick Entry");
+  assert.equal(await B.page.getByTestId("quick-target").count(), 0, "Quick Entry has no Section chooser: it edits the song's one sequence");
+  assert.match(await B.page.getByTestId("quick-title").innerText(), /bars|ô nhịp/);
   await B.page.keyboard.press("Escape");
   assert.equal(await B.page.getByRole("button", { name: "Transpose up", exact: true }).count(), 1, "Transpose appears once (transport only)");
   assert.equal(await B.page.getByTestId("transpose-value").count(), 1);
-  assert.equal(await B.page.getByTestId("transport-harmony-mode").count(), 0, "no second Global/Section selector in the transport");
-  const modeTip = await hoverTip(B.page, B.page.getByTestId("mode-global"));
-  assert.equal(modeTip.title, "Global Chords");
-  assert.match(modeTip.body, /liên tục theo toàn bộ Timeline|runs through the whole Timeline/);
-  await B.page.getByTestId("mode-global").click();
-  check("Chord Mode: Global Chords is the default; Global Chords / Section Chords with Vietnamese explanations; the status line names the loop in use and the Section being edited; one Transpose and one mode selector", `editing "${editingSection}"`);
+  assert.equal(await B.page.getByTestId("transport-harmony-mode").count(), 0, "no Global/Section selector in the transport");
+  check("Chord Track: no Global / Section switch, no tooltip or wording for them; Quick Entry edits the one chord sequence; one Transpose", "");
 
   // ---- 3. Main menu ----------------------------------------------------------------------------------------------------------------------------
   const menuNames = await B.page.getByTestId("menubar").getByRole("menuitem").allInnerTexts();
@@ -437,7 +418,8 @@ try {
   assert.equal(await B.page.getByTestId("menu-list-file").count(), 0, "Escape closes the menu");
   await B.page.getByTestId("menu-edit").click();
   const editItems = (await B.page.getByTestId("menu-list-edit").getByRole("menuitem").allInnerTexts()).map(text => text.split("\n")[0].trim());
-  assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Copy Global Chords to Section", "Reset Mixer", "Copy", "Cut", "Paste", "Duplicate", "Delete", "Delete Track", "Key Commands…", "Preferences…"]); // R18B: the Clip items became generic Copy/Cut/Paste/Duplicate/Delete (act on the selected chord, Section or Clip); R18: the Take items became Clip / Track items, plus Key Commands and Preferences
+  // R20M · chủ dự án 19/12: "Copy Global Chords to Section" is gone from the Edit menu (there is no Section Chords mode).
+  assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Reset Mixer", "Copy", "Cut", "Paste", "Duplicate", "Delete", "Delete Track", "Key Commands…", "Preferences…"]); // R18B: the Clip items became generic Copy/Cut/Paste/Duplicate/Delete (act on the selected chord, Section or Clip); R18: the Take items became Clip / Track items, plus Key Commands and Preferences
   assert.equal(await B.page.getByTestId("menu-reset-transpose").isDisabled(), true, "Reset Transpose is off at the original key");
   // R20I (owner 17/12, Codex hold on R20H): a locked menu item is only dimmed. No tooltip inside a menu, locked or not, and none anywhere while a menu is open.
   const anyTip = page => page.evaluate(() => document.querySelectorAll('[role="tooltip"], [data-testid="tooltip"]').length);
@@ -530,8 +512,9 @@ try {
 
   // ---- 5. Transport: groups, readouts, states --------------------------------------------------------------------------------------------------
   const labels = (await B.page.locator('[data-testid="studio-transport"] .as-tlabel').allInnerTexts()).map(text => text.trim().toLowerCase());
-  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metronome", "count-in"]) assert(labels.includes(name), `transport has the setting label ${name}: ${labels.join(", ")}`); // R20J (chủ dự án 18/12) replaces R20G: the label is "Metronome" in full, not "Metro". R20H (owner 18/12): Record and Export are icon-only, so there is no "recording" / "export" label any more
-  for (const gone of ["recording", "export"]) assert(!labels.includes(gone), `R20H: the Transport has no word label ${gone}`);
+  for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metronome", "count-in", "export"]) assert(labels.includes(name), `transport has the setting label ${name}: ${labels.join(", ")}`); // R20J (chủ dự án 18/12) replaces R20G: the label is "Metronome" in full, not "Metro". R20H (owner 18/12): Record and Export are icon-only, so there is no "recording" / "export" label any more
+  // R20M (chủ dự án 19/12): Export now carries the same word label as Loop / Metronome / Count-in (replaces R20H, which kept it without a label).
+  for (const gone of ["recording"]) assert(!labels.includes(gone), `R20H: the Transport has no word label ${gone}`);
   for (const sel of [".as-lcd-chord", ".as-lcd-pos", ".as-lcd-time"]) {
     const border = await B.page.locator(`[data-testid="studio-transport"] ${sel}`).evaluate(el => { const style = getComputedStyle(el); return { width: parseFloat(style.borderTopWidth), visible: el.getBoundingClientRect().width > 60 }; });
     assert(border.width >= 1 && border.visible, `${sel} is a framed readout`);
@@ -628,9 +611,10 @@ try {
   await B.page.mouse.move(2, 2);
   // moving between neighbouring controls is quick
   const hopStart = Date.now();
-  await B.page.getByTestId("mode-global").hover(); // R20D: neighbouring listed terms (the Simple / Studio switch has no tooltip any more)
-  await B.page.getByTestId("mode-section").hover();
-  await tip(B.page).filter({ hasText: /Section Chords/ }).waitFor({ timeout: 2500 });
+  // R20M · chủ dự án 19/12: the Global / Section pair this hop used is gone; the neighbouring listed terms are now Count-in and Metronome.
+  await B.page.getByTestId("count-in").hover();
+  await B.page.getByTestId("metronome").hover();
+  await tip(B.page).filter({ hasText: /Metronome/ }).waitFor({ timeout: 2500 });
   assert(Date.now() - hopStart < 2500);
   // shortcut: only where it is real (the Style Editor keys), never invented
   assert.equal(await tip(B.page).locator('[data-testid="tooltip-keys"]').count(), 0, "no invented shortcut on a plain button");
@@ -661,7 +645,7 @@ try {
   let editorTips = 0;
   const editorTitles = [];
   // Keep in sync with explainedTerm in ui/tips.ts (R20D policy, the closed list of terms that keep a tooltip).
-  const listedTerm = /^(Record Arm|Overdub|Count-in|Metronome|Transpose|Loop|Global Chords|Section Chords|Quick Entry|(Main|Fill) [A-D]|(Intro|Outro)\b|Arranger Bus|Arranger Mixer|Project Mixer|Solo|Mute|Pan|Snap|Quantize|Velocity|Glue|Split|Scissors|Range|Fade|Gain|(Input )?Latency|CASM|Mapping|Basic Mix|Calibration|GM|Bank|Program|Draft|Save Draft|Publish|Unpublish|Hard Revoke|Submission)/i;
+  const listedTerm = /^(Record Arm|Overdub|Count-in|Metronome|Transpose|Loop|Quick Entry|(Main|Fill) [A-D]|(Intro|Outro)\b|Arranger Bus|Arranger Mixer|Project Mixer|Solo|Mute|Pan|Snap|Quantize|Velocity|Glue|Split|Scissors|Range|Fade|Gain|(Input )?Latency|CASM|Mapping|Basic Mix|Calibration|GM|Bank|Program|Draft|Save Draft|Publish|Unpublish|Hard Revoke|Submission)/i;
   for (let index = 0; index < Math.min(countEditor, 6); index += 1) {
     const candidate = editorButtons.nth(index);
     await B.page.mouse.move(2, 2);

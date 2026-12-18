@@ -16,8 +16,9 @@ describe("tooltip policy (R20D)", () => {
       expect(applyTipPolicy(tip(title)), title).toBeUndefined();
     }
   });
+  // R20M · chủ dự án 19/12: "Global Chords" và "Section Chords" bị bỏ khỏi danh sách thuật ngữ (thay quyết định R20D): chỉ còn một chế độ hòa âm, không còn nút/tooltip của chúng.
   it("keeps the explanation of every listed term (type B)", () => {
-    for (const title of ["Record Arm", "Overdub", "Count-in", "Metronome", "Transpose", "Loop", "Global Chords", "Section Chords", "Quick Entry", "Main A", "Fill B", "Intro 1", "Outro",
+    for (const title of ["Record Arm", "Overdub", "Count-in", "Metronome", "Transpose", "Loop", "Quick Entry", "Main A", "Fill B", "Intro 1", "Outro",
       "Arranger Bus", "Arranger Mixer", "Project Mixer", "Solo", "Mute", "Pan", "Snap to Grid", "Quantize", "Velocity", "Glue clips", "Split clip", "Range selection", "Fade", "Gain", "Input Latency",
       "CASM", "Mapping", "Basic Mix", "Calibration", "GM", "Bank / Program", "Draft", "Publish", "Unpublish", "Hard Revoke", "Submission"]) {
       expect(applyTipPolicy(tip(title)), title).toBeDefined();
@@ -108,8 +109,14 @@ describe("tooltip registry (R20D)", () => {
       expect(tipsByTestId[id]?.off, `${id} says why it is off`).toBeTruthy();
     }
   });
+  it("has no tooltip left for the removed Global / Section chord modes (R20M, chủ dự án 19/12)", () => {
+    expect(tipsByTestId["mode-global"]).toBeUndefined();
+    expect(tipsByTestId["mode-section"]).toBeUndefined();
+    expect(explainedTerm.test("Global Chords")).toBe(false);
+    expect(explainedTerm.test("Section Chords")).toBe(false);
+  });
   it("lists the type-B terms of the Studio that have a registry entry", () => {
-    for (const id of ["transport-transpose", "loop-mode", "metronome", "count-in", "mode-global", "mode-section", "quick-open", "midi-latency", "audio-latency"]) expect(tipsByTestId[id], id).toBeDefined();
+    for (const id of ["transport-transpose", "loop-mode", "metronome", "count-in", "quick-open", "midi-latency", "audio-latency"]) expect(tipsByTestId[id], id).toBeDefined();
   });
   it("removes the tooltips of obvious controls from the registry", () => {
     for (const id of ["menu-file", "menu-edit", "menu-view", "menu-tools", "menu-help", "menu-load-style", "styles-close", "studio-home", "project-title", "mode-simple-ui", "mode-studio-ui", "theme-toggle", "pause", "new-project", "open-project"]) {

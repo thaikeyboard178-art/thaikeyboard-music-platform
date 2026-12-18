@@ -1,0 +1,194 @@
+{
+ "multi-chord-bar": {
+  "what": "several chords in one bar",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 8,
+  "eventsSha": "65122cb463a6678f09fbe7208679b0f4b48fee1be07283fab541a0136b99e34f",
+  "chordsSha": "6cdf4fa997502fccbb5b1163ed4a352d4aa4345a02fd5224f62514b2c81da4a6",
+  "midiSha": "eaa090239d6931ec523fe6bd982010fdef99f0af9d0d8e7159a3f513fa8d15aa",
+  "durationTicks": 15360
+ },
+ "slash-chord": {
+  "what": "slash chords",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 8,
+  "eventsSha": "34cdfa849ac26344f98c5eb48dc196b896f2ae280e12f7befb2343ec508192b6",
+  "chordsSha": "979fbf64fad291bbe55764faf0e9aeaa82b9af7eb4ce6e298010a7ee4d2f356d",
+  "midiSha": "1ebf08acc6691ba42b522cb385e0339a4fff45a9722a12b826c20e62729db8ad",
+  "durationTicks": 15360
+ },
+ "same-type-twice": {
+  "what": "the same Section type three times with different chords",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 24,
+  "eventsSha": "69937fceb18b48f731d14a820427700f6411e44cf79c60c3b49b7d17f3c54156",
+  "chordsSha": "43f0962610cb868d14e255656b37d42128317247e6d1ccaad4e66193dba1ec3f",
+  "midiSha": "50838ff592f3b93f04b5ba80e790f49f9c1a886c31d21b7958784135382e6629",
+  "durationTicks": 46080
+ },
+ "loop-longer": {
+  "what": "own loop longer than the bars that play (only the played part counts)",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 10,
+  "eventsSha": "c7484b4d3185f88d7f298f26e3bcb96688c8fe18c07f8a633708bfc644eb9447",
+  "chordsSha": "aadf03543c0459b0302094855d43656ad5b59a1cd2431167b7d09032aa333e51",
+  "midiSha": "9987e84d9f93bec37d3321ce5b9d14c199f56f0d958ce94d20cb67ec04543a7a",
+  "durationTicks": 19200
+ },
+ "loop-shorter": {
+  "what": "own loop shorter than the bars (it repeats), and a one-bar loop over three repeats",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 26,
+  "eventsSha": "cb61a34eb17b70b939e81d8b9e35785f5e7f62a9f17dc7e63f9163e91accaeca",
+  "chordsSha": "68ecf2db80a9536ee29aa7e9edc3245bb1cabb051c77315e9402a1db49a063e6",
+  "midiSha": "d8370c14afb9554a5a3aebd152ca8e1c3bccf2452317cb30ea3fa6bdafe258d9",
+  "durationTicks": 49920
+ },
+ "intro-outro": {
+  "what": "Intro (no harmony) and Outro",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 11,
+  "eventsSha": "0f3f2bf7cae70485353dbde30fb89d50d62bf2e227b0224c2e67d4cfcb1cadbe",
+  "chordsSha": "6d4be0b71635306e83103023e7e84fde1b38ad3ea4fe0fd4c26ce49f47743b13",
+  "midiSha": "42026bd2dfc955f24e2e33c15985d7b37f6baf9400427e57566c68dc20222639",
+  "durationTicks": 23040
+ },
+ "fills": {
+  "what": "Fill between Mains",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 20,
+  "eventsSha": "d71c2b5d1f9c9a4a35324aa7107d7b0b04900f9f20f7b81fa8a785ce29576bf6",
+  "chordsSha": "66aaa969696837f490acd2bc872cf1165ad03d747c58792b4356cd2fdfcba92c",
+  "midiSha": "7761054944abf5daddaa2b30d672c0a57eb27de5bb3bcf45ba8d205e846710ee",
+  "durationTicks": 38400
+ },
+ "meter-6-8": {
+  "what": "6/8",
+  "meter": [
+   6,
+   8
+  ],
+  "events": 12,
+  "eventsSha": "8d3d04623b0b6a55cb5853aaec002c55174a9cad28cb6d4af36a1510786a6f04",
+  "chordsSha": "a568134f020616cecb92e6d51f84df6dc2d06147b1999c5f1bce2798752478b2",
+  "midiSha": "1f9d48d7bf7dc168db97989a13d957ad08c4a39aae80a3a2b2f2ca4c0a09daac",
+  "durationTicks": 17280
+ },
+ "meter-3-4": {
+  "what": "3/4",
+  "meter": [
+   3,
+   4
+  ],
+  "events": 20,
+  "eventsSha": "cb5ce33e228ca581dde5d2f174b509b3ff55a602b26c70de06986732fbb56a23",
+  "chordsSha": "949a3440dab0175bb56a8badde9b7ee0101354ab12b078b28da3260daae85634",
+  "midiSha": "99fc909c579b9947db59947b9f511feeea67f315cb8d34efc988f974d0f7601e",
+  "durationTicks": 28800
+ },
+ "transpose-up": {
+  "what": "transpose +5",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 16,
+  "eventsSha": "e359c22219e44d20efbcbdbb77c5344a2d4fdc2235379a0828e80f5d5b59b2bb",
+  "chordsSha": "1b21233f9eb8b6197fc15957fa756e5f3dbf5389ab2f732931f0b8466e5b9244",
+  "midiSha": "8c0370df4379b070849121a77bdf0e35a32cec586ef427a3fa302fe5e77653b3",
+  "durationTicks": 30720
+ },
+ "transpose-down": {
+  "what": "transpose -3",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 16,
+  "eventsSha": "3235e07dc0cf7691bb6080aacf94313f603041cdc18344ece2e01b7d43f11aac",
+  "chordsSha": "6df890987c4e97529aefa21dcda0709cb8106eb9a6cab707884aad2a5fc0d7e4",
+  "midiSha": "164dc1c57a419ca7c470b8b2841c364f5bcfd9dc72c5db55957ec039ab5335f5",
+  "durationTicks": 30720
+ },
+ "loop-song": {
+  "what": "Loop on: whole song",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 12,
+  "eventsSha": "d372e6d226127c8fe1797ba69b0e327f6d0bed692f765f70b14fb254ed4d113c",
+  "chordsSha": "f46cf8062717c5e17cfbdeb929f175b13114f9d1ee0104bcbd6af6c501051ab4",
+  "midiSha": "0849ec44e9c6351fdf99a4e628f7b2b6c0adf452b5126cf9ffdd878c7b4879f7",
+  "durationTicks": 23040
+ },
+ "loop-section": {
+  "what": "Loop on: one Section",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 16,
+  "eventsSha": "81ce1b0d0fc425436286309b1be479b465d09e27bbdf842f73335d45cd70c08d",
+  "chordsSha": "32a375df11feb6c340a891e4f816e731301bd93900cab9d463f99baf688da29c",
+  "midiSha": "56132b6d633a56d0a25dda56a8b6c547c638a6518408617e5f183cd37e78b333",
+  "durationTicks": 30720
+ },
+ "continuous-repeat": {
+  "what": "Section cut from Global (continuous harmony) with repeats",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 18,
+  "eventsSha": "de893d350687c120aa6c1ae493bf31e76afc9d9d62cec591f7b7b09434fc02ec",
+  "chordsSha": "5fe577e88ce86bd45f326aab8b086291a1a3658e3f780f402016f3e1eee45cfa",
+  "midiSha": "e581560bafd8f229b5507d013ea9612e43fe9e82ab269c1be05da66ce54533f6",
+  "durationTicks": 34560
+ },
+ "held-bars": {
+  "what": "held bars (empty bars keep the chord)",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 16,
+  "eventsSha": "70e4525854a5b5d553e5349960671c73ea1b1bb67589fea5df91fb3c14999b17",
+  "chordsSha": "2947722c5ec8075efd1c975853f99a65312948b4243da2e8f61e55bf14558ae9",
+  "midiSha": "06be901906a5a0d73d1ca2081c078c4abb9982cf8f6b593598387d80af526fab",
+  "durationTicks": 30720
+ },
+ "everything": {
+  "what": "Intro, repeats, Fills, Outro, several chords per bar, slash chord, transpose 2, Loop",
+  "meter": [
+   4,
+   4
+  ],
+  "events": 41,
+  "eventsSha": "e54f2d155e82e9ba705e44259bf5ed6b645ece0d5dc9374406d7f49b61712a43",
+  "chordsSha": "8dcef7be912c1257a71d0a3dee7d6449337e8022066d698131338f0fbd955b5a",
+  "midiSha": "8fe85c95c8704f9924ceb832336a818272ac815fb2307b366f6b5258fcb855d7",
+  "durationTicks": 80640
+ }
+}

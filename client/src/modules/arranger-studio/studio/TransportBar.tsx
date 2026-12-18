@@ -80,7 +80,7 @@ export function TransportBar(props: TransportBarProps) {
     <input className="as-seek" type="range" min={0} max={1000} step={1} value={Math.round(props.progress * 1000)} aria-label={t("Song position")} data-tip="Seek" data-tip-body="Kéo để chuyển đến vị trí khác trong bài."
       disabled={!props.canPlay} onChange={event => props.onSeek(Number(event.target.value) / 1000)} />
     <div className="as-transport-row">
-      {/* R20J (owner 18/12): three frames by function. Left: tempo / key / what is playing. Middle: the buttons. Right: loop, metronome, count-in, export. */}
+      {/* R20M (owner 19/12): the three frames stand together as ONE centred cluster on one row. R20J (owner 18/12): three frames by function. Left: tempo / key / what is playing. Middle: the buttons. Right: loop, metronome, count-in, export. */}
       <section className="as-frame as-frame-left" aria-label={t("Tempo and position")} data-testid="frame-left">
         <fieldset className="as-settings" disabled={!props.hasProject}>
           <div className="as-tgroup as-tg-tempo"><span className="as-tlabel">{t("Tempo")}</span>
@@ -137,7 +137,7 @@ export function TransportBar(props: TransportBarProps) {
               <option value={0}>{t("Off")}</option><option value={1}>{t("1 bar")}</option><option value={2}>{t("2 bars")}</option></select></div>
         </fieldset>
         {ws && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
-          <div className="as-tgroup as-tg-export">
+          <div className="as-tgroup as-tg-export"><span className="as-tlabel">{t("Export")}</span>
             <button type="button" data-testid="transport-export" data-tip-always="true" data-tip={t("Export")} data-tip-body={t("Opens the dialog to export audio (WAV / MP3), MIDI or the project file.")} data-tip-off={t("Load a Style first.")} aria-label={t("Export audio or MIDI")} onClick={ws.onExport}><span aria-hidden="true">⤓</span></button></div>
         </fieldset>}
       </section>

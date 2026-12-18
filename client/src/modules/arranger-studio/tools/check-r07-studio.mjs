@@ -547,9 +547,10 @@ try {
   await B.page.getByTestId("count-in").selectOption("0");
   check("Count-in (1 bar) then Metronome: 'Đếm…' before the music, clicks synthesized on the beat", `${clicks} clicks`);
 
-  // ==== 5. Section Mode + transpose =========================================================================================
-  await B.page.getByTestId("mode-section").click();
-  await B.page.locator('[data-testid="timeline-strip"] [data-block]').nth(2).click(); await B.page.getByTestId("section-popup").waitFor(); await B.page.keyboard.press("Escape"); // R18B: the section tabs are gone; the Section is picked on the Timeline
+  // ==== 5. One chord sequence + transpose ===================================================================================
+  // R20M · chủ dự án 19/12 replaces the old decision "Global Chords + Section Chords": there is no Section Mode, so the whole song takes ONE sequence.
+  // This step used Section Mode to give Main B "Em | Am7"; the same two chords now are the song's sequence (every Section follows it).
+  assert.equal(await B.page.getByTestId("mode-section").count() + await B.page.getByTestId("mode-global").count(), 0, "no Global / Section switch any more");
   await quick(B.page, "Em | Am7");
   // With Em the fixture bass part climbs above its 03D sound's range and the Admin did not allow stretching samples for it:
   // only that track is left out (shown on its strip), the song still plays, and the student's own Mute is untouched.
@@ -569,7 +570,7 @@ try {
   await play(B.page);
   const sectionRun = await observe(B.page, 5000);
   const sectionChords = [...new Set(sectionRun.slice(8).map(sample => sample.chord))];
-  assert.deepEqual(sectionChords.sort(), ["Am7", "Em"], `Section Mode Main B plays its own progression: ${sectionChords}`);
+  assert.deepEqual(sectionChords.sort(), ["Am7", "Em"], `Main B plays the song's one sequence (Em | Am7): ${sectionChords}`);
   await stop(B.page);
   await B.page.getByTestId("loop-mode").selectOption("off");
   await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
@@ -583,9 +584,9 @@ try {
   await play(B.page);
   const transposed = await observe(B.page, 4000);
   const transposedChords = distinct(transposed, "chord");
-  assert(transposedChords.includes("D"), `Main A (Section Mode, copy of the global loop) heard transposed: ${transposedChords}`);
+  assert(transposedChords.includes("F#m"), `Main A heard transposed (Em + 2): ${transposedChords}`);
   await stop(B.page);
-  check("Section Mode: Main B plays its own progression from its first bar; Transpose +2 renames and transposes what is heard", `Main B ${sectionChords.join(",")} · transposed ${transposedChords.join(" ")}`);
+  check("One chord sequence: Main B plays it; Transpose +2 renames and transposes what is heard", `Main B ${sectionChords.join(",")} · transposed ${transposedChords.join(" ")}`);
   check("Out-of-range chord (Admin range policy kept): only the affected track is left out and marked, the song still plays, the student's Mute is untouched", `${outside.map(row => row.id).join(", ")} · "${rangeNote.trim().slice(0, 70)}…"`);
 
   // Personal mixer: mute, solo (session only), master
@@ -623,22 +624,17 @@ try {
   await B.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   assert.equal(await B.page.getByTestId("project-title").inputValue(), "Bài Pop của em");
   assert.equal(await B.page.getByTestId("save-state").innerText(), "✓ Saved");
-  assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true");
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2");
   assert.equal(await B.page.getByTestId("tempo").inputValue(), "200");
   assert.match(await B.page.getByTestId("song-length").innerText(), /Total: 18 bars/);
-  await B.page.locator('[data-testid="timeline-strip"] [data-block]').nth(2).click(); await B.page.getByTestId("section-popup").waitFor(); await B.page.keyboard.press("Escape"); // R18B: the section tabs are gone; the Section is picked on the Timeline
   assert.equal(await quickText(B.page), "Em | Am7");
-  await B.page.getByTestId("mode-global").click();
-  assert.equal(await quickText(B.page), "C | Am, F@3 | Dm7 | G/B, G7@4");
-  await B.page.getByTestId("mode-section").click();
   const reopened = await readStudioMixer(B.page);
   assert.deepEqual(reopened.tracks[trackOne], { ...personal.tracks[trackOne] });
   assert.equal(reopened.tracks[trackTwo].mute, true);
   assert.equal(reopened.tracks[trackThree].solo, false, "Solo is not saved");
   assert.equal(reopened.masterGainDb, -4);
   assert.match(await B.page.getByTestId("style-banner").innerText(), /Rev 1/);
-  check("Reopened after a reload: title, Style + revision, Global and Section progressions, mode, transpose, tempo, timeline and personal mixer restored; Solo not saved");
+  check("Reopened after a reload: title, Style + revision, the chord sequence, transpose, tempo, timeline and personal mixer restored; Solo not saved");
 
   // ==== 7. Exports ===========================================================================================================
   await menuItem(B.page, "export-menu");

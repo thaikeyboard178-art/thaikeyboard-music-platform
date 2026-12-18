@@ -1,0 +1,125 @@
+{
+ "format": "thaikeyboard-arranger-project",
+ "schemaVersion": 2,
+ "id": "fixture-intro-outro",
+ "title": "intro-outro",
+ "createdAt": "2026-12-19T00:00:00.000Z",
+ "updatedAt": "2026-12-19T00:00:00.000Z",
+ "style": {
+  "styleId": "style-fixture",
+  "revision": 1,
+  "name": "Test Style",
+  "categoryName": "Pop",
+  "meter": {
+   "numerator": 4,
+   "denominator": 4
+  }
+ },
+ "tempoBpm": 100,
+ "transposeSemitones": 0,
+ "harmonyMode": "section",
+ "globalProgression": [
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "F",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "G",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "type": "intro",
+   "repeat": 1,
+   "id": "intro-1",
+   "progression": []
+  },
+  {
+   "type": "main-a",
+   "bars": 4,
+   "repeat": 1,
+   "id": "main-a-2",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "outro",
+   "repeat": 1,
+   "id": "outro-3",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "loop": {
+  "mode": "off"
+ },
+ "countInBars": 0,
+ "metronome": false,
+ "recTracks": [],
+ "clips": []
+}

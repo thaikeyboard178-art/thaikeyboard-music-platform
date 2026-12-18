@@ -428,7 +428,7 @@ try {
   await stop(B.page);
   await B.page.getByTestId("mode-studio-ui").click();
 
-  // ---- 4. Transport: Tempo, Transpose, Global/Section, recording, export ------------------------------------------------------------------------
+  // ---- 4. Transport: Tempo, Transpose, recording, export ------------------------------------------------------------------------
   const tempoBefore = Number(await B.page.getByTestId("tempo").inputValue());
   await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
   await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
@@ -436,10 +436,8 @@ try {
   await B.page.getByRole("button", { name: "Transpose down", exact: true }).click();
   await B.page.getByRole("button", { name: "Transpose down", exact: true }).click();
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "0");
-  await B.page.getByTestId("mode-section").click();
-  assert.equal(await B.page.getByTestId("mode-section").getAttribute("aria-pressed"), "true", "Section Chords chosen in the chord panel");
-  await B.page.getByTestId("mode-global").click();
-  assert.equal(await B.page.getByTestId("mode-global").getAttribute("aria-pressed"), "true");
+  // R20M · chủ dự án 19/12 (replaces "Global / Section chord modes"): the switch is gone; there is one chord sequence.
+  assert.equal(await B.page.getByTestId("mode-section").count() + await B.page.getByTestId("mode-global").count(), 0, "no Global / Section switch any more");
   assert.equal(Number(await B.page.getByTestId("tempo").inputValue()), tempoBefore);
   // R18: the separate REC MIDI / REC AUDIO buttons are gone; a Recording Track's Inspector carries the device setup.
   await B.page.getByTestId("add-midi-track").click();
@@ -456,7 +454,7 @@ try {
   await B.page.getByTestId("export-dialog").waitFor();
   assert(await B.page.getByTestId("export-midi").isVisible() && await B.page.getByTestId("export-format-wav").isVisible() && await B.page.getByTestId("export-format-mp3").isVisible(), "WAV / MP3 / MIDI choices");
   await B.page.getByTestId("export-dialog").getByRole("button", { name: "Close" }).click();
-  check("Transport: Tempo, Transpose and Global/Section edit the same project as the Harmony panel; a MIDI / Audio Track's Inspector offers the device setup; Export opens WAV / MP3 / MIDI");
+  check("Transport: Tempo and Transpose edit the project; there is no Global / Section switch (R20M, chủ dự án 19/12); a MIDI / Audio Track's Inspector offers the device setup; Export opens WAV / MP3 / MIDI");
 
   // ---- 5. Pattern / Piano Roll / Arrangement from the real Style data, read-only ------------------------------------------------------------------
   await B.page.getByTestId("worktab-editor").click();

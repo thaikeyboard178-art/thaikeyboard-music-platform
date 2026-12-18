@@ -14,7 +14,7 @@ function doc(): PlaybackDocument {
   return { ...document, style };
 }
 const meter = { numerator: 4, denominator: 4 };
-const project = (mode: "global" | "section", kind: "simple" | "studio" = "studio"): { project: StudioProject; document: PlaybackDocument } => {
+const project = (mode: "global", kind: "simple" | "studio" = "studio"): { project: StudioProject; document: PlaybackDocument } => {
   const document = doc();
   const made = createProject({ styleId: "style-pop", revision: 3, categoryName: "Pop", document }, now, "t", kind);
   return { document, project: { ...made, harmonyMode: mode, globalProgression: textToBars("C | Am, F@3 | G | C, G7@3", meter) } };
@@ -49,15 +49,14 @@ describe("R18B chord lane: what the lane draws is what the Engine plays", () => 
     expect(harmonic.every(source => source.length === 4)).toBe(true);
   });
 
-  it("Section chords: each Section pass restarts at the first bar of its own loop", () => {
-    const { project: p, document } = project("section", "simple");
-    const sections = p.sections.map(section => ({ ...section, progression: textToBars("F | G", meter) }));
-    const withSections = { ...p, sections };
-    const sources = barSources(describeTimeline(document.style, sections), withSections).filter(source => source.harmonic);
-    const first = sources[0]!;
-    expect(first.scope).toEqual({ kind: "section", sectionId: sections[0]!.id });
-    expect(sources.slice(0, 4).map(source => source.index)).toEqual([0, 1, 0, 0]); // Main A (3 bars) wraps its 2-bar loop, then the Fill starts its own loop
-    expect(() => compileProject(document, withSections)).not.toThrow();
+  // R20M · chủ dự án 19/12: chỉ còn một chế độ hòa âm. Thay kỳ vọng cũ R18B "Section chords: mỗi lượt Section bắt đầu lại vòng riêng".
+  it("one chord sequence for the whole song: the bars of every Section count on, in one scope", () => {
+    const { project: p, document } = project("global", "simple");
+    const long = { ...p, globalProgression: textToBars("C | F | G | Am | Dm | E7 | F | C", meter) };
+    const sources = barSources(describeTimeline(document.style, long.sections), long).filter(source => source.harmonic);
+    expect(new Set(sources.map(source => source.scope.kind))).toEqual(new Set(["global"]));
+    expect(sources.map(source => source.index)).toEqual(sources.map((_, at) => at % 8));
+    expect(() => compileProject(document, long)).not.toThrow();
   });
 
   it("a drum-only Intro has no chord bar", () => {

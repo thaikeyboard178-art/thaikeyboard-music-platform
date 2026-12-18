@@ -29,10 +29,8 @@ export interface ChordLaneProps {
   readonly bars: readonly BarSource[];
   /** Meter units in a bar (4 in 4/4). */
   readonly units: number;
-  readonly mode: "global" | "section";
-  readonly onMode: (mode: "global" | "section") => void;
   readonly onQuick: () => void;
-  /** The chord that is selected: its loop, bar of the loop and beat. */
+  /** The chord that is selected: its bar of the sequence and beat. */
   readonly selected?: { readonly scope: string; readonly index: number; readonly position: number };
   /** The playhead in meter units, for the sounding chord. */
   readonly playingUnit?: number;
@@ -219,10 +217,6 @@ export function TrackArea(props: TrackAreaProps) {
 
         <div className="as-ta-row" data-lane="chords" data-testid="lane-chords">
           <div className="as-ta-head as-chord-head"><b>{t("Chord Track")}</b>
-            <span className="as-chord-modes" role="group" aria-label={t("Chord Mode")}>
-              <button type="button" className="as-seg" aria-pressed={props.chordLane.mode === "global"} data-testid="mode-global" data-tip="Global Chords" data-tip-body="One chord loop that runs through the whole Timeline." onClick={() => props.chordLane.onMode("global")}>{t("Global")}</button>
-              <button type="button" className="as-seg" aria-pressed={props.chordLane.mode === "section"} data-testid="mode-section" data-tip="Section Chords" data-tip-body="A separate chord loop for each Section." onClick={() => props.chordLane.onMode("section")}>{t("Section")}</button>
-            </span>
             <button type="button" className="as-ghost as-chord-quick" data-testid="quick-open" data-tip="Quick Entry" data-tip-body="Type a whole chord loop as text." onClick={props.chordLane.onQuick}>{t("Quick Entry…")}</button>
           </div>
           <ChordLane {...props} />

@@ -955,3 +955,29 @@
   .arranger-studio .as-center .re-bar input { width:42px; padding-inline:1px; }
   .arranger-studio .as-center .re-bar select { padding-inline:1px; }
 }
+
+/* R20M (chủ dự án 19/12) · the three Transport frames are ONE cluster, centred on the screen, always on one row, 12 px apart.
+   Record is a round button the size of Pause / Stop with the red dot in its exact centre. Export has a label like Loop / Metronome / Count-in. */
+.arranger-studio { --as-round: 38px; }
+@media (pointer:coarse), (max-width:600px) { .arranger-studio { --as-round: 40px; } }
+.arranger-studio .as-transport .as-transport-row {
+  display:flex; flex-wrap:nowrap; justify-content:center; align-items:stretch; gap:12px; padding-inline:4px;
+}
+.arranger-studio .as-transport .as-frame { flex:0 1 auto; min-width:0; justify-self:auto; max-width:none; }
+.arranger-studio .as-transport .as-frame-left, .arranger-studio .as-transport .as-frame-right { justify-self:auto; }
+.arranger-studio .as-transport .as-frame :is(.as-pause, .as-stop, .as-rec) {
+  display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
+  width:var(--as-round); height:var(--as-round); min-width:var(--as-round); min-height:var(--as-round); padding:0; border-radius:50% !important;
+}
+.arranger-studio .as-transport .as-frame .as-rec { border:2px solid #eb4141; background:transparent; gap:0; }
+.arranger-studio .as-transport .as-frame .as-rec:disabled { opacity:.55; border-color:#b8605a; }
+.arranger-studio .as-transport .as-frame .as-rec-dot {
+  display:block; flex:none; width:14px; height:14px; border-radius:50%; background:#ff4141; font-size:0; line-height:0; color:transparent;
+}
+.arranger-studio .as-transport .as-frame .as-rec.is-on { background:#c9261c; border-color:#ff3b30; }
+.arranger-studio .as-transport .as-frame .as-rec.is-on .as-rec-dot { background:#fff; animation:as-rec-pulse 1.1s ease-in-out infinite; }
+.arranger-studio .as-transport .as-frame .as-rec-live { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; border:0; padding:0; }
+.arranger-studio .as-rec-wrap { display:inline-flex; flex-direction:column; align-items:center; }
+.arranger-studio .as-transport .as-frame .as-tg-export { align-items:center; }
+.arranger-studio .as-transport .as-frame .as-tg-export button { min-width:var(--as-hit); min-height:var(--as-hit); height:var(--as-hit); display:inline-flex; align-items:center; justify-content:center; }
+@media (prefers-reduced-motion: reduce) { .arranger-studio .as-transport .as-frame .as-rec.is-on .as-rec-dot { animation:none; } }

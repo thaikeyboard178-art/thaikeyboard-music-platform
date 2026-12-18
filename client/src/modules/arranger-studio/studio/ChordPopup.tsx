@@ -13,7 +13,6 @@ export interface ChordPopupProps {
   readonly source: BarSource;
   /** Song bars that play the same source bar (a change reaches all of them). */
   readonly sharing: readonly number[];
-  readonly modeLabel: string;
   /** The source loop being edited. */
   readonly bars: readonly ChordBar[];
   readonly meter: Meter;
@@ -116,10 +115,9 @@ export function ChordPopup(props: ChordPopupProps) {
   };
 
   return createPortal(<div className="as-chordpop" ref={box} role="dialog" aria-label={t("Edit chords of bar {bar}", { bar: source.bar })} data-testid="chord-popup"
-    style={{ left: place.left, top: place.top }} data-scope={source.scope.kind} onClick={event => event.stopPropagation()}>
+    style={{ left: place.left, top: place.top }} onClick={event => event.stopPropagation()}>
     <header className="as-chordpop-head">
       <b>{t("Bar {bar}", { bar: source.bar })}</b>
-      <span className="as-chordpop-scope" data-testid="chord-popup-scope">{props.modeLabel}{source.scope.kind === "section" ? ` · ${source.sectionLabel}` : ""}</span>
       <button type="button" className="as-ghost as-chordpop-close" aria-label={t("Close")} data-testid="chord-popup-close" onClick={props.onClose}>✕</button>
     </header>
     {source.length > 0 && <p className="as-chordpop-note" data-testid="chord-popup-note">
@@ -171,7 +169,6 @@ export function ChordPopup(props: ChordPopupProps) {
 /** Quick Entry: the whole chord loop as text, in a small dialog (kept for typing a whole progression at once). */
 export function ChordQuickEntry(props: {
   readonly meter: Meter; readonly bars: readonly ChordBar[]; readonly title: string;
-  readonly targets?: readonly { readonly id: string; readonly label: string }[]; readonly target?: string; readonly onTarget?: (id: string) => void;
   readonly onApply: (bars: ChordBar[]) => void; readonly onClose: () => void;
 }) {
   useLang();
@@ -182,7 +179,6 @@ export function ChordQuickEntry(props: {
     globalThis.document.addEventListener("keydown", key, true);
     return () => globalThis.document.removeEventListener("keydown", key, true);
   }, [props.onClose]);
-  useEffect(() => { setText(barsToText(props.bars)); setError(""); }, [props.target]); // eslint-disable-line react-hooks/exhaustive-deps
   const apply = () => {
     try { props.onApply(textToBars(text, props.meter)); props.onClose(); } catch (failure) { setError((failure as Error).message); }
   };
@@ -190,9 +186,6 @@ export function ChordQuickEntry(props: {
     <div className="as-dialog-card as-quick-card">
       <div className="as-panel-head"><h2 id="as-quick-title">{t("Quick Entry")}</h2><button type="button" className="as-ghost" aria-label={t("Close")} onClick={props.onClose}>✕</button></div>
       <p className="as-chord-using" data-testid="quick-title">{props.title}</p>
-      {props.targets && props.targets.length > 0 && <label className="as-quick-target">{t("Section being edited")}
-        <select aria-label={t("Section being edited")} data-testid="quick-target" value={props.target ?? ""} onChange={event => props.onTarget?.(event.target.value)}>
-          {props.targets.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}</select></label>}
       <label>{t("Type the chords: separate bars with “|”, several chords in a bar with commas, “@3” is the beat, “%” keeps the chord before.")}
         <textarea aria-label={t("Quick Entry")} data-testid="quick-text" rows={3} spellCheck={false} value={text} onChange={event => setText(event.target.value)} /></label>
       <div className="as-row">

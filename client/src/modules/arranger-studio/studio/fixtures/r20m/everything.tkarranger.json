@@ -1,0 +1,231 @@
+{
+ "format": "thaikeyboard-arranger-project",
+ "schemaVersion": 2,
+ "id": "fixture-everything",
+ "title": "everything",
+ "createdAt": "2026-12-19T00:00:00.000Z",
+ "updatedAt": "2026-12-19T00:00:00.000Z",
+ "style": {
+  "styleId": "style-fixture",
+  "revision": 1,
+  "name": "Test Style",
+  "categoryName": "Pop",
+  "meter": {
+   "numerator": 4,
+   "denominator": 4
+  }
+ },
+ "tempoBpm": 100,
+ "transposeSemitones": 2,
+ "harmonyMode": "section",
+ "globalProgression": [
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "F",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "G",
+     "position": 1
+    }
+   ]
+  },
+  {
+   "chords": [
+    {
+     "symbol": "C",
+     "position": 1
+    }
+   ]
+  }
+ ],
+ "sections": [
+  {
+   "type": "intro",
+   "repeat": 1,
+   "id": "intro-1",
+   "progression": []
+  },
+  {
+   "type": "main-a",
+   "bars": 4,
+   "repeat": 2,
+   "id": "main-a-2",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      },
+      {
+       "symbol": "G/B",
+       "position": 3
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      },
+      {
+       "symbol": "G",
+       "position": 3
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "fill-a",
+   "repeat": 1,
+   "id": "fill-a-3",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "G7",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-b",
+   "bars": 6,
+   "repeat": 1,
+   "id": "main-b-4",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Dm",
+       "position": 1
+      },
+      {
+       "symbol": "E7",
+       "position": 3
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "Am",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "fill-b",
+   "repeat": 1,
+   "id": "fill-b-5",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "E7",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "main-a",
+   "bars": 3,
+   "repeat": 1,
+   "id": "main-a-6",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "F",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "G",
+       "position": 1
+      }
+     ]
+    },
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "outro",
+   "repeat": 1,
+   "id": "outro-7",
+   "progression": [
+    {
+     "chords": [
+      {
+       "symbol": "C",
+       "position": 1
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "loop": {
+  "mode": "song"
+ },
+ "countInBars": 0,
+ "metronome": false,
+ "recTracks": [],
+ "clips": []
+}

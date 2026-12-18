@@ -28,7 +28,8 @@ export const projectFormat = "thaikeyboard-arranger-project";
 export const projectSchemaVersion = 2;
 export const maxRepeat = 16;
 export const maxMainBars = 64;
-export const maxBarsInProgression = 128;
+/** R20M: the one chord sequence now spans the whole song (a converted Section project can be long), so the limit is no longer 128. */
+export const maxBarsInProgression = 1024;
 export const tempoRange = [30, 300] as const;
 export const transposeRange = [-11, 11] as const;
 
@@ -401,7 +402,7 @@ export function describeTimeline(style: StudioStyle, sections: readonly StudioSe
 export const engineSectionId = (section: StudioSection, pass: number) => pass === 0 ? section.id : `${section.id}~${pass + 1}`;
 
 /** Start a slice with the harmony already sounding at its first beat, then keep the written changes and holds. */
-function chordWindow(bars: readonly ChordBar[], offset: number, length: number): ChordBar[] {
+export function chordWindow(bars: readonly ChordBar[], offset: number, length: number): ChordBar[] {
   if (!bars.length) return [];
   const first = offset % bars.length;
   const result = Array.from({ length }, (_, at) => bars[(first + at) % bars.length]);
@@ -414,17 +415,6 @@ function chordWindow(bars: readonly ChordBar[], offset: number, length: number):
     }
   }
   return result;
-}
-
-export function inheritSectionChords(project: StudioProject, timeline: readonly TimelineEntry[]): StudioSection[] {
-  let harmonicBar = 0;
-  return timeline.map(({ section, harmony, bars }) => {
-    if (!harmony) return section;
-    const offset = harmonicBar;
-    harmonicBar += bars;
-    if (section.progression.length) return section;
-    return { ...section, progression: chordWindow(project.globalProgression, offset, Math.min(bars, project.globalProgression.length)), continuousHarmony: true };
-  });
 }
 
 export interface CompiledProject {

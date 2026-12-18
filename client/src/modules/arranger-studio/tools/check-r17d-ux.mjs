@@ -744,16 +744,11 @@ try {
   // ==== 11. Chords: no long help; tooltips ============================================================================================
   await P.getByTestId("lane-chords").waitFor();
   assert.equal(await P.getByTestId("chord-mode-help").count(), 0, "no explanation list under the harmony modes");
-  await P.getByTestId("mode-global").scrollIntoViewIfNeeded(); // the hover itself would scroll the page and hide the tip
-  await P.mouse.move(2, 2); // the page scrolled under a resting pointer: move it away so the hover really arrives
-  await P.getByTestId("mode-global").hover();
-  await P.getByTestId("tooltip").filter({ hasText: "One chord loop that runs through the whole Timeline." }).waitFor();
-  await P.getByTestId("mode-section").hover();
-  await P.getByTestId("tooltip").filter({ hasText: "A separate chord loop for each Section." }).waitFor();
-  await P.mouse.move(5, 5);
+  // R20M · chủ dự án 19/12: the two chord modes (and their tooltips) are gone, replacing the R17D check that hovered Global / Section.
+  assert.equal(await P.getByTestId("mode-global").count() + await P.getByTestId("mode-section").count(), 0, "no Global / Section switch to explain any more");
   const chordPanel = await P.getByTestId("lane-chords").innerText();
   assert.ok(!/(Vòng hợp âm chạy liên tục|runs through the whole Timeline)/.test(chordPanel), "the long paragraph is gone from the panel");
-  check("Chords: explanations moved into tooltips; no paragraph under the two modes", "");
+  check("Chords: no Global / Section switch, no paragraph under the Chord Track (R20M, chủ dự án 19/12)", "");
 
   // ==== 12. Language scan ====================================================================================================
   const vi = /[ạảãàáâậầấẩẫăắằẳẵặẹẻẽèéêềếểễệỉĩịọỏõòóôộồốổỗơớờởỡợụủũùúưựừứửữỳỵỷỹđ]/i;

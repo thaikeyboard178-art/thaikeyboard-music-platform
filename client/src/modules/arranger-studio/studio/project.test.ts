@@ -6,7 +6,7 @@ import { testDocument } from "../style-library/test-support";
 import { toPlaybackDocument, type PlaybackDocument } from "../style-library/model";
 import {
   applyStart, barsToText, changeMasterGain, changeTrackMix, compileProject, createProject, describePosition, describeTimeline, effectiveMixer, loopRange,
-  inheritSectionChords, isStartOf, progressionIssues, readProject, sectionCapabilities, silenceTracks, storedProject, switchStyle, textToBars, toProgression, type StudioProject,
+  isStartOf, progressionIssues, readProject, sectionCapabilities, silenceTracks, storedProject, switchStyle, textToBars, toProgression, type StudioProject,
 } from "./project";
 import { DeviceProjectStore, projectFileText, readProjectFile } from "./project-storage";
 import { fitLength, practiceSections } from "./loop-length";
@@ -143,7 +143,7 @@ describe("R07 project → engine", () => {
     expect(describePosition(compileProject(document, project), 0, 0)).toMatchObject({ sectionLabel: "Intro", chord: undefined, harmonic: false });
   });
 
-  it("Section Mode: each section plays its own progression from its first bar; repeats and transpose", () => {
+  it("old Section Mode path (kept only to read old projects, R20M): each section plays its own progression from its first bar; repeats and transpose", () => {
     const document = doc();
     const base = createProject(choice(document), now);
     const project: StudioProject = { ...base, harmonyMode: "section", transposeSemitones: 2, sections: [
@@ -313,38 +313,9 @@ describe("R18C practice harmony and exact length", () => {
   const document = doc();
   const practice = createProject(choice(document), now, "Practice", "simple");
 
-  it("partitions an eight-bar Global progression into each actual section", () => {
-    const progression = textToBars("C | Dm | Em | F | G | Am | Bdim | C/E", document.meta.meter);
-    const project = { ...practice, globalProgression: progression };
-    const sections = inheritSectionChords(project, describeTimeline(document.style, project.sections));
-    expect(sections.map(section => barsToText(section.progression))).toEqual(["C | Dm | Em", "F", "G | Am | Bdim", "C/E"]);
-    expect(inheritSectionChords({ ...project, sections }, describeTimeline(document.style, sections))).toEqual(sections);
-  });
-
-  it("preserves actual sounding harmony, slash chords and holds across an Intro, wraps and repeats", () => {
-    const global = { ...createProject(choice(document), now),
-      globalProgression: textToBars("C/E, F@3 |  | G/B, Am@2", document.meta.meter),
-      sections: [
-        { id: "intro", type: "intro" as const, repeat: 1, progression: [] },
-        { id: "main", type: "main-a" as const, bars: 2, repeat: 2, progression: [] },
-        { id: "fill", type: "fill-a" as const, repeat: 1, progression: [] },
-        { id: "b", type: "main-b" as const, bars: 3, repeat: 1, progression: [] },
-      ] };
-    const sections = inheritSectionChords(global, describeTimeline(document.style, global.sections));
-    expect(sections[0].progression).toEqual([]);
-    expect(barsToText(sections[2].progression)).toBe("F");
-    const local = readProject(storedProject({ ...global, harmonyMode: "section", sections }));
-    const before = compileProject(document, global).score;
-    const after = compileProject(document, local).score;
-    for (let at = 0; at < before.durationTicks; at += before.beatTicks) {
-      const symbolAt = (score: typeof before) => score.chords.find(span => span.startTick <= at && at < span.endTick)?.chord.symbol;
-      expect(symbolAt(after), `tick ${at}`).toBe(symbolAt(before));
-    }
-    expect(after.events).toEqual(before.events);
-    const edited = { ...sections[2], progression: textToBars("Fmaj7", document.meta.meter) };
-    const current = { ...global, sections: [sections[0], sections[1], edited, sections[3]] };
-    expect(inheritSectionChords(current, describeTimeline(document.style, current.sections))[2]).toBe(edited);
-  });
+  // R20M · chủ dự án 19/12 (thay quyết định cũ "Global Chords mặc định + Section Chords"): hai kiểm tra R18C cũ ("chia Global vào từng Section" và
+  // "giữ hòa âm thật khi chép Global sang Section") thử hàm inheritSectionChords, đã bị xóa cùng chế độ Section. Phần "hợp âm đúng từng ô, slash, ô giữ,
+  // Intro, lặp" nay được kiểm bằng harmony-upgrade.test.ts trên 16 project Section cũ, từng event và từng byte MIDI.
 
   it.each([4, 8, 12, 16])("keeps %i bars after add, delete, reorder or duplicate and compiles the same export duration", bars => {
     const progress = textToBars("C | F | C | C | F | F | C | C | G | F | C | G", document.meta.meter);

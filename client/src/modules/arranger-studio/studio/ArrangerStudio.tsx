@@ -23,6 +23,7 @@ import { audioTrackId, maxTakeSeconds, peakOf, takeLatencyRangeMs } from "./audi
 import { AiStylePanel, type Candidate } from "./AiStylePanel";
 import { AudioCapture, trimCapture } from "./capture";
 import { ChordPopup, ChordQuickEntry } from "./ChordPopup";
+import { upgradeHistory } from "./harmony-upgrade";
 import { barSources, barsSharing, chordBlocks, editChord as editChordAt, moveChord, nextFreeBeat, progressionOf, putChord, removeChord as removeChordAt, sameScope, scopeKey, type ChordBlock, type ChordScope } from "./chord-lane";
 import { fitLength, isLoopLength, isPracticeSection, loopLengths, practiceSections } from "./loop-length";
 import { MidiSettingsDialog, SectionPopup, SoundSelector } from "./Popovers";
@@ -41,7 +42,7 @@ import { exportMidi } from "./midi-export";
 import { latencyRangeMs, latencyToTicks, PerformanceRecorder, type MidiInputMessage } from "./performance";
 import {
   barsToText, changeArrangerBus, changeMasterGain, changeTrackMix, compileProject, createProject, applyStart, isStartOf, describePosition, describeTimeline, durationSeconds, effectiveMixer, formatTime, silenceTracks,
-  inheritSectionChords, loopRange, newId, performanceInstruments, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
+  loopRange, newId, performanceInstruments, sectionCapabilities, storedProject, switchStyle, type ChordBar, type CompiledProject, type PublishedChoice, type StudioProject, type StudioSection,
 } from "./project";
 import { DeviceProjectStore, localNamespace, projectFileName, projectFileWithAssets, readProjectFileWithAssets, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
 import { StudioLibrary } from "./StudioLibrary";
@@ -232,7 +233,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const [chordSel, setChordSel] = useState<{ scope: ChordScope; index: number; position: number }>();
   const [chordClip, setChordClip] = useState<string>();
   const [quickOpen, setQuickOpen] = useState(false);
-  const [quickTarget, setQuickTarget] = useState<string>();
   const [sectionPop, setSectionPop] = useState<{ id: string; anchor: DOMRect }>();
   const [soundPick, setSoundPick] = useState<{ trackId: string; anchor: DOMRect }>();
   const listening = useRef(false);
@@ -257,6 +257,17 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     return savedVariant.status === "active" ? { ...baseDocument, style: savedVariant.style } : baseDocument;
   }, [baseDocument, candidate, candidateStyle, hearOriginal, savedVariant]);
   const dirty = !!project && keyOf(project) !== savedKey;
+  // R20M · an old project that still keeps its chords per Section moves, in memory, to the one harmony mode as soon as its Style is loaded
+  // (the Style tells which bars play). Undo/Redo steps move with it. This is not an edit: it adds no step and does not make the project
+  // "unsaved"; the stored copy is rewritten only when the person presses Save.
+  useEffect(() => {
+    if (!document || candidate) return;
+    const next = upgradeHistory(history, document.style);
+    if (next === history) return;
+    const before = history.present;
+    setSavedKey(key => before && key === keyOf(before) ? keyOf(next.present) : key);
+    setHistory(next);
+  }, [document, candidate, history]);
 
   // ---- loading the pinned revision -------------------------------------------------------------------------------------
   const pinnedId = project ? `${project.style.styleId}@${project.style.revision}` : "";
@@ -446,7 +457,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     edit(current => { const { variant: _dropped, ...rest } = current; return { ...rest, updatedAt: nowIso() }; });
   }
   const harmonicEntries = timeline.filter(entry => entry.harmony && entry.available);
-  const target = project?.harmonyMode === "section" ? (harmonicEntries.find(entry => entry.section.id === selected) ?? harmonicEntries[0])?.section : undefined;
   const position = compiled && project && source.current === "project" && snapshot.phase !== "stopped"
     ? describePosition(compiled, snapshot.tick, project.transposeSemitones) : undefined;
 
@@ -454,7 +464,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const shown = compiled && project && !compilation.error
     ? describePosition(compiled, source.current === "project" ? snapshot.tick : 0, project.transposeSemitones) : undefined;
 
-  function setSections(sections: StudioSection[], practiceLength?: number, added?: string): boolean {
+  function setSections(sections: StudioSection[], practiceLength?: number): boolean {
     if (!project || !document) return false;
     const proposed = describeTimeline(document.style, sections);
     if (simpleMode) {
@@ -467,14 +477,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       sections = fit.sections;
     }
     setSectionIssue(undefined);
-    edit(current => {
-      const next = { ...current, sections };
-      const inherited = added && current.harmonyMode === "section"
-        ? inheritSectionChords(next, describeTimeline(document.style, sections)).find(section => section.id === added)
-        : undefined;
-      return { ...next, sections: inherited ? sections.map(section => section.id === added ? inherited : section) : sections,
-        loop: current.loop.mode === "section" && !sections.some(section => section.id === current.loop.sectionId) ? { mode: simpleMode ? "song" : "off" } : current.loop };
-    });
+    edit(current => ({ ...current, sections,
+      loop: current.loop.mode === "section" && !sections.some(section => section.id === current.loop.sectionId) ? { mode: simpleMode ? "song" : "off" } : current.loop }));
     return true;
   }
   function addSection(type: StudioSectionType, index?: number) {
@@ -484,24 +488,13 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     const bars = simpleMode ? 1 : Math.max(1, Math.min(64, project.globalProgression.length));
     const created: StudioSection = { id, type, ...(capability.flexible ? { bars } : {}), repeat: 1, progression: [] };
     const at = index === undefined ? project.sections.length : Math.max(0, Math.min(project.sections.length, index));
-    if (setSections([...project.sections.slice(0, at), created, ...project.sections.slice(at)], undefined, id)) setSelected(id);
+    if (setSections([...project.sections.slice(0, at), created, ...project.sections.slice(at)], undefined)) setSelected(id);
   }
   /** Simple Mode · Loop Length: the Timeline itself becomes N bars (the loop that plays is the Timeline). Nothing is removed. */
   function setLoopLength(bars: number) {
     if (!project || !document || session.current || !isLoopLength(bars) || timeline.at(-1)?.endBar === bars) return;
     setSections([...project.sections], bars);
   }
-  function setMode(mode: "global" | "section") {
-    if (!project || project.harmonyMode === mode) return;
-    edit(current => ({ ...current, harmonyMode: mode,
-      sections: mode === "section" && document ? inheritSectionChords(current, describeTimeline(document.style, current.sections)) : current.sections }));
-  }
-  function setBars(bars: ChordBar[]) {
-    if (!project) return;
-    if (project.harmonyMode === "global") edit(current => ({ ...current, globalProgression: bars }));
-    else if (target) edit(current => ({ ...current, sections: current.sections.map(section => section.id === target.id ? { ...section, progression: bars } : section) }));
-  }
-
   // ---- transport -------------------------------------------------------------------------------------------------------------
   function play() {
     if (!heardScore || !project || !heardMixer || session.current) return;
@@ -1181,17 +1174,13 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const units = meter?.numerator ?? 4;
   const barSrc = useMemo(() => project ? barSources(timeline, project) : [], [timeline, project]);
   const blocks = useMemo(() => project ? chordBlocks(barSrc, project, units) : [], [barSrc, project, units]);
-  const applyScope = (scope: ChordScope, bars: ChordBar[]) => {
-    if (scope.kind === "global") edit(current => ({ ...current, globalProgression: bars }));
-    else edit(current => ({ ...current, sections: current.sections.map(section => section.id === scope.sectionId ? { ...section, progression: bars } : section) }));
-  };
+  const applyScope = (_scope: ChordScope, bars: ChordBar[]) => edit(current => ({ ...current, globalProgression: bars }));
   const chordAt = (selection: { scope: ChordScope; index: number; position: number } | undefined) =>
     project && selection ? progressionOf(project, selection.scope)[selection.index]?.chords.find(chord => chord.position === selection.position) : undefined;
   const selectedChord = chordAt(chordSel);
   function openChordBar(bar: number, anchor: DOMRect, position?: number) {
     const src = barSrc[bar - 1];
     if (!src?.harmonic || rec) return;
-    if (src.scope.kind === "section") setSelected(src.sectionId);
     setSectionPop(undefined); setSoundPick(undefined);
     setChordPop({ bar, anchor: { left: anchor.left, top: anchor.top, bottom: anchor.bottom }, ...(position !== undefined ? { position } : {}) });
     setChordSel(position !== undefined ? { scope: src.scope, index: src.index, position } : undefined);
@@ -1252,12 +1241,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }
   const popSource = chordPop ? barSrc[chordPop.bar - 1] : undefined;
   const popBars = popSource && project ? progressionOf(project, popSource.scope) : [];
-  const quickScope: ChordScope | undefined = !project ? undefined : project.harmonyMode === "global" ? { kind: "global" }
-    : { kind: "section", sectionId: quickTarget && harmonicEntries.some(entry => entry.section.id === quickTarget) ? quickTarget : (target?.id ?? harmonicEntries[0]?.section.id ?? "") };
-  const quickBars = project && quickScope ? progressionOf(project, quickScope) : [];
+  const quickBars = project ? progressionOf(project) : [];
 
   const chordLane: ChordLaneProps | undefined = project && meter ? {
-    blocks, bars: barSrc, units, mode: project.harmonyMode, onMode: setMode, onQuick: () => { setChordPop(undefined); setQuickOpen(true); },
+    blocks, bars: barSrc, units, onQuick: () => { setChordPop(undefined); setQuickOpen(true); },
     ...(chordSel ? { selected: { scope: scopeKey(chordSel.scope), index: chordSel.index, position: chordSel.position } } : {}),
     ...(score && source.current === "project" && snapshot.phase !== "stopped" ? { playingUnit: snapshot.tick / meterUnitTicks(meter) } : {}),
     heard: symbol => heardSymbol(symbol, project.transposeSemitones), onOpen: openChordBar, onMove: moveChordBlock,
@@ -1369,9 +1356,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }
   const editorChords = useMemo(() => {
     if (!project) return "";
-    const bars = project.harmonyMode === "section" && target?.progression.length ? target.progression : project.globalProgression;
-    return barsToText(bars.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord, symbol: heardSymbol(chord.symbol, project.transposeSemitones) })) })));
-  }, [project, target]);
+    return barsToText(project.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord, symbol: heardSymbol(chord.symbol, project.transposeSemitones) })) })));
+  }, [project]);
   const playingType = position ? timeline.find(entry => entry.section.id === position.sectionId)?.section.type : undefined;
   const editorPlay = (type: StudioSectionType) => {
     const entry = timeline.find(item => item.section.type === type);
@@ -1477,7 +1463,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }, []);
 
   const needProject = "Chưa có dự án. Chọn File ▸ Load Style để bắt đầu.";
-  const sectionTarget = project?.harmonyMode === "section" && !!target;
   const menus: Menu[] = [
     { id: "file", label: "File", items: [
       { id: "new", label: "New Project", testId: "new-project", onSelect: newProject, tip: "Tạo dự án mới. Nếu có thay đổi chưa lưu, bạn được hỏi trước." },
@@ -1498,8 +1483,6 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     { id: "edit", label: "Edit", items: [
       { id: "rename", label: "Rename Project", testId: "menu-rename", onSelect: () => { titleInput.current?.focus(); titleInput.current?.select(); }, disabled: !project, off: needProject, tip: "Đưa con trỏ vào ô tên dự án để gõ tên mới." },
       { id: "resetkey", label: "Reset Transpose", testId: "menu-reset-transpose", onSelect: () => edit(current => ({ ...current, transposeSemitones: 0 })), disabled: !project || project.transposeSemitones === 0, off: !project ? needProject : "Giọng đang ở gốc (0).", tip: "Đưa giọng về gốc, không dịch." },
-      { id: "copyglobal", label: "Copy Global Chords to Section", testId: "menu-copy-global", onSelect: () => project && setBars(project.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord })) }))),
-        disabled: !sectionTarget, off: "Chỉ dùng khi đang ở Section Chords và có một Section đang chọn.", tip: "Chép vòng Global Chords vào Section đang chỉnh." },
       "separator",
       { id: "resetmix", label: "Reset Mixer", testId: "menu-reset-mixer", onSelect: () => edit(current => { const { mixer: _dropped, ...rest } = current; return rest; }), disabled: !project?.mixer, off: !project ? needProject : "Mixer đang theo mix của Style.", tip: "Đưa Volume, Pan, Mute, Solo về mix của Style." },
       "separator",
@@ -1543,11 +1526,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   // When the pinned revision cannot be loaded the editors have no Style to work with; the student's own work is still shown, read-only.
   const keptWork = project && <div className="as-kept" data-testid="kept-work">
     <h2>{t("Your project (read-only)")}</h2>
-    <p className="as-hint">{t("Time signature")} {meterLabel(project.style.meter)} · {project.tempoBpm} BPM · {t("Transpose")} {project.transposeSemitones > 0 ? "+" : ""}{project.transposeSemitones} ·
-      {project.harmonyMode === "global" ? " Global Chords" : " Section Chords"}</p>
-    {project.harmonyMode === "global"
-      ? <p className="as-kept-chords"><b>{t("Vòng hợp âm:")}</b> <code>{barsToText(project.globalProgression) || "—"}</code></p>
-      : null}
+    <p className="as-hint">{t("Time signature")} {meterLabel(project.style.meter)} · {project.tempoBpm} BPM · {t("Transpose")} {project.transposeSemitones > 0 ? "+" : ""}{project.transposeSemitones}</p>
+    {project.harmonyMode === "global" && <p className="as-kept-chords"><b>{t("Vòng hợp âm:")}</b> <code>{barsToText(project.globalProgression) || "—"}</code></p>}
     <ol className="as-kept-sections">{project.sections.map((section, index) => <li key={section.id}>
       <b>{sectionLabels[section.type]}</b> · {t("{n} bars", { n: section.bars ?? 1 })}{section.repeat > 1 ? ` ×${section.repeat}` : ""}
       {project.harmonyMode === "section" && section.progression.length > 0 && <> · <code>{barsToText(section.progression)}</code></>}
@@ -1640,7 +1620,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       </div>
     </div>}
     {chordPop && popSource && project && meter && globalThis.document.querySelector<HTMLElement>(".arranger-studio") && <ChordPopup container={globalThis.document.querySelector<HTMLElement>(".arranger-studio")!} anchor={chordPop.anchor}
-      source={popSource} sharing={barsSharing(barSrc, popSource)} modeLabel={t(project.harmonyMode === "global" ? "Global Chords" : "Section Chords")} bars={popBars} meter={meter} transpose={project.transposeSemitones}
+      source={popSource} sharing={barsSharing(barSrc, popSource)} bars={popBars} meter={meter} transpose={project.transposeSemitones}
       {...(chordPop.position !== undefined ? { initialPosition: chordPop.position } : {})} {...(chordClip ? { clipboard: chordClip } : {})} onClipboard={setChordClip}
       onApply={bars => applyScope(popSource.scope, bars)} onSelect={position => setChordSel(position === undefined ? undefined : { scope: popSource.scope, index: popSource.index, position })} onClose={() => setChordPop(undefined)} />}
     {sectionPop && (() => {
@@ -1654,9 +1634,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       return track?.kind === "midi" ? <SoundSelector anchor={soundPick.anchor} {...(track.instrumentId ? { current: track.instrumentId } : {})} canListen={!busyPlayer && !rec && !!played} listenOff={busyPlayer ? "Stop playback to listen to a sound." : undefined}
         onChoose={id => chooseSound(track.id, id)} onListen={id => void listenSound(track.id, id)} onClose={() => setSoundPick(undefined)} /> : null;
     })()}
-    {quickOpen && project && meter && quickScope && <ChordQuickEntry meter={meter} bars={quickBars} title={project.harmonyMode === "global" ? t("Global Chords · {n}-bar loop", { n: project.globalProgression.length }) : t("Section Chords")}
-      {...(project.harmonyMode === "section" ? { targets: harmonicEntries.map(entry => ({ id: entry.section.id, label: `${entry.label} · ${entry.index + 1}` })), target: quickScope.kind === "section" ? quickScope.sectionId : "", onTarget: (id: string) => { setQuickTarget(id); setSelected(id); } } : {})}
-      onApply={bars => applyScope(quickScope, bars)} onClose={() => setQuickOpen(false)} />}
+    {quickOpen && project && meter && <ChordQuickEntry meter={meter} bars={quickBars} title={t("Chords · {n} bars", { n: project.globalProgression.length })}
+      onApply={bars => applyScope({ kind: "global" }, bars)} onClose={() => setQuickOpen(false)} />}
     {dialog === "midi" && <MidiSettingsDialog midi={midi} offsetMs={latencyMs} onOffset={changeLatency} recording={!!rec} onClose={() => setDialog(undefined)} />}
     {dialog === "help" && <UserGuide onClose={() => setDialog(undefined)} />}
     {dialog === "keys" && <KeyCommandsDialog overrides={getOverrides()} onChange={saveOverrides} onClose={() => setDialog(undefined)} />}

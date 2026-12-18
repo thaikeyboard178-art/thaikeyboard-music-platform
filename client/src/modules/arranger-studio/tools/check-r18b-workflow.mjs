@@ -349,11 +349,11 @@ try {
   await P.setViewportSize({ width: 1440, height: 900 });
   check("Desktop Header stays aligned across the 520px height boundary and in Pattern, Piano Roll and Arrangement");
   await P.waitForTimeout(600);
-  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metronome", "Count-in"]; // R20J (owner 18/12) replaces R20G: the label is "Metronome" in full. R20G was: "Metro" (owner 17/12). R20H (owner 18/12): Record and Export are icon-only, so only the setting labels remain
+  const wantLabels = ["Chord", "Position", "Time", "Tempo", "Transpose", "Loop", "Metronome", "Count-in", "Export"]; // R20M (chủ dự án 19/12): Export now has the word label like Loop / Metronome / Count-in. R20J (owner 18/12) replaces R20G: the label is "Metronome" in full. R20G was: "Metro" (owner 17/12). R20H (owner 18/12): Record and Export are icon-only, so only the setting labels remain
   const labelsNow = async () => P.evaluate(() => [...document.querySelectorAll('[data-testid="arranger-studio"] .as-tlabel')].map(e => ({ text: e.textContent.trim(), shown: getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0 })));
   let labels = await labelsNow();
   for (const word of wantLabels) assert(labels.some(l => l.text === word && l.shown), `Transport label "${word}" is visible: ${JSON.stringify(labels)}`);
-  assert(!labels.some(l => /^(Record|Export)/.test(l.text)), "R20H: Record and Export carry no word label (icon-only, aria-label)");
+  assert(!labels.some(l => /^Record/.test(l.text)), "R20H: Record carries no word label (icon-only, aria-label); R20M (chủ dự án 19/12): Export has the label \"Export\"");
   assert.equal(await P.getByTestId("record").getAttribute("aria-label"), "Record");
   assert.equal(await P.getByTestId("transport-export").getAttribute("aria-label"), "Export audio or MIDI");
   await P.setViewportSize({ width: 1100, height: 760 });
@@ -447,16 +447,14 @@ try {
   const loopText = await quickValue();
   check("Simple Mode chords: several per bar, a popup opens on the clicked chord (inside the window), edit kind, Copy and Paste, drag inside the bar, Escape closes", loopText);
 
-  // The first mode change partitions the eight bars, preserving later-beat changes and slash chords.
-  const writtenBefore = await quickValue();
+  // R20M · chủ dự án 19/12 (replaces the R18C "Global → Sections distributes the eight bars" check): there is no Sections mode, so nothing partitions the
+  // sequence. What stays: slash chords, held bars and mid-bar changes are kept exactly as typed, and no Global / Section switch exists.
   await chords(P, "C/E, F@3 |  | G/B | Am | Dm | Em | F | G");
-  await P.getByTestId("mode-section").click();
-  assert.equal(await quickValue(), "C/E, F@3 | % | G/B");
+  assert.equal(await P.getByTestId("mode-section").count() + await P.getByTestId("mode-global").count(), 0, "no Global / Section switch");
+  assert.equal(await quickValue(), "C/E, F@3 | % | G/B | Am | Dm | Em | F | G");
   const bar8 = (await chordLabels()).find(label => label.startsWith("Bar 8, beat 1:"));
   assert.equal(bar8, "Bar 8, beat 1: G");
-  await P.getByTestId("mode-global").click();
-  await chords(P, writtenBefore);
-  check("R18C Global → Sections distributes actual bars and retains slash chords, holds and mid-bar changes");
+  check("R20M one chord sequence: slash chords, holds and mid-bar changes are kept as typed; there is no Global / Section switch");
   // Loop Length 4/8/12/16 never silently deletes data
   const textBefore = await quickValue();
   for (const bars of [4, 12, 16, 8]) {
