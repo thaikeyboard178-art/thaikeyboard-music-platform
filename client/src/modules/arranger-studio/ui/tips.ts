@@ -125,14 +125,23 @@ export const isLocked = (element: HTMLElement): boolean => {
   return !element.matches("button, input, select, textarea, summary, a, [role='button'], [role='menuitem'], [role='tab']") && element.hasAttribute("data-tip-off");
 };
 
+/** Things that belong to a drop-down menu, the menu bar, a track / context menu or a list box (R20I, owner 17/12): they never get a tooltip, locked or not. */
+const menuSelector = "[role='menu'], [role='menubar'], [role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [role='listbox'], [role='option'], .as-menu-list, .as-trackmenu, .as-menubar";
+export const isInMenu = (element: Element): boolean => !!element.closest(menuSelector);
+
+/** Is a menu open right now? While one is, no tooltip is shown anywhere on the page (R20I). */
+export const isMenuOpen = (root: ParentNode = globalThis.document): boolean =>
+  !!root.querySelector("[role='menu'], [role='listbox'], .as-menu-list, .as-trackmenu, [aria-haspopup][aria-expanded='true']");
+
 /**
  * THE ONE RULE (R20F; owner 17/12 and Codex check of 89a51b8). What a tooltip may show:
  *   - the control is LOCKED and has a reason  → only the reason (plus the explanation when it is also a listed term);
  *   - not locked, but a listed term (type B)  → the explanation, no reason;
- *   - everything else                         → nothing, not even the heading (Save, Play, Export, Tempo… while they work).
+ *   - everything else                         → nothing, not even the heading (Save, Play, Export, Tempo… while they work);
+ *   - R20I, above all: inside a menu / menu bar / list box → nothing at all; and while a menu is open → no tooltip anywhere.
  */
-export function applyTipPolicy(info: TipInfo | undefined, locked = false): TipInfo | undefined {
-  if (!info) return undefined;
+export function applyTipPolicy(info: TipInfo | undefined, locked = false, inMenu = false): TipInfo | undefined {
+  if (!info || inMenu) return undefined; // R20I: nothing in a menu has a tooltip, reason (A) and term (B) included; a locked menu item is only dimmed
   const term = explainedTerm.test(info.title.trim());
   if (locked) {
     if (term) return info;
@@ -143,5 +152,5 @@ export function applyTipPolicy(info: TipInfo | undefined, locked = false): TipIn
 }
 
 export function tipFor(element: HTMLElement): TipInfo | undefined {
-  return applyTipPolicy(rawTip(element), isLocked(element));
+  return applyTipPolicy(rawTip(element), isLocked(element), isInMenu(element));
 }

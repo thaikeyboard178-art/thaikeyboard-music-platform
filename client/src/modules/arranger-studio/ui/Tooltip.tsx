@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { tipFor, type TipInfo } from "./tips";
+import { isMenuOpen, tipFor, type TipInfo } from "./tips";
 import { t, useLang } from "../studio/i18n";
 import "./tooltip.css";
 
@@ -69,6 +69,7 @@ export function TooltipLayer() {
       setShown(undefined); setPlace(undefined);
     };
     const show = (target: HTMLElement, info: TipInfo) => {
+      if (isMenuOpen()) { hide(); return; } // R20I: a menu is open, no tooltip anywhere
       if (current.current && current.current !== target) { current.current.removeAttribute("aria-describedby"); }
       current.current = target;
       target.setAttribute("aria-describedby", "as-tooltip");
@@ -76,6 +77,7 @@ export function TooltipLayer() {
       setShown({ info, target, disabled: isDisabled(target) });
     };
     const schedule = (target: HTMLElement, info: TipInfo, delay: number) => {
+      if (isMenuOpen()) { if (current.current || timer.current !== undefined) hide(); return; }
       if (current.current === target) return;
       clear();
       const warm = Date.now() - lastHidden.current < warmMs;

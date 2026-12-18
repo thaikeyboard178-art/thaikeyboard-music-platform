@@ -439,8 +439,13 @@ try {
   const editItems = (await B.page.getByTestId("menu-list-edit").getByRole("menuitem").allInnerTexts()).map(text => text.split("\n")[0].trim());
   assert.deepEqual(editItems, ["Rename Project", "Reset Transpose", "Copy Global Chords to Section", "Reset Mixer", "Copy", "Cut", "Paste", "Duplicate", "Delete", "Delete Track", "Key Commands…", "Preferences…"]); // R18B: the Clip items became generic Copy/Cut/Paste/Duplicate/Delete (act on the selected chord, Section or Clip); R18: the Take items became Clip / Track items, plus Key Commands and Preferences
   assert.equal(await B.page.getByTestId("menu-reset-transpose").isDisabled(), true, "Reset Transpose is off at the original key");
-  const offTip = await hoverTip(B.page, B.page.getByTestId("menu-reset-transpose"));
-  assert.match(offTip.text, /(Chưa dùng được: Giọng đang ở gốc|Not available: Transpose is already 0)/, "a disabled menu item says why");
+  // R20I (owner 17/12, Codex hold on R20H): a locked menu item is only dimmed. No tooltip inside a menu, locked or not, and none anywhere while a menu is open.
+  const anyTip = page => page.evaluate(() => document.querySelectorAll('[role="tooltip"], [data-testid="tooltip"]').length);
+  await B.page.mouse.move(2, 2);
+  await B.page.getByTestId("menu-reset-transpose").hover({ force: true });
+  await B.page.waitForTimeout(1100);
+  assert.equal(await anyTip(B.page), 0, "R20I: the locked Reset Transpose shows no tooltip");
+  await shot(B.page, "r20i-edit-menu-reset-transpose-locked");
   await B.page.keyboard.press("Escape");
   await B.page.getByTestId("menu-view").click();
   assert.equal(await B.page.getByTestId("menu-view-studio").getAttribute("aria-checked"), "true");
@@ -702,6 +707,46 @@ try {
   assert.deepEqual(studioAudit.symbolOnly, [], "R20H: a symbol-only button must be on the owner's icon-only list (18/12)");
   assert.deepEqual(studioAudit.unnamed, [], "R20H: every icon-only button has an aria-label");
   check("R20E: no native title attribute in the Studio; icon-only buttons only from the owner list (R20H, 18/12) and each has an aria-label", "0 titles, 0 unlisted symbol-only buttons, 0 unnamed icons");
+
+  // ---- 8c. R20I: no tooltip in any menu (File, Edit, View, Tools, Help, track menu) while hovering every item, enabled or locked -------------------------------------
+  {
+    const results = [];
+    for (const id of ["file", "edit", "view", "tools", "help"]) {
+      await B.page.mouse.move(2, 2);
+      await B.page.getByTestId(`menu-${id}`).click();
+      const items = B.page.getByTestId(`menu-list-${id}`).getByRole("menuitem").or(B.page.getByTestId(`menu-list-${id}`).getByRole("menuitemradio"));
+      const count = await items.count();
+      let locked = 0;
+      for (let i = 0; i < count; i += 1) {
+        if (await items.nth(i).isDisabled()) locked += 1;
+        await items.nth(i).hover({ force: true });
+        await B.page.waitForTimeout(520);
+        assert.equal(await anyTip(B.page), 0, `R20I: no tooltip on item ${i + 1} of the ${id} menu`);
+      }
+      // a tooltip target outside the open menu (Play is locked or a listed term nearby) must stay silent while the menu is open
+      await B.page.getByTestId("play").hover({ force: true });
+      await B.page.waitForTimeout(1000);
+      assert.equal(await anyTip(B.page), 0, `R20I: no tooltip anywhere while the ${id} menu is open`);
+      results.push(`${id}: ${count} items (${locked} locked)`);
+      await B.page.keyboard.press("Escape");
+    }
+    await B.page.mouse.move(2, 2);
+    if (!(await B.page.locator('[data-testid^="track-menu-"]').count())) { await B.page.getByTestId("add-midi-track").click(); await B.page.waitForTimeout(400); }
+    await B.page.locator('[data-testid^="track-menu-"]').first().click();
+    const trackItems = B.page.getByTestId("track-menu").getByRole("menuitem");
+    const trackCount = await trackItems.count();
+    for (let i = 0; i < trackCount; i += 1) {
+      await trackItems.nth(i).hover({ force: true });
+      await B.page.waitForTimeout(520);
+      assert.equal(await anyTip(B.page), 0, `R20I: no tooltip on item ${i + 1} of the track menu`);
+    }
+    await B.page.locator('[data-testid="track-color"]').first().hover({ force: true });
+    await B.page.waitForTimeout(520);
+    assert.equal(await anyTip(B.page), 0, "R20I: no tooltip on a colour swatch of the track menu");
+    results.push(`track menu: ${trackCount} items`);
+    await B.page.keyboard.press("Escape");
+    check("R20I: no tooltip inside File, Edit, View, Tools, Help or the track menu (enabled or locked items), and none anywhere while a menu is open", results.join(" · "));
+  }
 
   // ---- 9. Touch: long press shows the tooltip and never triggers the control ---------------------------------------------------------------------
   const touchContext = await browserB.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, acceptDownloads: true });

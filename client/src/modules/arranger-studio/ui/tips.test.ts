@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyTipPolicy, explainedTerm, isLocked, tipsByTestId, type TipInfo } from "./tips";
+import { applyTipPolicy, explainedTerm, isInMenu, isLocked, isMenuOpen, tipsByTestId, type TipInfo } from "./tips";
 
 /**
  * R20D · The tooltip policy (owner request 17/12): a tooltip appears only for (A) the reason a control is locked / an error, or
@@ -113,5 +113,27 @@ describe("tooltip registry (R20D)", () => {
     for (const id of ["menu-file", "menu-edit", "menu-view", "menu-tools", "menu-help", "menu-load-style", "styles-close", "studio-home", "project-title", "mode-simple-ui", "mode-studio-ui", "theme-toggle", "pause", "new-project", "open-project"]) {
       expect(tipsByTestId[id], id).toBeUndefined();
     }
+  });
+});
+
+describe("no tooltip in a menu (R20I, owner 17/12)", () => {
+  const inside = (selectors: string[]) => ({ closest: (selector: string) => (selectors.some(item => selector.includes(item)) ? {} : null) }) as unknown as Element;
+  it("applyTipPolicy returns nothing for anything in a menu: lock reason (A) and listed term (B) alike", () => {
+    for (const title of ["Reset Transpose", "Transpose", "Metronome", "Save", "Mute", "Publish"]) {
+      expect(applyTipPolicy(tip(title, { off: "Chưa có dự án." }), true, true), `${title} locked`).toBeUndefined();
+      expect(applyTipPolicy(tip(title), false, true), `${title} unlocked`).toBeUndefined();
+    }
+  });
+  it("outside a menu the R20F rules are unchanged", () => {
+    expect(applyTipPolicy(tip("Reset Transpose", { off: "Chưa có dự án." }), true, false)?.off).toBe("Chưa có dự án.");
+    expect(applyTipPolicy(tip("Mute"), false, false)).toBeDefined();
+  });
+  it("isInMenu: menu, menu bar, menu items, list boxes and the track menu are menus; a plain button is not", () => {
+    for (const role of ["[role='menu']", "[role='menubar']", "[role='menuitem']", "[role='listbox']", ".as-trackmenu"]) expect(isInMenu(inside([role])), role).toBe(true);
+    expect(isInMenu(inside([]))).toBe(false);
+  });
+  it("isMenuOpen: true while a menu is in the page, false otherwise", () => {
+    expect(isMenuOpen({ querySelector: () => ({}) } as unknown as ParentNode)).toBe(true);
+    expect(isMenuOpen({ querySelector: () => null } as unknown as ParentNode)).toBe(false);
   });
 });
