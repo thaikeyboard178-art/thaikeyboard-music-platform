@@ -360,4 +360,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - 18/12/2026 · R20H 135c835 · Dừng trước V22 vì tooltip che các mục Edit. Xem [biên bản kiểm chứng](docs/arranger-studio/audits/MT-05V2-R20H-STAGING.md).
 - R20I (Codex chặn V22): trong mọi menu (File, Edit, View, Tools, Help, menu ⋯ của track, danh sách thả xuống) không bao giờ có tooltip — cả lý do khóa lẫn giải thích thuật ngữ; mục bị khóa chỉ hiện mờ; khi có menu đang mở thì không tooltip nào hiện trên trang (`isInMenu` / `isMenuOpen` trong `ui/tips.ts`, `Tooltip.tsx`). Test Vitest + Chromium rê từng mục (Edit: 8 mục khóa). Audit `docs/arranger-studio/audits/MT-05V2-R20I-AUDIT.md`.
 
-- R20I (18/12/2026) — kiểm chứng f035256 đạt sau retry, V22 bị chặn tại backup vì thiếu độ dài gốc 8 payload style_versions. Staging giữ V21. Xem docs/arranger-studio/audits/MT-05V2-R20I-STAGING.md.
+- R20I (18/12/2026) — đã deploy Sites staging V22 (387cd10) từ f035256, kiểm live và D1 đạt theo ngoại lệ reviewer. Chờ chủ dự án mở Style kiểm payload bằng tài khoản thật. Xem docs/arranger-studio/audits/MT-05V2-R20I-STAGING.md.

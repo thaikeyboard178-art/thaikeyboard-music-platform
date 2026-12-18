@@ -2,6 +2,8 @@
 
 Nguồn cố định `f03525638da30361d4820776a56b98d33be56724`, nhánh `mt-05v2-arranger-studio`. Chạy lại từ đầu cho R20D–I. Không chỉnh mã ứng dụng hay bài kiểm thử trong repository.
 
+**Sites V22 đã phát hành thành công ngày 18/12/2026.** Chờ chủ dự án mở các Style bằng tài khoản thật. Xem kết quả đối chiếu sau triển khai ở cuối báo cáo.
+
 ## Kiểm chứng cục bộ
 
 Node 24.22.3, pnpm 10.18.0, Miniflare 3.20250718.3, Playwright Core 1.66.0, Chromium 156, old-space 1.024 MiB. SHA-256 khớp 2.442/2.442 tệp của bốn manifest. Build Sites trước Chromium, tách cổng và chạy tuần tự. MIDI và microphone giả lập.
@@ -31,7 +33,7 @@ Node 24.22.3, pnpm 10.18.0, Miniflare 3.20250718.3, Playwright Core 1.66.0, Chro
 - Config Restore dòng 92 (c) hai lượt timeout ở Stop đã disabled sau cửa sổ đo 3,5 s. Lượt ba không bật optimize-for-size đạt cả 12 ca, gồm G ở vị trí 5.
 - R18 thường đạt **37/37 ở lượt 8**, không tính lượt dở. Theo thứ tự, lượt 1 Chromium crash tại check-r18-multitrack.mjs dòng 410, lượt 2–3 timeout tại check-edits.mjs dòng 50 và 52, lượt 4–5 crash tại dòng 41 và 54, lượt 6 timeout dòng 50, lượt 7 crash dòng 60. Timeout tạm xếp (c), crash (d) trong môi trường 8 GiB có bộ đếm oom_kill tăng. Lượt 8 giữ old-space 1.024 MiB, giới hạn tăng heap 12%, semi-space 8 MiB, giảm cache và tránh hạ ưu tiên renderer nền. Không tăng timeout, không đổi assertion. Chưa khẳng định đa track ổn định trong môi trường thiếu RAM.
 
-## Quyết định ngày 18/12/2026 — BLOCKED trước V22
+## Lần kiểm tra đầu ngày 18/12/2026 — đã dừng ở V21 trước khi reviewer duyệt ngoại lệ
 
 Diff `git diff --stat 5a3bb23 f035256 -- drizzle db worker` rỗng. Sites trả staging V21 tại `232d1ec12e437028a44383f7175e1d493c885afa`. Không push repo Sites, không phát hành, không rollback. Production V42 và GitHub main cùng `8d960db691aee07c9efff226f468ee6bff9ceb9b`. Không thay auth, vai trò, R2, D1 hay thư viện âm thanh.
 
@@ -67,6 +69,25 @@ Diff `git diff --stat 5a3bb23 f035256 -- drizzle db worker` rỗng. Sites trả 
 
 Reviewer cho phép lưu dấu vân tay dữ liệu thử R20 vì bản phát hành không đổi D1, với điều kiện đối chiếu được độ dài gốc theo khóa. Khác V21 khi style_versions trống, hiện 8/8 payload bị Sites cắt ngay cả khi chỉ lấy một dòng. Đã lưu id, rev, owner, ticket nếu có và contentHash từ summary riêng tư. Hash có sẵn không xác nhận được toàn bộ payload đã lưu. SQLite chỉ đo được phần chiếu bị cắt. API playback trả tài liệu đã chuyển đổi. Công cụ Sites hiện không cấp SQL trực tiếp hoặc export D1. Chưa đủ điều kiện đối chiếu trước/sau nên dừng ở bước 6.
 
-Cần kết quả đọc length(v.payload) từ D1 staging theo id, rev, owner và ticket trước và sau phát hành, hoặc backup D1 đầy đủ có thể kiểm chứng. Làm mới đối chiếu nếu dữ liệu thay đổi. **R22/production bắt buộc có backup toàn bộ D1 và thử restore thành công** bằng export D1, Time Travel hoặc quyền tương đương.
+Theo yêu cầu ban đầu cần kết quả đọc length(v.payload) từ D1 staging theo id, rev, owner và ticket trước và sau phát hành, hoặc backup D1 đầy đủ có thể kiểm chứng. Làm mới đối chiếu nếu dữ liệu thay đổi. **R22/production bắt buộc có backup toàn bộ D1 và thử restore thành công** bằng export D1, Time Travel hoặc quyền tương đương.
 
-Chưa có V22 để kiểm HTTP 401, ba chuỗi bundle, số dòng và độ dài sau phát hành. Chưa kiểm tài khoản thật, thiết bị vật lý hay từng object R2.
+Tại thời điểm dừng lần đầu chưa có V22 để kiểm HTTP 401, ba chuỗi bundle, số dòng và độ dài sau phát hành. Chưa kiểm tài khoản thật, thiết bị vật lý hay từng object R2.
+
+## Tiếp tục phát hành V22 — kiểm tra bổ sung theo phê duyệt
+
+Trước khi phát hành, chạy lại `git diff --exit-code 5a3bb23 f035256 -- worker db drizzle client/src/modules/arranger-studio/style-library/server client/src/modules/arranger-studio/style-library/api.ts`. Không có diff, exit 0. R20I không đưa thêm đường ghi máy chủ hay migration trong các phần này.
+
+### Rủi ro đã chấp nhận
+
+Reviewer cho phép thay phép đo độ dài bằng so sánh 7 cột theo từng phiên bản dữ liệu thử. Sites không trả trọn payload. Chủ dự án kiểm trực tiếp bằng cách mở các Style sau triển khai. Không thể dùng kết quả so sánh này để kết luận payload khớp hoặc khôi phục đủ 8 bản ghi. R22/production vẫn bắt buộc backup và thử restore thành công toàn bộ D1 thật.
+
+## Kết quả phát hành V22 ngày 18/12/2026
+
+- Trước khi push, đối chiếu lại snapshot V21 với dữ liệu Sites theo phạm vi mới, không có khác biệt. So sánh Git tree cho thấy toàn bộ client khớp f035256. Repo Sites thay đổi 41 tệp client. Giữ nguyên hosting, Worker, D1 DB, R2 ARRANGER_ASSETS và quyền truy cập custom. Không chạy migration.
+- Build lại ở checkout staging bằng pnpm build:sites, TypeScript --noEmit và pnpm test:sites đều đạt, smoke 5/5. Dùng quy trình Git và đóng gói V21 vì môi trường không có site-workflow.mjs.
+- Fast-forward riêng repo Sites từ `232d1ec12e437028a44383f7175e1d493c885afa` lên `387cd10e24f59ae813b9b6a0593478c4b45f47de`. Xác nhận SHA trên remote và phiên bản Sites. Không force push.
+- SHA-256 gói `b38a2fc991469cad27e2b8ccaf848d9f99419fceb1523c3e30629048a8282eac`. Sites content_hash `sha256:083a5e561333eef9e33f643daae567a8b53b065751031d95729291123c6a7f43`.
+- Deployment `appgdep_6b24db7019548191a713ef7f33189f38` succeeded. [Arranger Studio](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio) · [Admin](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/admin/styles).
+- GET ẩn danh /arranger-studio, /api/styles/personal và /api/styles/submissions đều trả 401. GET tài nguyên với quyền kiểm chứng Sites trả 200. Sau giải mã escape, Tooltip-BgEDFKtJ.js chứa “Chưa thấy đàn MIDI”, ArrangerStudioPage-DpAaHPmH.js có “AI Style…”, ArrangerStudioPage-CkBkgnl8.css có --as-head-w.
+- Cả 18 bảng có số dòng sau phát hành đúng bằng từng giá trị cột Trước ở trên. So sánh từng giá trị không phụ thuộc thứ tự dòng. style_versions 8/8 khớp id, rev, origin_id, origin_rev, category, summary, created. Bốn bảng còn lại khớp mọi cột và mọi dòng, gồm style_personal 6, style_limits 0, style_stars 0, style_submissions 1. Hai bản đối chiếu chuẩn hóa gồm số dòng 18 bảng và các trường R20 đã duyệt khớp từng byte, SHA-256 `6df303fd0a422dbc7323b08a0521ecf5c7b73f42c58469d1c18666db567be82b`. Không bao gồm payload.
+- Xác minh lại production V42 và GitHub main đều ở `8d960db691aee07c9efff226f468ee6bff9ceb9b`. Không đổi R2 và không kiểm kê từng object. Không rollback. Chưa nghiệm thu tài khoản thật, nội dung payload hoặc thiết bị vật lý.
