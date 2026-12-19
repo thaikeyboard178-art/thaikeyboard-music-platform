@@ -414,9 +414,11 @@ try {
   assert(offered >= 2, `R18B: Available Sections buttons replace the six pads (${offered} offered)`);
   assert.equal(await B.page.getByTestId("timeline-strip").count(), 1, "R17D: Simple Mode uses the same Timeline editor as Studio (the old design hid it)");
   assert.equal(await B.page.getByTestId("work-tabs").count(), 0, "no workspace tabs in Simple Mode");
-  // R18B: Simple Mode has the same right-hand Mixer panel as Studio (Arranger Mixer only), folded by default
-  assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 1, "R18B: the Mixer panel exists in Simple Mode");
-  assert.equal(await B.page.getByTestId("mixer-tab-project").count(), 0, "Simple shows the Arranger Mixer only");
+  // R20L tab Mixer: Simple mounts the Arranger Mixer only after the vertical tab is opened.
+  const simpleTab = B.page.getByTestId("toggle-mixer");
+  assert(await simpleTab.isVisible());
+  assert.equal(await simpleTab.evaluate(el => getComputedStyle(el).writingMode), "vertical-rl");
+  assert.equal(await simpleTab.getAttribute("aria-expanded"), "false");
   for (const id of ["lane-chords", "tempo", "transpose-value", "pause", "transport-export"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
   const blocksBefore = await B.page.locator('[data-testid="timeline-strip"] [data-block]').count();
   const addId = (await B.page.locator('[data-testid^="add-"]').first().getAttribute("data-testid"));
@@ -424,6 +426,11 @@ try {
   await B.page.waitForFunction(count => document.querySelectorAll('[data-testid="timeline-strip"] [data-block]').length === count + 1, blocksBefore, { timeout: 20000 });
   await B.page.getByTestId("toggle-mixer").click();
   await B.page.getByTestId("studio-mixer").waitFor();
+  assert.equal(await B.page.getByRole("complementary", { name: "Mixer" }).count(), 1, "R18B: the Mixer panel exists in Simple Mode");
+  assert.equal(await B.page.getByTestId("mixer-tab-project").count(), 0, "Simple shows the Arranger Mixer only");
+  assert.equal(await simpleTab.getAttribute("aria-expanded"), "true");
+  assert(await B.page.getByTestId("mixer-bus").isVisible(), "Simple includes the Arranger Bus");
+  assert(await B.page.locator(".as-master input[type=range]").isVisible(), "Simple includes the Master fader");
   assert((await studioStrips(B.page).count()) >= 3, "Simple Mixer shows the Style's real tracks");
   await shot(B.page, "r17-02-simple-light");
   check("Simple Mode: Available Sections buttons add a Section to the Timeline, chords, tempo, transpose and export in reach, Arranger Mixer in the right panel", `${addId}: ${blocksBefore} → ${blocksBefore + 1} blocks`);
