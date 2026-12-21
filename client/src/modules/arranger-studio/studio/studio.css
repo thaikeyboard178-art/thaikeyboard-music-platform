@@ -1101,3 +1101,63 @@
   .arranger-studio .as-transport .as-frame .as-tg-metro button { min-width: 40px; width: 44px; padding: 0 2px; font-size: 10.5px; }
   .arranger-studio .as-transport .as-frame .as-tg-export button { min-width: 32px; width: 32px; height: 32px; min-height: 32px; padding: 0; }
 }
+
+/* ===== R20N1 · the Transport cells have a STABLE width for the LONGEST content, in English and Vietnamese =====
+   Longest content: Position "Ô nhịp 262144 : Phách 12", Time "999:59:59" (+ " / 999:59:59" from 1600 px), Chord "C13(#11)/Bb", Tempo 3 digits, Transpose −12, Meter "12/8".
+   From 1024 px the full Position text; below 1024 px the compact pair "262144 · 12" with the label "Bar · Beat" above. Digits are tabular: nothing jumps while playing.
+   Widths are fixed per size class (never min-width), so the layout is the same from bar 1 to bar 262,144. Cells never grow to fit text: the text is sized to fit the cell. */
+.arranger-studio .as-transport .as-frame .as-vbox, .arranger-studio .as-transport .as-frame .as-adjust { font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: clip; }
+.arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { width: 180px; min-width: 0; padding: 0 6px; white-space: nowrap; font-size: 13px; }
+.arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { width: 82px; min-width: 0; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+.arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox small { display: none; }
+.arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { width: 92px; min-width: 0; padding: 0 4px; font-size: 15px; white-space: nowrap; overflow-wrap: normal; text-align: center; }
+.arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="s"] { font-size: 13px; }
+.arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="xs"] { font-size: 11px; }
+.arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { width: 62px; min-width: 0; }
+.arranger-studio .as-transport .as-frame .as-tg-tempo :is(.as-adjust, input), .arranger-studio .as-transport .as-frame .as-tg-transpose .as-adjust { box-sizing: border-box; }
+@media (min-width: 1600px) {
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { width: 188px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox small { display: inline; }
+}
+@media (max-width: 1279px) {
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { width: 144px; font-size: 10.5px; padding: 0 3px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { width: 64px; font-size: 11px; padding: 0 3px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { width: 61px; font-size: 12px; padding: 0 2px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="s"] { font-size: 10.5px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="xs"] { font-size: 8.5px; }
+  .arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { width: 47px; }
+  .arranger-studio .as-transport .as-frame :is(.as-vbox, .as-adjust) { min-width: 0; }
+  .arranger-studio .as-transport .as-frame .as-tg-tempo .as-adjust, .arranger-studio .as-transport .as-frame .as-tg-transpose .as-adjust { width: 42px; padding: 0 2px; }
+  .arranger-studio .as-transport .as-frame { padding: 3px 3px; }
+  .arranger-studio .as-transport .as-frame .as-tgroup select { width: 48px; }
+  .arranger-studio .as-transport .as-frame :is(.as-pause, .as-stop, .as-rec) { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
+}
+@media (max-width: 1023px) {
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-tlabel[data-compact] { font-size: 0; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-tlabel[data-compact]::before { content: attr(data-compact) / ""; font-size: 9px; line-height: 13px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox[data-compact] { font-size: 0; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox[data-compact]::after { content: attr(data-compact) / ""; font-size: 11px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { width: 74px; padding: 0 3px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { width: 66px; font-size: 11px; padding: 0 3px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { width: 62px; font-size: 11px; padding: 0 2px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="s"] { font-size: 10px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="xs"] { font-size: 8.5px; }
+  .arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { width: 48px; }
+}
+@media (max-width: 720px) {
+  .arranger-studio .as-transport .as-frame { padding: 2px 2px; }
+  .arranger-studio .as-transport .as-frame .as-tlabel { font-size: 8px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { width: 66px; padding: 0 2px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox[data-compact]::after { font-size: 10px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-tlabel[data-compact]::before { font-size: 8px; line-height: 11px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { width: 58px; font-size: 10px; padding: 0 2px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { width: 54px; font-size: 10.5px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="s"] { font-size: 9px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox[data-size="xs"] { font-size: 7.5px; }
+  .arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { width: 40px; }
+  .arranger-studio .as-transport .as-frame :is(.as-settings, .as-readout, .as-buttons, .as-rec-pair, .as-tempo) { gap: 2px; }
+  .arranger-studio .as-transport .as-frame .as-tg-tempo .as-adjust, .arranger-studio .as-transport .as-frame .as-tg-transpose .as-adjust { width: 42px; }
+  .arranger-studio .as-transport .as-frame .as-tg-metro button { width: 42px; min-width: 0; }
+  .arranger-studio .as-transport .as-frame .as-tgroup select { width: 42px; }
+}
+@media (min-width: 1280px) and (max-width: 1599px) { .arranger-studio { --as-tg: 12px; } .arranger-studio .as-transport .as-frame :is(.as-settings, .as-readout, .as-buttons) { gap: 12px; } }

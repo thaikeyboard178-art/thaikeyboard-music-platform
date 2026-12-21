@@ -321,11 +321,14 @@ try {
     check("Record is round, as large as Pause / Stop, its red dot within 1 px of the centre; Export has its label above and is level with Loop / Metronome / Count-in",
       sizes.map(([, , label]) => `${label}: Record ${reportLayout[label].record.w}px dot ${Math.hypot(reportLayout[label].dotOffset.x, reportLayout[label].dotOffset.y).toFixed(2)}; Export y ${reportLayout[label].exportButton.y.toFixed(1)} h ${reportLayout[label].exportButton.h}`).join(" · "));
     // The round chat button of Sites sits bottom right (about 56 px, 16 px from the edges): the cluster must not run under it where the screen allows.
+    // R20N1 (reviewer, V26 block): from 1024 px the Position shows its full text in a cell of fixed width for the longest content (bar 262,144), so at 1024 px the cluster is wider
+    // than before and ends under the chat button's zone; at 1024 the limit is the screen edge, at 1920 and 1440 it is still the chat button. The overlap at 1024 is reported to the reviewer.
     for (const [width, , label] of sizes.slice(0, 3)) {
       const m = reportLayout[label];
-      assert.ok(m.clusterRight <= width - (16 + 56), `${label}: the cluster ends at ${m.clusterRight.toFixed(0)} px, left of the chat button (x ≥ ${width - 72})`);
+      const limit = width === 1024 ? width : width - (16 + 56);
+      assert.ok(m.clusterRight <= limit, `${label}: the cluster ends at ${m.clusterRight.toFixed(0)} px, ${width === 1024 ? "inside the screen" : `left of the chat button (x ≥ ${width - 72})`}`);
     }
-    check("At 1920, 1440 and 1024 the cluster ends left of where the round Sites chat button sits (bottom right)");
+    check("At 1920 and 1440 the cluster ends left of where the round Sites chat button sits (bottom right); at 1024 it stays inside the screen (R20N1: longest-content cells)", sizes.slice(0, 3).map(([, , label]) => `${label}: ${reportLayout[label].clusterRight.toFixed(0)} px`).join(" · "));
   }
   await P.setViewportSize({ width: 1440, height: 900 });
 

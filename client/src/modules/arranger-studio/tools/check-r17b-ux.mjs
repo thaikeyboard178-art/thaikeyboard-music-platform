@@ -529,7 +529,9 @@ try {
   const idle = { chord: (await B.page.getByTestId("now-chord").innerText()).trim(), position: (await B.page.getByTestId("now-position").innerText()).trim(), time: (await B.page.getByTestId("now-time").innerText()).replace(/\s+/g, " ").trim() };
   for (const [name, text] of Object.entries(idle)) assert(!dashOnly(text), `stopped ${name} is readable: "${text}"`);
   assert.match(idle.position, /^Bar 1 : Beat 1$/, "stopped Position is the start of the song");
-  assert.match(idle.time, /^0:00 \/ \d+:\d\d$/, "stopped Time shows the total length");
+  // R20N1 (reviewer, compact Transport): the Time cell has a fixed width per screen size; the " / total" part is drawn only from 1600 px up (below that the cell shows the elapsed time alone). Executor's choice within the reviewer's "Time may drop the total", flagged for confirmation in the R20N1 Audit.
+  const wide = B.page.viewportSize().width >= 1600;
+  assert.match(idle.time, wide ? /^0:00 \/ \d+:\d\d$/ : /^0:00$/, "stopped Time shows the total length (from 1600 px) or the elapsed time alone");
   assert(idle.chord.length > 0 && idle.chord !== "No project");
   assert.equal(await B.page.getByTestId("pause").isDisabled(), true, "Pause is off when nothing plays");
   assert.equal(await B.page.getByTestId("stop").isDisabled(), true);

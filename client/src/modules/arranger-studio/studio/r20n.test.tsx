@@ -114,3 +114,21 @@ describe("R20N · View menu and native titles", () => {
     expect(source).toContain("styleHead={styleHeadInTrack}");
   });
 });
+
+/** R20N1 (reviewer, after the V26 block) · the Position cell carries the full text (from 1024 px) and the compact "bar · beat" pair (below 1024 px); Time shows hours. */
+describe("R20N1 · Position and Time", () => {
+  const props = (bar: number, beat: number, chord: string) => ({ hasProject: true, meter: "4/4", phase: "playing" as const, countingIn: false, canPlay: true, onPlay() {}, onPause() {}, onStop() {}, loop: "off" as const, onLoop() {}, tempo: 100, onTempo() {},
+    metronome: false, onMetronome() {}, countIn: 0 as const, onCountIn() {}, seconds: 5025, totalSeconds: 5025, progress: 0, onSeek() {}, bar, beat, chord, workstation: { transpose: 0, onTranspose() {}, onExport() {} } });
+  const html = (bar: number, beat: number, chord = "C") => renderToStaticMarkup(createElement(TransportBar, props(bar, beat, chord)));
+  it("renders the full Position as the text and the compact pair as data-compact (drawn by CSS below 1024 px)", () => {
+    const h = html(262144, 12);
+    expect(h).toContain('data-compact="262144 · 12">Bar 262144 : Beat 12<');
+    expect(h).toContain('<span class="as-tlabel" data-compact="Bar · Beat">Position</span>');
+  });
+  it("shows an hour or more as h:mm:ss", () => { expect(html(1, 1)).toContain("1:23:45"); });
+  it("marks a long chord symbol for a smaller font and never cuts it", () => {
+    expect(html(1, 1, "C13(#11)/Bb")).toContain('data-size="xs"');
+    expect(html(1, 1, "Dbmaj7/F")).toContain('data-size="s"');
+    expect(html(1, 1, "C")).not.toContain("data-size");
+  });
+});

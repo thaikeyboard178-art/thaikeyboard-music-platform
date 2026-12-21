@@ -109,10 +109,11 @@ export function TransportBar(props: TransportBarProps) {
         </fieldset>
       <div className="as-readout" role="status" aria-live="off" data-testid="now-playing">
         <div className="as-tgroup as-lcd as-lcd-chord"><span className="as-tlabel">{t("Chord")}</span>
-          <b className="as-vbox as-now-chord" data-testid="now-chord" data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined}>{shownChord}</b>
+          <b className="as-vbox as-now-chord" data-testid="now-chord" data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined} data-size={shownChord.length > 9 ? "xs" : shownChord.length > 6 ? "s" : undefined}>{shownChord}</b>
           <small className="as-sr" data-testid="now-section">{props.section ?? (props.hasProject ? "Section" : "")}</small></div>
-        <div className="as-tgroup as-lcd as-lcd-pos"><span className="as-tlabel">{t("Position")}</span>
-          <b className="as-vbox as-now-pos" data-testid="now-position" data-idle={props.idleReadout || undefined}>{props.bar ? t("Bar {bar} : Beat {beat}", { bar: props.bar ?? 0, beat: props.beat ?? 1 }) : phaseText()[props.phase]}</b></div>
+        <div className="as-tgroup as-lcd as-lcd-pos"><span className="as-tlabel" data-compact={`${t("Bar")} · ${t("Beat")}`}>{t("Position")}</span>
+          {/* R20N1: full text from 1024 px; below that the compact "bar · beat" pair is drawn from data-compact (CSS, silent for screen readers) and the label reads "Bar · Beat". */}
+          <b className="as-vbox as-now-pos" data-testid="now-position" data-idle={props.idleReadout || undefined} data-compact={props.bar ? `${props.bar} · ${props.beat ?? 1}` : undefined}>{props.bar ? t("Bar {bar} : Beat {beat}", { bar: props.bar ?? 0, beat: props.beat ?? 1 }) : phaseText()[props.phase]}</b></div>
         <div className="as-tgroup as-lcd as-lcd-time"><span className="as-tlabel">{t("Time")}</span>
           <b className="as-vbox as-now-time" data-testid="now-time">{formatTime(props.seconds)}<small> / {props.totalSeconds !== undefined ? formatTime(props.totalSeconds) : "0:00"}</small></b></div>
       </div>

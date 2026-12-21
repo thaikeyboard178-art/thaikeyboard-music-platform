@@ -132,11 +132,11 @@ export const guide: readonly GuideTopic[] = [
     } },
   { id: "transport", title: { en: "Transport and the Space key", vi: "Transport và phím Space" },
     body: {
-      en: ["The **Transport** at the bottom has three frames. **Left**: Tempo, Transpose, Meter, Chord, Position, Time (each a label above a value box; the Meter only shows the time signature of the Style). **Middle**: Play, Pause, Stop and Record. **Right**: Loop, Metronome, Count-in and Export. Hover a button to see what it does and its key.",
+      en: ["The **Transport** at the bottom has three frames. **Left**: Tempo, Transpose, Meter, Chord, Position, Time (each a label above a value box; the Meter only shows the time signature of the Style). Position reads “Bar 1035 : Beat 4”; on a narrow screen (under 1024 px) it becomes “Bar · Beat” above and “1035 · 4” below. The boxes keep the same width while the song plays. **Middle**: Play, Pause, Stop and Record. **Right**: Loop, Metronome, Count-in and Export. Hover a button to see what it does and its key.",
         "**Space** plays, pauses and resumes at the same position, even with a menu, sound selector or dialog open. In text fields it types a space.",
         "After **Pause**, **Play** counts in again according to the **Count-in** setting, in Simple and in Studio; with Count-in Off the song resumes at once.",
         "**Shift+Space** stops and returns to the start. Change either shortcut in **Edit ▸ Key Commands…**."],
-      vi: ["**Transport** ở cuối màn hình có ba khung. **Trái**: Tempo, Transpose, Nhịp (Meter), Chord, Position, Time (mỗi mục là nhãn ở trên và ô giá trị ở dưới; ô Nhịp chỉ hiện số chỉ nhịp của Style). **Giữa**: Play, Pause, Stop và Record. **Phải**: Loop, Metronome, Count-in và Export. Rê chuột lên nút để xem nút làm gì và phím tắt.",
+      vi: ["**Transport** ở cuối màn hình có ba khung. **Trái**: Tempo, Transpose, Nhịp (Meter), Chord, Position, Time (mỗi mục là nhãn ở trên và ô giá trị ở dưới; ô Nhịp chỉ hiện số chỉ nhịp của Style). Position ghi “Ô nhịp 1035 : Phách 4”; trên màn hình hẹp (dưới 1024 px) thành “Ô nhịp · Phách” ở trên và “1035 · 4” ở dưới. Các ô giữ nguyên chiều rộng khi bài đang phát. **Giữa**: Play, Pause, Stop và Record. **Phải**: Loop, Metronome, Count-in và Export. Rê chuột lên nút để xem nút làm gì và phím tắt.",
         "**Space** phát, tạm dừng và phát tiếp tại vị trí vừa dừng, kể cả khi đang mở menu, bảng chọn âm sắc hoặc hộp thoại. Trong ô nhập chữ, phím này gõ dấu cách.",
         "Sau **Pause**, bấm **Play** sẽ đếm nhịp lại theo cài đặt **Count-in**, ở cả Simple và Studio; khi Count-in tắt, bài chạy tiếp ngay.",
         "**Shift+Space** dừng và về đầu bài. Đổi phím trong **Chỉnh sửa ▸ Phím tắt…**."],

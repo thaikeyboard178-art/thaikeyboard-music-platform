@@ -110,7 +110,7 @@ export const dictionary: ReadonlyArray<readonly [string, string]> = [
   ["Press and hold the record button for a few seconds.", "Press and hold the record button for a few seconds."],
   // — chord, play, tempo, transport words
   ["Play", "Phát"], ["Pause", "Tạm dừng"], ["Stop", "Dừng"], ["Tempo", "Tempo"], ["Transpose", "Transpose"], ["Loop", "Loop"], ["Metronome", "Metronome"], ["Count-in", "Count-in"], ["Off", "Tắt"], ["On", "Bật"],
-  ["Chord", "Hợp âm"], ["Position", "Vị trí"], ["Time", "Thời gian"], ["Bar : Beat", "Ô nhịp : Phách"], ["Stopped", "Đã dừng"], ["Playing", "Đang phát"], ["Paused", "Tạm dừng"], ["Loading…", "Đang tải…"],
+  ["Bar", "Ô nhịp"], ["Chord", "Hợp âm"], ["Position", "Vị trí"], ["Time", "Thời gian"], ["Bar : Beat", "Ô nhịp : Phách"], ["Stopped", "Đã dừng"], ["Playing", "Đang phát"], ["Paused", "Tạm dừng"], ["Loading…", "Đang tải…"],
   ["No armed track", "Chưa có track nào được arm"], ["Ready", "Sẵn sàng"], ["Recording", "Đang thu"], ["REC", "REC"], ["BPM", "BPM"], ["st", "st"], ["Song", "Bài"], ["Song position", "Vị trí trong bài"],
   ["Transport controls", "Điều khiển phát"], ["Play, Pause, Stop", "Phát, Tạm dừng, Dừng"], ["Loop mode", "Chế độ Loop"], ["Tempo (BPM)", "Tempo (BPM)"], ["Tempo down", "Giảm Tempo"], ["Tempo up", "Tăng Tempo"],
   ["Transpose down", "Hạ Transpose"], ["Transpose up", "Tăng Transpose"], ["Current Transpose", "Transpose hiện tại"], ["Export audio or MIDI", "Xuất âm thanh hoặc MIDI"],

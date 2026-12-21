@@ -507,6 +507,7 @@ export function durationSeconds(score: Arrangement, tempoBpm: number): number {
 
 export function formatTime(seconds: number): string {
   const whole = Math.max(0, Math.floor(seconds));
+  if (whole >= 3600) return `${Math.floor(whole / 3600)}:${String(Math.floor(whole / 60) % 60).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;  // R20N1: h:mm:ss from one hour
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
