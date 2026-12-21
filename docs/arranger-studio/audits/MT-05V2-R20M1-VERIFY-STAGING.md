@@ -88,4 +88,45 @@ R05A lỗi môi trường (d), Chromium 156 chặn file:// tại check-r05a-mix.
 
 ## C. Cổng phát hành
 
-Diff 20d6244..e8fe149 rỗng ở worker, db, drizzle, client/src/modules/arranger-studio/style-library/server và style-library/api.ts, exit 0. GitHub main 8d960db. Sites xác nhận staging V24 1c109cb13ac5992d38d451f8d998fcb1b390d43c. Chờ JSON Factory mới tại bước 8. Chưa chụp D1, chưa phát hành V25 hoặc kiểm live sau phát hành. Chỉ ghi PROJECT_STATUS khi đã xác nhận Sites thực sự trả V25.
+Diff 20d6244..e8fe149 rỗng ở worker, db, drizzle, client/src/modules/arranger-studio/style-library/server và style-library/api.ts, exit 0. GitHub main 8d960db. Sites xác nhận staging V24 1c109cb13ac5992d38d451f8d998fcb1b390d43c.
+
+### Bước 8 · Sao lưu và thử khôi phục
+
+Factory v1 tải ngày 19/12/2026, 96.994 byte, SHA-256 e60e613ffd984dbae10657c1ecdf991f23d2985e260529249cd3b23c30e7fcbe. restoreBackup trên SQLite trống đã áp dụng migration cục bộ xác nhận định dạng, digest 8359bad89fc81a128a73be3e22f20c94da1f4a258e5443c3694084148c7a1ab5, counts và hash các revision đã xuất bản, 0 vấn đề. Không chạy migration trên Sites.
+
+Đối chiếu SQL có 23 ID audit duy nhất trên staging, 22 ID trong file, giao đúng 22. Dòng duy nhất còn lại do Admin chủ dự án tạo, action backup.export, outcome success, occurred_at = exportedAt = 1797699461202 ms. Đã lưu dòng đó cùng bản chụp 12 bảng. Backup Factory không bao gồm dòng audit backup.export của chính lần tải đó (http.ts:248–249 ghi audit sau khi tạo file). Đây là hành vi thiết kế, không phải mất dữ liệu; đối chiếu backup với D1 luôn trừ đúng dòng này.
+
+Lưu tạm bản Factory, snapshot và kết quả đối chiếu trong thư mục riêng của executor, ngoài Git và thư mục chia sẻ, quyền thư mục 0700, file 0600. SHA-256 snapshot 74d94d526e33aec2b10f76158a11bdfe59dd3ab73bc80669d4fae735a48ad2ca. Đây không phải kho lưu trữ lâu dài.
+
+| Bảng D1 | Trước | Sau |
+|---|---:|---:|
+| style_catalog_meta | 1 | 1 |
+| style_categories | 9 | 9 |
+| styles | 4 | 4 |
+| style_revisions | 6 | 6 |
+| style_sound_refs | 33 | 33 |
+| style_audit | 23 | 23 |
+| style_versions | 8 | 8 |
+| style_personal | 6 | 6 |
+| style_limits | 0 | 0 |
+| style_stars | 0 | 0 |
+| style_submissions | 1 | 1 |
+| admin_audit | 1 | 1 |
+| data_updates | 1 | 1 |
+| leaderboard_cache | 1 | 1 |
+| member_profiles | 2 | 2 |
+| practice_sessions | 0 | 0 |
+| scored_sessions | 0 | 0 |
+| style_guard | 0 | 0 |
+
+### Bước 9–10 · Phát hành và kiểm live
+
+- Repo Sites staging fast-forward 1c109cb → 8613b7bd573d6e8b42972dba9bde342c8b8004b7. Git tree client trùng e8fe149. Không mang commit mới khác vào bản phát hành. Giữ nguyên hosting, binding DB và ARRANGER_ASSETS. Build Sites, TypeScript và smoke 5/5 tại repo staging đều exit 0.
+- Sites V25, deployment appgdep_6b28fa303dc081918b4d70f3b87747a2, succeeded. Không force push hoặc rollback. [Arranger Studio](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio).
+- GET ẩn danh /arranger-studio, /api/styles/personal, /api/styles/submissions đều 401. Với quyền kiểm tra Sites, trang và index-D8O-QCYZ.js trả 200, dẫn tới ArrangerStudioPage-K6olrGlP.js trả 200, SHA-256 44fdeaaa16f7cb5d609cdb556401c7a5ad1544e96d3760c837ee7ab8b805803f. Có too-long và frame-right. Không còn mode-section, mode-global, Global Chords hoặc Section Chords.
+- Đối chiếu 18 số dòng, toàn bộ cột/dòng style_personal, style_limits, style_stars, style_submissions và bảy cột id, rev, origin_id, origin_rev, category, summary, created của từng style_versions. Hai bản chuẩn hóa trùng byte, SHA-256 da6ad33fa3861781bb3b643598457ce125605f295b7c4c7bef94f1de9c48b5d1.
+- Xác nhận GitHub main và production V42 cùng 8d960db691aee07c9efff226f468ee6bff9ceb9b. Không thay đổi quyền, tài khoản, R2 hay production.
+
+### Rủi ro đã chấp nhận
+
+Sites cắt cột dài ở style_revisions (đã có Factory JSON khôi phục được) và payload của 8 dòng style_versions. Bản chụp 11 bảng khác không ghi nhận cắt dữ liệu. style_versions chỉ có đối chứng ngoài payload, chưa thể khôi phục đầy đủ hoặc xác nhận nội dung payload từ Sites. Reviewer chấp nhận trên staging có dữ liệu thử và không đổi đường ghi D1. Chủ dự án kiểm tra bằng tài khoản thật khi mở Personal Style. Trước R22/production bắt buộc sao lưu và thử khôi phục thành công toàn bộ D1 bằng export, Time Travel hoặc quyền tương đương. Thiếu điều kiện này thì không phát hành production.
