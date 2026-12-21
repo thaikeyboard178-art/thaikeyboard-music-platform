@@ -331,3 +331,107 @@ Giữ kết quả thiết lập, build, tsc, Python và smoke cùng SHA ở lư�
 ## C · Chưa phát hành
 
 Dừng do A3, chưa qua bước 13–16. Không yêu cầu backup mới, không truy cập D1 staging, không push Sites, không rollback. V25 8613b7b theo bàn giao, chưa kiểm live lại. Không tác động production hoặc main. Không ghi PROJECT_STATUS khi Sites chưa xác nhận V26.
+
+---
+
+# Lượt 4 · R20N2 · A3 đạt, V26 chưa phát hành
+
+Nguồn cố định 47a3a487c5099a93bace30377c78dd9da11faad1. Đọc Audit R20N2 và mục 10 đặc tả. Không sửa mã ứng dụng hay test. Chạy lại build Sites trước, 2.442 sample khớp SHA-256, Miniflare 3.20250718.3, Node và Chromium old-space 1024 MiB. Chromium tuần tự, mỗi lần hồi quy một port riêng. Kiểm trên testbed cục bộ với D1 thử. Không sử dụng kết quả lượt trước thay thế.
+
+## A · Kiểm độc lập
+
+**A3 đạt trên bản thu oldQA-e.** Import lại JSON của V24, chỉ thay styleId và contentHash của lần nạp cùng Style thử. Clip bắt đầu 987, nốt tương đối 0/441/858. Không dựng lại nốt. Lưới Clip 1/4, Quantize 1/16, 960 PPQ. Mỗi ca lưu sau Quantize, một Undo, một Redo rồi tải MIDI toàn bài. Đọc Project từ localStorage và cộng delta tick của track MIDI 1 trong file bằng mido 1.3.3 độc lập.
+
+| Chọn | % | Đầu clip sau lưu và Redo | Tick tuyệt đối trong Project | Note On MIDI |
+|---|---:|---:|---|---|
+| Cả clip | 100 | 960 | 960 / 1440 / 1920 | 960 / 1440 / 1920 |
+| Chỉ nốt đầu | 100 | 960 | 960 / 1428 / 1845 | 960 / 1428 / 1845 |
+| Cả clip | 50 | 973 | 973,5 / 1434 / 1882,5 | 974 / 1434 / 1883 |
+| Chỉ nốt đầu | 50 | 973 | 973,5 / 1428 / 1845 | 974 / 1428 / 1845 |
+
+Undo ở cả bốn ca trả đầu clip về 987, nốt về 987/1428/1845. Trường độ 367/366/379 và velocity 96 giữ nguyên. MIDI giữ cao độ 62/66/69, làm tròn tới tick nguyên. Không chọn và chỉ Audio đều khóa cả ba điều khiển, chọn MIDI có nốt mở. Clip vẽ rỗng đã kiểm nút Quantize bị khóa, không đo riêng opacity từng ô ở ca đó.
+
+| Mục | Kết quả và bằng chứng |
+|---|---|
+| A1 | QA-tail tới 1035 phách 4, 43:34. EN/VI tại 1440 và 667 cùng hai cỡ còn lại. 667 hiện 1035 · 4, Time không chồng Play. Ma trận DOM riêng 36 tổ hợp đạt. Không áp dụng vùng chat. longvi667-bar, longen1440-bar. Xem B về phép đo khung. |
+| A2 | Thứ tự nhóm Clip, Snap/Grid, Quantize, Undo/Redo, Zoom/Fit/Inspector đúng. Hàng dưới chỉ thêm MIDI/Audio và Sections. vi667, en1440. |
+| A4 | Phím G tắt rồi bật Snap. Grid 1/8, vẽ clip tại 8160 rồi kéo sang 9120, đều chia hết cho 480. Quantize giữ 1/16. draw, extra2.log. |
+| A5 | View chuyển hai chiều, không còn hàng tab, kiểm menu EN/VI. viewen, viewvi. |
+| A6 | Nút tên mở Load Style. Kiểm tên 40 ký tự và hai dòng bằng check-r20n-ui, after-arranger-track-40chars. |
+| A7 | 4/4 Pop và 3/4 Waltz, Meter chỉ đọc. metervi667, meteren1440. |
+| A8 | check-r20n-ui kiểm không còn title gốc trên các tab Admin. Không tuyên bố đã rà thủ công mọi nút trong mọi trạng thái. |
+| A9 | Mở Guide hai ngôn ngữ, kiểm modes, transport, recording-edits, tracks, record. Mô tả Position gọn, hai hàng, View, Quantize và Count-in phù hợp. Ảnh modes, tracks, record tải được. entransport, vimodes, virecording-edits. |
+| A10 | Space/Shift+Space, Mixer, thu MIDI và micro giả lập, lưu/mở Personal qua các bài bên dưới. Không thử phần cứng. So JSON cũ a/b/c/d/e/g/long/tail với dữ liệu gốc, lần lượt 13/23/13/13/13/16/1034/1035 khối trùng vị trí và tên, cả 8 MIDI giống từng byte. projects.log, midi.txt. |
+
+Bằng chứng ngoài Git R20N2-verify.zip (SHA-256 48c900061192bbb90d7d7a7a7304b412a7ec2dff3af5c5c0d40f8760966237e2), ảnh clip100, clip50, roll100, roll50, log từng ca và ticks.log.
+
+## B · Kết quả thực thi
+
+Bảng ghi exit code thực. Dấu — là không retry. Vitest một worker, testTimeout 30000. Mỗi test Chromium dùng tên script check-*.mjs trong client/src/modules/arranger-studio/tools. Before dùng checkout riêng 20d6244 để tạo đối chứng, after dùng 47a3a48.
+
+| Bài | Exit đầu | Retry | Chi tiết |
+|---|---:|---|---|
+| pnpm build:sites | 0 | — | R20N2 |
+| pnpm test:sites | 0 | — | 5/5 |
+| pnpm exec tsc --noEmit | 0 | — | đạt |
+| Vitest Module 5 | 0 | — | 745 đạt, 3 skip |
+| Vitest full | 0 | — | 2342 đạt, 3 skip, không có lỗi Piano Academy |
+| python3 -B test_compound_meter_fixture.py | 0 | — | đạt |
+| python3 -B test_core_sound_lab_fixture.py | 0 | — | đạt |
+| python3 -B test_sff_lab_source.py | 0 | — | đạt |
+| python3 -B test_style_pipeline.py | 0 | — | đạt |
+| Chromium ngoài Git q | 1 | 0/0/0/0 | (b) đọc theo tên QA-e trùng giữa các lần import. Tách profile clip100, roll100, clip50, roll50 để đối chiếu độc lập |
+| Chromium long | 0 | — | QA-tail |
+| Chromium layout | 0 | — | hai hàng và tên Style |
+| Chromium meter | 0 | — | 8 tổ hợp |
+| Chromium projects | 0 | — | 8/8 |
+| Chromium extras | 1 | 0 | Guide vẫn mở sau Esc khi đổi ngôn ngữ, lần sau dùng nút đóng. Chưa xác nhận nguyên nhân Esc |
+| check-r20n1-transport | 0 | — | 2 checks, 36 tổ hợp |
+| check-r17d-ux | 0 | — | 25 |
+| check-r20n-ui | 0 | — | 12 gồm R20N2 |
+| check-r17-ui | 0 | — | 14 |
+| check-r07-studio | 0 | — | 30 |
+| check-r17b-ux 1 | 0 | — | 14, Draft hidden from the Member đạt |
+| check-r17b-ux 2 | 0 | — | 14, Draft hidden from the Member đạt |
+| check-r17b-ux 3 | 0 | — | 14, Draft hidden from the Member đạt |
+| check-r08-integration | 0 | — | 10 |
+| check-r13-simple | 0 | — | 17 |
+| check-r17c-defaults | 0 | — | 9 |
+| check-r18b-workflow | 0 | — | 22 |
+| check-r16-ai | 0 | — | 10 |
+| check-r18-multitrack | 0 | — | 38 |
+| check-r18-multitrack ARRANGER_TEST_PERSONAL=1 | 0 | — | 39 |
+| check-r20b-storage | 0 | — | 5 |
+| check-r20b-studio | 0 | — | 7 |
+| check-r06b-admin | 1 | 1 rồi 0 | 27 ở lần 3 |
+| Chromium probe ngoài Git | 0 | — | quan sát DOM Admin |
+| check-config-restore | 0 | — | 12 |
+| check-style-manager | 0 | — | 32 |
+| check-core-sound | 0 | — | render 130 |
+| check-audition-lab | 0 | — | 7 |
+| check-style-isolation | 0 | — | đạt |
+| live24 tương đương ngoài Git | 0 | — | 130 nút Nghe tạo nguồn có buffer, không đánh giá âm sắc |
+| check-style-server | 0 | — | 23 |
+| check-style-recovery | 0 | — | 14 |
+| check-r06-workflow | 0 | — | 26 |
+| check-r16d-editor | 0 | — | 12 |
+| check-r16e-lab-editor | 0 | — | 11 |
+| check-r16f-midi-editor | 0 | — | 29 |
+| render-r05a-mix | 0 | — | ngoài Git |
+| check-r05a-mix | 0 | — | 6 khôi phục, 3 kiểm trang nghe |
+| build:sites đối chứng 20d6244 | 0 | — | riêng |
+| check-r20m-harmony before | 0 | — | đối chứng |
+| check-r20m-harmony after | 1 | 1 | dòng 307 ở 667×375 |
+| Chromium border ngoài Git | 0 | — | đo EN/VI |
+| check-r20m1-long before | 0 | — | đối chứng |
+| check-r20m1-long after | 0 | — | 5, mở lại 1035 ô đúng hợp âm và MIDI |
+
+**Admin (c) timing.** check-r06b-admin.mjs:194–215,551 so phần tử đầu sau 1500 ms. Lần 1 /admin/audit so p đang tải với p đã tải. Probe thấy cả cold và warm chuyển từ admin-feedback padding 16 px sang admin-empty 0 px, cold tại khoảng 1582 và 1600 ms. Lần 2 /admin/modules đang ở cổng kiểm quyền. Lần 3 nguyên test khớp 9 trang × 11 probe × 21 thuộc tính. Nên chờ cùng trạng thái dữ liệu thay vì chờ cố định.
+
+**Còn đỏ (b), chưa chứng minh lỗi hiển thị.** Chạy check-r20m-harmony.mjs before rồi after với R20M_BEFORE trỏ tới before-artifacts.json. Trên Chromium 156 và Playwright Chromium Headless Shell, sau khi mở Section cũ, so 17 khối và 4024 byte MIDI, Save, đổi Simple/Studio và EN/VI, cả hai dừng ở dòng 307. Dòng 189 lấy scrollWidth trừ clientWidth, yêu cầu ≤ 0. 667×375 trả page 0, row 0, frames 1/0/0. Các assertion sau đó chưa chạy hết. Không liên quan điều kiện chat đã bỏ.
+
+Đo bổ sung QA-tail EN và VI cùng 667×375 cho khung trái rộng 316,484375 px, viền 1 px, clientWidth 314, scrollWidth 315. Time kết thúc x=322, khung kết thúc x=322,484375, chữ kết thúc x=305,859375. Ô lấn 0,515625 px vào vùng viền trong, vẫn trong mép ngoài. overflow-x visible, gán scrollLeft=10 đọc lại 0. Không thấy cắt chữ, cuộn hay chồng ô. R20N2-667.webp và R20N2-667.txt ngoài Git. Đề xuất reviewer quyết định kiểm biên thực bằng DOMRect và khả năng cuộn hoặc dành thêm 1 px bên trong khung. Không tự sửa test, không tính PASS.
+
+## C · Chưa phát hành
+
+Chưa đạt cổng B. Chưa thực hiện diff phát hành, backup mới, snapshot, push Sites, kiểm live hay rollback. Không chạm D1/R2 staging, main hoặc production. Chưa có xác nhận Sites V26 nên chưa ghi dòng phát hành vào PROJECT_STATUS.md. Cần xử lý bài đỏ và có Factory JSON tải mới trước bước phát hành.
