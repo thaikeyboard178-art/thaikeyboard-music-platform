@@ -1,4 +1,4 @@
-# MT-05V2-R20N · Kiểm chứng độc lập · BLOCKED trước V26
+# MT-05V2-R20N · Kiểm chứng độc lập · Lượt 1 bị chặn · Xem lượt 5 đã phát hành V26
 
 Nguồn cố định 3e8ed7b907ea5fb693e67a90c413178a476de231, mt-05v2-arranger-studio. Đã đối chiếu đặc tả R20N, Audit R20N và biên bản V25. Không sửa ứng dụng hoặc test.
 
@@ -435,3 +435,46 @@ Bảng ghi exit code thực. Dấu — là không retry. Vitest một worker, te
 ## C · Chưa phát hành
 
 Chưa đạt cổng B. Chưa thực hiện diff phát hành, backup mới, snapshot, push Sites, kiểm live hay rollback. Không chạm D1/R2 staging, main hoặc production. Chưa có xác nhận Sites V26 nên chưa ghi dòng phát hành vào PROJECT_STATUS.md. Cần xử lý bài đỏ và có Factory JSON tải mới trước bước phát hành.
+
+# Lượt 5 · R20N2 · Đã phát hành staging V26
+
+## A và B · Đối chứng phép đo
+
+Ứng dụng 47a3a48. Commit 724d64d64b0fa42ca48a7cfd5ae3192ac0d363b4 chỉ thay bốn file tools/. Nguồn quyết định “reviewer 22/12: đo tràn chữ bằng bề rộng chữ thật”. Lượt này chạy lại ba bài bị ảnh hưởng. Các kiểm tra khác xem bảng lượt 4.
+
+Dùng Range.getBoundingClientRect() cho chữ, đo bản sao cùng kiểu chữ với giá trị native và nhãn compact do CSS sinh. So với chiều rộng thực trừ border và padding hai bên. Log Transport px gồm text, inner, overflow. Chỉ phép đo chữ cho phép dư ≤1 px. Không cho phép ô chồng, ra khỏi khung hay vượt viewport. Giữ kiểm tra cùng hàng, căn giữa và kiểm tra chat 1920/1440.
+
+| Chromium, node tools/check-*.mjs trong Module 5 | Nguồn | Exit | Kết quả |
+|---|---|---:|---|
+| check-r20m-harmony, after, EN ngắn ban đầu | 3e8ed7b | 0 | Không kích hoạt lỗi VI, bổ sung ca cuối bài |
+| check-r20m-harmony, after, thêm VI 667×375 | 3e8ed7b | 1 | Đối chứng âm bắt đúng lỗi |
+| check-r20n1-transport | 3e8ed7b | 1 | VI 667×375 codex, Time ra ngoài khung và Export vượt viewport |
+| check-r20m-harmony, after, trước khi thêm VI | 47a3a48 | 0 | 11 kiểm tra |
+| check-r20m-harmony, after, có VI | 47a3a48 | 0 | 11 kiểm tra, gồm so MIDI cũ |
+| check-r20n-ui | 47a3a48 | 0 | 12 kiểm tra |
+| check-r20n1-transport | 47a3a48 | 0 | 2 kiểm tra, gồm 36 tổ hợp |
+
+Dùng R20M_BEFORE từ bản before lượt 4. Phép thử bố cục bổ sung đặt các nhãn oldQA-tail vào DOM như R20N1 (ô 1035, phách 4, Dbmaj7, 43:34). Đây là kiểm tra nhãn, không phải nhập lại project thật. Trích log Chromium theo CSS px:
+
+    3e8ed7b VI 667×375 timeRight=350.546875 middleLeft=341.390625 exportRight=670.125 viewport=667
+    AssertionError: now-time outside frame, transport-export outside viewport
+    47a3a48 VI 667×375 timeRight=322 middleLeft=334.484375 exportRight=659.359375 viewport=667
+    now-time text=25.734375 inner=52 overflow=-26.265625 errors=[]
+
+Bản cũ chồng khung giữa 9,15625 px. Bản mới còn khoảng trống 12,484375 px. Không sửa mã ứng dụng.
+
+## C · Sao lưu, phát hành và kiểm live
+
+- git diff f41d9f3 724d64d rỗng cho worker, db, drizzle, style-library/server và style-library/api.ts. Không migration. Cây client Sites trùng nguồn. Tại repo staging pnpm build:sites, pnpm test:sites (5/5), pnpm exec tsc --noEmit đều exit 0.
+- Factory v1 xuất 2026-12-21T20:16:56.837Z, SHA-256 445f52a79006112fa3d27829f93d8c70cdcad78fbb9f680cc518a0e58c834d31. Digest d04041ce48e49d4eebb925ca3c6c83ebab63a89c693f3c8e930b8ffd5e5677d5. restoreBackup trên SQLite trống đã migrate kiểm hash revision, 0 lỗi. SQL khớp 23/23 ID audit, đúng một dòng ngoài backup là backup.export success, Admin chủ dự án, occurred_at=1797884216837 trùng exportedAt. Audit được ghi sau khi tạo file.
+- Snapshot riêng ngoài Git và thư mục chia sẻ gồm 12 bảng và dòng audit thừa. SHA-256 44e5968eebc904d92753d3305ea85c12b05fc7fa899177f9e827475281280f18.
+- Sites staging fast-forward 8613b7b → b24b12d71b4545aa85f2b356a8d9fc049c588d71. Sites xác nhận V26, deployment appgdep_6b298b3b6008819194e502444036320f succeeded. Không force push, rollback hay thay R2.
+- [Arranger Studio](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio), /api/styles/personal và /api/styles/submissions đều 401 với khách. Đọc bằng quyền Sites hiện có trả 200, index-CoPA8nwx.js trỏ ArrangerStudioPage-e7P5CxLJ.js, SHA-256 aba73b1b0d4600c4a69bb88773fcfe983a5b5f4ac47706a2e0369af14f168858. Có Meter và Nhịp, không còn work-tabs, mode-global, mode-section.
+- Hai lần chụp D1 trước và ngay sau deploy trùng 18 số dòng. admin_audit 1, data_updates 1, leaderboard_cache 1, member_profiles 2, practice_sessions 0, scored_sessions 0, style_audit 24, style_catalog_meta 1, style_categories 9, style_guard 0, style_limits 0, style_personal 6, style_revisions 6, style_sound_refs 33, style_stars 0, style_submissions 1, style_versions 8, styles 4.
+- Khớp mọi dòng và cột style_personal, style_limits, style_stars, style_submissions và id, rev, origin_id, origin_rev, category, summary, created từng style_versions. SHA-256 kết quả chuẩn hóa 5810f62273523bc6c03f2d42786160331bd8bb4e7a55c097b2d83fc6240aef09.
+- File bổ sung xuất sau đối chiếu lúc 20:33:06.364Z khôi phục thử 0 lỗi. Năm bảng nội dung Factory y nguyên, audit trong file 24. D1 sau lần tải thêm có 25 dòng audit, xác nhận backup.export success của Admin cùng mili giây. Không dùng file này thay backup trước deploy.
+- GitHub main và production Sites V42 cùng 8d960db691aee07c9efff226f468ee6bff9ceb9b, không thay đổi.
+
+### Rủi ro đã chấp nhận
+
+Sites cắt dữ liệu dài của 6 style_revisions (có bản Factory) và payload 8 style_versions. Không thể xác nhận hoặc phục hồi trọn payload qua snapshot này. Chủ dự án kiểm tra Personal Styles bằng tài khoản thật. R22/production cần backup đầy đủ D1 và thử restore thành công.
