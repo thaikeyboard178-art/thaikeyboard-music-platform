@@ -83,3 +83,100 @@ Trong client/src/modules/arranger-studio/studio/, TransportBar.tsx:115–117 hi�
 ## C · Không phát hành
 
 Dừng tại A6. Không thực hiện bước 12–15, không yêu cầu backup mới, không thao tác D1/R2 staging, không push Sites, không rollback. V25 8613b7b là mốc từ biên bản trước, chưa kiểm live lại. Không thay đổi main hoặc production, không xác nhận lại phiên bản từ xa. Giữ nguyên PROJECT_STATUS.md vì chưa có V26.
+
+---
+
+# Lượt 2 · R20N + R20N1 · BLOCKED trước V26
+
+Kiểm độc lập lại từ đầu trên 1d71250eaed8f112e2a6a4a67e503f227ac257a6. Đọc đặc tả R20N, hai Audit R20N/N1 và biên bản lượt 1. Không thay mã ứng dụng hoặc test.
+
+## A1 · Lỗi ứng dụng loại (a) tại ngưỡng 1280 px
+
+**Tái hiện** trên Chromium 156, Studio, viewport 1280×800. Import QA-tail 1.035 ô ở 95 BPM từ bản xuất V24 đã dùng ở V25. Chỉ thay tham chiếu styleId và contentHash trên bản sao để khớp Fixture Pop Two R17D cùng revision trong D1 cục bộ. Đưa thanh vị trí tới đầu và cuối bằng Home và End, kiểm EN và VI. Không chèn dữ liệu vào DOM.
+
+**Kết quả** ở cả hai đầu bài, khung phải kết thúc tại x=1270. Vùng dành cho chat bắt đầu tại 1280 − 16 − 56 = 1208 theo client/src/modules/arranger-studio/tools/check-r20m-harmony.mjs:323–329. Cụm vượt giới hạn này 62 px. Nút Export EN x=1228–1260, VI x=1229–1261, cùng y=758–790. Tâm nút VI (1245,774) nằm cách tâm chat quy ước (1236,756) khoảng 20 px, dưới bán kính 28 px. Đây là vi phạm vùng tránh chat theo kích thước dự án sử dụng. Testbed không gắn widget Sites, chưa thử click trên Sites thật.
+
+| Viewport | Mép phải EN / VI | Giới hạn | Kết quả vùng tránh |
+|---|---:|---:|---|
+| 1920×1080 | 1666 / 1664 | 1848 | đạt |
+| 1440×900 | 1360 / 1358 | 1368 | đạt |
+| 1280×800 | 1270 / 1270 | 1208 | FAIL |
+| 1024×768 | 971 / 969 | 1024 | đạt |
+| 667×375 | 661 / 661 | 667 | đạt |
+
+**Vị trí và hướng sửa** trong client/src/modules/arranger-studio/studio/studio.css:964–967, 1110–1117, 1122–1134, 1163. Từ 1280 px các ô quay về chiều rộng desktop, khoảng cách 12 px chưa đủ để giữ trống hai biên. Với cụm căn giữa ở 1280 px, chiều rộng tối đa là 1136 px. Đề xuất dùng biến thể hẹp giữ Position đầy đủ cho tới khi đủ chỗ cho desktop. Kiểm cả hai phía breakpoint, phím Xuất, EN/VI và giới hạn width − 72. Ma trận tools/check-r20n1-transport.mjs:221 nhảy từ 1024 lên 1440, bỏ qua 1280.
+
+**Đối chứng lỗi cũ** tại 667×375 VI, ô 1035 phách 4, Dbmaj7, 43:34. Time x=264–322, khung giữa bắt đầu 334, Xuất x=627–659. Lỗi lượt 1 đã hết. Tọa độ ba khung, Meter, Chord, Position, Time và Xuất giống nhau giữa đầu và cuối ở cả 10 tổ hợp. Chưa đo mọi phách trung gian. Bản thử 60 BPM với C13(#11)/Bb trong JSON bị từ chối với cảnh báo hợp âm chưa hỗ trợ hoặc sai cú pháp. Chưa kết luận về Quick Entry, Time ≥1 giờ hay hợp âm dài. Không tính các ảnh của bản thử này là đạt.
+
+Ảnh ngoài Git trong R20N1.zip, SHA-256 bea42c14e9b0a611a22137594ff514cbf49450c4ea2b9c5198883b340d0af683. 20 ảnh cắt vùng Transport tail{Home,End}{en,vi}{1920,1440,1280,1024,667}.webp và geometry.json. Tọa độ [trái, phải, trên, chiều cao] theo CSS px. Ảnh gốc cắt riêng R20N1-1280.png và R20N1-667.png.
+
+## A2–10 · Dừng tại A1
+
+| Mục | Trạng thái lượt 2 |
+|---|---|
+| 2 Hai hàng công cụ | Chưa kiểm độc lập |
+| 3 Quantize | Chưa kiểm |
+| 4 Snap, lưới, G | Chưa kiểm |
+| 5 View | Chưa kiểm |
+| 6 Tên Style | Chưa kiểm |
+| 7 Meter | Ảnh A1 có 4/4, chưa kiểm khóa và nhịp khác |
+| 8 Admin | Chưa kiểm |
+| 9 Guide | Chưa đối chiếu |
+| 10 Phím, thu âm, Mixer, Personal, 8 Project | Đã chuẩn bị 8 bộ, chỉ mở QA-tail, chưa so MIDI |
+
+## B · Kết quả mới, không retry
+
+Đã kiểm SHA-256 2.442 sample theo bốn manifest. Miniflare 3.20250718.3, Node và Chromium old-space 1024 MiB. Build Sites trước. Khi phát hiện lỗi, dừng hàng chờ kiểm thử, không dùng kết quả lượt 1.
+
+| Bài | Kết quả | Exit |
+|---|---|---:|
+| pnpm build:sites | đạt | 0 |
+| pnpm test:sites | 5/5 | 0 |
+| pnpm exec tsc --noEmit | đạt | 0 |
+| Vitest Module 5, một worker, timeout 30 s | Log cuối 735 đạt, 3 bỏ qua. Shell điều phối bị dừng (143) trước khi ghi exit riêng, không xác nhận exit 0 | — |
+| Vitest full | chưa chạy | — |
+| Chromium độc lập geometry | 20 ảnh QA-tail hoàn chỉnh, dừng khi thử bản 60 BPM. Lỗi vùng tránh xác định từ tọa độ | 1 |
+| python3 -B test_compound_meter_fixture.py | đạt | 0 |
+| python3 -B test_core_sound_lab_fixture.py | đạt | 0 |
+| python3 -B test_sff_lab_source.py | đạt | 0 |
+| python3 -B test_style_pipeline.py | đạt | 0 |
+| check-r07-studio | chưa chạy | — |
+| check-r08-integration | chưa chạy | — |
+| check-r13-simple | chưa chạy | — |
+| check-r17-ui | chưa chạy | — |
+| check-r17b-ux lần 1 | chưa chạy, Draft hidden from the Member chưa kiểm | — |
+| check-r17b-ux lần 2 | chưa chạy, Draft hidden from the Member chưa kiểm | — |
+| check-r17b-ux lần 3 | chưa chạy, Draft hidden from the Member chưa kiểm | — |
+| check-r17c-defaults | chưa chạy | — |
+| check-r17d-ux | chưa chạy | — |
+| check-r18b-workflow | chưa chạy | — |
+| check-r18-multitrack | chưa chạy | — |
+| check-r18-multitrack ARRANGER_TEST_PERSONAL=1 | chưa chạy | — |
+| check-r20b-storage | chưa chạy | — |
+| check-r20b-studio | chưa chạy | — |
+| check-r20m-harmony before | chưa chạy | — |
+| check-r20m-harmony after | chưa chạy | — |
+| check-r20m1-long before | chưa chạy | — |
+| check-r20m1-long after | chưa chạy | — |
+| check-r16-ai | chưa chạy | — |
+| check-r16d-editor | chưa chạy | — |
+| check-r16e-lab-editor | chưa chạy | — |
+| check-r16f-midi-editor | chưa chạy | — |
+| check-style-manager | chưa chạy | — |
+| check-config-restore | chưa chạy | — |
+| check-r06-workflow | chưa chạy | — |
+| check-r06b-admin | chưa chạy | — |
+| check-style-server | chưa chạy | — |
+| check-style-recovery | chưa chạy | — |
+| check-style-isolation | chưa chạy | — |
+| check-audition-lab | chưa chạy | — |
+| check-core-sound | chưa chạy | — |
+| live24 tương đương ngoài Git | chưa chạy | — |
+| render-r05a-mix | chưa chạy | — |
+| check-r05a-mix | chưa chạy | — |
+| check-r20n-ui | chưa chạy | — |
+| check-r20n1-transport | chưa chạy | — |
+
+## C · Chưa phát hành
+
+Dừng do A1. Không thực hiện bước 13–16, không lấy backup hoặc truy cập D1 staging, không deploy, không rollback, không sửa main hay production. V25 8613b7b là tham chiếu bàn giao, chưa xác minh lại live. Chưa ghi PROJECT_STATUS vì Sites chưa trả V26.
