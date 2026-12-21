@@ -25,7 +25,7 @@ import {
   grids,
   gridTicks,
   offset,
-  quantized,
+  quantizeClip,
   resize,
   snap,
   split,
@@ -332,17 +332,7 @@ export function useRecordingEditor(o: Options) {
         });
         choose([]);
       }
-      if (cmd === "quantize")
-        update(
-          withNotes(
-            midi,
-            midi.notes.map((n, i) =>
-              notes.includes(i)
-                ? quantized(n, midi.startTick, qstep, strength)
-                : n
-            )
-          )
-        );
+      if (cmd === "quantize") update(quantizeClip(midi, notes, qstep, strength));
       if (cmd === "duplicate" || cmd === "paste") {
         const src = cmd === "paste" ? buffer : list;
         if (!src.length) return;
@@ -370,12 +360,7 @@ export function useRecordingEditor(o: Options) {
       if (list.length)
         replace(
           list,
-          list.map(x =>
-            withNotes(
-              x,
-              x.notes.map(n => quantized(n, x.startTick, qstep, strength))
-            )
-          )
+          list.map(x => quantizeClip(x, undefined, qstep, strength))
         );
     }
     if (cmd === "copy" || cmd === "cut") {

@@ -402,6 +402,44 @@ try {
     assert.equal(await P.getByTestId("re-quantize-percent").inputValue(), "50", "the Quantize % is kept on this device");
     check("Quantize grid and % persist across a reload");
 
+    // ---- (5b) R20N2: a MIDI clip that starts off the beat (tick 987, notes 0 / 441 / 858 → absolute 987 / 1428 / 1845); Quantize 1/16 100% must give 960 / 1440 / 1920 ------------
+    const offbeat = { ...withClip("R20N2 OFFBEAT", forty), clips: [{ kind: "midi", id: "r20n2-c1", trackId: base.recTracks[0].id, name: "Offbeat", startTick: 987, lengthTicks: 7680,
+      notes: [[0, 367], [441, 366], [858, 379]].map(([startTick, length]) => ({ key: 60, velocity: 90, startTick, endTick: startTick + length })) }] };
+    const saveAndRead = async () => {
+      await P.getByTestId("save-project").click();
+      await P.getByTestId("save-state").filter({ hasText: "Saved" }).waitFor({ timeout: 10000 });
+      return P.evaluate(key => { const clip = JSON.parse(localStorage.getItem(key)).clips[0]; return { start: clip.startTick, length: clip.lengthTicks, abs: clip.notes.map(n => clip.startTick + n.startTick), lengths: clip.notes.map(n => n.endTick - n.startTick) }; }, await savedKeyOf(P));
+    };
+    const setQuantize = async (grid, percent) => { await P.getByTestId("re-quantize-grid").selectOption(grid); await P.getByTestId("re-quantize-percent").fill(String(percent)); };
+    // path 1: select the clip outside the track, press Quantize
+    await openProject(offbeat, "R20N2 OFFBEAT");
+    await P.locator('[data-lane-kind="midi"] [data-testid="clip"]').first().click();
+    await setQuantize("16", 100);
+    await P.getByTestId("re-quantize").click();
+    const viaClip = await saveAndRead();
+    assert.deepEqual(viaClip.abs, [960, 1440, 1920], `clip selected: absolute ticks ${viaClip.abs}`);
+    assert.equal(viaClip.start, 960, "clip start pulled back to the earliest target");
+    assert.deepEqual(viaClip.lengths, [367, 366, 379], "note lengths unchanged");
+    await P.getByTestId("re-undo").click();
+    const undone = await saveAndRead();
+    assert.deepEqual([undone.start, ...undone.abs], [987, 987, 1428, 1845], "one Undo restores the clip start and every note");
+    await P.getByTestId("re-redo").click();
+    assert.deepEqual((await saveAndRead()).abs, [960, 1440, 1920], "Redo returns to the quantized state");
+    // path 2: Piano Roll, only the first note selected
+    await openProject(offbeat, "R20N2 OFFBEAT");
+    await P.locator('[data-lane-kind="midi"] [data-testid="clip"]').first().dblclick();
+    const roll = P.getByTestId("roll-note");
+    await roll.first().waitFor({ timeout: 5000 });
+    await roll.first().click();
+    await setQuantize("16", 100);
+    await P.getByTestId("re-quantize").click();
+    const viaRoll = await saveAndRead();
+    assert.deepEqual(viaRoll.abs, [960, 1428, 1845], `Piano Roll, first note only: absolute ticks ${viaRoll.abs} (the others keep their absolute position)`);
+    assert.equal(viaRoll.start, 960);
+    await P.getByTestId("re-undo").click();
+    assert.deepEqual((await saveAndRead()).abs, [987, 1428, 1845], "Undo in the Piano Roll restores note and clip start together");
+    check("R20N2 Quantize pulls the clip start back: clip at tick 987 → 960/1440/1920 via the clip, only the first note via the Piano Roll (others keep their ticks), one Undo/Redo step; read from the saved project", `${viaClip.abs} / ${viaRoll.abs}`);
+
     // ---- (6) Count-in on resume --------------------------------------------------------------------------------------------------------------------
     const phase = () => P.getByTestId("studio-transport").getAttribute("data-phase");
     const chordText = () => P.getByTestId("now-chord").innerText();

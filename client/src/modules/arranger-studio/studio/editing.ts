@@ -30,19 +30,53 @@ export function gridTicks(value: string, bar: number) {
 }
 export const snap = (tick: number, step: number) =>
   step ? Math.round(tick / step) * step : tick;
+// R20N2: the target of one note, relative to the clip start, NOT clamped: it may be negative when the grid point lies before the clip.
+// The grid is absolute (song position = clip start + note start), never the clip's own start.
 export function quantized(
   n: Note,
   offset: number,
   step: number,
   strength: number
 ) {
-  const startTick = Math.max(
-    0,
+  const startTick =
     n.startTick +
-      ((snap(n.startTick + offset, step) - offset - n.startTick) * strength) /
-        100
-  );
+    ((snap(n.startTick + offset, step) - offset - n.startTick) * strength) /
+      100;
   return { ...n, startTick, endTick: startTick + (n.endTick - n.startTick) };
+}
+// R20N2: quantize the chosen notes (all when `which` is undefined) of one MIDI clip. If the earliest target falls before the clip start,
+// the clip start moves back to it (never below song tick 0) and every note is re-expressed relative to the new start: notes that were not
+// chosen keep their absolute position, lengths/velocity/pitch are unchanged and the clip's right edge does not move.
+export function quantizeClip(
+  c: MidiClip,
+  which: readonly number[] | undefined,
+  step: number,
+  strength: number
+): MidiClip {
+  const chosen = (i: number) => !which || which.includes(i);
+  const moved = c.notes.map((n, i) => {
+    if (!chosen(i)) return n;
+    const q = quantized(n, c.startTick, step, strength);
+    const floor = -c.startTick; // song tick 0
+    if (q.startTick >= floor) return q;
+    return {
+      ...q,
+      startTick: floor,
+      endTick: floor + (n.endTick - n.startTick),
+    };
+  });
+  const earliest = Math.min(...moved.map(n => n.startTick), 0);
+  if (!c.notes.length || earliest >= 0) return withNotes(c, moved);
+  const startTick = Math.max(0, Math.floor(c.startTick + earliest));
+  const shift = c.startTick - startTick;
+  return withNotes(
+    { ...c, startTick, lengthTicks: c.lengthTicks + shift },
+    moved.map(n => ({
+      ...n,
+      startTick: n.startTick + shift,
+      endTick: n.endTick + shift,
+    }))
+  );
 }
 export function withNotes(c: MidiClip, notes: readonly Note[]): MidiClip {
   if (notes.length > maxNotesPerClip) return c;
