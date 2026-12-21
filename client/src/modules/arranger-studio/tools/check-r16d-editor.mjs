@@ -176,8 +176,8 @@ try {
   // ---- chords change the real notes, not the source ----------------------------------------------------------------------------------------------
   await ed.locator('[data-mode-tab="roll"]').click();
   await ed.locator(`[data-roll-track="${pitched}"]`).click();
-  const noteTitles = () => ed.locator(".vse-note.real").evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("title")));
-  const sourceTitles = () => ed.locator(".vse-note.src").evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("title")));
+  const noteTitles = () => ed.locator(".vse-note.real").evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("data-note-info")));
+  const sourceTitles = () => ed.locator(".vse-note.src").evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("data-note-info")));
   const realBefore = await noteTitles(), sourceBefore = await sourceTitles();
   await page.getByLabel("Chuỗi hợp âm của Style").fill("E | C#m | A | B");
   await page.waitForTimeout(400);

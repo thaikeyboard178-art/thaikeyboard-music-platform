@@ -104,7 +104,7 @@ try {
   await shot(page, "03-roll-synced");
 
   // ---- chords: the Lab's progression field drives the editor's real notes ------------------------------------------------------------------
-  const titles = (layer) => ed.locator(`.vse-note.${layer}`).evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("title")));
+  const titles = (layer) => ed.locator(`.vse-note.${layer}`).evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("data-note-info")));
   const roll = ed.locator(`[data-roll-track="${mixerIds[0]}"]`); // a pitched track: drums do not move with chords
   await roll.click();
   const realBefore = await titles("real"), srcBefore = await titles("src");

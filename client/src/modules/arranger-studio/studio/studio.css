@@ -759,6 +759,7 @@
 .arranger-studio.as-wide .as-center { display: flex; flex-direction: column; gap: 8px; }
 .arranger-studio.as-wide .as-center > * { flex: none; }
 .arranger-studio.as-wide .as-center > .as-trackarea { flex: 1 1 auto; min-height: 280px; grid-template-rows: auto minmax(0, 1fr); }
+.arranger-studio.as-wide .as-center > .as-trackarea:has(> .re-bar) { grid-template-rows: auto auto minmax(0, 1fr); }  /* R20N: two tool rows above the tracks */
 .arranger-studio.as-wide .as-trackarea .as-ta-scroll { max-height: none; min-height: 0; }
 .arranger-studio .as-inspector { max-height: 240px; overflow: auto; }
 .arranger-studio .as-ta-scroll { overscroll-behavior: contain; }
@@ -778,7 +779,7 @@
 
 /* R20G · the Style name sits in the Arranger Track's name column (like the sound button of a MIDI track); warnings get a slim strip */
 .arranger-studio .as-style-banner.as-style-head { display: grid; gap: 1px; justify-content: stretch; padding: 0; border: 0; background: transparent; box-shadow: none; min-width: 0; }
-.arranger-studio .as-style-btn { justify-self: start; max-width: 100%; min-height: 22px; padding: 0 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: var(--as-brand-ink); }
+.arranger-studio .as-style-btn { justify-self: start; max-width: 100%; min-height: 22px; padding: 0 7px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; text-align: left; line-height: 1.15; height: auto; min-height: 22px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: var(--as-brand-ink); }
 .arranger-studio .as-style-head .as-style-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; }
 .arranger-studio .as-arr-head { gap: 1px; }
 .arranger-studio .as-style-notices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; }
@@ -981,3 +982,122 @@
 .arranger-studio .as-transport .as-frame .as-tg-export { align-items:center; }
 .arranger-studio .as-transport .as-frame .as-tg-export button { min-width:var(--as-hit); min-height:var(--as-hit); height:var(--as-hit); display:inline-flex; align-items:center; justify-content:center; }
 @media (prefers-reduced-motion: reduce) { .arranger-studio .as-transport .as-frame .as-rec.is-on .as-rec-dot { animation:none; } }
+
+/* ===== R20N (owner 19–21/12) · Transport: every function in the left frame has the same format as Tempo / Transpose — label above, value box below,
+   same height, border, background and value size — and every function in all three frames is spaced the same (--as-tg). The box width follows its value, with room at both ends. ===== */
+.arranger-studio { --as-tg: 14px; --as-box-h: var(--as-hit, 32px); }
+.arranger-studio .as-transport .as-transport-row { gap: var(--as-tg); }
+.arranger-studio .as-transport .as-frame { gap: var(--as-tg); padding: 5px 12px; }
+.arranger-studio .as-transport .as-frame :is(.as-settings, .as-readout, .as-buttons) { gap: var(--as-tg); }
+.arranger-studio .as-transport .as-frame .as-tgroup:not(.as-buttons) { gap: 3px; align-items: center; }
+.arranger-studio .as-transport .as-frame .as-tlabel { font-size: 11px; line-height: 13px; }
+.arranger-studio .as-transport .as-frame .as-vbox {
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: var(--as-box-h); min-width: 56px; padding: 0 12px; margin: 0;
+  border: 1px solid var(--as-line, #4a433b); border-radius: 7px; background: var(--as-sunken, #14110f); color: var(--as-ink, #fff);
+  font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; max-width: none;
+}
+.arranger-studio .as-transport .as-frame .as-lcd { padding: 0; border: 0; background: none; box-shadow: none; min-width: 0; flex: none; }
+.arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { min-width: 72px; color: #ff9a85; font-size: 15px; white-space: normal; text-align: center; line-height: 1.05; overflow-wrap: anywhere; }
+.arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 128px; }
+.arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { min-width: 98px; }
+.arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox small { display: inline; margin-left: 3px; font-size: 11px; font-weight: 400; color: var(--as-line-strong); }
+.arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { min-width: 52px; }
+.arranger-studio .as-transport .as-frame .as-tg-transpose .as-tr-transpose { min-height: var(--as-box-h); }
+.arranger-studio .as-transport .as-frame .as-tg-tempo :is(.as-tempo, .as-adjust),
+.arranger-studio .as-transport .as-frame .as-tg-transpose :is(.as-tempo, .as-adjust) { min-height: var(--as-box-h); }
+.arranger-studio .as-transport .as-frame-right .as-tgroup > :is(select, button:not(.as-adjust)) { min-height: var(--as-box-h); }
+@media (max-width: 1279px) {
+  .arranger-studio { --as-tg: 12px; }
+  .arranger-studio .as-transport .as-frame { padding: 3px 7px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 104px; padding: 0 8px; font-size: 12.5px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { min-width: 80px; padding: 0 8px; font-size: 12.5px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox small { display: none; }
+}
+@media (max-width: 899px) {
+  .arranger-studio { --as-tg: 4px; }
+  .arranger-studio .as-transport .as-frame { padding: 2px 4px; }
+  .arranger-studio .as-transport .as-frame .as-vbox { min-width: 36px; padding: 0 4px; font-size: 11px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 56px; white-space: normal; text-align: center; font-size: 10px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { min-width: 40px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { min-width: 40px; font-size: 11px; }
+}
+/* R20N: the Arranger Track name column — the Style name only, two lines at most, then "…". */
+.arranger-studio .as-arr-head .as-style-btn { width: 100%; }
+.arranger-studio .re-group { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
+.arranger-studio .re-group-label { font-size: 11px; color: var(--as-muted); padding-right: 2px; }
+.arranger-studio .re-sep { align-self: stretch; width: 1px; margin: 2px 4px; background: var(--as-line); flex: none; }
+.arranger-studio .re-quantize[data-locked] { opacity: .5; }
+.arranger-studio .re-bar { flex-wrap: wrap; row-gap: 4px; }
+/* R20N: row 1 of the Track area stays on ONE line from 1440 px (with both side columns open the bar is about 1000 px wide), so it is tighter than the Piano Roll bar. */
+.arranger-studio .as-trackarea > .re-bar { gap: 3px; padding: 2px 3px; }
+.arranger-studio .as-trackarea > .re-bar :is(button, input, select) { padding: 2px 3px; min-width: 0; font-size: 11.5px; }
+.arranger-studio .as-trackarea > .re-bar .re-group-label { font-size: 10.5px; padding-right: 0; }
+.arranger-studio .as-trackarea > .re-bar .re-group { gap: 3px; }
+.arranger-studio .as-trackarea > .re-bar .re-sep { margin: 2px 2px; }
+.arranger-studio .as-trackarea > .re-bar .re-quantize input { width: 40px; }
+.arranger-studio .as-trackarea > .re-bar .re-quantize input { appearance: textfield; -moz-appearance: textfield; text-align: center; padding: 3px 2px; }
+.arranger-studio .as-trackarea > .re-bar .re-quantize input::-webkit-inner-spin-button, .arranger-studio .as-trackarea > .re-bar .re-quantize input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }  /* R20N: "100" must not be clipped */
+.arranger-studio .as-trackarea > .re-bar .as-zoom { display: inline-flex; gap: 3px; }
+@media (max-width: 1599px) {
+  .arranger-studio .as-trackarea > .re-bar button > span[aria-hidden="true"] { display: none; }
+}
+.arranger-studio .as-transport .as-frame :is(.as-rec-wrap, .as-rec-pair, .as-tg-rec, .as-buttons, .as-tgroup, .as-readout, .as-settings) { flex: none; }
+.arranger-studio .as-transport .as-frame .as-adjust {
+  box-sizing: border-box; height: var(--as-box-h); min-width: 56px; padding: 0 12px; margin: 0; border: 1px solid var(--as-line, #4a433b); border-radius: 7px;
+  background: var(--as-sunken, #14110f); color: var(--as-ink, #fff); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+@media (max-width: 1279px) {
+  .arranger-studio .as-transport .as-frame .as-adjust { display: block; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 96px; }
+  .arranger-studio .as-transport .as-frame .as-tgroup select { width: 62px; }
+}
+@media (max-width: 899px) {
+  .arranger-studio .as-transport .as-frame .as-adjust { min-width: 36px; padding: 0 4px; font-size: 11px; }
+}
+/* R20N: at 1024 px the whole cluster must stay clear of the round chat button at the bottom right (R20M), so the value boxes are narrower from 1279 px down. */
+@media (max-width: 1279px) {
+  .arranger-studio .as-transport .as-frame { padding: 3px 6px; }
+  .arranger-studio .as-transport .as-frame :is(.as-vbox, .as-adjust) { min-width: 44px; padding: 0 6px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { min-width: 54px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 90px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { min-width: 62px; }
+  .arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { min-width: 40px; }
+  .arranger-studio .as-transport .as-frame .as-tgroup select { width: 56px; }
+}
+@media (max-width: 899px) {
+  .arranger-studio .as-transport .as-frame :is(.as-vbox, .as-adjust) { min-width: 34px; padding: 0 3px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 54px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { min-width: 38px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { min-width: 38px; }
+}
+@media (max-width: 1279px) {
+  .arranger-studio .as-transport .as-frame { gap: 12px; padding: 3px 5px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 84px; }
+  .arranger-studio .as-transport .as-frame .as-tgroup select { width: 52px; }
+}
+@media (max-width: 1279px) {
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 76px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { min-width: 56px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { min-width: 50px; }
+  .arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { min-width: 36px; }
+}
+@media (max-width: 1279px) { .arranger-studio .as-transport .as-frame { padding: 3px 3px; } }
+/* R20N · phone width (667 px and up to 720 px): the three frames must fit ONE row with nothing cut or overlapping.
+   Same boxes, tighter: 3 px between functions, narrower value boxes, Position on two lines, 30 px transport buttons. */
+@media (max-width: 720px) {
+  .arranger-studio { --as-tg: 3px; --as-box-h: 30px; }
+  .arranger-studio .as-transport .as-transport-row { gap: 12px; }  /* frames stay 12–16 px apart (R20M) */
+  .arranger-studio .as-transport .as-frame { gap: 3px; padding: 2px 3px; }
+  .arranger-studio .as-transport .as-frame :is(.as-settings, .as-readout, .as-buttons, .as-rec-pair, .as-tempo) { gap: 3px; }
+  .arranger-studio .as-transport .as-frame :is(.as-readout, .as-buttons.as-tgroup, .as-tg-rec) { padding-right: 0; border-right: 0; }
+  .arranger-studio .as-transport .as-frame .as-tlabel { font-size: 9px; line-height: 11px; }
+  .arranger-studio .as-transport .as-frame :is(.as-vbox, .as-adjust) { min-width: 30px; padding: 0 3px; font-size: 11px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-chord .as-vbox { min-width: 36px; font-size: 11px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { min-width: 44px; font-size: 9.5px; white-space: normal; text-align: center; line-height: 1.1; }
+  .arranger-studio .as-transport .as-frame .as-lcd-time .as-vbox { min-width: 38px; }
+  .arranger-studio .as-transport .as-frame .as-tg-meter .as-vbox { min-width: 30px; }
+  .arranger-studio .as-transport .as-frame :is(.as-play, .as-pause, .as-stop, .as-rec) { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }  /* R20H: icon buttons stay 32 px */
+  .arranger-studio .as-transport .as-frame .as-tgroup select { width: 42px; font-size: 10.5px; padding: 0 2px; }
+  .arranger-studio .as-transport .as-frame .as-tg-metro button { min-width: 40px; width: 44px; padding: 0 2px; font-size: 10.5px; }
+  .arranger-studio .as-transport .as-frame .as-tg-export button { min-width: 32px; width: 32px; height: 32px; min-height: 32px; padding: 0; }
+}

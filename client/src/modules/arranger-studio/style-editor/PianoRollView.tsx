@@ -52,7 +52,7 @@ const Notes = memo(function Notes({ data, rowOf, metrics, layer, color, selected
       const dDur = moving && drag.mode === "resize" ? drag.dDur : 0;
       const isSel = edit ? edit.selected.has(note.eventIndex) && note.loop === 0 : selected === note.key;
       return <i key={note.key} className={`vse-note src${note.loop ? " loop" : ""}${isSel ? " sel" : ""}${moving ? " drag" : ""}`} data-event={note.eventIndex} data-loop={note.loop}
-        title={`Nguồn: ${note.label}${note.sourceMidi === undefined ? "" : ` · ${pitchName(note.sourceMidi)}`} · velocity ${note.velocity}`}
+        data-note-info={`Nguồn: ${note.label}${note.sourceMidi === undefined ? "" : ` · ${pitchName(note.sourceMidi)}`} · velocity ${note.velocity}`}
         style={{ left: (note.tick + dTick) * metrics.ppt, top: (row + dRow) * rowHeight + 1, width: Math.max(5, (note.durationTicks + dDur) * metrics.ppt), height: h, borderColor: color, opacity: note.loop ? 0.5 : 1 }}
         onClick={() => onSelect(note.key)} onPointerDown={edit && note.loop === 0 ? event => onStart(event, note, true) : undefined} />;
     })}
@@ -60,7 +60,7 @@ const Notes = memo(function Notes({ data, rowOf, metrics, layer, color, selected
       const row = rowOf({ lane: note.lane, ...(note.midi === undefined ? {} : { midi: note.midi }) });
       if (row === undefined) return null;
       const width = Math.max(5, (note.endTick - note.startTick) * metrics.ppt);
-      return <i key={note.key} className={`vse-note real${selected === note.key ? " sel" : ""}`} title={`Thực tế: ${note.kind === "hit" ? laneLabel(note.lane) : pitchName(note.midi!)} · velocity ${note.velocity}${note.chord ? ` · hợp âm ${note.chord}` : ""}`}
+      return <i key={note.key} className={`vse-note real${selected === note.key ? " sel" : ""}`} data-note-info={`Thực tế: ${note.kind === "hit" ? laneLabel(note.lane) : pitchName(note.midi!)} · velocity ${note.velocity}${note.chord ? ` · hợp âm ${note.chord}` : ""}`}
         style={{ left: note.startTick * metrics.ppt, top: row * rowHeight + 1, width, height: h, background: color, opacity: velocityAlpha(note.velocity) }} onClick={() => onSelect(note.key)}>
         {!drum && width > 30 && rowHeight >= 12 && <small>{pitchName(note.midi!)}</small>}</i>;
     })}
@@ -74,7 +74,7 @@ const Markers = memo(function Markers({ notes, metrics, color, selected, onSelec
     const dTick = moving && drag.mode === "move" ? drag.dTick : 0;
     const dDur = moving && drag.mode === "resize" ? drag.dDur : 0;
     const isSel = edit ? edit.selected.has(note.eventIndex) && note.loop === 0 : selected === note.key;
-    return <b key={note.key} className={`vse-marker${isSel ? " sel" : ""}${note.loop ? " loop" : ""}`} data-event={note.eventIndex} title={`Nguồn: ${note.label} · velocity ${note.velocity}`}
+    return <b key={note.key} className={`vse-marker${isSel ? " sel" : ""}${note.loop ? " loop" : ""}`} data-event={note.eventIndex} data-note-info={`Nguồn: ${note.label} · velocity ${note.velocity}`}
       style={{ left: (note.tick + dTick) * metrics.ppt, width: Math.max(18, (note.durationTicks + dDur) * metrics.ppt), borderColor: color, color }} onClick={() => onSelect(note.key)}
       onPointerDown={edit && note.loop === 0 ? event => onStart(event, note, true) : undefined}>{short(note)}</b>;
   })}</>;
@@ -253,7 +253,7 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
         {edit || layer === "source"
           ? data.source.filter(note => note.loop === 0).map(note => {
             const v = velDrag?.indexes.has(note.eventIndex) ? Math.max(1, Math.min(127, note.velocity + velDrag.delta)) : note.velocity;
-            return <i key={note.key} className={`vse-vel${(edit ? edit.selected.has(note.eventIndex) : selection.noteKey === note.key) ? " sel" : ""}`} data-event={note.eventIndex} title={`velocity ${v}`}
+            return <i key={note.key} className={`vse-vel${(edit ? edit.selected.has(note.eventIndex) : selection.noteKey === note.key) ? " sel" : ""}`} data-event={note.eventIndex} data-note-info={`velocity ${v}`}
               onClick={() => select(note.key)} onPointerDown={edit ? event => velDown(event, note) : undefined}
               style={{ left: (note.tick + (drag?.indexes.has(note.eventIndex) && drag.mode === "move" ? drag.dTick : 0)) * metrics.ppt, height: `${Math.max(4, v / 127 * 100)}%`, background: color, opacity: velocityAlpha(v) }} />;
           })
@@ -264,7 +264,7 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
 }
 
 const Velocity = memo(function Velocity({ data, metrics, color, selected, onSelect }: { data: SectionTrackView; metrics: Metrics; color: string; selected: string | undefined; onSelect: (key: string) => void }) {
-  return <>{data.real.map(note => ({ key: note.key, x: note.startTick, v: note.velocity })).map(item => <i key={item.key} className={`vse-vel${selected === item.key ? " sel" : ""}`} title={`velocity ${item.v}`} onClick={() => onSelect(item.key)}
+  return <>{data.real.map(note => ({ key: note.key, x: note.startTick, v: note.velocity })).map(item => <i key={item.key} className={`vse-vel${selected === item.key ? " sel" : ""}`} data-note-info={`velocity ${item.v}`} onClick={() => onSelect(item.key)}
     style={{ left: item.x * metrics.ppt, height: `${Math.max(4, item.v / 127 * 100)}%`, background: color, opacity: velocityAlpha(item.v) }} />)}</>;
 });
 

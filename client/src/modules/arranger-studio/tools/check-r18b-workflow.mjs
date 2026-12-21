@@ -1,3 +1,4 @@
+import { songBars, waitSongBars } from "./studio-bars.mjs";
 // MT-05V2-R18B acceptance in Chromium: WORKSPACE & WORKFLOW REFINEMENT in the Arranger Studio of the main app (/arranger-studio),
 // on the integrated development environment (real main client + Worker + D1 test bed, one origin).
 //
@@ -339,13 +340,13 @@ try {
     await P.setViewportSize({ width: 1440, height });
     assert.deepEqual(await assertDesktopHeader(`1440×${height}`), headerPositions);
   }
-  await P.getByTestId("worktab-editor").click();
+  await menuItem(P, "menu-view-editor");
   await P.getByTestId("style-editor").waitFor();
   for (const view of ["pattern", "roll", "arrangement"]) {
     await P.locator(`[data-mode-tab="${view}"]`).click();
     assert.deepEqual(await assertDesktopHeader(view), headerPositions);
   }
-  await P.getByTestId("worktab-song").click();
+  await menuItem(P, "menu-view-song");
   await P.setViewportSize({ width: 1440, height: 900 });
   check("Desktop Header stays aligned across the 520px height boundary and in Pattern, Piano Roll and Arrangement");
   await P.waitForTimeout(600);
@@ -413,7 +414,7 @@ try {
   assert.equal(await P.getByTestId("add-intro").count() + await P.getByTestId("add-outro").count(), 0);
   const startStructure = await blockNames();
   assert.deepEqual(startStructure, ["main-a", "fill-a", "main-b", "fill-b"], "initial structure Main A → Fill A → Main B → Fill B");
-  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8", "Loop Length starts at 8 bars");
+  assert.equal(String(await songBars(P)), "8", "Loop Length starts at 8 bars");
   assert.equal(await P.getByTestId("count-in").inputValue(), "1", "Count-in defaults to 1 bar");
   check("Simple Mode: no Add Track / Record Arm / common Record / Inspector; Available Sections row; initial Main A → Fill A → Main B → Fill B, 8 bars, Count-in 1", offered.join(","));
 
@@ -459,7 +460,7 @@ try {
   const textBefore = await quickValue();
   for (const bars of [4, 12, 16, 8]) {
     await P.getByTestId(`loop-length-${bars}`).click();
-    await P.waitForFunction(n => (document.querySelector('[data-testid="song-length"]')?.textContent ?? "").includes(String(n)), bars, { timeout: 10000 });
+    await waitSongBars(P, bars);
   }
   assert.equal(await quickValue(), textBefore, "chords are untouched after 4 → 12 → 16 → 8 bars");
   await P.getByTestId("loop-length-4").click();
@@ -468,7 +469,7 @@ try {
   await P.getByTestId("add-fill-a").click();
   assert.deepEqual(await blockNames(), four);
   assert(await P.getByLabel(/4 bars is too short/).isVisible());
-  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "4");
+  assert.equal(String(await songBars(P)), "4");
   await P.getByTestId("loop-length-16").click();
   await P.waitForTimeout(300);
   const sixteen = await blockNames();
@@ -491,7 +492,7 @@ try {
   const marker = await P.getByTestId("drop-marker").count();
   await P.mouse.up();
   await P.waitForFunction(n => document.querySelectorAll('[data-testid="timeline-strip"] [data-block]').length === n + 2, countStart, { timeout: 10000 });
-  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8");
+  assert.equal(String(await songBars(P)), "8");
   const dropped = await blockNames();
   assert.notEqual(dropped.at(-1), "fill-b", "a drag inserts where it is dropped, not at the end");
   check("Available Sections: a click adds at the end, a drag inserts where it is dropped (insertion marker shown while dragging)", `marker ${marker} · ${dropped.join(",")}`);
@@ -507,7 +508,7 @@ try {
   await P.keyboard.press("Escape");
   const cleanup = async () => { while ((await blocks().count()) > 4) { await blocks().last().click(); await P.getByTestId("section-popup").waitFor(); await P.getByTestId("section-delete").click(); await P.waitForTimeout(100); } };
   await cleanup();
-  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8");
+  assert.equal(String(await songBars(P)), "8");
   check("Section popup: bars / repeat / duplicate / delete open on the clicked block and stay inside the window");
 
   // Arranger Mixer + Bus + Master in the right panel
@@ -613,15 +614,15 @@ try {
   await blocks().first().click();
   await P.getByTestId("section-bars").fill("20");
   await P.keyboard.press("Escape");
-  const studioBars = (await P.getByTestId("song-length").innerText()).match(/\d+/)[0];
+  const studioBars = String(await songBars(P));
   assert(Number(studioBars) > 16);
   await menuItem(P, "menu-view-simple");
   await P.getByTestId("mode-simple-ui").waitFor();
   assert.deepEqual(await blockNames(), ["main-a", "fill-a", "main-b", "fill-b"]);
-  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], "8");
+  assert.equal(String(await songBars(P)), "8");
   await menuItem(P, "menu-view-studio");
   assert.deepEqual(await blockNames(), longStudio);
-  assert.equal((await P.getByTestId("song-length").innerText()).match(/\d+/)[0], studioBars);
+  assert.equal(String(await songBars(P)), studioBars);
   assert.equal(await P.locator('[data-testid^="arm-"]').count(), 2);
   check("R18C separate practice copy protects a long Studio arrangement and recording tracks");
 

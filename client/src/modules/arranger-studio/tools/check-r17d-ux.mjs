@@ -1,3 +1,4 @@
+import { songBars, waitSongBars } from "./studio-bars.mjs";
 // MT-05V2.R17D acceptance in Chromium: Timeline drag & drop (Simple and Studio share one Timeline Editor), no permanent Style Library (Load Style dialog),
 // header layout and menus that no panel can cover, English interface labels, no explanatory banners, Chord tooltips. Desktop, tablet, phone portrait/landscape.
 //
@@ -448,8 +449,8 @@ try {
     const project = all.at(-1)?.project ?? all.at(-1);
     return (project?.sections ?? []).map(section => ({ type: section.type, bars: section.bars ?? null, repeat: section.repeat }));
   };
-  const barsText = async () => (await P.getByTestId("song-length").innerText()).replace(/\s+/g, " ");
-  const total = async () => Number(/Total: (\d+) bars/.exec(await barsText())?.[1] ?? NaN);
+  const barsText = async () => `Total: ${await songBars(P)} bars`;
+  const total = async () => songBars(P);
 
   const studioTypes = await typesOf();
   assert.ok(studioTypes.length >= 5, `Studio default is a full song ${studioTypes}`);

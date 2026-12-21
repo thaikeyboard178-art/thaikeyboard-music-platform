@@ -338,7 +338,9 @@ try {
   await S(p).waitFor({ timeout: 60000 });
   await menuItem(p, "open-project");
   await p.getByTestId("open-dialog").getByRole("button", { name: /^Open / }).first().click();
-  await p.getByTestId("style-banner").filter({ hasText: "AI variant" }).waitFor({ timeout: 30000 });
+  // R20N (owner 19–21/12): the Arranger Track shows only the Style name; the active AI variant is on the banner's data-ai-variant and in the name button's aria-label.
+  await p.locator('[data-testid="style-banner"][data-ai-variant="active"]').waitFor({ timeout: 30000 });
+  assert.match(await p.getByTestId("style-name").getAttribute("aria-label"), /AI variant/);
   await menuItem(p, "menu-ai");
   await p.getByTestId("ai-saved").waitFor();
   const reopenedMid = readMidi((await downloadOf(p, "export-midi")).bytes);

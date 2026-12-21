@@ -110,7 +110,7 @@ export function BasicMixPanel(props: BasicMixPanelProps) {
             <td><select aria-label={`Vai trò của ${track.label} (${track.id})`} value={roles[track.id]} disabled={busy}
               onChange={event => { setOverrides(previous => ({ ...previous, [track.id]: event.target.value as MixRole })); setPreview(undefined); }}>
               {mixRoles.map(role => <option key={role} value={role}>{roleLabels[role]}</option>)}</select></td>
-            <td>{fixed(row.beforeDb)} dB</td><td><strong>{fixed(row.afterDb)} dB</strong>{row.clamped ? <small title="Chạm giới hạn thanh trượt (-60..+6 dB)"> giới hạn</small> : null}</td>
+            <td>{fixed(row.beforeDb)} dB</td><td><strong>{fixed(row.afterDb)} dB</strong>{row.clamped ? <small> giới hạn</small> : null}</td>
             <td className={row.deltaDb === 0 ? "" : row.deltaDb > 0 ? "up" : "down"}>{fixed(row.deltaDb)}{row.basis !== "measured" ? " *" : ""}</td></tr>;
         })}</tbody>
       </table>

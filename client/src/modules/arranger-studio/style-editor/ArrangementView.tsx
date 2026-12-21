@@ -74,7 +74,7 @@ export function ArrangementView({ view, selection, onSelect, onOpenRoll, zoom, p
             const loops = data ? Math.round(section.lengthTicks / (data.patternBars * view.barTicks)) : 1;
             return <div key={type} className={`vse-clip${empty ? " empty" : ""}${selection.sectionType === type && selection.trackId === track.id ? " active" : ""}`} data-clip={`${type}/${track.id}`}
               style={{ left: offsets.get(type), width: section.lengthTicks * ppt, borderColor: empty ? undefined : color }}
-              title={empty ? `${section.label}: track không có dữ liệu` : `${section.label} · ${data.source.filter(note => note.loop === 0).length} nốt nguồn · ${data.real.length} nốt thực tế · pattern ${data.patternBars} ô`}
+              data-note-info={empty ? `${section.label}: track không có dữ liệu` : `${section.label} · ${data.source.filter(note => note.loop === 0).length} nốt nguồn · ${data.real.length} nốt thực tế · pattern ${data.patternBars} ô`}
               onClick={() => onSelect({ sectionType: type, trackId: track.id })} onDoubleClick={() => onOpenRoll({ sectionType: type, trackId: track.id })}>
               {empty ? <span className="vse-clip-empty">—</span> : <>
                 <Mini data={data} section={section} ppt={ppt} color={color} laneIndex={laneIndex} range={range} />

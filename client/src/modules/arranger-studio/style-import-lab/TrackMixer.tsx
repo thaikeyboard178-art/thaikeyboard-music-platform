@@ -92,7 +92,7 @@ function InstrumentFallbacks({ row, instrumentId, settings, setOptions, blockedR
   const registerChoice = outside || !!target.keyRange;
   if (!missing.length && !registerChoice) return null;
   return <div className="track-fallbacks">
-    {missing.length > 0 && <label title={missing.join(", ")}><input type="checkbox" checked={!!settings.allowArticulationFallback} disabled={disabled}
+    {missing.length > 0 && <label><input type="checkbox" checked={!!settings.allowArticulationFallback} disabled={disabled}
       onChange={event => setOptions({ allowArticulationFallback: event.target.checked })} /> Thiếu {missing.join(", ")} · cho dùng articulation mặc định</label>}
     {registerChoice && <label><input type="checkbox" checked={settings.allowOutOfRange ?? true} disabled={disabled}
       onChange={event => setOptions({ allowOutOfRange: event.target.checked })} /> Ngoài âm vực · cho nội suy mẫu</label>}
@@ -125,7 +125,7 @@ export function TrackAdvanced({ rows, source, mapping, settings, locked, setOpti
         <summary>{row.sourceVoice || `Kênh ${row.sourceChannel}`} <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""} · {instrumentInfo(instrument)?.displayName ?? (instrument || "chưa chọn âm sắc")}</small></summary>
         <div className="track-advanced-body">
           {row.sourcePrograms.length > 0 && <p className="hint">Chương trình nguồn {row.sourcePrograms.join(", ")}</p>}
-          {alternates(row).length > 0 && <small className="casm-alternate" title="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
+          {alternates(row).length > 0 && <small className="casm-alternate" data-tip="CASM" data-tip-body="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
           {source && <SourceDetails row={row} source={source} />}
           <div className="track-advanced-actions">
             {compatible && <button type="button" className="audition-track" aria-label={`Nghe thử âm sắc đã chọn cho kênh ${row.sourceChannel}`} onClick={() => audition({ instrumentId: instrument })}>Nghe thử âm sắc</button>}
@@ -188,8 +188,8 @@ export function TrackMixer({ rows, source, mapping, settings, mix, locked, setIn
           options.set(item.family, items);
         }
         return <div className={`mixer-row${state.mute || (soloActive && !state.solo) ? " muted" : ""}${focusTrackId === row.id ? " focus" : ""}`} role="row" key={row.id} data-track-id={row.id}>
-          <div role="cell" className="track-identity" {...(onFocusTrack ? { onClick: () => onFocusTrack(row.id), title: "Xem track này trong Style Editor" } : {})}><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}{roles[row.id] && <span className="role-badge" data-role={roles[row.id]}>{roleLabels[roles[row.id]]}</span>}</strong>
-            {!compact && alternates(row).length > 0 && <small className="casm-alternate" title="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
+          <div role="cell" className="track-identity" {...(onFocusTrack ? { onClick: () => onFocusTrack(row.id) } : {})}><strong>{row.sourceVoice || `Kênh ${row.sourceChannel}`}{roles[row.id] && <span className="role-badge" data-role={roles[row.id]}>{roleLabels[roles[row.id]]}</span>}</strong>
+            {!compact && alternates(row).length > 0 && <small className="casm-alternate" data-tip="CASM" data-tip-body="Chỉ một trong các track này phát tại một thời điểm, tùy hợp âm (CASM). Mỗi track có mixer riêng.">Thay thế theo CASM với kênh {alternates(row).map(other => other.sourceChannel).join(", ")}</small>}
             {!compact && <small>Nguồn {row.sourceChannel}{row.destinationChannels.length > 0 ? ` → Đích ${row.destinationChannels.join(", ")}` : ""}{row.role ? ` · ${row.role}` : ""}{row.sourcePrograms.length ? ` · ${row.sourcePrograms.join(", ")}` : ""}</small>}
             {!compact && source && <SourceDetails row={row} source={source} />}
           </div>

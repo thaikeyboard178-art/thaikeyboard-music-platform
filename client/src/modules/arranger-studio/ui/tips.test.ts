@@ -170,11 +170,13 @@ describe("tooltips that always explain their purpose (R20J, owner 18/12)", () =>
     }
     expect(wrong).toEqual([]);
   });
-  it("every Recording Editor tool, the grid, Quantize, Strength, Undo, Redo and Play / Pause / Stop / Record / Export carry data-tip-always, not a rule on screen words", () => {
+  it("every Recording Editor tool, the grid, Undo, Redo and Play / Pause / Stop / Record / Export carry data-tip-always, not a rule on screen words", () => {
     const root = new URL("../studio/", import.meta.url);
     const editor = readFileSync(new URL("RecordingEditor.tsx", root), "utf8");
     const transport = readFileSync(new URL("TransportBar.tsx", root), "utf8");
-    expect(editor.match(/data-tip-always/g)?.length ?? 0).toBeGreaterThanOrEqual(6);
+    // R20N (owner 21/12) replaces R20J here: Quantize, its grid and its % have NO tooltip (data-tip-none), so 3 fewer carry data-tip-always.
+    expect(editor.match(/data-tip-always/g)?.length ?? 0).toBeGreaterThanOrEqual(5);
+    expect(editor).toMatch(/data-testid="quantize-group" data-tip-none="true"/);
     for (const id of ["play", "pause", "stop", "transport-export"]) expect(new RegExp(`data-testid="${id}"[^>]*data-tip-always`).test(transport), id).toBe(true);
     expect(transport).toMatch(/data-tip-always="true" data-tip=\{recording/);
   });

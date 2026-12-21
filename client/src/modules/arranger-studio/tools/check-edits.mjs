@@ -26,7 +26,8 @@ export async function checkEdits(P, clipsIn, piano, guitar, check) {
   await drag(note.locator("i"), 40, 0);
   await editor.getByLabel("Velocity", { exact: true }).fill("87");
   assert.match(await note.getAttribute("aria-label"), /87$/);
-  await editor.getByText("Quantize", { exact: true }).click();
+  // R20N (owner 19–21/12): Quantize is in tool row 1 (no longer inside the Piano Roll); it is enabled while a note is selected.
+  await P.getByTestId("re-quantize").click();
   await exit();
   await P.keyboard.press("3");
   await midi.click();

@@ -195,7 +195,7 @@ export function App() {
     {bars.length > 0 && <section className="bars panel" aria-label="Ô nhịp trong bài">
       <h2>Ô nhịp</h2>
       <div className="bar-list">{bars.map((bar, i) =>
-        <button key={bar.start} type="button" title={sectionLabels[bar.section.type]} aria-current={i + 1 === current?.bar ? "true" : undefined}
+        <button key={bar.start} type="button" aria-label={sectionLabels[bar.section.type]} aria-current={i + 1 === current?.bar ? "true" : undefined}
           onClick={() => player.seek(bar.start)}><span>{i + 1}</span><b>{bar.labels.join(" · ") || "—"}</b></button>
       )}</div>
     </section>}

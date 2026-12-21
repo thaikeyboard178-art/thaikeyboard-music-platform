@@ -375,7 +375,8 @@ try {
   assert.equal(await root(B.page).getAttribute("data-layout"), "wide");
   assert(await B.page.getByRole("complementary", { name: "Mixer" }).isVisible(), "Mixer column");
   assert.equal(await B.page.getByTestId("studio-library").count(), 0, "R17D: no permanent Style Library column");
-  await B.page.getByTestId("work-tabs").waitFor();
+  // R20N (owner 19–21/12) replaces the tab row: the two views are radio items of the View menu.
+  assert.equal(await B.page.getByTestId("work-tabs").count(), 0, "R20N: no tab row above the tracks");
   const metrics = await B.page.evaluate(() => ({ scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth }));
   assert(metrics.scrollH <= metrics.innerH + 1 && metrics.scrollW <= metrics.innerW + 1, `desktop Studio does not scroll the page: ${JSON.stringify(metrics)}`);
   // R20L tab Mixer: docked column on desktop, overlay below 1280.
@@ -459,7 +460,7 @@ try {
   await B.page.getByTestId("add-audio-track").click();
   if (!(await B.page.getByTestId("inspector").isVisible().catch(() => false))) await B.page.getByTestId("toggle-inspector").click();
   await B.page.getByTestId("audio-connect").waitFor();
-  await B.page.getByTestId("worktab-song").click();
+  await menuItem(B.page, "menu-view-song");
   await B.page.getByTestId("transport-export").click();
   await B.page.getByTestId("export-dialog").waitFor();
   assert(await B.page.getByTestId("export-midi").isVisible() && await B.page.getByTestId("export-format-wav").isVisible() && await B.page.getByTestId("export-format-mp3").isVisible(), "WAV / MP3 / MIDI choices");
@@ -467,7 +468,7 @@ try {
   check("Transport: Tempo and Transpose edit the project; there is no Global / Section switch (R20M, chủ dự án 19/12); a MIDI / Audio Track's Inspector offers the device setup; Export opens WAV / MP3 / MIDI");
 
   // ---- 5. Pattern / Piano Roll / Arrangement from the real Style data, read-only ------------------------------------------------------------------
-  await B.page.getByTestId("worktab-editor").click();
+  await menuItem(B.page, "menu-view-editor");
   await B.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
   assert.equal(await B.page.getByTestId("vse-edit-toggle").count(), 0, "no Style editing rights for the member");
   for (const modeId of ["pattern", "roll", "arrangement"]) {
@@ -477,37 +478,37 @@ try {
   await B.page.locator('[data-mode-tab="roll"]').click();
   const trackChips = await B.page.locator("[data-roll-track]").count();
   assert.equal(trackChips, evidence.styles.pop.tracks.length, "every real track of the Style is in the editor");
-  const realNotes = async () => B.page.locator(".vse-note.real").evaluateAll(list => list.slice(0, 60).map(el => el.getAttribute("title")));
+  const realNotes = async () => B.page.locator(".vse-note.real").evaluateAll(list => list.slice(0, 60).map(el => el.getAttribute("data-note-info")));
   const pitched = await B.page.locator("[data-roll-track]").evaluateAll(list => list.map(el => el.getAttribute("data-roll-track")));
   let rollTrack;
   for (const id of pitched) { await B.page.locator(`[data-roll-track="${id}"]`).click(); if ((await B.page.locator(".vse-note.real").count()) > 0 && (await B.page.getByTestId("vse-roll").getAttribute("data-drum")) !== "true") { rollTrack = id; break; } }
   assert(rollTrack, "a pitched track with real notes");
   const realBefore = await realNotes();
-  await B.page.getByTestId("worktab-song").click();
+  await menuItem(B.page, "menu-view-song");
   await quick(B.page, "D | A | Bm | G");
-  await B.page.getByTestId("worktab-editor").click();
+  await menuItem(B.page, "menu-view-editor");
   await B.page.locator('[data-mode-tab="roll"]').click();
   await B.page.locator(`[data-roll-track="${rollTrack}"]`).click();
   await B.page.waitForTimeout(500);
   const realAfter = await realNotes();
   assert.notDeepEqual(realAfter, realBefore, "the real notes follow the project's chords");
-  await B.page.getByTestId("worktab-song").click();
+  await menuItem(B.page, "menu-view-song");
   await quick(B.page, "C | G | Am | F");
   await B.page.getByRole("button", { name: "Transpose up", exact: true }).click();
-  await B.page.getByTestId("worktab-editor").click();
+  await menuItem(B.page, "menu-view-editor");
   await B.page.locator('[data-mode-tab="roll"]').click();
   await B.page.locator(`[data-roll-track="${rollTrack}"]`).click();
   await B.page.waitForTimeout(500);
   const realTransposed = await realNotes();
   assert.notDeepEqual(realTransposed, (await Promise.resolve(realBefore)), "the real notes follow the project's transposition");
-  await B.page.getByTestId("worktab-song").click();
+  await menuItem(B.page, "menu-view-song");
   await B.page.getByRole("button", { name: "Transpose down", exact: true }).click();
   check("Pattern, Piano Roll and Arrangement show the Style's real tracks and notes (read-only for a member); the real notes change with the project's chords and transposition", `${trackChips} tracks`);
 
   // ---- 6. The playback cursor in the editor follows the real audio -------------------------------------------------------------------------------
   await play(B.page);
   await B.page.waitForTimeout(700);
-  await B.page.getByTestId("worktab-editor").click();
+  await menuItem(B.page, "menu-view-editor");
   await B.page.locator('[data-mode-tab="arrangement"]').click();
   await B.page.waitForSelector('[data-testid="vse-playhead"]', { timeout: 20000 });
   const cursor = await B.page.evaluate(() => ({ chip: document.querySelector("[data-section-chip].playing")?.getAttribute("data-section-chip") ?? "", dock: document.querySelector('[data-testid="now-section"]')?.textContent ?? "" }));
@@ -520,7 +521,7 @@ try {
   await stop(B.page);
 
   // ---- 7. Mixer: compact strips, Mute/Solo, meters, Master, same colours as the editor --------------------------------------------------------------------
-  await B.page.getByTestId("worktab-song").click();
+  await menuItem(B.page, "menu-view-song");
   const strip = studioStrips(B.page).first();
   const stripHeights = await studioStrips(B.page).evaluateAll(list => list.map(el => Math.round(el.getBoundingClientRect().height)));
   assert(Math.max(...stripHeights) <= 110, `compact channel strips: ${stripHeights}`);
@@ -535,7 +536,7 @@ try {
   await strip.getByRole("button", { name: `Mute ${firstName}` }).click();
   assert.equal(await B.page.getByLabel("Master volume").count(), 1, "Master volume");
   const dots = await studioStrips(B.page).evaluateAll(list => list.map(li => getComputedStyle(li.querySelector(".as-trk")).backgroundColor));
-  await B.page.getByTestId("worktab-editor").click();
+  await menuItem(B.page, "menu-view-editor");
   await B.page.locator('[data-mode-tab="roll"]').click();
   const chips = await B.page.locator("[data-roll-track] b").evaluateAll(list => list.map(el => getComputedStyle(el).backgroundColor));
   assert.deepEqual(dots.slice(0, chips.length), chips.slice(0, dots.length), "each track has the same colour in the Mixer and in the editor");
@@ -608,8 +609,8 @@ try {
   await noOverflow(phone.page, "phone rotated Simple");
   await shot(phone.page, "r17-07-phone-simple");
   await phone.page.getByTestId("mode-studio-ui").click();
-  assert.equal(await phone.page.getByTestId("worktab-editor").count(), 1, "Studio Mode on a phone offers the editor tab");
-  await phone.page.getByTestId("worktab-editor").click();
+  assert.equal(await phone.page.getByTestId("work-tabs").count(), 0, "R20N: no tab row on a phone either; the View menu offers the editor view");
+  await menuItem(phone.page, "menu-view-editor");
   await phone.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
   await noOverflow(phone.page, "phone rotated Studio");
   await phone.page.getByTestId("mode-simple-ui").click();
@@ -620,7 +621,7 @@ try {
   await loadStyleDialog(landscape.page, `${style.name}`);
   await landscape.page.getByTestId("lane-chords").waitFor({ timeout: 30000 });
   await noOverflow(landscape.page, "phone landscape Studio");
-  await landscape.page.getByTestId("worktab-editor").click();
+  await menuItem(landscape.page, "menu-view-editor");
   await landscape.page.getByTestId("style-editor").waitFor({ timeout: 60000 });
   await shot(landscape.page, "r17-08-phone-landscape-studio");
   const tablet = await actor(browserB, "member", "P-tablet", { width: 1024, height: 768 });

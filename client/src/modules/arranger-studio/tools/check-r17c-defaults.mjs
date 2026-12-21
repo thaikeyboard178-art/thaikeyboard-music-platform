@@ -1,3 +1,4 @@
+import { songBars, waitSongBars } from "./studio-bars.mjs";
 // MT-05V2.R17C acceptance in Chromium: default starting points of Arranger Studio, on the integrated development environment (R06B).
 // Simple: count-in 1 bar, loop on, Main A 3 + Fill A 1 + Main B 3 + Fill B 1 = 8 bars, no Intro/Outro.
 // Studio: count-in off, loop off, Intro 1 + Main A 3 + Fill A 1 + Main A 3 + Fill B 1 + Main B 4 + Outro 1 = 14 bars, stops by itself after the Outro.
@@ -390,7 +391,7 @@ try {
   assert.deepEqual(shape(studio1), studioShape);
   assert.equal(studio1.loop.mode, "off");
   assert.equal(studio1.countInBars, 0);
-  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Total:\\s*${studioBars}\\s*bars`));
+  assert.equal(String(await songBars(B.page)), String(studioBars), "song length (ruler cells) is unchanged");
   check("Studio Mode default: Intro 1 · Main A 3 · Fill A 1 · Main A 3 · Fill B 1 · Main B 4 · Outro 1, Loop OFF, Count-in OFF", shape(studio1).join(" · "));
 
   // 2. Switching to Simple on an untouched project gives the Simple start: 8 bars, Loop ON, Count-in 1 bar, no Intro/Outro.
@@ -488,7 +489,7 @@ try {
   assert.equal(back.loop.mode, "song");
   assert.equal(back.countInBars, 2);
   assert.equal(back.tempoBpm, 300);
-  assert.match(await B.page.getByTestId("song-length").innerText(), new RegExp(`Total:\\s*${studioBars}\\s*bars`));
+  assert.equal(String(await songBars(B.page)), String(studioBars), "song length (ruler cells) is unchanged");
   check("Studio edits (Loop ON, Count-in 2, tempo 300, 14 bars with Intro/Outro) are kept; Simple works on a separate 8-bar practice copy (Loop on, Count-in 1, no Intro/Outro) and Studio returns to the original", `loop ${back.loop.mode} · count-in ${back.countInBars} · practice ${shape(practice).join(",")}`);
 
   // 7. A saved project is opened exactly as saved, whatever mode the screen is in; a fresh project in that mode still gets its own start.

@@ -17,6 +17,8 @@ export interface TransportBarProps {
   readonly loop: LoopMode;
   readonly loopSectionLabel?: string;
   readonly onLoop: (mode: LoopMode) => void;
+  /** The Style's meter (e.g. 4/4), shown read-only. */
+  readonly meter?: string;
   readonly tempo: number;
   readonly onTempo: (bpm: number) => void;
   readonly metronome: boolean;
@@ -63,7 +65,8 @@ export interface RecordButton {
 const phaseText = (): Readonly<Record<PlayerPhase, string>> => ({ stopped: t("Stopped"), loading: t("Loading…"), playing: t("Playing"), paused: t("Paused") });
 const statusText = (): Readonly<Record<RecordStatus, string>> => ({ offline: t("No armed track"), ready: t("Ready"), recording: t("Recording") });
 
-const compactQuery = "(max-width: 899px)";
+// R20N: Tempo and Transpose become value boxes (a popover opens the steppers) from 1279 px down, so the cluster of six left functions stays clear of the chat button at 1024 px.
+const compactQuery = "(max-width: 1279px)";
 function watchCompact(change: () => void) {
   const query = window.matchMedia?.(compactQuery);
   query?.addEventListener("change", change);
@@ -100,17 +103,18 @@ export function TransportBar(props: TransportBarProps) {
               <button type="button" aria-label={t("Transpose up")} disabled={ws.transpose >= transposeRange[1]} onClick={() => ws.onTranspose(ws.transpose + 1)}>+</button>
               <span>{t("st")}</span>
             </div></div>}
+          {/* R20N (owner 19–21/12): the Meter is shown, never edited here: it follows the Style. */}
+          <div className="as-tgroup as-tg-meter"><span className="as-tlabel">{t("Meter")}</span>
+            <output className="as-vbox" data-testid="meter-display" aria-label={t("Meter")}>{props.meter ?? "—"}</output></div>
         </fieldset>
       <div className="as-readout" role="status" aria-live="off" data-testid="now-playing">
-        <div className="as-lcd as-lcd-chord"><span className="as-tlabel">{t("Chord")}</span>
-          <b className="as-now-chord" data-testid="now-chord" data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined}>{shownChord}</b>
-          <small className="as-now-section" data-testid="now-section">{props.section ?? (props.hasProject ? "Section" : "")}</small></div>
-        <div className="as-lcd as-lcd-pos"><span className="as-tlabel">{t("Position")}</span>
-          <b className="as-now-pos" data-testid="now-position" data-idle={props.idleReadout || undefined}>{props.bar ? t("Bar {bar} : Beat {beat}", { bar: props.bar ?? 0, beat: props.beat ?? 1 }) : phaseText()[props.phase]}</b>
-          <small>{t("Bar : Beat")}</small></div>
-        <div className="as-lcd as-lcd-time"><span className="as-tlabel">{t("Time")}</span>
-          <b className="as-now-time" data-testid="now-time">{formatTime(props.seconds)}<small> / {props.totalSeconds !== undefined ? formatTime(props.totalSeconds) : "0:00"}</small></b>
-          <small>{props.phase === "playing" ? t("Playing") : props.phase === "paused" ? t("Paused") : props.phase === "loading" ? "Loading" : t("Stopped")}</small></div>
+        <div className="as-tgroup as-lcd as-lcd-chord"><span className="as-tlabel">{t("Chord")}</span>
+          <b className="as-vbox as-now-chord" data-testid="now-chord" data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined}>{shownChord}</b>
+          <small className="as-sr" data-testid="now-section">{props.section ?? (props.hasProject ? "Section" : "")}</small></div>
+        <div className="as-tgroup as-lcd as-lcd-pos"><span className="as-tlabel">{t("Position")}</span>
+          <b className="as-vbox as-now-pos" data-testid="now-position" data-idle={props.idleReadout || undefined}>{props.bar ? t("Bar {bar} : Beat {beat}", { bar: props.bar ?? 0, beat: props.beat ?? 1 }) : phaseText()[props.phase]}</b></div>
+        <div className="as-tgroup as-lcd as-lcd-time"><span className="as-tlabel">{t("Time")}</span>
+          <b className="as-vbox as-now-time" data-testid="now-time">{formatTime(props.seconds)}<small> / {props.totalSeconds !== undefined ? formatTime(props.totalSeconds) : "0:00"}</small></b></div>
       </div>
       </section>
       <section className="as-frame as-frame-mid" aria-label={t("Play, Pause, Stop, Record")} data-testid="frame-mid">

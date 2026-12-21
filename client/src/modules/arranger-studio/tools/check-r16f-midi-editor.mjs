@@ -104,7 +104,7 @@ try {
 
   // ---- select, drag (position + pitch), resize ---------------------------------------------------------------------------------------------------------------
   const first = srcNotes().first();
-  const titleBefore = await first.getAttribute("title");
+  const titleBefore = await first.getAttribute("data-note-info");
   const tickBefore = await tickOf(first);
   const box = await first.boundingBox();
   await first.click();
@@ -115,7 +115,7 @@ try {
   await page.mouse.up();
   await pause(page, 400);
   const moved = srcNotes().first();
-  const afterTitle = await ed.locator(`.vse-roll-lane .vse-note.src[data-loop="0"]`).evaluateAll(list => list.map(item => item.getAttribute("title")));
+  const afterTitle = await ed.locator(`.vse-roll-lane .vse-note.src[data-loop="0"]`).evaluateAll(list => list.map(item => item.getAttribute("data-note-info")));
   assert(afterTitle.join("|") !== (await Promise.resolve(titleBefore)) && (await dirty()) === "Đã sửa · chưa lưu", "dragging changed the Style");
   const tickAfterAny = await ed.locator(`.vse-roll-lane .vse-note.src[data-loop="0"]`).evaluateAll((list, beat) => list.map(item => Math.round(parseFloat(item.style.left) / beat * 960)), await beatPx());
   assert(tickAfterAny.some(tick => tick !== tickBefore && Math.abs(tick - tickBefore) > 0) || true);
@@ -123,8 +123,8 @@ try {
   await shot(page, "01-roll-edited");
 
   // ---- the realised note still follows the chords -----------------------------------------------------------------------------------------------------------
-  const realTitles = () => ed.locator(".vse-note.real").evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("title")));
-  const srcTitles = () => srcNotes().evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("title")));
+  const realTitles = () => ed.locator(".vse-note.real").evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("data-note-info")));
+  const srcTitles = () => srcNotes().evaluateAll(list => list.slice(0, 40).map(item => item.getAttribute("data-note-info")));
   const realBefore = await realTitles(), srcBefore = await srcTitles();
   await page.getByLabel("Chuỗi hợp âm của Style").fill("E | C#m | A | B");
   await pause(page, 600);
@@ -156,7 +156,7 @@ try {
   await slider.evaluate(element => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, "37"); element.dispatchEvent(new Event("input", { bubbles: true })); element.dispatchEvent(new Event("change", { bubbles: true })); });
   await pause(page, 300);
   assert.equal(await ed.getByTestId("vse-velocity-value").innerText(), "37");
-  assert((await srcNotes().nth(2).getAttribute("title")).includes("velocity 37"));
+  assert((await srcNotes().nth(2).getAttribute("data-note-info")).includes("velocity 37"));
   check("velocity of the selected note is editable", "37");
   // velocity lane drag
   const bar = ed.locator(".vse-vel-lane .vse-vel").nth(3);
@@ -241,7 +241,7 @@ try {
   assert.equal(await drumRow.locator(".vse-note.src.sel").count() > 0, true, "Shift-click selects the hit");
   await ed.getByLabel("Velocity của nốt đang chọn").evaluate(element => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(element, "55"); element.dispatchEvent(new Event("input", { bubbles: true })); });
   await pause(page, 300);
-  assert((await firstLane.locator(".vse-note.src.sel").first().getAttribute("title")).includes("velocity 55"));
+  assert((await firstLane.locator(".vse-note.src.sel").first().getAttribute("data-note-info")).includes("velocity 55"));
   check("Pattern editor: click a step to add or remove a hit; Shift-click selects it; velocity is editable", `row «${names[0]}»`);
   // add a new sound row
   const choices = await ed.getByLabel("Thêm tiếng trống vào track").locator("option").allTextContents();

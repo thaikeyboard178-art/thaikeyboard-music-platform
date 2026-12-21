@@ -42,7 +42,7 @@ export function StyleHeader(props: StyleHeaderProps) {
       <label className="toolbar-field toolbar-tempo"><span>Tempo</span>
         <input type="number" inputMode="numeric" min={30} max={300} aria-label="Tempo mặc định (BPM)" value={props.tempo ?? ""}
           onChange={event => props.onTempo(event.target.value === "" ? undefined : Math.round(Number(event.target.value)))} /></label>
-      <div className="toolbar-field toolbar-meter"><span>Nhịp</span><strong data-testid="meter-label" title="Lấy từ file Style">{props.meter ?? "—"}</strong></div>
+      <div className="toolbar-field toolbar-meter"><span>Nhịp</span><strong data-testid="meter-label">{props.meter ?? "—"}</strong></div>
       <div className="header-actions">
         <button type="button" disabled={!props.canSave} onClick={() => props.onSave("draft")}>Lưu bản nháp</button>
         <button type="button" disabled={!props.canSave} onClick={() => props.onSave("export")}>Xuất file</button>
@@ -58,7 +58,7 @@ export function StyleHeader(props: StyleHeaderProps) {
         <span>Tôi có quyền dựng và phát thử file này.</span></label>}
       <p className="library-status" data-testid="library-status">{props.libraryStatus}{props.dirty ? " · có thay đổi chưa lưu" : ""} <button type="button" className="link" onClick={props.onOpenLibrary}>Mở kho</button>
         {" · "}<button type="button" className="link" aria-pressed={props.advancedOpen} onClick={props.onAdvanced}>Nâng cao</button></p>
-      {props.fixtures && <span className="dev-fixtures" data-testid="dev-fixtures" title="Chỉ có trong môi trường phát triển">Dev: {props.fixtures.map(fixture =>
+      {props.fixtures && <span className="dev-fixtures" data-testid="dev-fixtures">Dev: {props.fixtures.map(fixture =>
         <button key={fixture.id} type="button" className="subtle" disabled={fixture.disabled} onClick={fixture.onChoose}>{fixture.label}</button>)}</span>}
     </div>
   </section>;

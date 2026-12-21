@@ -216,8 +216,12 @@ async function openStudio(who) {
 async function refreshStudioLibrary(page) {
   if (!(await page.getByTestId("styles-dialog").isVisible().catch(() => false))) await menuItem(page, "menu-load-style");
   await page.getByTestId("styles-dialog").waitFor();
+  // R20N: wait for the library request this click starts to finish (state), not a fixed pause.
+  const answered = page.waitForResponse(response => response.request().method() === "GET" && new URL(response.url()).pathname === "/api/styles/catalog");
   await page.getByTestId("studio-library-refresh").click();
-  await page.waitForTimeout(500);
+  await answered;
+  await page.getByTestId("studio-library").waitFor();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 async function chooseStyle(page, name) {
   await loadStyleDialog(page, `${name}`);
@@ -337,7 +341,9 @@ try {
     const styleId = await row.first().getAttribute("data-style-id");
     // A Draft is not in the Member's library (other browser).
     await refreshStudioLibrary(B.page);
-    assert.equal(await libraryItems(B.page).filter({ hasText: item.name }).count(), 0, `${item.name} Draft hidden from the Member`);
+    const shownDraft = await libraryItems(B.page).filter({ hasText: item.name }).count();
+    if (shownDraft) console.error("DIAGNOSTIC (R20N, flaky test):", await libraryItems(B.page).filter({ hasText: item.name }).first().evaluate(node => node.outerHTML.slice(0, 600)), JSON.stringify((await probe("member", "GET", "/api/styles")).body).slice(0, 900));
+    assert.equal(shownDraft, 0, `${item.name} Draft hidden from the Member`);
     await B.page.getByTestId("styles-close").click();
     assert.equal((await probe("member", "GET", `/api/styles/${styleId}`)).status, 404);
     await row.first().getByRole("button", { name: /^Xuất bản / }).click();
@@ -515,9 +521,10 @@ try {
   for (const name of ["chord", "position", "time", "tempo", "transpose", "loop", "metronome", "count-in", "export"]) assert(labels.includes(name), `transport has the setting label ${name}: ${labels.join(", ")}`); // R20J (chủ dự án 18/12) replaces R20G: the label is "Metronome" in full, not "Metro". R20H (owner 18/12): Record and Export are icon-only, so there is no "recording" / "export" label any more
   // R20M (chủ dự án 19/12): Export now carries the same word label as Loop / Metronome / Count-in (replaces R20H, which kept it without a label).
   for (const gone of ["recording"]) assert(!labels.includes(gone), `R20H: the Transport has no word label ${gone}`);
+  // R20N (chủ dự án 19–21/12): Chord / Position / Time use the Tempo / Transpose format (label above, value box below), so the frame is on the value box inside the cell.
   for (const sel of [".as-lcd-chord", ".as-lcd-pos", ".as-lcd-time"]) {
-    const border = await B.page.locator(`[data-testid="studio-transport"] ${sel}`).evaluate(el => { const style = getComputedStyle(el); return { width: parseFloat(style.borderTopWidth), visible: el.getBoundingClientRect().width > 60 }; });
-    assert(border.width >= 1 && border.visible, `${sel} is a framed readout`);
+    const border = await B.page.locator(`[data-testid="studio-transport"] ${sel} .as-vbox`).evaluate(el => { const style = getComputedStyle(el); return { width: parseFloat(style.borderTopWidth), visible: el.getBoundingClientRect().width > 60 }; });
+    assert(border.width >= 1 && border.visible, `${sel} is a framed readout (value box)`);
   }
   const idle = { chord: (await B.page.getByTestId("now-chord").innerText()).trim(), position: (await B.page.getByTestId("now-position").innerText()).trim(), time: (await B.page.getByTestId("now-time").innerText()).replace(/\s+/g, " ").trim() };
   for (const [name, text] of Object.entries(idle)) assert(!dashOnly(text), `stopped ${name} is readable: "${text}"`);
@@ -637,7 +644,7 @@ try {
     `metronome "${tempoTip.replace(/\s+/g, " ")}" · export ${JSON.stringify(placed)} · dark ${darkBg} / light ${lightBg}`);
 
   // ---- 8. Tooltips in Piano Roll / Pattern and in the Admin Style Manager -----------------------------------------------------------------------
-  await B.page.getByTestId("worktab-editor").click();
+  await menuItem(B.page, "menu-view-editor");
   await B.page.getByTestId("editor-pane").waitFor();
   await B.page.getByTestId("style-editor").waitFor({ timeout: 30000 });
   const editorButtons = B.page.locator('[data-testid="editor-pane"] button:visible');
@@ -656,7 +663,7 @@ try {
   // R20D (owner request 17/12): a Pattern / Piano Roll control shows a tooltip only for a listed term or a lock reason.
   assert(editorTips <= Math.min(countEditor, 6), "tips counted");
   assert.equal(editorTitles.filter(title => !listedTerm.test(title) && !/Chưa dùng được|Not available/.test(title)).length, 0, `every editor tooltip is a listed term or a lock reason: ${JSON.stringify(editorTitles)}`);
-  await B.page.getByTestId("worktab-song").click();
+  await menuItem(B.page, "menu-view-song");
   await tab(A.page, "Quản lý kho").click();
   const publishLike = A.page.getByRole("button", { name: /^Xuất bản / }).first();
   await publishLike.waitFor({ state: "visible" }).catch(() => undefined);
@@ -679,7 +686,7 @@ try {
   check("Tooltip is the same component in Pattern / Piano Roll (Studio) and in the Admin Style Manager; only listed terms and lock reasons show one (R20D)", `Studio editor ${editorTips}/6 · Admin ${adminTips}/${adminChecked} · e.g. "${adminSample.title}"`);
 
   // ---- 8b. R20E / R20H: only hard-to-read icons come with words (owner 18/12); no native title attribute (the browser's own tooltip) anywhere in the Studio -------------------------------
-  await B.page.getByTestId("worktab-song").click();
+  await menuItem(B.page, "menu-view-song");
   const studioAudit = await B.page.evaluate(() => {
     const root = document.querySelector('[data-testid="arranger-studio"]');
     const titled = [...root.querySelectorAll("[title]")].map(el => `${el.tagName}[${el.getAttribute("data-testid") ?? el.textContent.trim().slice(0, 20)}]`);

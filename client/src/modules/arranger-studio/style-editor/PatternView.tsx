@@ -28,10 +28,10 @@ const Notes = memo(function Notes({ track, lane, metrics, layer, color, selected
   const minWidth = 5;
   const show = (real: boolean) => layer === "both" || layer === (real ? "real" : "source");
   return <>
-    {show(false) && track.source.filter(note => inLane(note.lane)).map(note => <i key={note.key} className={`vse-note src${note.loop ? " loop" : ""}${(editSelected ? editSelected.has(note.eventIndex) && note.loop === 0 : selected === note.key) ? " sel" : ""}`} title={`Nguồn: ${note.label} · velocity ${note.velocity}${note.loop ? " · lặp lại" : ""}`}
+    {show(false) && track.source.filter(note => inLane(note.lane)).map(note => <i key={note.key} className={`vse-note src${note.loop ? " loop" : ""}${(editSelected ? editSelected.has(note.eventIndex) && note.loop === 0 : selected === note.key) ? " sel" : ""}`} data-note-info={`Nguồn: ${note.label} · velocity ${note.velocity}${note.loop ? " · lặp lại" : ""}`}
       style={{ left: note.tick * metrics.ppt, width: Math.max(minWidth, Math.min(note.durationTicks, stepTicks) * metrics.ppt), height, borderColor: color, opacity: note.loop ? 0.5 : 1 }}
       onClick={() => onSelect(trackId, note.key)} />)}
-    {show(true) && track.real.filter(note => inLane(note.lane)).map(note => <i key={note.key} className={`vse-note real${selected === note.key ? " sel" : ""}`} title={`Thực tế: ${note.kind === "hit" ? laneLabel(note.lane) : `MIDI ${note.midi}`} · velocity ${note.velocity}`}
+    {show(true) && track.real.filter(note => inLane(note.lane)).map(note => <i key={note.key} className={`vse-note real${selected === note.key ? " sel" : ""}`} data-note-info={`Thực tế: ${note.kind === "hit" ? laneLabel(note.lane) : `MIDI ${note.midi}`} · velocity ${note.velocity}`}
       style={{ left: note.startTick * metrics.ppt, width: Math.max(minWidth, Math.min(note.endTick - note.startTick, stepTicks) * metrics.ppt), height, background: color, opacity: velocityAlpha(note.velocity) }}
       onClick={() => onSelect(trackId, note.key)} />)}
   </>;

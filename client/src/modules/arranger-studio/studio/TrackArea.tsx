@@ -176,9 +176,19 @@ export function TrackArea(props: TrackAreaProps) {
     target.addEventListener("pointercancel", onCancel);
   }
 
+  const zoomGroup = <div className="as-zoom" role="group" aria-label={t("Zoom")}>
+    <button type="button" aria-label={t("Zoom out")} data-testid="zoom-out" data-tip-keys={keyLabel("zoomOut") || undefined} data-tip="Zoom Out" onClick={props.zoom.out}>{t("Zoom")} −</button>
+    <button type="button" aria-label={t("Fit song")} data-testid="zoom-fit" data-tip="Fit Song" data-tip-body="Shows the whole song in the window." onClick={props.zoom.fit}>{t("Fit")}</button>
+    <button type="button" aria-label={t("Zoom in")} data-testid="zoom-in" data-tip-keys={keyLabel("zoomIn") || undefined} data-tip="Zoom In" onClick={props.zoom.in}>{t("Zoom")} ＋</button>
+  </div>;
   const anySolo = props.solo.size > 0;
   const laneStyle = { width, ["--bar" as string]: `${pxPerBar}px` };
   return <section className="as-trackarea" aria-label={t("Tracks")} data-testid="track-area">
+    {/* R20N (owner 19–21/12): row 1 = tools by function (Clip · Snap/Grid · Quantize · Undo/Redo · Zoom · Inspector); row 2 = only the add-track buttons and the Sections. */}
+    {!props.simple && props.editing.toolbar({
+      snap: <button type="button" className="as-toggle" aria-pressed={props.snapOn} data-testid="snap-toggle" data-tip-keys={keyLabel("snap") || undefined} data-tip="Snap to Grid" data-tip-body="Clips snap to the grid when you move them." onClick={() => props.onSnap(!props.snapOn)}>Snap {props.snapOn ? "On" : "Off"}</button>,
+      tail: <>{zoomGroup}<button type="button" className="as-toggle" aria-pressed={props.inspectorOpen} data-testid="toggle-inspector" data-tip="Inspector" data-tip-body="Shows or hides the advanced settings of the selected track and clip." onClick={() => props.onInspector(!props.inspectorOpen)}>{t("Inspector")}</button></>,
+    })}
     <div className="as-ta-tools" role="toolbar" aria-label={t("Track tools")}>
       {!props.simple && <>
         <button type="button" data-testid="add-midi-track" data-tip="Add MIDI Track" data-tip-body="Adds a track you record with a MIDI keyboard. Its sound starts as Grand Piano; click the sound name to change it." onClick={() => props.onAddTrack("midi")}>{t("＋ MIDI Track")}</button>
@@ -191,16 +201,7 @@ export function TrackArea(props: TrackAreaProps) {
         {props.loopLength.options.map(bars => <button key={bars} type="button" className="as-seg" aria-pressed={props.loopLength!.bars === bars} data-testid={`loop-length-${bars}`}
           data-tip={t("{n} bars", { n: bars })} data-tip-body={t("Makes the song {n} bars long by lengthening or shortening the Main sections. No Section or chord is removed.", { n: bars })} onClick={() => props.loopLength!.onPick(bars)}>{bars}</button>)}
       </div>}
-      <span className="as-ta-spacer" />
-      {!props.simple && <>
-        <button type="button" className="as-toggle" aria-pressed={props.inspectorOpen} data-testid="toggle-inspector" data-tip="Inspector" data-tip-body="Shows or hides the advanced settings of the selected track and clip." onClick={() => props.onInspector(!props.inspectorOpen)}>{t("Inspector")}</button>
-        <button type="button" className={`as-toggle`} aria-pressed={props.snapOn} data-testid="snap-toggle" data-tip-keys={keyLabel("snap") || undefined} data-tip="Snap to Grid" data-tip-body="Clips snap to the beat when you move them." onClick={() => props.onSnap(!props.snapOn)}>Snap {props.snapOn ? "On" : "Off"}</button>
-      </>}
-      <div className="as-zoom" role="group" aria-label={t("Zoom")}>
-        <button type="button" aria-label={t("Zoom out")} data-testid="zoom-out" data-tip-keys={keyLabel("zoomOut") || undefined} data-tip="Zoom Out" onClick={props.zoom.out}>{t("Zoom")} −</button>
-        <button type="button" aria-label={t("Fit song")} data-testid="zoom-fit" data-tip="Fit Song" data-tip-body="Shows the whole song in the window." onClick={props.zoom.fit}>{t("Fit")}</button>
-        <button type="button" aria-label={t("Zoom in")} data-testid="zoom-in" data-tip-keys={keyLabel("zoomIn") || undefined} data-tip="Zoom In" onClick={props.zoom.in}>{t("Zoom")} ＋</button>
-      </div>
+      {props.simple && <><span className="as-ta-spacer" />{zoomGroup}</>}
     </div>
     <div className="as-ta-scroll" ref={scroller} data-testid="track-scroll">
       <div className="as-ta-inner" style={{ width: `calc(var(--as-head-w) + ${width}px)` }}>
@@ -223,7 +224,7 @@ export function TrackArea(props: TrackAreaProps) {
         </div>
 
         <div className="as-ta-row" data-lane="arranger" data-testid="lane-arranger">
-          <div className="as-ta-head as-arr-head"><b>{t("Arranger Track")}</b>{props.styleHead}<small className="as-total" data-testid="song-length">{t("Total:")} <b>{props.totalBars}</b> {t("bars")}</small></div>
+          <div className="as-ta-head as-arr-head"><b>{t("Arranger Track")}</b>{props.styleHead}</div>
           <div className="as-lane as-lane-arranger" style={laneStyle}>{props.arranger}</div>
         </div>
 

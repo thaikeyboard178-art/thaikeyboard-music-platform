@@ -45,13 +45,13 @@ export function EditBar(props: EditBarProps) {
     <div className="vse-eg"><button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Hoàn tác"><span aria-hidden="true">↶</span></button>
       <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label="Làm lại"><span aria-hidden="true">↷</span></button></div>
     <div className="vse-eg" role="group" aria-label="Công cụ">
-      <button type="button" className={props.tool === "select" ? "on" : ""} aria-pressed={props.tool === "select"} data-tool="select" onClick={() => props.onTool("select")} title="Chọn: bấm, Shift-bấm hoặc kéo khung để chọn; kéo nốt để dời, kéo mép phải để đổi độ dài">Chọn</button>
-      <button type="button" className={props.tool === "draw" ? "on" : ""} aria-pressed={props.tool === "draw"} data-tool="draw" onClick={() => props.onTool("draw")} title="Vẽ: bấm vào vùng trống để thêm nốt (bấm đúp cũng thêm nốt)">Vẽ</button></div>
+      <button type="button" className={props.tool === "select" ? "on" : ""} aria-pressed={props.tool === "select"} data-tool="select" onClick={() => props.onTool("select")}>Chọn</button>
+      <button type="button" className={props.tool === "draw" ? "on" : ""} aria-pressed={props.tool === "draw"} data-tool="draw" onClick={() => props.onTool("draw")}>Vẽ</button></div>
     <label className="vse-eg">Lưới <select aria-label="Snap to Grid" value={props.snap} onChange={event => props.onSnap(event.target.value as SubdivisionId | "off")}>
       <option value="off">Tắt</option>{subdivisions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
     <div className="vse-eg"><label>Quantize <select aria-label="Độ chia Quantize" value={props.quantize} onChange={event => props.onQuantize(event.target.value as SubdivisionId)}>
       {subdivisions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-      <button type="button" onClick={props.onRunQuantize} disabled={none} title="Đưa các nốt đang chọn về đúng vạch lưới (chọn Ctrl+A để chọn hết track trong section)">Quantize</button></div>
+      <button type="button" onClick={props.onRunQuantize} disabled={none} data-tip="Quantize" data-tip-body="Đưa các nốt đang chọn về đúng vạch lưới (chọn Ctrl+A để chọn hết track trong section)">Quantize</button></div>
     <label className="vse-eg">Velocity <input type="range" min={1} max={127} aria-label="Velocity của nốt đang chọn" value={props.velocity ?? 100} disabled={none} onChange={event => props.onVelocity(Number(event.target.value))} />
       <output data-testid="vse-velocity-value">{none ? "—" : props.velocity}</output></label>
     <div className="vse-eg">
@@ -66,12 +66,12 @@ export function EditBar(props: EditBarProps) {
     {props.barCopy && props.barCopy.bars > 1 && <div className="vse-eg" role="group" aria-label="Sao chép nhóm tiết tấu">Ô <select aria-label="Ô nguồn" value={from} onChange={event => setFrom(Number(event.target.value))}>
       {Array.from({ length: props.barCopy.bars }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select> → <select aria-label="Ô đích" value={to} onChange={event => setTo(Number(event.target.value))}>
       {Array.from({ length: props.barCopy.bars }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select>
-      <button type="button" onClick={() => props.barCopy!.onCopy(from - 1, to - 1)} title="Chép toàn bộ tiết tấu của track trong ô nguồn sang ô đích (thay nội dung ô đích)">Sao chép ô</button></div>}
+      <button type="button" onClick={() => props.barCopy!.onCopy(from - 1, to - 1)}>Sao chép ô</button></div>}
     <div className="vse-eg vse-eg-end">
       <button type="button" className={props.panelOpen ? "on" : ""} aria-pressed={props.panelOpen} data-testid="vse-panel-toggle" onClick={props.onPanel}>Track &amp; Section</button>
       <button type="button" onClick={props.onValidate} data-testid="vse-validate">Kiểm tra</button>
       {confirmReset ? <><button type="button" className="danger" onClick={() => { setConfirmReset(false); props.onReset(); }}>Chắc chắn khôi phục?</button><button type="button" onClick={() => setConfirmReset(false)}>Giữ bản sửa</button></>
-        : <button type="button" onClick={() => setConfirmReset(true)} disabled={!api.dirty} title="Bỏ mọi chỉnh sửa chưa lưu, trở về dữ liệu gốc đã lưu">Khôi phục bản gốc</button>}
+        : <button type="button" onClick={() => setConfirmReset(true)} disabled={!api.dirty}>Khôi phục bản gốc</button>}
       <span className={`vse-dirty${api.dirty ? " on" : ""}`} data-testid="vse-dirty">{api.dirty ? "Đã sửa · chưa lưu" : "Chưa sửa"}</span>
     </div>
     {(props.message || props.validation) && <div className="vse-messages" role="status" data-testid="vse-messages">

@@ -55,7 +55,7 @@ export function MappingControls({ registry, hasStyle, disabled, status, saveStyl
     <p className="registry-note">Mapping mặc định chỉ nhớ lựa chọn âm sắc cho file nguồn này trên trình duyệt. Để đưa Style vào thư viện, dùng “Lưu Style…” ở thanh công cụ.</p>
     {status.message && <p className={status.error ? "error" : "configuration-status"} role={status.error ? "alert" : "status"}>{status.message}</p>}
     <div className="configuration-actions">
-      <button type="button" onClick={saveStyle} disabled={!hasStyle || disabled} title="Chỉ nhớ âm sắc và ánh xạ từng track cho file nguồn này trong trình duyệt. Không lưu Style vào thư viện.">Lưu mapping mặc định cho file này</button>
+      <button type="button" onClick={saveStyle} disabled={!hasStyle || disabled} data-tip="Mapping" data-tip-body="Chỉ nhớ âm sắc và ánh xạ từng track cho file nguồn này trong trình duyệt. Không lưu Style vào thư viện.">Lưu mapping mặc định cho file này</button>
       <button type="button" onClick={exportStyle} disabled={!hasStyle || disabled}>Xuất cấu hình Style</button>
       <button type="button" onClick={() => importStyleRef.current?.click()} disabled={!hasStyle || disabled}>Nhập cấu hình Style</button>
       <button type="button" onClick={reset} disabled={!hasStyle || disabled}>Đặt lại mapping</button>

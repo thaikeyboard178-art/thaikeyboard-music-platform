@@ -959,7 +959,7 @@ try {
     const tools = page.getByTestId("recording-tools");
     const editorTargets = () => [
       ...["selectTool", "rangeTool", "splitTool", "glueTool", "eraseTool", "drawTool"].map(id => [id, page.getByTestId(`re-${id}`)]),
-      ["grid", tools.locator("select").first()], ["quantize", tools.locator("button").filter({ hasText: /Quantize/ }).first()], ["strength", tools.locator('input[type="number"]').first()],
+      ["grid", page.getByTestId("re-grid")],
       ["undo", page.getByTestId("re-undo")], ["redo", page.getByTestId("re-redo")],
     ];
     const seen = {};
@@ -974,6 +974,13 @@ try {
         if (/Tool$/.test(id)) assert(got.keys.length > 0, `${lang}: ${id} tooltip shows its key`);
       }
       assert((await hoverTip(page.getByTestId("re-redo"))).text.length > 0);
+      // R20N (owner 21/12) replaces R20J for these three: Quantize, its own grid and its % show NO tooltip (hovered while open and while locked is covered by check-r20n-ui).
+      for (const id of ["re-quantize", "re-quantize-grid", "re-quantize-percent"]) {
+        await page.mouse.move(2, 2); await page.waitForTimeout(120);
+        await page.getByTestId(id).hover({ force: true });
+        await page.waitForTimeout(900);
+        assert.equal(await tipBox.isVisible().catch(() => false), false, `${lang}: ${id} has no tooltip (R20N)`);
+      }
       // R20K: saved R20J preferences cannot turn Pause back into Stop.
       const press = async (key, expected) => {
         await page.keyboard.press(key);

@@ -586,7 +586,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
           <header className="transport-heading"><div><h2 id="audition-heading">Nghe thử</h2><p>{tempo ? `${tempo} BPM · ` : ""}{position ?? "Chọn section để phát"}</p></div></header>
           <div className="play-grid" aria-label="Phát section">
             {sections.map(({ id, label }) => <button key={id} type="button" aria-label={`Phát ${label}`} className={active?.id === id && locked ? "playing" : ""}
-              disabled={!ready || !sectionStatus[id].ok || (active?.id === id && locked)} title={sectionStatus[id].reason ?? (mapping[id] ? undefined : "File không có section này")} onClick={() => play(id)}>
+              disabled={!ready || !sectionStatus[id].ok || (active?.id === id && locked)} data-tip-off={sectionStatus[id].reason ?? (mapping[id] ? undefined : "File không có section này")} onClick={() => play(id)}>
               <span className="play-icon" aria-hidden="true" /> {label}
             </button>)}
           </div>
@@ -607,7 +607,7 @@ export function StyleImportLab({ catalog, active: visible = true, refreshKey = 0
       </div>
 
       <aside className="wb-studio" aria-label="Nhạc cụ và mixer">
-        <TrackMixer compact heading="Nhạc cụ và Mixer" actions={<button type="button" className="subtle remix" disabled={locked || !rows.length} onClick={remix} title="Chỉnh Volume theo thể loại đang chọn. Pan, Mute và Solo giữ nguyên.">Mix lại theo thể loại</button>}
+        <TrackMixer compact heading="Nhạc cụ và Mixer" actions={<button type="button" className="subtle remix" disabled={locked || !rows.length} onClick={remix} data-tip="Basic Mix" data-tip-body="Chỉnh Volume theo thể loại đang chọn. Pan, Mute và Solo giữ nguyên.">Mix lại theo thể loại</button>}
           rows={rows} source={source} mapping={mappingError ? undefined : mapping} settings={settings} mix={mix} locked={locked || loading || !!mappingError}
           setInstrument={chooseInstrument} setTrackMix={setTrackMix} setOptions={setOptions} setDrum={setDrum} saveDrum={saveDrum}
           saveVoice={row => updateVoice(row.sourceBank, settings[row.id]?.instrumentId)} audition={audition} rangeBlocked={rangeBlocked} savedVoices={registry.voices} levels={levels} roles={roles} focusTrackId={focusTrack} onFocusTrack={setFocusTrack} />

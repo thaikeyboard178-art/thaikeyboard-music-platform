@@ -35,6 +35,11 @@ import type { PerformanceNote as Note } from "./performance";
 import { WaveView } from "./TrackArea";
 import "./editing.css";
 
+const quantGridKey = "arranger-studio.quantize-grid", quantPctKey = "arranger-studio.quantize-percent";
+function stored(key: string, fallback: string, ok: (v: string) => boolean): string {
+  try { const v = window.localStorage.getItem(key); return v !== null && ok(v) ? v : fallback; } catch { return fallback; }
+}
+function remember(key: string, value: string) { try { window.localStorage.setItem(key, value); } catch { /* this session only */ } }
 const tools = [
   "selectTool",
   "rangeTool",
@@ -46,7 +51,7 @@ const tools = [
 type Tool = (typeof tools)[number];
 const icons = ["➤", "⊏⊐", "✂", "⛓", "⌫", "✎"];
 /** R20E: the short word shown next to each tool icon (the long description stays as the accessible name). */
-const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), tr("Split", "Cắt"), tr("Glue", "Nối"), tr("Erase", "Xóa"), tr("Draw", "Vẽ")];
+const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), tr("Split clip", "Cắt clip"), tr("Glue clip", "Nối clip"), tr("Erase clip", "Xóa clip"), tr("Draw clip", "Vẽ clip")];
 const toolNames = toolWords; // R20J (owner 18/12) replaces R20H here: every Recording Editor button shows a word again, ✂ Split and ✎ Draw included
 const tr = (en: string, vi: string) => (getLang() === "vi" ? vi : en);
 type Action = "copy" | "cut" | "paste" | "duplicate" | "delete" | "quantize";
@@ -93,7 +98,11 @@ function drag(
 export function useRecordingEditor(o: Options) {
   const [tool, pick] = useState<Tool>("selectTool"),
     [resolution, grid] = useState("4"),
-    [strength, power] = useState(100);
+    [quantGrid, quantGridSet] = useState(() => stored(quantGridKey, "16", v => (grids as readonly string[]).includes(v))),
+    [strength, powerSet] = useState(() => +stored(quantPctKey, "100", v => v !== "" && +v >= 0 && +v <= 100));
+  // R20N (owner 19–21/12): Quantize has its OWN grid (default 1/16) and strength, both kept on this device; the clip grid above only serves dragging, splitting and drawing.
+  const power = (v: number) => { powerSet(v); remember(quantPctKey, String(v)); };
+  const quantGridPick = (v: string) => { quantGridSet(v); remember(quantGridKey, v); };
   const [ids, multi] = useState<string[]>([]),
     [open, show] = useState(false),
     [notes, choose] = useState<number[]>([]);
@@ -108,6 +117,7 @@ export function useRecordingEditor(o: Options) {
       )
     : [];
   const step = gridTicks(resolution, o.bar),
+    qstep = gridTicks(quantGrid, o.bar),
     unit = o.snapOn ? step : 0;
   const end = (x: Clip) => clipEndTick(x, o.spt);
   useEffect(() => {
@@ -328,7 +338,7 @@ export function useRecordingEditor(o: Options) {
             midi,
             midi.notes.map((n, i) =>
               notes.includes(i)
-                ? quantized(n, midi.startTick, step, strength)
+                ? quantized(n, midi.startTick, qstep, strength)
                 : n
             )
           )
@@ -363,7 +373,7 @@ export function useRecordingEditor(o: Options) {
           list.map(x =>
             withNotes(
               x,
-              x.notes.map(n => quantized(n, x.startTick, step, strength))
+              x.notes.map(n => quantized(n, x.startTick, qstep, strength))
             )
           )
         );
@@ -415,7 +425,7 @@ export function useRecordingEditor(o: Options) {
     tr("Split at cursor", "Cắt tại con trỏ"),
     tr("Glue to next or selection", "Nối với clip sau hoặc nhóm đã chọn"),
     tr("Erase clip", "Xóa clip"),
-    tr("Draw MIDI clip", "Vẽ clip MIDI"),
+    tr("Draw clip", "Vẽ clip"),
   ];
   // R20J (owner 18/12): every control here shows a word AND has a tooltip saying what it is for (with its key). The tooltip is recognised by `data-tip-always`,
   // not by the English words on screen, so it is the same in English and in Vietnamese. A locked control says why instead.
@@ -424,71 +434,86 @@ export function useRecordingEditor(o: Options) {
     tr("Select a span of time across the tracks.", "Chọn một đoạn thời gian xuyên qua các track."),
     tr("Cut the selected clip in two at the cursor.", "Cắt clip đang chọn làm đôi tại con trỏ."),
     tr("Join the selected clip to the next one.", "Nối clip đang chọn với clip kế tiếp."),
-    tr("Delete the clip you click.", "Xóa clip bạn bấm vào."),
-    tr("Drag across a MIDI track to draw a new clip.", "Kéo trên track MIDI để vẽ clip mới."),
+    tr("Click a clip to delete it. You can undo it.", "Bấm vào clip để xóa nó. Hoàn tác được."),
+    tr("Drag on a MIDI track to make a new clip. Double-click a clip to add notes.", "Kéo trên track MIDI để tạo clip mới. Bấm đúp vào clip để thêm nốt."),
   ];
-  const noMidi = !selected.some(x => x.kind === "midi");
-  const settings = (
-    <>
-      <select
-        aria-label={tr("Grid", "Lưới")}
-        data-tip-always="true"
-        data-tip={tr("Grid", "Lưới")}
-        data-tip-body={tr("The step that clips and notes snap to when you move or draw them.", "Bước mà clip và nốt bám vào khi bạn kéo hoặc vẽ.")}
-        value={resolution}
-        onChange={e => grid(e.target.value)}
-      >
+  const canQuantize =
+    !o.locked &&
+    ((!!midi && noteFocus && notes.length > 0) ||
+      selected.some(x => x.kind === "midi" && x.notes.length > 0));
+  // R20N: Quantize button, its own grid and its strength: one group, no tooltips, all three dim together when nothing with MIDI notes is selected.
+  const quantizeGroup = (
+    <span className="re-group re-quantize" role="group" aria-label="Quantize" data-testid="quantize-group" data-tip-none="true" data-locked={canQuantize ? undefined : "true"}>
+      <button data-testid="re-quantize" disabled={!canQuantize} onClick={() => action("quantize")}>
+        Quantize
+      </button>
+      <select data-testid="re-quantize-grid" aria-label="Quantize grid" disabled={!canQuantize} value={quantGrid} onChange={e => quantGridPick(e.target.value)}>
         {grids.map(g => (
           <option key={g} value={g}>
             {g === "bar" ? tr("1 bar", "1 ô") : "1/" + g}
           </option>
         ))}
       </select>
-      <button
-        disabled={noMidi}
-        data-tip-always="true"
-        data-tip={tr("Quantize", "Quantize")}
-        data-tip-body={tr("Moves the selected MIDI notes onto the grid, by the strength set beside it.", "Căn các nốt MIDI đang chọn vào lưới, theo độ mạnh đặt bên cạnh.")}
-        data-tip-keys={keyLabel("quantize") || undefined}
-        data-tip-off={noMidi ? tr("Select a MIDI clip first.", "Chọn một clip MIDI trước.") : undefined}
-        onClick={() => action("quantize")}
-      >
-        {tr("Quantize", "Quantize")}
-      </button>
       <input
-        aria-label={tr("Quantize %", "Quantize %")}
-        data-tip-always="true"
-        data-tip={tr("Strength", "Độ mạnh")}
-        data-tip-body={tr("How far Quantize pulls a note to the grid: 100 % puts it exactly on the grid, 0 % leaves it.", "Quantize kéo nốt về lưới bao nhiêu: 100 % là đúng lưới, 0 % là giữ nguyên.")}
-        data-tip-off={noMidi ? tr("Select a MIDI clip first.", "Chọn một clip MIDI trước.") : undefined}
-        disabled={noMidi}
+        data-testid="re-quantize-percent"
+        aria-label="Quantize %"
+        disabled={!canQuantize}
         type="number"
         min={0}
         max={100}
         value={strength}
         onChange={e => power(bound(+e.target.value, 0, 100))}
       />
-      %
-    </>
+      <span aria-hidden="true">%</span>
+    </span>
   );
-  const toolbar = (
-    <div className="re-bar" data-testid="recording-tools">
-      {tools.map((k, i) => (
-        <button
-          key={k}
-          data-testid={`re-${k}`}
-          aria-label={labels[i]}
-          data-tip-always="true"
-          data-tip={toolWords()[i] || labels[i]}
-          data-tip-body={purposes[i]}
-          data-tip-keys={keyLabel(k) || undefined}
-          aria-pressed={tool === k}
-          onClick={() => pick(k)}
-        >
-          <span aria-hidden="true">{icons[i]}</span>{" " + toolNames()[i]}
-        </button>
+  const gridSelect = (
+    <select
+      data-testid="re-grid"
+      aria-label={tr("Grid", "Lưới")}
+      data-tip-always="true"
+      data-tip={tr("Grid", "Lưới")}
+      data-tip-body={tr("The step that clips and notes snap to when you drag, split or draw them.", "Bước mà clip và nốt bám vào khi bạn kéo, cắt hoặc vẽ.")}
+      value={resolution}
+      onChange={e => grid(e.target.value)}
+    >
+      {grids.map(g => (
+        <option key={g} value={g}>
+          {g === "bar" ? tr("1 bar", "1 ô") : "1/" + g}
+        </option>
       ))}
-      {settings}
+    </select>
+  );
+  // R20N (owner 19–21/12): row 1 of the Track area, grouped by function: Clip tools │ Snap · Grid │ Quantize │ Undo · Redo │ Zoom · Inspector.
+  const toolbar = (parts: { snap: React.ReactNode; tail: React.ReactNode }) => (
+    <div className="re-bar" data-testid="recording-tools" role="toolbar" aria-label={tr("Tools", "Công cụ")}>
+      <span className="re-group" role="group" aria-label={tr("Clip", "Clip")} data-testid="tool-group-clip">
+        <b className="re-group-label">{tr("Clip", "Clip")}</b>
+        {tools.map((k, i) => (
+          <button
+            key={k}
+            data-testid={`re-${k}`}
+            aria-label={labels[i]}
+            data-tip-always="true"
+            data-tip={toolWords()[i] || labels[i]}
+            data-tip-body={purposes[i]}
+            data-tip-keys={keyLabel(k) || undefined}
+            aria-pressed={tool === k}
+            onClick={() => pick(k)}
+          >
+            <span aria-hidden="true">{icons[i]}</span>{" " + toolNames()[i]}
+          </button>
+        ))}
+      </span>
+      <span className="re-sep" aria-hidden="true" />
+      <span className="re-group" role="group" aria-label="Snap" data-testid="tool-group-snap">
+        {parts.snap}
+        {gridSelect}
+      </span>
+      <span className="re-sep" aria-hidden="true" />
+      {quantizeGroup}
+      <span className="re-sep" aria-hidden="true" />
+      <span className="re-group" role="group" aria-label={tr("History", "Lịch sử")} data-testid="tool-group-history">
       <button
         data-testid="re-undo"
         aria-label={t("Undo")}
@@ -515,6 +540,9 @@ export function useRecordingEditor(o: Options) {
       >
         <span aria-hidden="true">↷</span> {t("Redo")}
       </button>
+      </span>
+      <span className="re-sep" aria-hidden="true" />
+      {parts.tail}
       {warning && <small role="status">{warning}</small>}
     </div>
   );
@@ -546,7 +574,6 @@ export function useRecordingEditor(o: Options) {
             o,
             unit,
             step,
-            settings,
             notes,
             choose,
             update,
@@ -568,7 +595,6 @@ function Zone({
   o,
   unit,
   step,
-  settings,
   notes,
   choose,
   update,
@@ -582,7 +608,6 @@ function Zone({
   o: Options;
   unit: number;
   step: number;
-  settings: React.ReactNode;
   notes: number[];
   choose: (ids: number[]) => void;
   update: (x: Clip) => void;
@@ -794,7 +819,6 @@ function Zone({
           </>
         ) : (
           <>
-            {settings}
             <label>
               Velocity
               <input

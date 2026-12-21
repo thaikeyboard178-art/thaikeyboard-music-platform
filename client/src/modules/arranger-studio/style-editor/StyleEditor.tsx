@@ -182,17 +182,17 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
 
   return <section className="vse" data-testid="style-editor" data-mode={mode} data-layer-shown={shownLayer} data-editing={active ? "on" : "off"} aria-label="Style Editor" tabIndex={-1} onKeyDown={onKeyDown}>
     <header className="vse-bar">
-      <div className="vse-title"><strong>Style Editor</strong><span className="vse-badge" title={edit ? "Bật Chỉnh sửa để sửa pattern nguồn của Style. Nốt thực tế luôn do Engine tính theo hợp âm." : "Chế độ quan sát: Style này chưa mở để chỉnh sửa MIDI. Lưu bản nháp vào kho rồi mở trong editor để sửa."}>{edit ? (active ? "Đang chỉnh sửa pattern nguồn" : "Dữ liệu từ Engine") : "Chỉ xem · dữ liệu từ Engine"}</span>
+      <div className="vse-title"><strong>Style Editor</strong><span className="vse-badge">{edit ? (active ? "Đang chỉnh sửa pattern nguồn" : "Dữ liệu từ Engine") : "Chỉ xem · dữ liệu từ Engine"}</span>
       {edit && <button type="button" className={`vse-edittoggle${active ? " on" : ""}`} aria-pressed={active} data-testid="vse-edit-toggle" onClick={() => setEditing(value => !value)}>✎ Chỉnh sửa</button>}</div>
       <div className="vse-modes" role="tablist" aria-label="Chế độ hiển thị">
         {(Object.keys(modeLabel) as EditorMode[]).map(id => <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? "on" : ""} data-mode-tab={id} onClick={() => setMode(id)}>{modeLabel[id]}</button>)}
       </div>
       <div className="vse-sections" role="group" aria-label="Section">
         {sectionOrderForView.map(id => { const item = view.sections[id];
-          return <button key={id} type="button" className={`${type === id ? "on" : ""}${item.empty ? " empty" : ""}${head?.type === id ? " playing" : ""}`} aria-pressed={type === id} data-section-chip={id} onClick={() => pickSection(id)} title={item.empty ? `${item.label}: chưa có dữ liệu` : `${item.label} · ${item.bars} ô`}>{item.label}</button>; })}
+          return <button key={id} type="button" className={`${type === id ? "on" : ""}${item.empty ? " empty" : ""}${head?.type === id ? " playing" : ""}`} aria-pressed={type === id} data-section-chip={id} onClick={() => pickSection(id)}>{item.label}</button>; })}
       </div>
       <div className="vse-tools">
-        {mode !== "arrangement" && <div className="vse-layers" role="group" aria-label="Lớp dữ liệu">{layers.map(item => <button key={item.id} type="button" className={shownLayer === item.id ? "on" : ""} aria-pressed={shownLayer === item.id} title={item.title} data-layer={item.id} disabled={active && item.id === "real"} onClick={() => setLayer(item.id)}>{item.label}</button>)}</div>}
+        {mode !== "arrangement" && <div className="vse-layers" role="group" aria-label="Lớp dữ liệu">{layers.map(item => <button key={item.id} type="button" className={shownLayer === item.id ? "on" : ""} aria-pressed={shownLayer === item.id} data-tip-off={item.title} data-layer={item.id} disabled={active && item.id === "real"} onClick={() => setLayer(item.id)}>{item.label}</button>)}</div>}
         <label className="vse-zoom"><span>Zoom</span>
           <button type="button" aria-label="Thu nhỏ" onClick={() => setZoom(zoom / 1.25)}>−</button>
           <input type="range" min={zoomRange[mode][0]} max={zoomRange[mode][1]} value={zoom} aria-label="Zoom trục thời gian" onChange={event => setZoom(Number(event.target.value))} />

@@ -56,7 +56,7 @@ import { MenuBar, type Menu } from "./MenuBar";
 import { TooltipLayer } from "../ui/Tooltip";
 import { trackColor } from "../style-editor/layout";
 import { useAudioInput } from "./use-audio-input";
-import { EditorPane, LangButton, ModeSwitch, ThemeButton, useUiPrefs, WorkTabs, type WorkTab } from "./workstation";
+import { EditorPane, LangButton, ModeSwitch, ThemeButton, useUiPrefs, type WorkTab } from "./workstation";
 import { useMidiInputs } from "./use-midi";
 import { t, useLang } from "./i18n";
 import { commandForEvent, commands as keyCommands, isComposing, isTextTarget, isTypingTarget, spaceAction, type CommandId } from "./keys";
@@ -1159,6 +1159,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     <small className="as-style-info">{t("Rev {revision}", { revision: project.style.revision })} · {project.style.categoryName} · {meterLabel(project.style.meter)}{savedVariant.status === "active" && ` · ${t("AI variant")}`}</small>
     {styleState.status === "loading" && <small className="as-muted">{t("Loading…")}</small>}
   </div>;
+  // R20N (owner 19–21/12): the Arranger Track name column shows only the Style name (a button that opens Load Style); revision, category and meter live elsewhere (meter in the Transport).
+  const styleHeadInTrack = project && <div className="as-style-banner as-style-head" data-testid="style-banner" data-availability={styleState.status === "ready" ? styleState.availability : styleState.status} data-ai-variant={savedVariant.status === "active" ? "active" : undefined}>
+    <button type="button" className="as-style-btn" data-testid="style-name" aria-label={savedVariant.status === "active" ? `${project.style.name} · ${t("AI variant")}` : project.style.name} onClick={() => setDialog("styles")}>♪ {project.style.name}</button>
+  </div>;
   const styleNotices = project && ((styleState.status === "ready" && (styleState.availability === "superseded" || styleState.availability === "withdrawn")) || styleState.status === "blocked") ? <div className="as-style-notices" data-testid="style-notices">
     {styleState.status === "ready" && styleState.availability === "superseded" && <span className="as-warn" data-testid="style-superseded">{t("A newer revision exists; the project still uses the pinned revision {revision}.", { revision: project.style.revision })}
       <button type="button" className="as-ghost" onClick={() => void useNewestRevision()}>{t("Use latest revision")}</button></span>}
@@ -1298,7 +1302,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     window.addEventListener("pagehide", gone);
     return () => { window.removeEventListener("pagehide", gone); registry.clear(); };
   }, [registry]);
-  const trackAreaPanel = project && document && chordLane && <TrackArea editing={editor} simple={simple} styleHead={styleBanner} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
+  const trackAreaPanel = project && document && chordLane && <TrackArea editing={editor} simple={simple} styleHead={styleHeadInTrack} chordLane={chordLane} sections={<><SectionPalette ctl={sectionDrag} />
     {sectionIssue && <span role="status" tabIndex={0} className="as-warn" data-tip="Loop Length" data-tip-body={sectionIssue} aria-label={sectionIssue}>⚠</span>}</>}
     loopLength={{ bars: totalBars, options: loopLengths, onPick: setLoopLength }}
     totalBars={totalBars} barTicks={score?.barTicks ?? meterBarTicks(project.style.meter)} beatTicks={score?.beatTicks ?? meterUnitTicks(project.style.meter)} pxPerBar={pxPerBar}
@@ -1505,6 +1509,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       { id: "simple", label: "Simple Mode", testId: "menu-view-simple", checked: simple, onSelect: () => changeMode("simple"), tip: "Giao diện gọn cho người mới." },
       { id: "studio", label: "Studio Mode", testId: "menu-view-studio", checked: !simple, onSelect: () => changeMode("studio"), tip: "Giao diện đầy đủ: Timeline, Pattern, Piano Roll, Mixer." },
       "separator",
+      { id: "view-song", label: "Chords & Timeline", testId: "menu-view-song", checked: workTab === "song", onSelect: () => setWorkTab("song"), disabled: simple, off: "These views belong to Studio Mode." },
+      { id: "view-editor", label: "Pattern · Piano Roll · Arrangement", testId: "menu-view-editor", checked: workTab === "editor", onSelect: () => setWorkTab("editor"), disabled: simple, off: "These views belong to Studio Mode." },
+      "separator",
       { id: "inspector", label: inspectorOpen ? "Hide Inspector" : "Show Inspector", testId: "menu-view-inspector", onSelect: () => setInspectorOpen(open => !open), disabled: simple, off: "The Inspector belongs to Studio Mode.", tip: "Shows or hides the settings of the selected track and clip." },
       { id: "mixer", label: mixerOpen ? "Hide Mixer" : "Show Mixer", testId: "menu-view-mixer", onSelect: toggleMixer, keys: keyLabel("mixer"), tipTitle: "Mixer", tip: "Hiện hoặc ẩn Mixer." },
       "separator",
@@ -1540,10 +1547,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     <p className="as-hint">{t("Chọn Style qua File ▸ Load Style để tiếp tục: vòng hợp âm được giữ khi nhịp giống nhau.")}</p>
   </div>;
 
-  const timelineBody = <>{!simple&&document&&editor.toolbar}{trackAreaPanel}{!simple&&editor.zone}{inspectorPanel}</>;
+  const timelineBody = <>{trackAreaPanel}{!simple&&editor.zone}{inspectorPanel}</>;
   const workspace = simple ? timelineBody
       : <>
-        <WorkTabs tab={workTab} onTab={setWorkTab} />
         {workTab === "song" && timelineBody}
         {workTab === "editor" && editorPane}
       </>;
@@ -1602,7 +1608,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
         {mixerPanel}
       </aside>}
     </div>
-    <TransportBar hasProject={!!project} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !rec} reason={rec ? "Recording is running." : reason}
+    <TransportBar hasProject={!!project} meter={project ? meterLabel(project.style.meter) : undefined} phase={source.current === "project" ? snapshot.phase : "stopped"} countingIn={!!snapshot.countingIn} canPlay={!!score && !reason && !rec} reason={rec ? "Recording is running." : reason}
       onPlay={play} onPause={pause} onStop={stop}
       loop={project?.loop.mode ?? "off"} loopSectionLabel={simpleMode ? undefined : loopEntry && project?.loop.mode === "section" ? loopEntry.label : selectedEntry?.label}
       onLoop={mode => { if (simpleMode && mode === "section") return; edit(current => ({ ...current, loop: mode === "section" ? { mode, ...(selected ? { sectionId: selected } : current.loop.sectionId ? { sectionId: current.loop.sectionId } : {}) } : { mode } })); }}

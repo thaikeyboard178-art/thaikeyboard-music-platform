@@ -158,6 +158,8 @@ export function applyTipPolicy(info: TipInfo | undefined, locked = false, inMenu
   return undefined;
 }
 
+/** R20N (owner 21/12): inside an element marked `data-tip-none` nothing shows a tooltip, locked or not (the Quantize button, its grid and its %). */
 export function tipFor(element: HTMLElement): TipInfo | undefined {
+  if (element.closest("[data-tip-none]")) return undefined;
   return applyTipPolicy(rawTip(element), isLocked(element), isInMenu(element));
 }

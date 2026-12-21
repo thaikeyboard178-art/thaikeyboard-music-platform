@@ -1,3 +1,4 @@
+import { songBars, waitSongBars } from "./studio-bars.mjs";
 // MT-05V2.R07 acceptance in Chromium: the USER Arranger Studio, end to end, on the integrated development environment (R06B).
 //   Browser A (Admin, Admin Dashboard -> Style Manager): Import -> Mapping -> Mixer -> Save Draft -> Publish, for three genres
 //     (Pop 4/4, Waltz 3/4, Jazz 6/8); later a new revision, Unpublish and Hard Revoke.
@@ -394,7 +395,9 @@ try {
   // ==== 3. Pop 4/4: new project, Global Mode, slash chords, several chords per bar ===============================================
   const pop = evidence.styles.pop;
   await chooseStyle(B.page, "Fixture Pop R07");
-  assert.match(await B.page.getByTestId("style-banner").innerText(), /Rev 1 · Pop · 4\/4/);
+  // R20N (owner 19–21/12): the Arranger Track shows only the Style name; the meter is read in the Transport (display only).
+  assert.match(await B.page.getByTestId("style-banner").innerText(), /Fixture Pop/);
+  assert.equal((await B.page.getByTestId("meter-display").innerText()).trim(), "4/4");
   assert.equal(await B.page.getByTestId("save-state").innerText(), "● Unsaved");
   // Mixer: one strip per real track, initialised from the Admin Style Mix
   const initial = await readStudioMixer(B.page);
@@ -476,8 +479,8 @@ try {
   assert.equal(await rows().count(), 5);
   const order = await rows().evaluateAll(items => items.map(item => item.getAttribute("data-section-type")));
   assert.deepEqual(order, ["main-a", "fill-a", "main-b", "fill-b", "main-a"]);
-  const lengthText = await B.page.getByTestId("song-length").innerText();
-  assert.match(lengthText, /Total: 18 bars/);
+  const lengthText = `${await songBars(B.page)} bars`;
+  assert.equal(await songBars(B.page), 18, "R20N: the song length is read from the ruler (the Total label is gone)");
   check("Arrangement Timeline: Main length, repeat ×2, duplicate, delete via the Section popup; Fill keeps its pattern length; total length shown", `${order.join(" → ")} · ${lengthText}`);
 
   // ==== 4. Play: sections and chords follow; live mixer; meters; loop; stop ======================================================
@@ -626,14 +629,14 @@ try {
   assert.equal(await B.page.getByTestId("save-state").innerText(), "✓ Saved");
   assert.equal(await B.page.getByTestId("transpose-value").innerText(), "+2");
   assert.equal(await B.page.getByTestId("tempo").inputValue(), "200");
-  assert.match(await B.page.getByTestId("song-length").innerText(), /Total: 18 bars/);
+  assert.equal(await songBars(B.page), 18);
   assert.equal(await quickText(B.page), "Em | Am7");
   const reopened = await readStudioMixer(B.page);
   assert.deepEqual(reopened.tracks[trackOne], { ...personal.tracks[trackOne] });
   assert.equal(reopened.tracks[trackTwo].mute, true);
   assert.equal(reopened.tracks[trackThree].solo, false, "Solo is not saved");
   assert.equal(reopened.masterGainDb, -4);
-  assert.match(await B.page.getByTestId("style-banner").innerText(), /Rev 1/);
+  assert.doesNotMatch(await B.page.getByTestId("style-banner").innerText(), /Rev 1/, "R20N: no revision line in the Arranger Track");
   check("Reopened after a reload: title, Style + revision, the chord sequence, transpose, tempo, timeline and personal mixer restored; Solo not saved");
 
   // ==== 7. Exports ===========================================================================================================
@@ -666,7 +669,7 @@ try {
                       { key: "jazz", name: "Fixture Jazz R07", meter: "6/8", units: 6, text: "C, G@4 | Am, F@6", expect: ["C", "G", "Am", "F"], title: "Jazz 6/8 của em" }]) {
     await menuItem(B.page, "new-project");
     await chooseStyle(B.page, item.name);
-    assert.match(await B.page.getByTestId("style-banner").innerText(), new RegExp(item.meter.replace("/", "\\/")));
+    assert.equal((await B.page.getByTestId("meter-display").innerText()).trim(), item.meter, "R20N: the Transport Meter follows the Style");
     await quick(B.page, item.text);
     await B.page.getByRole("button", { name: /^Bar 1, beat 1:/ }).first().click();
     assert.equal(await B.page.getByLabel("Beat in bar").locator("option").count(), item.units, `${item.meter}: ${item.units} positions`);
@@ -819,7 +822,7 @@ try {
   await shot(P.page, "r07-09-phone-harmony-playing");
   // R17: a phone now starts in Simple Mode (no detailed timeline); the person switches to Studio Mode to reach the Timeline tab.
   await P.page.getByTestId("mode-studio-ui").click();
-  await P.page.getByTestId("worktab-song").click();
+  await menuItem(P.page, "menu-view-song");
   await noOverflow(P.page, "phone 844×390 (timeline)");
   await shot(P.page, "r07-10-phone-timeline");
   await drawer(P.page);

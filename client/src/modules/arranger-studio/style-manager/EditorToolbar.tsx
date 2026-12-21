@@ -34,7 +34,7 @@ export function EditorToolbar(props: EditorToolbarProps) {
     <label className="toolbar-field toolbar-tempo"><span>Tempo mặc định</span>
       <input type="number" inputMode="numeric" min={30} max={300} aria-label="Tempo mặc định (BPM)" value={props.tempo ?? ""} disabled={props.disabled}
         onChange={event => props.onTempo(event.target.value === "" ? undefined : Math.round(Number(event.target.value)))} /></label>
-    <div className="toolbar-field toolbar-meter"><span>Số chỉ nhịp</span><strong data-testid="meter-label" title="Lấy từ dữ liệu Style, không đổi ở đây">{props.meter ?? "—"}</strong></div>
+    <div className="toolbar-field toolbar-meter"><span>Số chỉ nhịp</span><strong data-testid="meter-label">{props.meter ?? "—"}</strong></div>
     <p className="library-status" data-testid="library-status">{props.libraryStatus}{props.dirty ? " · có thay đổi chưa lưu" : ""}</p>
     <div className="toolbar-actions">
       <button type="button" className="primary" onClick={props.onSave} disabled={props.disabled}>Lưu Style…</button>

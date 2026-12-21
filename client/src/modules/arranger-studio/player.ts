@@ -40,6 +40,14 @@ interface Run {
   countIn: number;
 }
 
+/**
+ * R20N (owner 21/12): Play after Pause counts in exactly like Play from a stop, in Simple AND Studio Mode, following the Count-in setting:
+ * with Count-in Off (0 bars) the song resumes at once. Only a swap of the score under running music (fromPlay false) never counts in.
+ */
+export function countInSeconds(fromPlay: boolean, bars: number, barTicks: number, tickSeconds: number): number {
+  return fromPlay && bars > 0 ? bars * barTicks * tickSeconds : 0;
+}
+
 export class ArrangerPlayer {
   private context?: AudioContext;
   private bank?: { key: string; pending: Promise<SoundBank> };
@@ -232,7 +240,7 @@ export class ArrangerPlayer {
     this.cancelRun();
     const schedule = new PlaybackSchedule(this.score!, this.position, this.loop);
     const tickSeconds = secondsPerTick(this.tempo);
-    const countIn = fromPlay && this.click.countInBars > 0 ? this.click.countInBars * this.score!.barTicks * tickSeconds : 0;
+    const countIn = countInSeconds(fromPlay, this.click.countInBars, this.score!.barTicks, tickSeconds);
     this.run = { schedule, anchor: this.context!.currentTime + leadSeconds + countIn, secondsPerTick: tickSeconds, queued: 0, countIn };
     this.position = schedule.startTick;
     if (countIn > 0) {

@@ -67,7 +67,7 @@ export function ContinuousAudition(props: {
       </div>
       <div className="progression-presets" role="group" aria-label="Vòng hòa âm kiểm chứng">
         {auditionProgressions.map(item => <button key={item.id} type="button" className={text === item.text ? "chosen" : "subtle"} aria-pressed={text === item.text} disabled={playing}
-          title={item.covers} onClick={() => onText(item.text)}>{item.id} · {item.text}</button>)}
+          onClick={() => onText(item.text)}>{item.id} · {item.text}</button>)}
       </div>
       {!shared && <label className="continuous-chords"><span>Vòng hòa âm</span>
         <input type="text" spellCheck={false} aria-label="Vòng hòa âm nghe liên tục" value={text} disabled={playing} onChange={event => onText(event.target.value)} /></label>}
