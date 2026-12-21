@@ -9,6 +9,7 @@
 //                     and MIDI bytes with before-artifacts.json (R20M_BEFORE=<path>), measures the Transport at 1920, 1440, 1024 and 667x375.
 //   ARRANGER_PLAYWRIGHT_MODULE=… ARRANGER_CHROMIUM=… ARRANGER_MINIFLARE_DIR=… ARRANGER_CORE_SOUND_ASSETS=… R20M_MODE=after R20M_BEFORE=… \
 //     node check-r20m-harmony.mjs <output-dir-outside-the-repo>
+import { measureTransportText } from "./transport-text.mjs";
 import assert from "node:assert/strict";
 import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
@@ -157,8 +158,7 @@ const measure = async (page, width, height, label) => {
       tops: frames.map(f => f.y), oneRow: Math.max(...frames.map(f => f.y)) - Math.min(...frames.map(f => f.y)) < 6,
       pageScrollX: document.documentElement.scrollWidth - window.innerWidth,
       leftGaps: gapsOf(leftNodes), midGaps: gapsOf(midNodes), rightGaps: gapsOf(rightNodes), leftCount: leftNodes.length,
-      vbox: [...q("frame-left").querySelectorAll(".as-vbox")].map(n => ({ id: n.dataset.testid ?? n.className, h: n.getBoundingClientRect().height, w: n.getBoundingClientRect().width, textW: n.scrollWidth, clientW: n.clientWidth })),
-      frameOver: ["frame-left", "frame-mid", "frame-right"].map(id => q(id).scrollWidth - q(id).clientWidth),
+      vbox: [...q("frame-left").querySelectorAll(".as-vbox")].map(n => ({ id: n.dataset.testid ?? n.className, h: n.getBoundingClientRect().height, w: n.getBoundingClientRect().width })),
       kidsOutside: ["frame-left", "frame-mid", "frame-right"].flatMap(id => { const f = q(id).getBoundingClientRect(); return [...q(id).querySelectorAll(".as-tgroup, .as-buttons > button, .as-rec, .as-settings > *")].filter(n => n.offsetParent).filter(n => { const b = n.getBoundingClientRect(); return b.right > f.right + 0.5 || b.x < f.x - 0.5; }).map(n => `${id}:${n.className}`); }),
       overlaps: (() => { const all = ["frame-left", "frame-mid", "frame-right"].flatMap(id => [...q(id).querySelectorAll(".as-vbox, .as-adjust, .as-buttons > button, .as-rec, .as-tg-loop :is(select,button), select, .as-tg-metro button, .as-tg-export button")].filter(n => n.offsetParent).map(n => n.getBoundingClientRect())).sort((a, b) => a.x - b.x); return all.slice(1).filter((b, i) => b.x < all[i].right - 0.5 && Math.abs(b.y - all[i].y) < 10).length; })(),
       tempoH: box(q("tempo") ?? q("frame-left")).h, labels: [...q("frame-left").querySelectorAll(".as-tlabel")].map(n => n.textContent.trim()),
@@ -267,7 +267,6 @@ try {
         const t = rects.length ? { x: Math.min(...rects.map(b => b.x)), right: Math.max(...rects.map(b => b.right)), width: Math.max(...rects.map(b => b.right)) - Math.min(...rects.map(b => b.x)) } : { x: 0, right: 0, width: 0 }; const cs = getComputedStyle(n);
         const left = r.x + parseFloat(cs.borderLeftWidth), right = r.r - parseFloat(cs.borderRightWidth);
         if (t.width > 0 && (t.x < left - 0.6 || t.right > right + 0.6)) out.cut.push(`${nm}: text ${t.x.toFixed(1)}–${t.right.toFixed(1)} outside ${left.toFixed(1)}–${right.toFixed(1)}`);
-        if (n.scrollWidth > n.clientWidth + 0.6 && n.clientWidth > 0 && getComputedStyle(n).overflow !== "visible") out.cut.push(`${nm}: scrollWidth ${n.scrollWidth} > clientWidth ${n.clientWidth}`);
       }
       out.widths[nm + "#" + out.cells.filter(c => c.nm === nm).length] = +r.w.toFixed(2);
     }
@@ -299,7 +298,7 @@ try {
         const m = await measureCells();
         const key = `${lang} ${w}x${h} ${stateName}`;
         const mid = (m.cluster.left + m.cluster.right) / 2 - w / 2;
-        const bad = [];
+        const bad = await measureTransportText(P, key);
         if (m.outside.length) bad.push("outside its frame: " + m.outside.join("; "));
         if (m.offscreen.length) bad.push("beyond the screen edge: " + m.offscreen.join("; "));
         if (m.overlap.length) bad.push("overlap: " + m.overlap.join("; "));
@@ -307,7 +306,7 @@ try {
         if (!m.oneRow) bad.push("not one row");
         if (m.frameOverlap.length) bad.push("frames overlap " + m.frameOverlap);
         if (Math.abs(mid) > 3) bad.push(`cluster off-centre by ${mid.toFixed(1)} px`);
-        if (m.pageScrollX > 1) bad.push(`page scrolls sideways ${m.pageScrollX}`);
+        if (m.pageScrollX > 0) bad.push(`page scrolls sideways ${m.pageScrollX}`);
         if (stateName === "short") Object.assign(baseline, m.widths);
         else for (const [k, v] of Object.entries(m.widths)) if (k in baseline && Math.abs(baseline[k] - v) > 0.5) bad.push(`width of ${k} changed ${baseline[k]} → ${v}`);
         if (process.env.R20N1_VERBOSE && stateName === "longest") console.log("CELLS", key, JSON.stringify(m.cells.map(c => `${c.nm}:${c.w.toFixed(0)}/${c.textW}`)));

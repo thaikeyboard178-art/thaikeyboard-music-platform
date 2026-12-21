@@ -6,6 +6,7 @@
 //                     and MIDI bytes with before-artifacts.json (R20M_BEFORE=<path>), measures the Transport at 1920, 1440, 1024 and 667x375.
 //   ARRANGER_PLAYWRIGHT_MODULE=… ARRANGER_CHROMIUM=… ARRANGER_MINIFLARE_DIR=… ARRANGER_CORE_SOUND_ASSETS=… R20M_MODE=after R20M_BEFORE=… \
 //     node check-r20m-harmony.mjs <output-dir-outside-the-repo>
+import { measureTransportText } from "./transport-text.mjs";
 import assert from "node:assert/strict";
 import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
@@ -186,7 +187,6 @@ async function measureTransport(page, width, height, label) {
     return {
       width, height, frames, clusterLeft: left, clusterRight: right, clusterCentre: (left + right) / 2, centreOffset: (left + right) / 2 - width / 2, gaps,
       tops: frames.map(f => f.y), pageScrollX: document.documentElement.scrollWidth - window.innerWidth, rowScrollX: row.scrollWidth - row.clientWidth,
-      frameScrollX: ["frame-left", "frame-mid", "frame-right"].map(id => q(id).scrollWidth - q(id).clientWidth),
       record: box(rec), pause: box(pause), stop: box(stop), recRadius: getComputedStyle(rec).borderRadius, dot: box(dot), dotBg: getComputedStyle(dot).backgroundColor,
       dotOffset: { x: box(dot).cx - box(rec).cx, y: box(dot).cy - box(rec).cy },
       exportButton: box(exp), controls, exportLabel, labels, rightFrame: box(q("frame-right")),
@@ -304,7 +304,8 @@ try {
     assert.ok(Math.max(...m.tops) - Math.min(...m.tops) <= 1, `${where}: the three frames share one top ${JSON.stringify(m.tops)}`);
     assert.ok(m.gaps.every(gap => gap >= 12 - 0.5 && gap <= 16 + 0.5), `${where}: gaps between frames are 12–16 px ${JSON.stringify(m.gaps)}`);
     assert.ok(Math.abs(m.centreOffset) <= 8, `${where}: cluster centre is ${m.centreOffset.toFixed(1)} px from the screen centre`);
-    assert.ok(m.pageScrollX <= 0 && m.rowScrollX <= 0 && m.frameScrollX.every(x => x <= 0), `${where}: no horizontal scroll (page ${m.pageScrollX}, row ${m.rowScrollX}, frames ${m.frameScrollX})`);
+    assert.ok(m.pageScrollX <= 0 && m.rowScrollX <= 0, `${where}: page ${m.pageScrollX}, row ${m.rowScrollX}`);
+    assert.deepEqual(await measureTransportText(P, where), []);
     assert.ok(Math.abs(m.record.w - m.record.h) <= 0.5 && Math.abs(m.record.w - m.pause.w) <= 0.5 && Math.abs(m.record.h - m.stop.h) <= 0.5, `${where}: Record is as round and as large as Pause / Stop (${m.record.w}×${m.record.h} vs ${m.pause.w})`);
     assert.ok(/50%|999|^\d+(\.\d+)?px$/.test(m.recRadius), `${where}: Record border radius ${m.recRadius}`);
     assert.ok(Math.hypot(m.dotOffset.x, m.dotOffset.y) <= 1, `${where}: the red dot is ${JSON.stringify(m.dotOffset)} px from the button centre`);
@@ -316,6 +317,24 @@ try {
     assert.equal(m.hasGlobalButton, false);
   }
   if (mode === "after") {
+    // The short EN project alone cannot expose the V26 regression. Replay the
+    // oldQA-tail end labels as a layout probe, as in check-r20n1-transport.
+    await P.getByRole("button", { name: "VI", exact: true }).click();
+    const edges = await P.evaluate(() => {
+      const get = id => document.querySelector(`[data-testid="${id}"]`);
+      const pos = get("now-position");
+      pos.textContent = "Ô nhịp 1035 : Phách 4";
+      pos.dataset.compact = "1035 · 4";
+      get("now-time").innerHTML = "43:34<small> / 43:34</small>";
+      get("now-chord").textContent = "Dbmaj7";
+      const rect = id => get(id).getBoundingClientRect();
+      return { timeRight: rect("now-time").right, middleLeft: rect("frame-mid").left,
+        exportRight: rect("transport-export").right, viewport: innerWidth };
+    });
+    console.log("VI 667×375 oldQA-tail labels", edges);
+    assert.deepEqual(await measureTransportText(P, "VI 667×375 oldQA-tail labels"), []);
+    assert.ok(edges.timeRight <= edges.middleLeft && edges.exportRight <= edges.viewport);
+    await P.getByRole("button", { name: "EN", exact: true }).click();
     check("Transport at 1920, 1440, 1024 and 667×375: three frames share one top, 12–16 px apart, cluster centred within 8 px, no horizontal scroll",
       sizes.map(([, , label]) => `${label}: offset ${reportLayout[label].centreOffset.toFixed(1)}, gaps ${reportLayout[label].gaps.map(g => g.toFixed(1)).join("/")}, tops ${reportLayout[label].tops.map(t => t.toFixed(1)).join("/")}`).join(" · "));
     check("Record is round, as large as Pause / Stop, its red dot within 1 px of the centre; Export has its label above and is level with Loop / Metronome / Count-in",

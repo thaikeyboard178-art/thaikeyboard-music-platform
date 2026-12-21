@@ -9,6 +9,7 @@
 //                     and MIDI bytes with before-artifacts.json (R20M_BEFORE=<path>), measures the Transport at 1920, 1440, 1024 and 667x375.
 //   ARRANGER_PLAYWRIGHT_MODULE=… ARRANGER_CHROMIUM=… ARRANGER_MINIFLARE_DIR=… ARRANGER_CORE_SOUND_ASSETS=… R20M_MODE=after R20M_BEFORE=… \
 //     node check-r20m-harmony.mjs <output-dir-outside-the-repo>
+import { measureTransportText } from "./transport-text.mjs";
 import assert from "node:assert/strict";
 import { menuItem } from "./studio-menu.mjs";
 import { spawn } from "node:child_process";
@@ -157,8 +158,7 @@ const measure = async (page, width, height, label) => {
       tops: frames.map(f => f.y), oneRow: Math.max(...frames.map(f => f.y)) - Math.min(...frames.map(f => f.y)) < 6,
       pageScrollX: document.documentElement.scrollWidth - window.innerWidth,
       leftGaps: gapsOf(leftNodes), midGaps: gapsOf(midNodes), rightGaps: gapsOf(rightNodes), leftCount: leftNodes.length,
-      vbox: [...q("frame-left").querySelectorAll(".as-vbox")].map(n => ({ id: n.dataset.testid ?? n.className, h: n.getBoundingClientRect().height, w: n.getBoundingClientRect().width, textW: n.scrollWidth, clientW: n.clientWidth })),
-      frameOver: ["frame-left", "frame-mid", "frame-right"].map(id => q(id).scrollWidth - q(id).clientWidth),
+      vbox: [...q("frame-left").querySelectorAll(".as-vbox")].map(n => ({ id: n.dataset.testid ?? n.className, h: n.getBoundingClientRect().height, w: n.getBoundingClientRect().width })),
       kidsOutside: ["frame-left", "frame-mid", "frame-right"].flatMap(id => { const f = q(id).getBoundingClientRect(); return [...q(id).querySelectorAll(".as-tgroup, .as-buttons > button, .as-rec, .as-settings > *")].filter(n => n.offsetParent).filter(n => { const b = n.getBoundingClientRect(); return b.right > f.right + 0.5 || b.x < f.x - 0.5; }).map(n => `${id}:${n.className}`); }),
       overlaps: (() => { const all = ["frame-left", "frame-mid", "frame-right"].flatMap(id => [...q(id).querySelectorAll(".as-vbox, .as-adjust, .as-buttons > button, .as-rec, .as-tg-loop :is(select,button), select, .as-tg-metro button, .as-tg-export button")].filter(n => n.offsetParent).map(n => n.getBoundingClientRect())).sort((a, b) => a.x - b.x); return all.slice(1).filter((b, i) => b.x < all[i].right - 0.5 && Math.abs(b.y - all[i].y) < 10).length; })(),
       tempoH: box(q("tempo") ?? q("frame-left")).h, labels: [...q("frame-left").querySelectorAll(".as-tlabel")].map(n => n.textContent.trim()),
@@ -232,7 +232,10 @@ try {
   await snap(P, P.getByTestId("track-area").locator("xpath=.").first(), "track-area-1920");
   await snap(P, P.getByTestId("lane-arranger"), "arranger-track-1920");
   const geometry = {};
-  for (const [w, h, label] of [[1920, 1000, "1920"], [1440, 900, "1440"], [1024, 768, "1024"], [667, 375, "667x375"]]) geometry[label] = await measure(P, w, h, label);
+  for (const [w, h, label] of [[1920, 1000, "1920"], [1440, 900, "1440"], [1024, 768, "1024"], [667, 375, "667x375"]]) {
+    geometry[label] = await measure(P, w, h, label);
+    if (mode === "after") geometry[label].textErrors = await measureTransportText(P, label);
+  }
   report.layout = geometry;
   console.log(JSON.stringify(geometry));
   await P.setViewportSize({ width: 1440, height: 900 });
@@ -340,15 +343,15 @@ try {
     const g1440 = await measure(P, 1440, 900, "1440-long");
     const heights = g1440.vbox.map(v => v.h);
     assert.ok(Math.max(...heights) - Math.min(...heights) <= 1.5, `Chord / Position / Time / Meter boxes have one height: ${JSON.stringify(g1440.vbox)}`);
-    assert.ok(g1440.vbox.every(v => v.textW <= v.clientW), `nothing is cut: ${JSON.stringify(g1440.vbox)}`);
+    assert.deepEqual(await measureTransportText(P, "1440-long"), []);
     const pad = await P.evaluate(() => ["now-position", "now-time"].map(id => { const n = document.querySelector(`[data-testid="${id}"]`); const range = document.createRange(); range.selectNodeContents(n); const t = range.getBoundingClientRect(), b = n.getBoundingClientRect(); return { id, left: t.left - b.left, right: b.right - t.right }; }));
     assert.ok(pad.every(p => p.left >= 6 && p.right >= 6), `"Bar 128 : Beat 4" and "12:34" do not touch the edge of their box: ${JSON.stringify(pad)}`);
     await snap(P, P.getByTestId("studio-transport"), "transport-1440-long");
     for (const [w, h, label] of [[1920, 1000, "1920"], [1440, 900, "1440"], [1024, 768, "1024"], [667, 375, "667x375"]]) {
       const m = geometry[label];
       assert.ok(m.oneRow, `${label}: the Transport is ONE row (tops ${m.tops})`);
-      assert.ok(m.pageScrollX <= 1, `${label}: no horizontal page scroll`);
-      assert.ok(m.frameOver.every(x => x <= 1), `${label}: nothing is cut inside the three frames (overflow ${m.frameOver})`);
+      assert.ok(m.pageScrollX <= 0, `${label}: no horizontal page scroll`);
+      assert.deepEqual(m.textErrors, []);
       assert.deepEqual(m.kidsOutside, [], `${label}: every function sits inside its frame`);
       assert.equal(m.overlaps, 0, `${label}: no two controls overlap`);
       assert.ok(m.frameGaps.every(gap => gap >= 11.5 && gap <= 17), `${label}: frames 12–16 px apart (all widths): ${m.frameGaps}`);
