@@ -76,7 +76,7 @@ TypeScript cuối exit 0. Vitest Module 5 đạt 756, bỏ qua 3. Toàn bộ đ�
 |r20o-toolbar|1|0|
 |r22b-simple|1|0|
 
-R17 ban đầu dừng nhạc nền khi chuyển chế độ, đã giới hạn việc dừng cho bản có clip. R17D kiểm Tools vắng trong Simple và vẫn kiểm toàn bộ menu hiển thị. R17C dùng lưu cục bộ trên dự án song song để không đánh dấu dự án gốc là đã sửa khi kiểm mặc định. R20O cập nhật chuỗi tooltip. R22B kiểm bằng nút đóng trình chọn sau khi Escape không đóng. Config restore lần đầu chờ nút Dừng phát nhanh đã vô hiệu, không sửa test. R22B đã kiểm EN/VI ở 667×375 và 1920×1080, ẩn cả menu lẫn phím tắt, Quick Entry, thêm Section, Mixer mute, Space và Shift+Space, đối chiếu track và clip đã lưu. R18 multitrack thường và Personal đạt 38/39 bước tương ứng.
+R17 ban đầu dừng nhạc nền khi chuyển chế độ, đã giới hạn việc dừng cho bản có clip. R17D kiểm Tools vắng trong Simple và vẫn kiểm toàn bộ menu hiển thị. R17C dùng lưu cục bộ trên dự án song song để không đánh dấu dự án gốc là đã sửa khi kiểm mặc định. R20O cập nhật chuỗi tooltip. R22B kiểm bằng nút đóng trình chọn sau khi Escape không đóng. Config restore lần đầu chờ nút Dừng phát nhanh đã vô hiệu, không sửa test. R22B đã kiểm EN/VI ở 667×375 và 1920×1080, ẩn cả menu lẫn phím tắt, Quick Entry, thêm Section, Mixer mute, Space và Shift+Space, đối chiếu track và clip đã lưu. R18 multitrack thường và Personal đạt lần lượt 38 và 39 bước.
 
 ## 7 · Phát hành
 
@@ -113,3 +113,40 @@ Factory ngày 22/12 đã kiểm digest, restore SQLite mới, 0 vấn đề. Met
 - worker/arranger-staging-assets.json
 - worker/index.js
 - worker/ops-backup.js
+
+### Kết quả thực tế · STAGING V28 OK
+
+- GitHub d7aceea794d9decb5fc88423b35dd4b655bc7445. Sites staging từ a222049 lên 12dc9c7ebc0bbf396a1dc89d39dbfc95563b369f, fast-forward. Build Sites, tsc và smoke lại trên checkout staging đều exit 0. git diff --no-index giữa hai thư mục worker rỗng. GitHub giữ nguyên hosting, Sites staging giữ DB và ARRANGER_ASSETS.
+- V28 ban đầu appgdep_6b2a9d109f508191a71e9f46eb952b06. Cùng phiên bản, thay biến môi trường và phát hành lại trên đúng site staging. Deployment cuối appgdep_6b2a9e62f10c8191b034ecc4f42cbc36 succeeded, env revision 13. Sites báo V28 active. Production theo metadata vẫn V42, main 8d960db. Không đọc hay ghi DB, R2 hay log production.
+- [Studio](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio) · [Admin](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/admin/styles). Khách không có phiên nhận 401 trên cả hai trang, /api/styles/personal và /api/styles/submissions. Qua cổng kiểm thử Sites, shell Studio 200, chunk ArrangerStudioPage-CXO17rgS.js trả 200 có nhãn Tách, 96 MiB, 20 MiB và withdraw. MP3 Range bytes=0-15 trả 206, 16 byte. Chưa thẩm âm hoặc đăng nhập tài khoản thật trên V28. Recording Editor và Mixer đã kiểm bằng Chromium test bed. Không tạo dữ liệu cá nhân hoặc ticket mới trên staging để smoke.
+- Xuất qua Node 24 với --use-env-proxy --use-system-ca. Trình khách Python khi thử trước trên V27 có Authorization từng bị cổng mạng trả 403/1010. Kiểm âm tính bên dưới dùng phản hồi từ ứng dụng qua Node. Khi bật, thiếu token 404, sai token 404, token hợp lệ kèm Origin 403. Khi tắt, 404 kể cả khi gửi token vừa dùng. Đã gỡ OPS_BACKUP_ENABLED và OPS_BACKUP_TOKEN, xác nhận cấu hình không còn cả hai, kiểm lại sau deployment cuối.
+- Lượt đầu nhận manifest và một bảng, HTTP 404 trước dữ liệu bảng thứ hai. Không kết luận nguyên nhân. Đã gỡ biến, xác minh tắt, xóa lượt dở. Lượt hai chờ thêm 45 giây sau khi bật rồi xuất từ đầu, 44 phản hồi thành công, manifest inconsistent=false. Đã tắt lại ngay sau xuất. Không dùng dữ liệu lượt đầu.
+- ops-d1-export.mjs → sha256sum -c SHA256SUMS đạt 20/20 → ops-d1-restore.mjs vào tệp SQLite mới 454.656 byte. Schema, integrity_check và foreign_key_check đạt. Đối chiếu từng hàng theo rowid với độ dài byte trong manifest và SHA do Worker tính. style_versions.payload khớp 8/8, tổng 123.100 byte, nhỏ nhất 15.364. style_revisions.document_gzip_b64 khớp 6/6, tổng 64.276 byte, nhỏ nhất 7.424. Không có dòng bị cắt.
+- Có 18 bảng ứng dụng và thêm 1 bảng lịch sử migration do Sites quản lý. Hai bảng nội bộ _cf_KV và sqlite_sequence được liệt kê nhưng không xuất theo đặc tả.
+
+|Bảng|Nguồn|Khôi phục|SHA-256|
+|---|---:|---:|---|
+|__appgarden_migrations|8|8|Khớp|
+|admin_audit|1|1|Khớp|
+|data_updates|1|1|Khớp|
+|leaderboard_cache|1|1|Khớp|
+|member_profiles|2|2|Khớp|
+|practice_sessions|0|0|Khớp|
+|scored_sessions|0|0|Khớp|
+|style_audit|26|26|Khớp|
+|style_catalog_meta|1|1|Khớp|
+|style_categories|9|9|Khớp|
+|style_guard|0|0|Khớp|
+|style_limits|0|0|Khớp|
+|style_personal|6|6|Khớp|
+|style_revisions|6|6|Khớp|
+|style_sound_refs|33|33|Khớp|
+|style_stars|0|0|Khớp|
+|style_submissions|1|1|Khớp|
+|style_versions|8|8|Khớp|
+|styles|4|4|Khớp|
+
+- Bản phục hồi riêng trên Miniflare 3 dùng Worker vừa build và vai trò giả lập. Học viên mở được bản Personal còn hoạt động có payload dài và giải mã được style, Admin mở Factory, cả hai 200. Trên một bản sao thứ hai, nhân bản, gửi duyệt, đọc đúng nội dung và rút đều 200. Sau rút, Admin nhận 404. Không phát sinh thao tác ghi nào trên D1 staging từ diễn tập này.
+- Đối chiếu độc lập qua Sites trước/sau khớp số dòng toàn bộ 18 bảng, mọi cột của style_limits, style_personal, style_stars, style_submissions và mọi cột trừ payload của style_versions. SHA báo cáo tổng hợp trước và sau đều 55dd2b7ed6dadd249703a5283ea39f1533135b7e02bc65535b4fa1e9fca001ed. Phép đối chiếu payload ở trên là nguồn lúc xuất so với bản khôi phục, không phải so byte trước/sau triển khai.
+- Đã xóa và xác minh không còn thư mục tạm V28 chứa bản sao Factory, snapshot, NDJSON, manifest, SQLite, hai bản Miniflare phục hồi và các bản diễn tập riêng. Không xóa tệp đính kèm gốc của chủ dự án. Không commit bí mật, dữ liệu cá nhân, DB, sample hoặc log.
+- V28 sẵn sàng nghiệm thu staging. Không suy ra đã sẵn sàng production. Đường khôi phục vào D1 từ xa, binding R2 production, đối chiếu 2.442 tài nguyên và diễn tập phục hồi production cần phê duyệt riêng.

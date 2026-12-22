@@ -376,4 +376,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - R20O · d7b51a7 → Sites staging V27 a222049, 18 bảng khớp trong phạm vi duyệt. Chờ nghiệm thu Studio và Admin trên tài khoản thật.
 - R22 Gate 1 · Kiểm df7922d, chưa sẵn sàng production. Cần khôi phục toàn bộ D1 thật, xác minh R2 và chốt quyền bản gửi duyệt. R23 khả thi có điều kiện. Xem docs/arranger-studio/audits/MT-05V2-R22-GATE1.md.
 
-- R22B · Simple live, backup D1 vận hành, route âm thanh, xét duyệt và giới hạn Personal đã kiểm cục bộ. Staging chờ xác minh.
+- R22B · 22/12/2026 · GitHub d7aceea, Sites staging V28 12dc9c7. Simple live, quyền duyệt và giới hạn Personal. Khôi phục cách ly khớp 18 bảng ứng dụng + 1 bảng migration, đã tắt ops và xóa bản thử. Chờ nghiệm thu, production V42 giữ nguyên.
