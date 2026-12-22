@@ -86,3 +86,14 @@ Trong client/src/modules/arranger-studio gồm studio/{RecordingEditor.tsx,Toolb
 ## Đối chứng ngoài phạm vi
 
 Chạy riêng RhythmRouter.test.tsx sau khi Chromium dừng cũng lỗi 2/2 (exit 1), tương tự khi chạy client/src/app (17 đạt, 2 lỗi). Đối chứng worktree sạch 5df8ef1 với cùng lệnh riêng cũng lỗi 2/2 ở tiêu đề Luyện tiết tấu. Trong full regression lượt 2 file này đạt 2/2. Không kết luận lỗi đã hết hoặc quy lỗi cho thanh công cụ. R20M đạt 11 bước và R20M1 đạt 5 bước, gồm mở lại 1.035 ô với cùng hợp âm và MIDI trùng byte.
+
+## Sites V27 · 22/12/2026 UTC
+
+- GitHub d7b51a7972b88b4212e0216308ebd380147ea09b. Diff worker, db, drizzle, style-library/server và style-library/api.ts từ 5df8ef1 rỗng. Không chạy migration, không sửa R2, Auth hay quyền.
+- Repo Sites staging fast-forward b24b12d → a22204986393560aeb5cc3793a14bb42d0a5a875, cây client trùng GitHub. Build Sites, smoke 5/5 và TypeScript trên checkout triển khai đều exit 0. Gói gửi đi SHA-256 256da636487c9efc84e355656e54d085434c05a008ed0f6dcb8a54ad76f728d7.
+- Sites xác nhận V27, appgdep_6b29ebe257a08191a79759c29cbbce34 succeeded. [Studio](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio) và [Style Manager](https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/admin/styles).
+- Khách nhận 401 trên hai trang và /api/styles/personal, /api/styles/submissions. Kiểm tài nguyên tĩnh qua Sites trả 200 cho index-Bfc35FtA.js, ArrangerStudioPage-BISqFni9.js và StyleManager-lSJmUcUb.js. Entry tham chiếu đúng chunk Studio. SHA-256 chunk Studio 1ba2846ab5c33dde07d75386210b2b0aa3dc525b4b41be73df096fdfc876daa2, có re-lamp, Tách, Tẩy, tách clip tại vị trí bấm và Snap — bám lưới.
+- **Chưa xác minh bằng tài khoản thật.** Duyệt tự động chặn chuyển sang auth.openai.com khi chuẩn bị kiểm Admin. Không thực hiện đăng nhập. Kiểm tra giao diện 667×375 VI, 1920×1080 EN, Space và Admin đã đạt trên Chromium với test bed, chưa xác nhận tương tác sau đăng nhập trên V27. Ảnh là ảnh test bed.
+- 18 bảng D1 có số dòng trước và sau giống nhau. admin_audit 1, data_updates 1, leaderboard_cache 1, member_profiles 2, practice_sessions 0, scored_sessions 0, style_audit 25, style_catalog_meta 1, style_categories 9, style_guard 0, style_limits 0, style_personal 6, style_revisions 6, style_sound_refs 33, style_stars 0, style_submissions 1, style_versions 8, styles 4.
+- So khớp mọi cột style_personal, style_limits, style_stars, style_submissions cùng id, rev, origin_id, origin_rev, category, summary, created của style_versions. Hai bản đối chiếu cùng SHA-256 990996ef87d32ea5ffce4bb95a2d7bb10236719c439f67775359fea8709f8dbf.
+- GitHub main và production V42 trước và sau đều 8d960db691aee07c9efff226f468ee6bff9ceb9b. Chờ chủ dự án nghiệm thu.
