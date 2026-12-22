@@ -598,7 +598,7 @@ try {
   const exportBox = await B.page.getByTestId("count-in").boundingBox();
   assert(placed.y + placed.height <= exportBox.y + 1 || placed.y >= exportBox.y + exportBox.height - 1, "tooltip does not cover its control");
   assert.equal(await tip(B.page).getAttribute("data-side"), "above", "near the bottom edge it flips above the control");
-  await hoverTip(B.page, B.page.locator('[data-tip="Snap to Grid"]').first()); // Snap is a listed term near the top (R20F: this is Snap, not Save)
+  await hoverTip(B.page, B.page.getByTestId("snap-toggle")); // Snap is a listed term near the top (R20F: this is Snap, not Save)
   assert.equal(await tip(B.page).getAttribute("data-side"), "below", "near the top it opens below");
   // R20F: the one rule. Controls of type A that WORK show no bubble at all, not even their heading (Save, Play, Export, Tempo).
   // R20J (chủ dự án 18/12) replaces R20F for Play, Pause, Stop, Record and Export: they always explain their purpose and key (checked below); Save and Tempo stay silent.
@@ -696,10 +696,14 @@ try {
     // R20H (owner, 18/12): also icon-only: ● Record, ⤓ Export, ↶ ↷, ✂ ✎, ⋯, ↻, ☀ ☾, ↑ ↓. Each must carry an aria-label.
     const allowed = new Set(["✕", "×", "▶", "■", "❚❚", "−", "+", "＋", "●", "⤓", "↶", "↷", "✂", "✎", "⋯", "↻", "☀", "☾", "↑", "↓"]);
     const letters = b => (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length;
-    const symbolOnly = [...root.querySelectorAll("button")].filter(b => b.offsetParent && letters(b) < 2 && !b.closest(".as-chord, .as-bar-body") && !b.matches(".as-chord-cell, .as-chord-block") /* the chords of the Chord Track are the chords themselves (symbols, or an empty cell to click), not icon controls */)
+    // R20O: only these three controls may have SVG alone in the recording toolbar.
+    const toolbarIcon = b => b.closest('[data-testid="recording-tools"]') &&
+      ["snap-toggle", "zoom-out", "zoom-in"].includes(b.dataset.testid) &&
+      b.querySelector('svg[aria-hidden="true"]') && !b.textContent.trim();
+    const symbolOnly = [...root.querySelectorAll("button")].filter(b => b.offsetParent && letters(b) < 2 && !toolbarIcon(b) && !b.closest(".as-chord, .as-bar-body") && !b.matches(".as-chord-cell, .as-chord-block") /* the chords of the Chord Track are the chords themselves (symbols, or an empty cell to click), not icon controls */)
       .map(b => `${(b.textContent ?? "").trim()}|${b.getAttribute("data-testid") ?? ""}|${b.getAttribute("aria-label") ?? ""}|${b.className}`)
       .filter(text => !allowed.has(text.split("|")[0]) && !/^[0-9\s.:/]+\|/.test(text)); // a number (Loop Length 4 / 8 / 12 / 16) is a word; chord symbols (C, Dm, F) are text
-    const unnamed = [...root.querySelectorAll("button")].filter(b => b.offsetParent && letters(b) < 2 && allowed.has((b.textContent ?? "").trim()) && !(b.getAttribute("aria-label") ?? "").trim()).map(b => `${(b.textContent ?? "").trim()}|${b.getAttribute("data-testid") ?? ""}`);
+    const unnamed = [...root.querySelectorAll("button")].filter(b => b.offsetParent && letters(b) < 2 && (toolbarIcon(b) || allowed.has((b.textContent ?? "").trim())) && !(b.getAttribute("aria-label") ?? "").trim()).map(b => `${(b.textContent ?? "").trim()}|${b.getAttribute("data-testid") ?? ""}`);
     return { titled, symbolOnly, unnamed };
   });
   assert.deepEqual(studioAudit.titled, [], "R20E: no native title attribute is left in the Studio (lock reasons use data-tip-off)");

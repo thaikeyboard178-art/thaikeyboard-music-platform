@@ -33,14 +33,15 @@ Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Khôn
 ## Tệp đóng gói
 Bundle, ZIP, log và bản nghe phải được tạo ngoài working tree (ví dụ scratchpad). Trước `git add` luôn xem `git status`; không dùng `git add -A` khi có tệp lạ. Không đưa tệp nhị phân lớn vào Git khi chưa được duyệt.
 
-## Kiểm thử baseline (hiện hành, sau R20E)
-- **Vitest:** Module 5 = **665 pass + 3 bỏ qua**; toàn bộ = **2.262 pass + 3 bỏ qua**. Python 12. Sites smoke (`pnpm test:sites`) 5. `tsc --noEmit` sạch.
+## Kiểm thử baseline (hiện hành, sau R20O)
+- **Vitest:** Module 5 = **747 pass + 3 bỏ qua**; toàn bộ = **2.344 pass + 3 bỏ qua**. Python 12. Sites smoke (`pnpm test:sites`) 5. `tsc --noEmit` sạch.
 - **Chromium, thuộc baseline** (số bước PASS; mỗi script là một lượt chạy trọn vẹn):
-  - Studio / workspace: `check-r07-studio` 30 · `check-r08-integration` 10 · `check-r13-simple` · `check-r17-ui` 14 · `check-r17b-ux` 13 · `check-r17c-defaults` 9 · `check-r17d-ux` 25 · `check-r18b-workflow` 22.
-  - Thu âm nhiều track (thiết bị MIDI/micro **giả lập**, chưa thử phần cứng): `check-r18-multitrack` **34**, và bản `ARRANGER_TEST_PERSONAL=1` **35**.
+  - Studio / workspace: `check-r07-studio` 30 · `check-r08-integration` 10 · `check-r13-simple` 17 · `check-r17-ui` 14 · `check-r17b-ux` 14 · `check-r17c-defaults` 9 · `check-r17d-ux` 25 · `check-r18b-workflow` 22.
+  - R20M–O: `check-r20m-harmony`, `check-r20m1-long`, `check-r20n-ui`, `check-r20n1-transport`, `check-r20o-toolbar` (8 cặp ngôn ngữ và kích thước).
+  - Thu âm nhiều track (thiết bị MIDI/micro **giả lập**, chưa thử phần cứng): `check-r18-multitrack` **38**, và bản `ARRANGER_TEST_PERSONAL=1` **39**.
   - Lưu trữ R20B: `check-r20b-storage` 5 · `check-r20b-studio` 7.
-  - AI / Style Editor: `check-r16-ai` 10 · `check-r16d-editor` 12 · `check-r16e-lab-editor` · `check-r16f-midi-editor` 29.
-  - Style Manager / kho / Admin: `check-style-manager` 32 · `check-config-restore` 12 · `check-r06-workflow` 26 · `check-r06b-admin` 27 · `check-style-server` 23 · `check-style-recovery` 14 · `check-style-isolation` 1 · `check-audition-lab` 7 · `check-core-sound` / live24 (126 preset) · `check-r05a-mix`.
+  - AI / Style Editor: `check-r16-ai` 10 · `check-r16d-editor` 12 · `check-r16e-lab-editor` 11 · `check-r16f-midi-editor` 29.
+  - Style Manager / kho / Admin: `check-style-manager` 32 · `check-config-restore` 12 · `check-r06-workflow` 26 · `check-r06b-admin` 27 · `check-style-server` 23 · `check-style-recovery` 14 · `check-style-isolation` 1 · `check-audition-lab` 7 · `check-core-sound` / live24 (130 preset) · `check-r05a-mix`.
 - **Lịch sử, KHÔNG thuộc baseline:** `check-r09-midi`, `check-r10-audio`, `check-r11-mp3`, `check-r12-journey` điều khiển thiết kế cũ (REC MIDI / REC AUDIO, một take) đã bị R18 thay bằng `check-r18-multitrack`. Chạy không có `ARRANGER_RUN_HISTORICAL=1` thì in thông báo bỏ qua và thoát mã 0.
 - **Môi trường chạy Chromium:** test bed Worker + D1 cần **Miniflare 3** (v4 không tương thích; `ARRANGER_MINIFLARE_DIR`). Phải chạy `pnpm build:sites` lại khi mã nguồn đổi, và dùng thư mục mẫu âm cục bộ khớp bản hiện hành (kể cả phần R18C), nếu không bước xuất bản Style báo "Âm sắc … đã đổi phiên bản". Máy 8 GB nên chạy Chromium với giới hạn old-space V8 1024 MiB (`--js-flags=--max-old-space-size=1024`), nếu không có thể gặp `Target crashed` do hết RAM.
 - Không sửa test cũ chỉ để PASS; nếu một kỳ vọng cũ đang mã hóa lỗi hoặc thiết kế cũ thì nêu rõ trong Audit.

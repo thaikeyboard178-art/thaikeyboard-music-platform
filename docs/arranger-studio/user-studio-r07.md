@@ -108,3 +108,13 @@ ARRANGER_CORE_SOUND_ASSETS=<thư mục mẫu 03D> ARRANGER_MINIFLARE_DIR=<thư m
 2. Ở trình duyệt hoặc hồ sơ trình duyệt khác, chọn "Thành viên B" rồi mở `http://127.0.0.1:4197/dev/arranger-studio`.
 
 Kiểm thử tự động: `node client/src/modules/arranger-studio/tools/check-r07-studio.mjs <thư-mục-ngoài-repo>`.
+
+## Recording Editor · R20O
+
+**Tiếng Việt.** Ở hàng đầu của Studio, dùng Chọn (1), Vùng (2), Tách (3), Nối (4), Tẩy (5) hoặc Vẽ (8). Gạch cam đánh dấu công cụ đang dùng. Tách chia clip tại điểm bấm. Cắt trong menu Sửa chuyển phần được chọn vào bộ nhớ tạm.
+
+Nhấn nam châm (G) để bật hoặc tắt Snap. Đèn sáng báo clip sẽ bám lưới bên cạnh nam châm khi vẽ hoặc kéo. Nhóm thứ ba là Quantize (Q). Chọn nốt hoặc clip MIDI có nốt, chọn lưới riêng và mức phần trăm rồi nhấn Quantize. Sau đó là Hoàn tác, Làm lại, hai kính lúp với nút Vừa ở giữa và Inspector. Trên màn hình hẹp, vuốt ngang ngay trên thanh để tới các nhóm bên phải.
+
+**English.** In Studio’s first row, choose Select (1), Range (2), Split (3), Glue (4), Erase (5) or Draw (8). An orange underline marks the current tool. Split divides a clip at the click position. Edit → Cut moves the selection to the clipboard.
+
+Click the magnet (G) to toggle Snap. When the light is on, drawing and moving clips follows the adjacent grid. Quantize (Q) is the third group. Select notes or a MIDI clip containing notes, set the independent grid and strength, then press Quantize. Undo and Redo come next, followed by the zoom controls with Fit between the magnifiers, then Inspector. On narrow screens swipe horizontally within this row to reach the last groups.

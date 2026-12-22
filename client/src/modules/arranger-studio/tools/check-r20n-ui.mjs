@@ -167,6 +167,8 @@ const measure = async (page, width, height, label) => {
 };
 const reportLayout = {};
 
+// R20O reuses the same real Studio, Worker, member session and published fixture.
+export async function runStudioCheck(extra) {
 let failure;
 const browser = await chromium.launch({ executablePath: process.env.ARRANGER_CHROMIUM, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 try {
@@ -216,6 +218,11 @@ try {
     await P.locator('[data-lane-kind="midi"]').first().waitFor({ timeout: 30000 });
   };
   await openProject(withClip("R20N MIDI", forty), "R20N MIDI");
+  if (extra) {
+    await extra(P, output);
+    assert.deepEqual(report.consoleErrors, [], report.consoleErrors.join("\n"));
+    return;
+  }
   if (process.env.R20N_QUICK) {  // development aid: print the Transport's boxes at the listed widths, then stop
     for (const [w, h] of process.env.R20N_QUICK.split(",").map(x => x.split("x").map(Number))) {
       await P.setViewportSize({ width: w, height: h });
@@ -249,8 +256,8 @@ try {
     const order = ["re-selectTool", "re-rangeTool", "re-splitTool", "re-glueTool", "re-eraseTool", "re-drawTool", "snap-toggle", "re-grid", "re-quantize", "re-quantize-grid", "re-quantize-percent",
       "re-undo", "re-redo", "zoom-out", "zoom-fit", "zoom-in", "toggle-inspector"];
     const positions = () => P.evaluate(ids => ids.map(id => { const r = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect(); return r ? { id, x: r.x, y: r.y, right: r.right } : { id }; }), order);
-    const labelsEn = { "re-splitTool": "Split clip", "re-glueTool": "Glue clip", "re-eraseTool": "Erase clip", "re-drawTool": "Draw clip" };
-    const labelsVi = { "re-splitTool": "Cắt clip", "re-glueTool": "Nối clip", "re-eraseTool": "Xóa clip", "re-drawTool": "Vẽ clip" };
+    const labelsEn = { "re-splitTool": "Split", "re-glueTool": "Glue", "re-eraseTool": "Erase", "re-drawTool": "Draw" };
+    const labelsVi = { "re-splitTool": "Tách", "re-glueTool": "Nối", "re-eraseTool": "Tẩy", "re-drawTool": "Vẽ" };
     for (const lang of ["en", "vi"]) {
       await P.getByTestId(`lang-${lang}`).click();
       await P.waitForTimeout(300);
@@ -262,10 +269,12 @@ try {
         assert.ok(pos.every((p, i) => i === 0 || p.x >= pos[i - 1].right - 1), `${lang} ${width}: row 1 order ${JSON.stringify(pos.map(p => [p.id, Math.round(p.x), Math.round(p.right), Math.round(p.y)]))}`);
         assert.ok(Math.max(...pos.map(p => p.y)) - Math.min(...pos.map(p => p.y)) < 12, `${lang} ${width}: row 1 is ONE row`);
         const sep = await P.locator('[data-testid="recording-tools"] .re-sep').count();
-        assert.equal(sep, 4, `${lang}: separators between the five groups`);
+        assert.equal(sep, 0, `${lang}: no dividers between groups`);
+        assert.equal(await P.locator('[data-testid="recording-tools"] > .re-group').count(), 6);
       }
       for (const [id, text] of Object.entries(lang === "en" ? labelsEn : labelsVi)) assert.match(await P.getByTestId(id).innerText(), new RegExp(text), `${lang}: ${id} says ${text}`);
-      assert.match(await P.getByTestId("tool-group-clip").innerText(), /Clip/);
+      assert.equal(await P.getByTestId("tool-group-clip").getAttribute("aria-label"), "Clip");
+      assert.doesNotMatch(await P.getByTestId("tool-group-clip").innerText(), /clip/i);
       assert.equal((await P.getByTestId("re-grid").getAttribute("aria-label")), lang === "en" ? "Grid" : "Lưới");
       assert.equal((await P.getByTestId("re-quantize").innerText()).trim(), "Quantize", `${lang}: the button says Quantize in both languages`);
       const row2 = await P.locator(".as-ta-tools").evaluate(node => [...node.querySelectorAll("[data-testid]")].map(n => n.dataset.testid));
@@ -274,9 +283,9 @@ try {
     }
     await P.getByTestId("lang-en").click();
     await P.setViewportSize({ width: 1440, height: 900 });
-    check("Row 1 order Clip · Snap/Grid · Quantize · Undo/Redo · Zoom/Fit/Zoom · Inspector, one row at 1920 and 1440, EN and VI; row 2 = + MIDI, + Audio, Sections only", "labels Split/Glue/Erase/Draw clip");
+    check("Row 1 order Clip · Snap/Grid · Quantize · Undo/Redo · Zoom/Fit/Zoom · Inspector, one row at 1920 and 1440, EN and VI; row 2 = + MIDI, + Audio, Sections only", "labels Split/Glue/Erase/Draw");
 
-    // narrower: wraps to at most two lines, groups stay whole, no page scroll
+    // narrower: scrolls within one line, groups stay whole, no page scroll
     for (const [w, h] of [[1024, 768], [667, 375]]) {
       await P.setViewportSize({ width: w, height: h });
       await P.waitForTimeout(500);
@@ -288,12 +297,12 @@ try {
       });
       reportLayout[`row1-${w}`] = info;
       assert.deepEqual(info.split, [], `${w}: no group is split across two lines`);
-      assert.ok(info.scrollX <= 1 && info.barScrollX <= 1, `${w}: no horizontal scroll ${JSON.stringify(info)}`);
+      assert.ok(info.scrollX <= 0 && info.lineBands === 1, `${w}: one internally scrollable row, no page overflow ${JSON.stringify(info)}`);
       await snap(P, P.getByTestId("recording-tools"), `row1-${w}`);
     }
     await P.setViewportSize({ width: 1440, height: 900 });
     await P.waitForTimeout(300);
-    check("At 1024 and 667×375 row 1 wraps inside the bar, groups whole, no horizontal scroll", JSON.stringify({ r1024: reportLayout["row1-1024"], r667: reportLayout["row1-667"] }));
+    check("At 1024 and 667×375 row 1 scrolls internally, groups whole, no page scroll", JSON.stringify({ r1024: reportLayout["row1-1024"], r667: reportLayout["row1-667"] }));
 
     // ---- (2) View menu replaces the tab row ----------------------------------------------------------------------------------------------------
     assert.equal(await P.getByTestId("work-tabs").count(), 0, "no tab row");
@@ -491,3 +500,6 @@ try {
 }
 if (failure) { console.error(failure); process.exit(1); }
 console.log(`R20N ${mode}: ${report.checks.length} checks passed`);
+}
+
+if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await runStudioCheck();

@@ -1,3 +1,4 @@
+import { SnapButton, ToolbarTail } from "./ToolbarControls";
 import type { InputProblem } from "./input-help";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t, useLang } from "./i18n";
@@ -186,8 +187,8 @@ export function TrackArea(props: TrackAreaProps) {
   return <section className="as-trackarea" aria-label={t("Tracks")} data-testid="track-area">
     {/* R20N (owner 19–21/12): row 1 = tools by function (Clip · Snap/Grid · Quantize · Undo/Redo · Zoom · Inspector); row 2 = only the add-track buttons and the Sections. */}
     {!props.simple && props.editing.toolbar({
-      snap: <button type="button" className="as-toggle" aria-pressed={props.snapOn} data-testid="snap-toggle" data-tip-keys={keyLabel("snap") || undefined} data-tip="Snap to Grid" data-tip-body="Clips snap to the grid when you move them." onClick={() => props.onSnap(!props.snapOn)}>Snap {props.snapOn ? "On" : "Off"}</button>,
-      tail: <>{zoomGroup}<button type="button" className="as-toggle" aria-pressed={props.inspectorOpen} data-testid="toggle-inspector" data-tip="Inspector" data-tip-body="Shows or hides the advanced settings of the selected track and clip." onClick={() => props.onInspector(!props.inspectorOpen)}>{t("Inspector")}</button></>,
+      snap: <SnapButton on={props.snapOn} toggle={props.onSnap} />,
+      tail: <ToolbarTail zoom={props.zoom} open={props.inspectorOpen} toggle={props.onInspector} />,
     })}
     <div className="as-ta-tools" role="toolbar" aria-label={t("Track tools")}>
       {!props.simple && <>

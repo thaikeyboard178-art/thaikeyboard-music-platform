@@ -745,7 +745,7 @@ try {
     check("R20E · plugging the keyboard in after Arm removes the 'no MIDI keyboard' sentence and the track is usable at once; pulling it out brings the sentence back");
   });
   // R20L, chủ dự án 18/12: test minimum landscape here, portrait cover in R17B and R17D.
-  // ---- R20E · words next to every icon; the Recording Editor and Chord Track toolbars fit at 1440, 1024 and 667 px (no sideways scrolling) ------------------
+  // ---- R20O · only the Recording Editor row may scroll inside the viewport ------------------
   await deviceCase("r20e-layout", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();
     await page.locator('[data-testid^="arm-"]').first().click();
@@ -759,9 +759,16 @@ try {
     await page.locator('[data-lane="rec"] [data-testid="clip"]').first().waitFor({ timeout: 15000 });
     await page.locator('[data-lane="rec"] [data-testid="clip"]').first().dblclick();
     await page.getByTestId("recording-tools").waitFor({ timeout: 15000 });
-    // R20J (owner, 18/12) replaces R20H here: EVERY Recording Editor button shows a word again (Split, Draw, Undo and Redo included) and has a name
-    const words = await page.evaluate(() => [...document.querySelectorAll('[data-testid="recording-tools"] button')].map(b => ({ n: (b.textContent ?? "").replace(/[^\p{L}]/gu, "").length, name: (b.getAttribute("aria-label") ?? "").length })));
-    assert(words.length >= 8 && words.every(b => b.n >= 3), `R20J: every Recording Editor button shows a word: ${JSON.stringify(words)}`);
+    // R20O retains visible names except for exactly three named SVG buttons.
+    const words = await page.getByTestId("recording-tools").locator("button").evaluateAll(buttons =>
+      buttons.map(b => ({ id: b.dataset.testid, text: b.innerText.trim(), name: b.getAttribute("aria-label"), icon: !!b.querySelector('svg[aria-hidden="true"]') })));
+    const icons = ["snap-toggle", "zoom-out", "zoom-in"];
+    assert.deepEqual(words.filter(b => !b.text).map(b => b.id), icons);
+    assert.equal(words.length, 14);
+    for (const b of words) {
+      if (icons.includes(b.id)) assert(b.icon && b.name?.trim(), b.id);
+      else assert(/\p{L}{3,}/u.test(b.text) || b.text === "Vẽ", b.id);
+    }
     const labels = (await page.getByTestId("recording-tools").locator("button").allInnerTexts()).map(t => t.replace(/\s+/g, " ").trim());
     for (const [width, height] of [[1440, 900], [1024, 768], [667, 375]]) {
       await page.setViewportSize({ width, height });
@@ -795,7 +802,16 @@ try {
         (report.observations.r20jFrames ??= {})[width] = frames;
         (report.observations.r20hIconSizes ??= {})[width] = sizes;
       }
-      assert(fit.bar <= 1, `the Recording Editor toolbar does not overflow at ${width}px (${fit.bar})`);
+      assert(fit.bar >= 0 && fit.right <= width, `R20O: toolbar within viewport at ${width}px`);
+      const reach = await page.getByTestId("recording-tools").evaluate(bar => {
+        const rect = () => bar.getBoundingClientRect();
+        bar.scrollLeft = bar.scrollWidth;
+        const end = bar.querySelector('[data-testid="toggle-inspector"]').getBoundingClientRect();
+        bar.scrollLeft = 0;
+        const first = bar.querySelector('[data-testid="re-selectTool"]').getBoundingClientRect();
+        return first.left >= rect().left && end.right <= rect().right && first.top === end.top;
+      });
+      assert(reach, `R20O: both ends of the single row are reachable at ${width}px`);
       if (await page.getByTestId("recording-tools").isVisible().catch(() => false)) {
         await page.getByTestId("recording-tools").scrollIntoViewIfNeeded();
         await page.getByTestId("recording-tools").screenshot({ path: resolve(output, `r20e-recording-tools-${width}.png`) });
@@ -807,7 +823,7 @@ try {
       assert(pageOverflow <= 1, `no sideways page scroll at ${width}px with the Chord Track in view (${pageOverflow})`);
     }
     await page.setViewportSize({ width: 1440, height: 900 });
-    check("R20J · Recording Editor: every button shows a word; icon buttons are 32 px (40 px on a phone); Transport labels not cut; toolbar and page do not overflow sideways at 1440, 1024 and 667 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
+    check("R20O · Recording Editor: words except Snap and Zoom ±, named SVG icons; Transport labels not cut; one reachable toolbar row without page overflow at 1440, 1024 and 667 px", `${labels.join(" | ")} · no editor reachable at: ${JSON.stringify(report.observations.r20eNoEditorAt ?? [])}`);
   });
   await deviceCase("dev-midi-unplug", "keyboard", undefined, async page => {
     await page.getByTestId("add-midi-track").click();

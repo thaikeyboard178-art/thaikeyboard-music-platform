@@ -1023,24 +1023,77 @@
 }
 /* R20N: the Arranger Track name column — the Style name only, two lines at most, then "…". */
 .arranger-studio .as-arr-head .as-style-btn { width: 100%; }
-.arranger-studio .re-group { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
-.arranger-studio .re-group-label { font-size: 11px; color: var(--as-muted); padding-right: 2px; }
-.arranger-studio .re-sep { align-self: stretch; width: 1px; margin: 2px 4px; background: var(--as-line); flex: none; }
-.arranger-studio .re-quantize[data-locked] { opacity: .5; }
-.arranger-studio .re-bar { flex-wrap: wrap; row-gap: 4px; }
-/* R20N: row 1 of the Track area stays on ONE line from 1440 px (with both side columns open the bar is about 1000 px wide), so it is tighter than the Piano Roll bar. */
-.arranger-studio .as-trackarea > .re-bar { gap: 3px; padding: 2px 3px; }
-.arranger-studio .as-trackarea > .re-bar :is(button, input, select) { padding: 2px 3px; min-width: 0; font-size: 11.5px; }
-.arranger-studio .as-trackarea > .re-bar .re-group-label { font-size: 10.5px; padding-right: 0; }
-.arranger-studio .as-trackarea > .re-bar .re-group { gap: 3px; }
-.arranger-studio .as-trackarea > .re-bar .re-sep { margin: 2px 2px; }
-.arranger-studio .as-trackarea > .re-bar .re-quantize input { width: 40px; }
-.arranger-studio .as-trackarea > .re-bar .re-quantize input { appearance: textfield; -moz-appearance: textfield; text-align: center; padding: 3px 2px; }
-.arranger-studio .as-trackarea > .re-bar .re-quantize input::-webkit-inner-spin-button, .arranger-studio .as-trackarea > .re-bar .re-quantize input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }  /* R20N: "100" must not be clipped */
-.arranger-studio .as-trackarea > .re-bar .as-zoom { display: inline-flex; gap: 3px; }
-@media (max-width: 1599px) {
-  .arranger-studio .as-trackarea > .re-bar button > span[aria-hidden="true"] { display: none; }
+/* R20O · Studio row 1 only. Preserve native keyboard and touch scrolling. */
+.arranger-studio .as-trackarea > .re-bar {
+  --segment-pad: clamp(5px, .55vw, 10px);
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: nowrap;
+  gap: 8px;
+  padding: 3px 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  font-size: 12px;
 }
+.arranger-studio .as-trackarea > .re-bar .re-group {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  border: 1px solid var(--as-line);
+  border-radius: 6px;
+  background: var(--as-surface);
+  overflow: hidden;
+  gap: 0;
+}
+.arranger-studio .as-center .as-trackarea > .re-bar .re-group :is(button, input, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  padding: 0 var(--segment-pad);
+  background: transparent;
+  color: var(--as-ink);
+  font: inherit;
+  white-space: nowrap;
+}
+.arranger-studio .as-center .as-trackarea > .re-bar .re-group > :is(button, select, input):not(:first-child) {
+  border-inline-start: 1px solid var(--as-line);
+}
+.arranger-studio .as-trackarea > .re-bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.arranger-studio .as-center .as-trackarea > .re-bar .re-group :enabled:hover {
+  background: var(--as-hover);
+}
+.arranger-studio .as-center .as-trackarea > .re-bar .re-group button[aria-pressed="true"] {
+  background: var(--as-sunken);
+  box-shadow: inset 0 -2px var(--as-brand);
+}
+.arranger-studio .re-group button[aria-pressed="true"] svg { color: var(--as-brand); }
+.arranger-studio .as-trackarea > .re-bar .re-group :focus-visible {
+  outline: 2px solid var(--as-brand-ink);
+  outline-offset: -3px;
+}
+.arranger-studio .re-lamp { width: 6px; height: 6px; border-radius: 50%; background: var(--as-line); }
+.arranger-studio [aria-pressed="true"] .re-lamp { background: var(--as-brand); }
+.arranger-studio .re-quantize[data-locked] { opacity: .5; }
+.arranger-studio .re-quantize[data-locked] :disabled { opacity: 1; }
+.arranger-studio .as-center .as-trackarea > .re-bar .re-quantize input[type="number"] {
+  width: calc(4ch + var(--segment-pad));
+  padding-right: 0;
+  appearance: textfield;
+  text-align: right;
+}
+.arranger-studio .re-quantize input::-webkit-inner-spin-button,
+.arranger-studio .re-quantize input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.arranger-studio .re-quantize > span { padding: 0 var(--segment-pad) 0 3px; }
+.arranger-studio .as-trackarea > .re-bar small { flex: none; }
 .arranger-studio .as-transport .as-frame :is(.as-rec-wrap, .as-rec-pair, .as-tg-rec, .as-buttons, .as-tgroup, .as-readout, .as-settings) { flex: none; }
 .arranger-studio .as-transport .as-frame .as-adjust {
   box-sizing: border-box; height: var(--as-box-h); min-width: 56px; padding: 0 12px; margin: 0; border: 1px solid var(--as-line, #4a433b); border-radius: 7px;

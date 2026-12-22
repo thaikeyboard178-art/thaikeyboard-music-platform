@@ -1,3 +1,4 @@
+import { MousePointer2, MoveHorizontal, Scissors, Link2, Eraser, Pencil, Undo2, Redo2 } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -49,10 +50,7 @@ const tools = [
   "drawTool",
 ] as const;
 type Tool = (typeof tools)[number];
-const icons = ["➤", "⊏⊐", "✂", "⛓", "⌫", "✎"];
-/** R20E: the short word shown next to each tool icon (the long description stays as the accessible name). */
-const toolWords = (): string[] => [tr("Select", "Chọn"), tr("Range", "Vùng"), tr("Split clip", "Cắt clip"), tr("Glue clip", "Nối clip"), tr("Erase clip", "Xóa clip"), tr("Draw clip", "Vẽ clip")];
-const toolNames = toolWords; // R20J (owner 18/12) replaces R20H here: every Recording Editor button shows a word again, ✂ Split and ✎ Draw included
+const icons = [MousePointer2, MoveHorizontal, Scissors, Link2, Eraser, Pencil];
 const tr = (en: string, vi: string) => (getLang() === "vi" ? vi : en);
 type Action = "copy" | "cut" | "paste" | "duplicate" | "delete" | "quantize";
 type Options = {
@@ -404,20 +402,11 @@ export function useRecordingEditor(o: Options) {
       keys[k] = () => action(k);
   if (copies.length || (midi && noteFocus && buffer.length))
     keys.paste = () => action("paste");
-  const labels = [
-    tr("Select · drag or resize edges", "Chọn · kéo hoặc chỉnh mép"),
-    tr("Range · drag across time", "Vùng · kéo chọn thời gian"),
-    tr("Split at cursor", "Cắt tại con trỏ"),
-    tr("Glue to next or selection", "Nối với clip sau hoặc nhóm đã chọn"),
-    tr("Erase clip", "Xóa clip"),
-    tr("Draw clip", "Vẽ clip"),
-  ];
-  // R20J (owner 18/12): every control here shows a word AND has a tooltip saying what it is for (with its key). The tooltip is recognised by `data-tip-always`,
-  // not by the English words on screen, so it is the same in English and in Vietnamese. A locked control says why instead.
+  const labels = [tr("Select", "Chọn"), tr("Range", "Vùng"), t("Split"), t("Glue"), t("Erase"), t("Draw")];
   const purposes = [
     tr("Pick clips, drag them or drag their edges.", "Chọn clip, kéo clip hoặc kéo mép clip."),
-    tr("Select a span of time across the tracks.", "Chọn một đoạn thời gian xuyên qua các track."),
-    tr("Cut the selected clip in two at the cursor.", "Cắt clip đang chọn làm đôi tại con trỏ."),
+    tr("Select a time range across clips.", "Chọn một vùng thời gian trên các clip."),
+    tr("Split the clip where you click.", "tách clip tại vị trí bấm"),
     tr("Join the selected clip to the next one.", "Nối clip đang chọn với clip kế tiếp."),
     tr("Click a clip to delete it. You can undo it.", "Bấm vào clip để xóa nó. Hoàn tác được."),
     tr("Drag on a MIDI track to make a new clip. Double-click a clip to add notes.", "Kéo trên track MIDI để tạo clip mới. Bấm đúp vào clip để thêm nốt."),
@@ -473,31 +462,30 @@ export function useRecordingEditor(o: Options) {
   const toolbar = (parts: { snap: React.ReactNode; tail: React.ReactNode }) => (
     <div className="re-bar" data-testid="recording-tools" role="toolbar" aria-label={tr("Tools", "Công cụ")}>
       <span className="re-group" role="group" aria-label={tr("Clip", "Clip")} data-testid="tool-group-clip">
-        <b className="re-group-label">{tr("Clip", "Clip")}</b>
-        {tools.map((k, i) => (
-          <button
-            key={k}
-            data-testid={`re-${k}`}
-            aria-label={labels[i]}
-            data-tip-always="true"
-            data-tip={toolWords()[i] || labels[i]}
-            data-tip-body={purposes[i]}
-            data-tip-keys={keyLabel(k) || undefined}
-            aria-pressed={tool === k}
-            onClick={() => pick(k)}
-          >
-            <span aria-hidden="true">{icons[i]}</span>{" " + toolNames()[i]}
-          </button>
-        ))}
+        {tools.map((k, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              key={k}
+              data-testid={`re-${k}`}
+              aria-label={labels[i]}
+              data-tip-always="true"
+              data-tip={labels[i]}
+              data-tip-body={purposes[i]}
+              data-tip-keys={keyLabel(k) || undefined}
+              aria-pressed={tool === k}
+              onClick={() => pick(k)}
+            >
+              <Icon size={16} aria-hidden="true" />{labels[i]}
+            </button>
+          );
+        })}
       </span>
-      <span className="re-sep" aria-hidden="true" />
       <span className="re-group" role="group" aria-label="Snap" data-testid="tool-group-snap">
         {parts.snap}
         {gridSelect}
       </span>
-      <span className="re-sep" aria-hidden="true" />
       {quantizeGroup}
-      <span className="re-sep" aria-hidden="true" />
       <span className="re-group" role="group" aria-label={tr("History", "Lịch sử")} data-testid="tool-group-history">
       <button
         data-testid="re-undo"
@@ -510,7 +498,7 @@ export function useRecordingEditor(o: Options) {
         disabled={!o.undo}
         onClick={o.undo}
       >
-        <span aria-hidden="true">↶</span> {t("Undo")}
+        <Undo2 size={16} aria-hidden="true" />{t("Undo")}
       </button>
       <button
         data-testid="re-redo"
@@ -523,10 +511,9 @@ export function useRecordingEditor(o: Options) {
         disabled={!o.redo}
         onClick={o.redo}
       >
-        <span aria-hidden="true">↷</span> {t("Redo")}
+        <Redo2 size={16} aria-hidden="true" />{t("Redo")}
       </button>
       </span>
-      <span className="re-sep" aria-hidden="true" />
       {parts.tail}
       {warning && <small role="status">{warning}</small>}
     </div>
