@@ -7,6 +7,7 @@ import { useLang } from "./i18n";
 
 export function PersonalForm({
   catalog,
+  protectedRevisions,
   source,
   project,
   categories,
@@ -15,6 +16,7 @@ export function PersonalForm({
   cancel,
 }: {
   catalog: HttpCatalogStore;
+  protectedRevisions?: (id:string)=>number[];
   source: PublishedStyle;
   project?: StudioProject;
   categories: { id: string; name: string }[];
@@ -47,6 +49,7 @@ export function PersonalForm({
     try {
       const result = await catalog.personal<{ name: string }>({
         action: update ? "update" : "create",
+        protectedRevisions: update ? protectedRevisions?.(id) : undefined,
         id,
         revision,
         name: fields.get("name"),

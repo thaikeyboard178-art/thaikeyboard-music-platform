@@ -81,7 +81,7 @@ await runStudioCheck(async (page, output) => {
         await by("re-splitTool").hover();
         await by("tooltip").waitFor();
         const tip = await by("tooltip").innerText();
-        if (lang === "vi") assert.ok(tip.includes("Tách") && tip.includes("tách clip tại vị trí bấm"), tip);
+        if (lang === "vi") assert.ok(tip.includes("Tách") && tip.includes("Tách clip tại vị trí bấm."), tip);
         await page.mouse.move(1,1);
       }
       await by("toggle-inspector").scrollIntoViewIfNeeded();

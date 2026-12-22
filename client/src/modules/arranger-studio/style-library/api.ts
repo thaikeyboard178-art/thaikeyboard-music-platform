@@ -44,7 +44,7 @@ export interface ErrorDto {
 /** One status per catalog error code, in both directions. */
 export const statusOfCode: Readonly<Record<CatalogErrorCode, number>> = {
   "not-found": 404, conflict: 409, invalid: 422, immutable: 409, blocked: 422, revoked: 410, unauthenticated: 401, forbidden: 403,
-  precondition: 428, "too-large": 413, unavailable: 503,
+  rate: 429, precondition: 428, "too-large": 413, unavailable: 503,
 };
 
 export function codeOfStatus(status: number): CatalogErrorCode {
@@ -54,6 +54,7 @@ export function codeOfStatus(status: number): CatalogErrorCode {
     case 404: return "not-found";
     case 409: return "conflict";
     case 410: return "revoked";
+    case 429: return "rate";
     case 413: return "too-large";
     case 415: case 400: case 422: return "invalid";
     case 428: return "precondition";

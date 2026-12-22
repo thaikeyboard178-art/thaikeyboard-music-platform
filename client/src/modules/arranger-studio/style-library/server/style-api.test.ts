@@ -496,3 +496,65 @@ it("R20 materializes an accepted rule proposal and only the allowed Style mix an
   expect(doc.defaultChords).toBe(defaultChords);
   expect(doc.recTracks).toBeUndefined();
 });
+
+describe("R22B Personal retention, review and storage",()=>{
+ async function fixture(){
+   const {db,call,createDraft,publish}=createApp();
+   const d=await createDraft(); await publish(d.styleId,1,d.styleVersion);
+   const path="/api/styles/personal",queue="/api/styles/submissions";
+   const write=(body:unknown)=>call("POST",path,{as:member,body});
+   const created=await write({action:"create",id:d.styleId,revision:1,name:"Private A",categoryId:"cat_pop",tempo:101,description:""});
+   expect(created.status).toBe(200);
+   return {db:db.sqlite,call,write,path,queue,id:created.data.styleId as string};
+ }
+ it("review grants only the submitted revision and expires on withdrawal or rejection",async()=>{
+   const {id,call,queue,write}=await fixture();
+   expect((await call("GET","/api/styles/"+id)).status).toBe(404);
+   for(const rev of [1,2]){
+     expect((await write({id,action:"submit",consent:"publish-v1",revision:rev})).status).toBe(200);
+     const ticket=(await call("GET",queue)).data[0].ticket;
+     const url=queue+"/"+ticket;
+     expect((await call("GET",url,{as:teacher})).status).toBe(403);
+     expect((await write({action:"rename",name:"Private "+rev,id,revision:rev})).status).toBe(200);
+     const res=await call("GET",url);expect(res.status).toBe(200);
+     expect(res.data.meta.name).toBe(rev===1?"Private A":"Private 1");
+     expect((rev===1?await write({action:"withdraw",id,revision:rev}):await call("POST",queue,{body:{action:"reject",id:ticket}})).status).toBe(200);
+     expect((await call("GET",url)).status).toBe(404);
+   }
+   expect((await call("GET","/api/admin/styles/backup")).text).not.toContain(id);
+ });
+ it("50 then 51: retains tickets, local references and previous head",async()=>{
+   const {id,write,db}=await fixture();
+   await write({id,action:"submit",consent:"publish-v1",revision:1});
+   const rows=()=>db.prepare("SELECT rev FROM style_versions WHERE id=? ORDER BY rev").all(id).map(r=>r.rev);
+   for(let revision=1;revision<=50;revision++){
+     if(revision===50)expect(rows()).toHaveLength(50);
+     expect((await write({id,action:"rename",name:"Revision "+revision,revision,protectedRevisions:[2]})).status).toBe(200);
+   }
+   expect(rows()).toEqual([1,2,...Array.from({length:48},(_,i)=>i+4)]);
+ });
+ it("60 writes, then 429, independent of another account",async()=>{
+   const {id,write,path,call}=await fixture();
+   const b={id,action:"favorite",value:false};
+   for(let i=1;i<60;i++) expect((await write(b)).status).toBe(200);
+   expect((await write(b)).status).toBe(429);
+   expect((await call("POST",path,{as:teacher,body:b})).status).toBe(200);
+ });
+ it("20 MiB exactly then one byte over, soft deleted counts",async()=>{
+   const {id,call,path,db,write}=await fixture();
+   const usage=async()=>Number((await call("GET",path,{as:member})).data.usedBytes);
+   // Measure a deterministic gzip result for this exact id and revision.
+   const b={id,action:"rename",name:"Boundary",revision:1};
+   expect((await write(b)).status).toBe(200);
+   const extra=20*1024*1024-await usage();
+   db.exec("DELETE FROM style_versions WHERE rev=2; UPDATE style_personal SET head=1");
+   db.prepare("INSERT INTO style_personal VALUES('my_old',?,1,1)").run(member.id);
+   const pad=db.prepare("INSERT INTO style_versions SELECT 'my_old',?,origin_id,origin_rev,category,summary,?,created FROM style_versions WHERE id=? AND rev=1");
+   let remaining=extra+1,rev=0;
+   while(remaining>0){const bytes=Math.min(900000,remaining);pad.run(++rev,Buffer.alloc(bytes).toString("base64"),id);remaining-=bytes;}
+   expect((await write(b)).status).toBe(413);
+   db.prepare("UPDATE style_versions SET payload=? WHERE id='my_old' AND rev=1").run(Buffer.alloc(899999).toString("base64"));
+   expect((await write(b)).status).toBe(200);
+   expect(await usage()).toBe(20*1024*1024);
+ });
+});

@@ -406,7 +406,7 @@ export function useRecordingEditor(o: Options) {
   const purposes = [
     tr("Pick clips, drag them or drag their edges.", "Chọn clip, kéo clip hoặc kéo mép clip."),
     tr("Select a time range across clips.", "Chọn một vùng thời gian trên các clip."),
-    tr("Split the clip where you click.", "tách clip tại vị trí bấm"),
+    tr("Split the clip where you click.", "Tách clip tại vị trí bấm."),
     tr("Join the selected clip to the next one.", "Nối clip đang chọn với clip kế tiếp."),
     tr("Click a clip to delete it. You can undo it.", "Bấm vào clip để xóa nó. Hoàn tác được."),
     tr("Drag on a MIDI track to make a new clip. Double-click a clip to add notes.", "Kéo trên track MIDI để tạo clip mới. Bấm đúp vào clip để thêm nốt."),
@@ -447,7 +447,7 @@ export function useRecordingEditor(o: Options) {
       aria-label={tr("Grid", "Lưới")}
       data-tip-always="true"
       data-tip={tr("Grid", "Lưới")}
-      data-tip-body={tr("The step that clips and notes snap to when you drag, split or draw them.", "Bước mà clip và nốt bám vào khi bạn kéo, cắt hoặc vẽ.")}
+      data-tip-body={tr("The step that clips and notes snap to when you drag, split or draw them.", "Bước mà clip và nốt bám vào khi bạn kéo, tách hoặc vẽ.")}
       value={resolution}
       onChange={e => grid(e.target.value)}
     >
@@ -739,7 +739,7 @@ function Zone({
                 setSpan([]);
               }}
             >
-              {tr("Split", "Cắt")}
+              {tr("Split", "Tách")}
             </button>
             {(["fadeIn", "fadeOut"] as const).map(k => (
               <label key={k}>

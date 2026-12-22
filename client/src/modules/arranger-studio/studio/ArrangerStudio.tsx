@@ -1,3 +1,4 @@
+import { showMenuAction, checkProjectSize } from "./live-mode";
 import { frameBlocks, inputProblem } from "./input-help";
 import {useRecordingEditor} from "./RecordingEditor"
 import {audioData,remember,travel,type HistoryState} from "./editing"
@@ -351,7 +352,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const loop = useMemo(() => compiled && project ? loopRange(compiled, project.loop) : undefined, [compiled, project]);
   const totalSeconds = score && project ? durationSeconds(score, project.tempoBpm) : undefined;
   // R18 · The student's tracks are added to the compiled accompaniment, never compiled with it: the harmony comes only from the
-  // written chords. Simple Mode is the backing track player: it plays and exports the accompaniment alone (the tracks stay in the
+  // written chords. Simple Mode is the backing track player: it plays the accompaniment alone (the tracks stay in the
   // project untouched). `score`/`played` are the accompaniment; `fullScore`/`fullPlayed` are what Studio Mode hears.
   const simpleMode = ui.mode === "simple";
   const trackSet = useMemo((): TrackSet => ({ recTracks: project?.recTracks ?? [], clips: project?.clips ?? [] }), [project?.recTracks, project?.clips]);
@@ -1066,6 +1067,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   async function importFile(file: File) {
     if (!confirmLeave()) return;
     try {
+      checkProjectSize(file.size);
       const { project: loaded, missing } = await readProjectFileWithAssets(await file.text(), newId("project"), nowIso(), takeStore);
       stop();
       forgetAssets(loaded);
@@ -1076,7 +1078,11 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       setSolo(new Set());
       setNotice({ kind: missing.length ? "error" : "info", text: [t("Opened the file \"{name}\".", { name: file.name }) + (usedAssets(loaded.clips).size - missing.length > 0 ? " " + t("{n} audio recordings are inside.", { n: usedAssets(loaded.clips).size - missing.length }) : ""), t("Press Save to keep the project on this device."), missing.length ? t("{n} audio recordings are missing from the file and from this device.", { n: missing.length }) : ""].filter(Boolean).join(" ") });
     } catch (error) {
-      setNotice({ kind: "error", text: (error as Error).message });
+      setNotice({ kind: "error", text: (error as Error).message === "pcm-size"
+        ? (lang === "vi" ? "Âm thanh vượt 96 MiB." : "PCM audio exceeds 96 MiB.")
+        : (error as Error).message === "project-size"
+          ? (lang === "vi" ? "Tệp dự án vượt 200 MB." : "Project file exceeds 200 MB.")
+          : (error as Error).message });
     }
   }
 
@@ -1143,7 +1149,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }
 
   // ---- panels ----------------------------------------------------------------------------------------------------------------
-  const libraryPanel = <StudioLibrary catalog={catalog} project={project??undefined} saveCurrent={dialog==="mySave"} browse={()=>setDialog("styles")} currentStyleId={project?.style.styleId} previewing={preview && busyPlayer ? preview.styleId : undefined}
+  const libraryPanel = <StudioLibrary protectedRevisions={id => [...projects.list().map(x => projects.load(x.id)), project].flatMap(p => p?.style.styleId === id ? [p.style.revision] : [])} live={simpleMode} catalog={catalog} project={project??undefined} saveCurrent={dialog==="mySave"} browse={()=>setDialog("styles")} currentStyleId={project?.style.styleId} previewing={preview && busyPlayer ? preview.styleId : undefined}
     onPreview={summary => void previewStyle(summary)} onStopPreview={stopPreview} onChoose={summary => void chooseStyle(summary)} />;
 
   const simple = ui.mode === "simple";
@@ -1329,7 +1335,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   // ---- R17 · workstation pieces: all of them read and write the one project state above --------------------------------------------
   /** Changing mode never rewrites a project; only a brand-new, untouched one moves to the other mode's starting point. */
   function changeMode(mode: "simple" | "studio") {
-    if (mode === ui.mode) return;
+    if (mode === ui.mode || rec || busy) return;
+    if (mode === "simple" && busyPlayer && trackSet.clips.length) stop();
     setSectionIssue(undefined);
     const original = studioReturn.current;
     if (mode === "studio" && project?.id === original?.practiceId && original) {
@@ -1360,6 +1367,12 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       } catch (error) { setNotice({ kind: "error", text: (error as Error).message }); return; }
     } else if (project && mode === "simple") {
       return;
+    }
+    if (mode === "simple") {
+      setAiOpen(false);
+      setCandidate(undefined);
+      setDialog(undefined);
+      setWorkTab("song");
     }
     ui.setMode(mode);
   }
@@ -1556,7 +1569,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const center = !project ? welcome : <>
     {!trackAreaPanel && styleBanner}
     {styleNotices}
-    {project && (aiOpen || candidate || savedVariant.status === "invalid") && <AiStylePanel ready={styleState.status === "ready"} level={aiLevel} busy={aiBusy} error={aiError} candidate={candidate}
+    {!simple && project && (aiOpen || candidate || savedVariant.status === "invalid") && <AiStylePanel ready={styleState.status === "ready"} level={aiLevel} busy={aiBusy} error={aiError} candidate={candidate}
       hearOriginal={hearOriginal} saved={savedVariant} savedProposal={project.variant} onLevel={setAiLevel} onGenerate={() => void generateCandidate()}
       onHearOriginal={setHearOriginal} onUse={useCandidate} onCancel={() => { setCandidate(undefined); setHearOriginal(false); }} onRevert={revertVariant} />}
     {compilation.error && <p className="as-error as-compile" role="alert" data-testid="compile-error">{compilation.error}</p>}
@@ -1578,7 +1591,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       <div className="as-head-left">
         {homeHref && <Link href={homeHref} className="as-home" data-testid="studio-home" aria-label={t("Home")} data-tip="Home" data-tip-body="Về trang chủ THAIKEYBOARD."
           onClick={event => { if (!confirmLeave()) event.preventDefault(); }}><span className="as-logo" aria-hidden="true">♪</span></Link>}
-        <MenuBar menus={menus} />
+        <MenuBar menus={simple ? menus.map(menu => ({
+          ...menu, items: menu.items.filter(item => item !== "separator" && showMenuAction(simple, item.id)),
+        })).filter(menu => menu.items.length > 0) : menus} />
       </div>
       <div className="as-head-center">
         {project ? <input ref={titleInput} className="as-title" aria-label={t("Project name")} data-testid="project-title" value={project.title} maxLength={120}
@@ -1591,7 +1606,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
         <ModeSwitch mode={ui.mode} onMode={changeMode} />
         <span className="as-head-prefs"><LangButton /><ThemeButton theme={ui.theme} onTheme={ui.setTheme} /></span>
       </div>
-      <input ref={fileInput} type="file" accept=".json,application/json" hidden data-testid="import-input" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} />
+      {!simple && <input ref={fileInput} type="file" accept=".json,application/json" hidden data-testid="import-input" onChange={event => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void importFile(file); }} />}
     </header>
     {notice && <div className={`as-notice is-${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"} data-testid="studio-notice">
       <span>{notice.text}</span><button type="button" className="as-ghost" aria-label={t("Close")} onClick={() => setNotice(undefined)}>✕</button></div>}
@@ -1619,7 +1634,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       bar={shown?.bar} beat={shown?.beat} idleReadout={!position}
       seconds={score && project && source.current === "project" ? snapshot.tick * durationSeconds(score, project.tempoBpm) / score.durationTicks : 0} totalSeconds={totalSeconds}
       progress={score && source.current === "project" ? Math.min(1, snapshot.tick / score.durationTicks) : 0} onSeek={seek}
-      workstation={{ transpose: project?.transposeSemitones ?? 0, onTranspose: value => edit(current => ({ ...current, transposeSemitones: value })), ...(record ? { record } : {}), onExport: () => setDialog("export") }} />
+      workstation={{ transpose: project?.transposeSemitones ?? 0, onTranspose: value => edit(current => ({ ...current, transposeSemitones: value })), ...(record ? { record } : {}), onExport: simple ? undefined : () => setDialog("export") }} />
     {snapshot.error && source.current === "project" && <p className="as-error as-player-error" role="alert" data-testid="player-error">{snapshot.error}</p>}
     {(dialog === "styles"||dialog==="mySave") && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-styles-title" data-testid="styles-dialog">
       <div className="as-dialog-card as-style-dialog">
@@ -1659,10 +1674,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
           {list.map(item => <li key={item.id} data-project-id={item.id}>
             <span><b>{item.title}</b><small>{item.styleName} · Rev {item.styleRevision} · {new Date(item.updatedAt).toLocaleString("vi-VN")}</small></span>
             <button type="button" className="as-primary" aria-label={`Open ${item.title}`} onClick={() => openProject(item.id)}>{t("Open")}</button>
-            <button type="button" className="as-ghost" aria-label={`Delete ${item.title}`} onClick={() => removeProject(item)}>{t("Delete")}</button>
+            {!simple && <button type="button" className="as-ghost" aria-label={`Delete ${item.title}`} onClick={() => removeProject(item)}>{t("Delete")}</button>}
           </li>)}
         </ul>}
-        {legacyList.length > 0 && <section className="as-legacy" data-testid="legacy-projects">
+        {!simple && legacyList.length > 0 && <section className="as-legacy" data-testid="legacy-projects">
           <h3>{t("Older projects on this device")}</h3>
           <p className="as-hint">{t("Saved before projects were kept per account, so they belong to no account. Copy one into your projects to open it; the original stays here.")}</p>
           <ul className="as-project-list">
@@ -1674,7 +1689,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
         </section>}
       </div>
     </div>}
-    {dialog === "export" && project && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-export-title" data-testid="export-dialog">
+    {!simple && dialog === "export" && project && <div className="as-dialog" role="dialog" aria-modal="true" aria-labelledby="as-export-title" data-testid="export-dialog">
       <div className="as-dialog-card">
         <div className="as-panel-head"><h2 id="as-export-title">{t("Export")}</h2><button type="button" className="as-ghost" aria-label={t("Close")} onClick={() => setDialog(undefined)}>✕</button></div>
         <p className="as-hint">{simple ? t("Exports the backing track with the chords, Sections, tempo and mixer you have now.")

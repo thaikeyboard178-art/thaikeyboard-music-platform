@@ -83,7 +83,9 @@ describe("R20B · 02 backups of the Style Library", () => {
     const source = await populated();
     expect(await checkPersonalIntegrity(source.db)).toEqual([]);
     const file = JSON.parse(JSON.stringify(await exportFullBackup(source.db))) as FullBackupFile;
-    expect(file.counts).toMatchObject({ personal: 2, versions: 3, limits: 1, stars: 1, submissions: 1 });
+    // R22B: one explicit slot grant plus the six rolling-window write receipts.
+    expect(source.db.sqlite.prepare("SELECT count(*) n FROM style_limits WHERE owner LIKE '!r22b/%'").get()?.n).toBe(6);
+    expect(file.counts).toMatchObject({ personal: 2, versions: 3, limits: 7, stars: 1, submissions: 1 });
     const target = fresh();
     const report = await restoreFullBackup(target, file, admin_);
     expect(report.problems).toEqual([]);

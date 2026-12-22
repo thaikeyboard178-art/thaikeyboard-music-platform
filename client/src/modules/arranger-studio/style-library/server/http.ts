@@ -106,7 +106,7 @@ function fail(error: unknown, ports: StyleHttpPorts): Response {
   }
   if (error instanceof HttpStatusError) return reply({ error: error.message, code: "method" } satisfies ErrorDto, error.status, error.headers);
   if (ports.isRequestError(error)) return reply({ error: error.message, code: codeOfStatus(error.status) } satisfies ErrorDto, error.status);
-  console.error("style-library", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+  console.error("style-library", "internal", crypto.randomUUID());
   return reply({ error: "Thư viện Style tạm thời không khả dụng. Dữ liệu chưa được lưu. Hãy thử lại.", code: "unavailable" } satisfies ErrorDto, 503);
 }
 

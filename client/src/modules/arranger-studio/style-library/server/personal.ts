@@ -16,6 +16,10 @@ import { decodeDocument, encodeDocument } from "./codec";
 import { d1Limits, translateD1Error } from "./d1";
 import type { StyleHttpDeps, Identity } from "./http";
 
+// Base64 gzip, including versions retained after a soft delete.
+const byteCount = "(length(payload)/4*3 - CASE WHEN substr(payload,-2)='==' THEN 2 WHEN substr(payload,-1)='=' THEN 1 ELSE 0 END)";
+const usage = "(SELECT COALESCE(sum("+byteCount+"),0) FROM style_versions JOIN style_personal USING(id) WHERE owner=?)";
+const quota = 20*1024*1024;
 const freeSlots = 5;
 type Source =
   | "factory-derived"
@@ -68,15 +72,15 @@ export async function personal(
         ")",
       ...args
     );
-  async function get(id: string, rev?: number, review = false) {
+  async function get(id: string, rev?: number, ticket?: string) {
     const row = await q(
       "SELECT v.*,p.head,p.deleted,c.name categoryName" +
         joins +
         "WHERE p.id=? AND v.rev=COALESCE(?,p.head)" +
-        (review ? "" : " AND p.owner=?"),
+        (ticket ? " AND EXISTS(SELECT 1 FROM style_submissions s WHERE s.ticket=? AND s.id=v.id AND s.rev=v.rev AND s.decision IS NULL)" : " AND p.owner=?"),
       id,
       rev ?? null,
-      ...(review ? [] : [owner])
+      ticket ?? owner
     ).first<Version>();
     if (!row || (!rev && row.deleted)) return missing();
     return row;
@@ -94,7 +98,7 @@ export async function personal(
           path[1]
         ).first<{ id: string; rev: number }>();
         if (!ticket) return missing();
-        const row = await get(ticket.id, ticket.rev, true);
+        const row = await get(ticket.id, ticket.rev, path[1]);
         await checkOrigin(row);
         return toPlaybackDocument(await unpack(row));
       }
@@ -143,6 +147,8 @@ export async function personal(
         ...JSON.parse(r.summary),
         categoryName: r.categoryName,
       })),
+      usedBytes: (await q("SELECT "+usage+" n",owner).first<{n:number}>())!.n,
+      pending: (await q("SELECT s.id,s.rev FROM style_submissions s JOIN style_personal p ON s.id=p.id WHERE p.owner=? AND s.decision IS NULL",owner).all()).results,
       favorites: (
         await q("SELECT id FROM style_stars WHERE owner=?", owner).all<{
           id: string;
@@ -158,6 +164,16 @@ export async function personal(
   if (req.method !== "POST" || (!admin && path[0] !== "personal"))
     return invalid();
   ports.assertWriteContext(req, user);
+  if (!admin) {
+    // Reserved non-member namespace. Atomic sliding window, separate from actual slot overrides.
+    const prefix = "!r22b/" + await sha256Hex(owner) + "/";
+    const now = Date.now();
+    const [,permit] = await db.batch([
+      q("DELETE FROM style_limits WHERE owner GLOB ? AND slots<=?",prefix+"*",now-600000),
+      q("INSERT INTO style_limits(owner,slots) SELECT ?,? WHERE (SELECT count(*) FROM style_limits WHERE owner GLOB ?)<60 RETURNING owner",prefix+uid(),now,prefix+"*")
+    ]);
+    if (!permit.results?.length) throw new CatalogError("rate","Tối đa 60 lần ghi trong 10 phút. / Limit of 60 writes per 10 minutes.");
+  }
   const b = await ports.readBody(req, 262144);
   const action = b.action;
   const id = String(b.id ?? "");
@@ -178,7 +194,7 @@ export async function personal(
       return { ok: true };
     }
     if (action !== "accept") return invalid();
-    const row = await get(ticket.id, ticket.rev, true);
+    const row = await get(ticket.id, ticket.rev, id);
     await checkOrigin(row);
     const draft = await store.acceptSubmission(
       {
@@ -215,6 +231,10 @@ export async function personal(
   const parent = id.startsWith("my_") ? await get(id, rev) : undefined;
   const current =
     "EXISTS(SELECT 1 FROM style_personal WHERE owner=? AND id=? AND head=? AND deleted=0)";
+  if(action==="withdraw"){
+    if(!parent || !await q("UPDATE style_submissions SET decision='withdrawn' WHERE id=? AND rev=? AND decision IS NULL AND EXISTS(SELECT 1 FROM style_personal WHERE id=? AND owner=?) RETURNING ticket",id,rev,id,owner).first()) return missing();
+    return {ok:true};
+  }
   if (action === "delete") {
     if (!parent) return missing();
     try {
@@ -225,6 +245,7 @@ export async function personal(
           owner,
           id
         ),
+        q("UPDATE style_submissions SET decision='withdrawn' WHERE id=? AND decision IS NULL",id),
         q("DELETE FROM style_stars WHERE owner=? AND id=?", owner, id),
       ]);
     } catch (e) {
@@ -367,6 +388,15 @@ export async function personal(
   const available =
     "(SELECT COUNT(*) FROM style_personal WHERE owner=? AND deleted=0)<" +
     slots;
+  const pins = JSON.stringify(Array.isArray(b.protectedRevisions) ? b.protectedRevisions.filter(Number.isSafeInteger) : []);
+  const victim = "SELECT v.rev FROM style_versions v WHERE v.id=? AND v.rev<>? AND NOT EXISTS(SELECT 1 FROM style_submissions s WHERE s.id=v.id AND s.rev=v.rev) AND v.rev NOT IN (SELECT value FROM json_each(?)) ORDER BY v.rev LIMIT 1";
+  const count = "(SELECT count(*) FROM style_versions WHERE id=?)";
+  const bytes = "("+usage+"+? - CASE WHEN "+count+">=50 THEN COALESCE((SELECT "+byteCount+" FROM style_versions WHERE id=? AND rev=("+victim+")),0) ELSE 0 END)";
+  async function checkQuota(){
+    const n = await q("SELECT "+bytes+" n",owner,atob(encoded.b64).length,target,target,target,rev,pins).first<{n:number}>();
+    if(n && n.n>quota) throw new CatalogError("too-large","Vượt 20 MiB. Dọn Style không dùng. Bản xóa mềm vẫn tính. / Over 20 MiB. Clear unused Styles. Soft-deleted revisions still count.");
+  }
+  await checkQuota();
   try {
     await db.batch([
       guard(
@@ -377,6 +407,8 @@ export async function personal(
       ...(update
         ? [
             guard(current, owner, id, rev),
+            q("DELETE FROM style_versions WHERE id=? AND "+count+">=50 AND rev=("+victim+")",id,id,id,rev,pins),
+            guard(count+"<50",id),
             q(
               "UPDATE style_personal SET head=? WHERE id=? AND owner=?",
               next,
@@ -403,8 +435,10 @@ export async function personal(
         encoded.b64,
         Date.now()
       ),
+      guard(usage+"<=?",owner,quota),
     ]);
   } catch (e) {
+    await checkQuota();
     if (
       !update &&
       !(

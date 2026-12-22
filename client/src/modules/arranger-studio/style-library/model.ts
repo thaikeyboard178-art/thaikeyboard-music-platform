@@ -286,7 +286,7 @@ export function publicationStatus(record: StyleRecord): PublicationStatus {
 }
 
 export type CatalogErrorCode = "not-found" | "conflict" | "invalid" | "immutable" | "blocked" | "revoked" | "unauthenticated" | "forbidden" |
-  "precondition" | "too-large" | "unavailable";
+  "precondition" | "rate" | "too-large" | "unavailable";
 
 export class CatalogError extends Error {
   constructor(readonly code: CatalogErrorCode, message: string, readonly issues: readonly string[] = []) {

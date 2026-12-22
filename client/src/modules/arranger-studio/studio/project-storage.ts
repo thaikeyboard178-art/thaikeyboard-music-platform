@@ -1,3 +1,4 @@
+import { checkPcmSize } from "./live-mode";
 /**
  * MT-05V2.R07 · Where a student's projects are kept.
  *
@@ -238,6 +239,7 @@ export async function readProjectFileWithAssets(text: string, newId: string, now
   const project = readProjectFile(text, newId, now);
   const remap = new Map<string,string>();
   const raw = (JSON.parse(text) as { assets?: Record<string, FileAsset> }).assets ?? {};
+  checkPcmSize(raw);
   const missing: string[] = [];
   for (const id of usedAssets(project.clips)) {
     const asset = raw[id];

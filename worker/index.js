@@ -1,3 +1,5 @@
+import { opsBackup } from "./ops-backup.js";
+import { arrangerStagingAsset } from "./arranger-staging-assets.js";
 import { handleScored } from "./scored.js";
 import { adminPageStatus, handleAdmin } from "./admin.js";
 import { handleMember } from "./member.js";
@@ -22,6 +24,9 @@ let rhythmLevelsMigrated = false;
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname === "/__ops/d1-export") return opsBackup(request, env);
+    const stagedAsset = await arrangerStagingAsset(request, env.ARRANGER_ASSETS, pathname);
+    if (stagedAsset) return stagedAsset;
     // Arranger Studio Style Library (R04). Matched before the generic /api/admin handler and before unrelated data migrations.
     if (isStylePath(pathname)) return handleStyles(request, env);
     if (env.DB && !rhythmLevelsMigrated && (

@@ -34,7 +34,7 @@ for (const lang of ["en", "vi"] as const) {
     expect(new Set([...text, t("Cut"), t("Delete")]).size).toBe(8);
     if (lang === "vi") {
       expect(t("Cut")).toBe("Cắt");
-      expect(tag("re-splitTool")).toContain('data-tip-body="tách clip tại vị trí bấm"');
+      expect(tag("re-splitTool")).toContain('data-tip-body="Tách clip tại vị trí bấm."');
     }
     for (const name of ["select", "range", "split", "glue", "erase", "draw"]) {
       const btn = tag("re-" + name + "Tool");

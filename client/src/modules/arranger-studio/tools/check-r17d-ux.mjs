@@ -719,6 +719,10 @@ try {
     assert.ok(geo.save.h === geo.mode.h || Math.abs(geo.save.h - geo.mode.h) <= 2, `${label}: Save and mode switch are the same height ${geo.save.h} ${geo.mode.h}`);
     // every menu: fully inside the viewport and on top
     for (const menuId of ["file", "edit", "view", "tools", "help"]) {
+      if (menuId === "tools" && (await H.getByTestId("mode-simple-ui").getAttribute("aria-pressed")) === "true") {
+        assert.equal(await H.getByTestId("menu-tools").count(), 0, "R22B hides Studio-only tools");
+        continue;
+      }
       await H.getByTestId(`menu-${menuId}`).click({ timeout: 8000 }).catch(error => { throw new Error(`${label}: menu ${menuId} cannot be clicked (covered?) ${error.message.split("\n")[0]}`); });
       const list = H.getByTestId(`menu-list-${menuId}`);
       await list.waitFor();

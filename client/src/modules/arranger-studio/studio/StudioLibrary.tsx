@@ -8,6 +8,8 @@ type Shelf = {
   styles: Entry[];
   favorites: string[];
   limit: number;
+  usedBytes: number;
+  pending: {id:string; rev:number}[];
   categories: { id: string; name: string }[];
 };
 import { useCallback, useEffect, useState } from "react";
@@ -18,6 +20,8 @@ import type { UserCatalogStore } from "../style-library/store";
 import { describeError } from "../style-manager/catalog-instance";
 
 export interface StudioLibraryProps {
+  live?: boolean;
+  protectedRevisions?: (id:string)=>number[];
   project?: StudioProject;
   saveCurrent?: boolean;
   browse?: () => void;
@@ -36,6 +40,8 @@ export interface StudioLibraryProps {
  * rights text, no mapping. Same data and API as the User Style Library of the Style Manager.
  */
 export function StudioLibrary({
+  live,
+  protectedRevisions,
   catalog,
   project,
   saveCurrent,
@@ -47,7 +53,7 @@ export function StudioLibrary({
   onChoose,
 }: StudioLibraryProps) {
   const vi = useLang() === "vi";
-  const cloud = catalog instanceof HttpCatalogStore ? catalog : null;
+  const cloud = !live && catalog instanceof HttpCatalogStore ? catalog : null;
   const [tab, setTab] = useState(0),
     [bpm, setBpm] = useState(""),
     [meter, setMeter] = useState("");
@@ -183,8 +189,8 @@ export function StudioLibrary({
           revision +
           " — " +
           (vi
-            ? "Tôi có quyền gửi và cho phép THAIKEYBOARD nghe, chỉnh sửa và xuất bản bản sao phiên bản này trong thư viện Factory. Bản cá nhân vẫn riêng tư."
-            : "I have permission to submit and authorize THAIKEYBOARD to review, edit and publish a copy of this revision in the Factory library. My personal copy remains private.")
+            ? "Admin sẽ mở và nghe đúng phiên bản này để duyệt. Các phiên bản khác vẫn riêng tư. Tôi có quyền gửi và cho phép THAIKEYBOARD nghe, chỉnh sửa và xuất bản bản sao phiên bản này trong thư viện Factory. Bản cá nhân vẫn riêng tư."
+            : "An admin can open and listen to this exact revision for review. Other revisions stay private. I have permission to submit and authorize THAIKEYBOARD to review, edit and publish a copy of this revision in the Factory library. My personal copy remains private.")
       )
     )
       return;
@@ -198,9 +204,10 @@ export function StudioLibrary({
         return;
       }
       await cloud.personal({
-        action,
+        action: action.split(":")[0],
+        protectedRevisions: action === "rename" ? protectedRevisions?.(id) : undefined,
         id,
-        revision,
+        revision: Number(action.split(":")[1]) || revision,
         name,
         value: !fav(id),
         consent: action === "submit" ? "publish-v1" : undefined,
@@ -220,6 +227,7 @@ export function StudioLibrary({
     return (
       <div className="as-library">
         <PersonalForm
+          protectedRevisions={protectedRevisions}
           source={editing}
           catalog={cloud}
           categories={shelf.categories}
@@ -261,7 +269,7 @@ export function StudioLibrary({
           ))}
           {shelf && (
             <small>
-              {mine.length} / {shelf.limit} Styles
+              {mine.length} / {shelf.limit} Styles · {(shelf.usedBytes / 1048576).toFixed(2)} / 20 MiB
             </small>
           )}
         </div>
@@ -399,7 +407,7 @@ export function StudioLibrary({
                   {currentStyleId === style.styleId ? "Current" : "Load"}
                 </button>
               </div>
-              {style.source && (
+              {cloud && style.source && (
                 <div className="r20-actions">
                   {[
                     ["rename", "Rename", "Đổi tên"],
@@ -407,6 +415,8 @@ export function StudioLibrary({
                     ["duplicate", "Duplicate", "Nhân bản"],
                     ["delete", "Delete", "Xóa"],
                     ["submit", "Submit to THAIKEYBOARD", "Gửi THAIKEYBOARD"],
+                    ...(shelf?.pending ?? []).filter(p => p.id === style.styleId).map(p =>
+                      ["withdraw:" + p.rev, "Withdraw r" + p.rev, "Rút bản " + p.rev]),
                   ].map(([action, en, vn]) => (
                     <button
                       key={action}

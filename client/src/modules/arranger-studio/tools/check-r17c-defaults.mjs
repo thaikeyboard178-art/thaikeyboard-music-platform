@@ -398,7 +398,14 @@ try {
   await B.page.getByTestId("mode-simple-ui").click();
   await B.page.getByTestId("count-in").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "song", countIn: "1" });
-  const simple1 = await snapshot(B.page);
+  // R22B: read local Save on an independent fresh project. Saving B would mark it touched before step 4.
+  const twin = await actor(browserB,"member","simple-local",{width:1440,height:900});
+  await openStudio(twin); await refreshStudioLibrary(twin.page); await chooseStyle(twin.page,style.name);
+  await twin.page.getByTestId("mode-simple-ui").click();
+  const simple1 = await savedNow(twin.page);
+  assert.deepEqual(await controls(twin.page),await controls(B.page));
+  assert.equal(await songBars(twin.page),await songBars(B.page));
+  await twin.page.context().close();
   assert.deepEqual(shape(simple1), simpleShape);
   assert.equal(simple1.loop.mode, "song");
   assert.equal(simple1.countInBars, 1);
@@ -520,7 +527,7 @@ try {
   await B.page.getByTestId("mode-simple-ui").click(); // the confirmation dialog is answered "yes" by watch()
   await B.page.getByTestId("count-in").waitFor();
   assert.deepEqual(await controls(B.page), { loop: "song", countIn: "1" }, "Simple opens a practice copy with the Simple defaults");
-  assert.deepEqual(shape(await snapshot(B.page)), ["main-a:3", "fill-a", "main-b:3", "fill-b"], "the practice copy is the 8-bar Simple pattern without Intro/Outro");
+  assert.deepEqual(shape(await savedNow(B.page)), ["main-a:3", "fill-a", "main-b:3", "fill-b"], "the practice copy is the 8-bar Simple pattern without Intro/Outro");
   assert.deepEqual((await stored(B.page)).find(project => project.id === savedDefault.id), savedDefault, "the saved Studio original is untouched in storage");
   await B.page.getByTestId("mode-studio-ui").click();
   await B.page.getByTestId("loop-mode").waitFor();

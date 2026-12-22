@@ -420,7 +420,8 @@ try {
   assert(await simpleTab.isVisible());
   assert.equal(await simpleTab.evaluate(el => getComputedStyle(el).writingMode), "vertical-rl");
   assert.equal(await simpleTab.getAttribute("aria-expanded"), "false");
-  for (const id of ["lane-chords", "tempo", "transpose-value", "pause", "transport-export"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
+  for (const id of ["lane-chords", "tempo", "transpose-value", "pause"]) assert(await B.page.getByTestId(id).first().isVisible(), `${id} stays in Simple Mode`);
+  assert.equal(await B.page.getByTestId("transport-export").count(), 0, "R22B: export belongs to Studio");
   const blocksBefore = await B.page.locator('[data-testid="timeline-strip"] [data-block]').count();
   const addId = (await B.page.locator('[data-testid^="add-"]').first().getAttribute("data-testid"));
   await B.page.getByTestId(addId).click();
@@ -434,7 +435,7 @@ try {
   assert(await B.page.locator(".as-master input[type=range]").isVisible(), "Simple includes the Master fader");
   assert((await studioStrips(B.page).count()) >= 3, "Simple Mixer shows the Style's real tracks");
   await shot(B.page, "r17-02-simple-light");
-  check("Simple Mode: Available Sections buttons add a Section to the Timeline, chords, tempo, transpose and export in reach, Arranger Mixer in the right panel", `${addId}: ${blocksBefore} → ${blocksBefore + 1} blocks`);
+  check("Simple Mode: Available Sections buttons add a Section to the Timeline, chords, tempo, transpose in reach, export hidden, Arranger Mixer in the right panel", `${addId}: ${blocksBefore} → ${blocksBefore + 1} blocks`);
   await B.page.getByTestId("toggle-mixer").click();
   await stop(B.page);
   await B.page.getByTestId("mode-studio-ui").click();

@@ -41,7 +41,7 @@ export interface TransportBarProps {
     readonly onTranspose: (semitones: number) => void;
     /** The one Record button (Studio only). Undefined in Simple Mode: no recording tools there. */
     readonly record?: RecordButton;
-    readonly onExport: () => void;
+    readonly onExport?: () => void;
   };
 }
 
@@ -129,7 +129,7 @@ export function TransportBar(props: TransportBarProps) {
             <div className="as-rec-pair"><RecButton data={ws.record} testId="record" label={t("Record")} /></div></div>}
         </fieldset>}
       </section>
-      <section className="as-frame as-frame-right" aria-label={t("Loop, Metronome, Count-in, Export")} data-testid="frame-right">
+      <section className="as-frame as-frame-right" aria-label={ws?.onExport ? t("Loop, Metronome, Count-in, Export") : t("Loop")} data-testid="frame-right">
         <fieldset className="as-settings" disabled={!props.hasProject}>
           <div className="as-tgroup as-tg-play"><span className="as-tlabel">{t("Loop")}</span>
             <select aria-label={t("Loop mode")} data-testid="loop-mode" data-tip-keys={keyLabel("loop") || undefined} value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
@@ -141,7 +141,7 @@ export function TransportBar(props: TransportBarProps) {
             <select aria-label={t("Count-in")} data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
               <option value={0}>{t("Off")}</option><option value={1}>{t("1 bar")}</option><option value={2}>{t("2 bars")}</option></select></div>
         </fieldset>
-        {ws && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
+        {ws?.onExport && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
           <div className="as-tgroup as-tg-export"><span className="as-tlabel">{t("Export")}</span>
             <button type="button" data-testid="transport-export" data-tip-always="true" data-tip={t("Export")} data-tip-body={t("Opens the dialog to export audio (WAV / MP3), MIDI or the project file.")} data-tip-off={t("Load a Style first.")} aria-label={t("Export audio or MIDI")} onClick={ws.onExport}><span aria-hidden="true">⤓</span></button></div>
         </fieldset>}
