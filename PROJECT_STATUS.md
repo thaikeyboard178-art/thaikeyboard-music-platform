@@ -377,3 +377,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - R22 Gate 1 · Kiểm df7922d, chưa sẵn sàng production. Cần khôi phục toàn bộ D1 thật, xác minh R2 và chốt quyền bản gửi duyệt. R23 khả thi có điều kiện. Xem docs/arranger-studio/audits/MT-05V2-R22-GATE1.md.
 
 - R22B · 22/12/2026 · GitHub d7aceea, Sites staging V28 12dc9c7. Simple live, quyền duyệt và giới hạn Personal. Khôi phục cách ly khớp 18 bảng ứng dụng + 1 bảng migration, đã tắt ops và xóa bản thử. Chờ nghiệm thu, production V42 giữ nguyên.
+- R22C · 23/12/2026 · 227ddbb, Sites staging V29 f7a4ed0. Chromium và WebKit 24/24 mỗi bên, D1 đối chiếu đạt trong phạm vi snapshot. Chờ nghiệm thu trên iPhone và tài khoản thật.
