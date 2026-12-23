@@ -16,6 +16,7 @@ Chỉ làm Module 5 (`client/src/modules/arranger-studio/`, `docs/arranger-studi
 ## Quyết định dữ liệu của chủ dự án (R20B, 17/12/2026)
 - 22/12/2026 · Simple chỉ chơi live, chọn Style, hợp âm Global, sắp xếp Section, Mixer đệm (âm lượng, Mute và Solo), lưu/mở cục bộ. Ẩn và khóa các đường thu, chỉnh sửa khác, nhập/xuất, AI và quản lý Style cá nhân. Chuyển chế độ giữ bản thu Studio. Chưa phân gói server.
 - 22/12/2026 · Ngoại lệ duyệt nội dung riêng. Admin chỉ nghe đúng revision chủ động gửi khi ticket còn chờ. Rút hoặc từ chối đóng quyền. Chấp nhận tạo Draft Factory. Backup toàn D1 chỉ qua công cụ vận hành theo OPS-D1-BACKUP.md.
+- 23/12/2026 · Học viên sửa nốt trong Personal Style của mình ở Studio (Mức 1). Không thêm/bớt track, Section, đổi số ô hay nhịp.
 - Máy ở lớp dùng chung → Project và bản thu cục bộ tách theo tài khoản; dữ liệu cũ chưa gắn tài khoản chỉ được người dùng tự chép, không tự gán chủ, không xóa.
 - Nội dung của học viên để học viên dùng: Admin không tải được Personal Style của học viên. Backup trên web Admin chỉ là kho Factory; bản sao lưu toàn hệ thống theo OPS-D1-BACKUP.md (style-full-backup chỉ gồm các bảng Style).
 - Yêu cầu "bản thu audio phải được Admin xem xét" đã ghi nhận, chưa có đặc tả, chưa làm.
@@ -36,11 +37,12 @@ Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Khôn
 ## Tệp đóng gói
 Bundle, ZIP, log và bản nghe phải được tạo ngoài working tree (ví dụ scratchpad). Trước `git add` luôn xem `git status`; không dùng `git add -A` khi có tệp lạ. Không đưa tệp nhị phân lớn vào Git khi chưa được duyệt.
 
-## Kiểm thử baseline (hiện hành, sau R22B)
-- **Vitest:** Module 5 = **756 pass + 3 bỏ qua**; toàn bộ = **2.353 pass + 3 bỏ qua**. Python 12. Sites smoke (`pnpm test:sites`) 5. `tsc --noEmit` sạch.
+## Kiểm thử baseline (hiện hành, sau R24)
+- **Vitest:** Module 5 = **777 pass + 3 bỏ qua**; toàn bộ = **2.374 pass + 3 bỏ qua**. Python 12. Sites smoke (`pnpm test:sites`) 5. `tsc --noEmit` sạch.
 - **Chromium, thuộc baseline** (số bước PASS; mỗi script là một lượt chạy trọn vẹn):
   - Studio / workspace: `check-r07-studio` 30 · `check-r08-integration` 10 · `check-r13-simple` 17 · `check-r17-ui` 14 · `check-r17b-ux` 14 · `check-r17c-defaults` 9 · `check-r17d-ux` 25 · `check-r18b-workflow` 22.
   - R20M–O: `check-r20m-harmony`, `check-r20m1-long`, `check-r20n-ui`, `check-r20n1-transport`, `check-r20o-toolbar` (8 cặp ngôn ngữ và kích thước), `check-r22b-simple` (EN và VI, 667×375 và 1920×1080). R22C: chạy `check-r22c-layout` bằng Chromium rồi WebKit (R22C_WEBKIT=1), mỗi engine 24 ca EN/VI, Simple/Studio, 667–1920 px.
+  - R24: `check-r24-personal-edit` 22 (Chromium; WebKit do Codex chạy với `R22C_WEBKIT=1`). Các script Style Editor Admin (`check-r16d/e/f`) cần Lab dev server cổng 4186.
   - Thu âm nhiều track (thiết bị MIDI/micro **giả lập**, chưa thử phần cứng): `check-r18-multitrack` **38**, và bản `ARRANGER_TEST_PERSONAL=1` **39**.
   - Lưu trữ R20B: `check-r20b-storage` 5 · `check-r20b-studio` 7.
   - AI / Style Editor: `check-r16-ai` 10 · `check-r16d-editor` 12 · `check-r16e-lab-editor` 11 · `check-r16f-midi-editor` 29.

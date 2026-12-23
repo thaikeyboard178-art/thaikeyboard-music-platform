@@ -48,6 +48,7 @@ import {
 } from "./project";
 import { DeviceProjectStore, localNamespace, projectFileName, projectFileWithAssets, readProjectFileWithAssets, storageNotice, type ProjectStore, type ProjectSummary } from "./project-storage";
 import { StudioLibrary } from "./StudioLibrary";
+import { usePersonalEdit, type SavedRevision } from "./personal-edit";
 import { collectTakes, DeviceTakeStore, MemoryTakeStore, takeDatabaseName, takeGraceMs, type TakeStore } from "./take-storage";
 import { LiveTakeRegistry, registryRefreshMs } from "./take-registry";
 import { StudioMixer } from "./StudioMixer";
@@ -173,6 +174,10 @@ const formatLabel: Record<AudioFormat, string> = { wav: "WAV", mp3: "MP3" };
 const exportName: Record<WavPart, string> = { accompaniment: "backing track", all: "mixdown (everything you hear)" };
 const zoomStep = 1.25;
 
+function editorChordsOf(project: { readonly globalProgression: Parameters<typeof barsToText>[0]; readonly transposeSemitones: number } | null | undefined): string {
+  if (!project) return "";
+  return barsToText(project.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord, symbol: heardSymbol(chord.symbol, project.transposeSemitones) })) })));
+}
 export function ArrangerStudio({ catalog, projects: projectStore, who, account, homeHref }: ArrangerStudioProps) {
   const [namespace] = useState(() => account ? localNamespace(account) : undefined);
   const [projects] = useState<ProjectStore>(() => projectStore ?? new DeviceProjectStore(window.localStorage, namespace));
@@ -206,6 +211,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const [busy, setBusy] = useState("");
   const [audioFormat, setAudioFormat] = useState<AudioFormat>("wav");
   const [mixerByMode, setMixerByMode] = useState(() => ({ simple: storedMixer("simple"), studio: storedMixer("studio") }));
+  /** R24 · set only by "Edit as My Style": the new Personal Style then opens in note-edit mode. The menu item "Save as My Style" keeps the old behaviour. */
+  const editAfterCreate = useRef(false);
   const [dialog, setDialog] = useState<"open" | "export" | "help" | "styles" | "mySave" | "keys" | "prefs" | "midi">();
   const titleInput = useRef<HTMLInputElement>(null);
   const [list, setList] = useState<ProjectSummary[]>([]);
@@ -253,11 +260,20 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const [hearOriginal, setHearOriginal] = useState(false);
   const savedVariant = useMemo(() => baseDocument ? resolveVariant(baseDocument.style, project?.variant) : { status: "none" as const }, [baseDocument, project?.variant]);
   const candidateStyle = useMemo(() => candidate && baseDocument ? resolveVariant(baseDocument.style, candidate.proposal) : undefined, [candidate, baseDocument]);
+  // R24 · A student's own Personal Style can be edited note by note here (Level 1). The draft lives only in memory; while editing,
+  // it is what the Studio plays. Saving makes a new revision on the server and the project moves to it.
+  const studioProtectedRevisions = (id: string) => [...projects.list().map(x => projects.load(x.id)), project].flatMap(p => p?.style.styleId === id ? [p.style.revision] : []);
+  const personalEdit = usePersonalEdit({
+    catalog, baseDocument, styleId: project?.style.styleId, revision: project?.style.revision, chords: editorChordsOf(project), tempoBpm: project?.tempoBpm ?? 100,
+    blocked: candidate || savedVariant.status !== "none" ? t("Turn off the AI variant first: notes cannot be edited on an AI variant.") : undefined,
+    protectedRevisions: studioProtectedRevisions, onSaved: saved => adoptSavedRevision(saved),
+  });
   const document = useMemo((): PlaybackDocument | undefined => {
     if (!baseDocument) return undefined;
+    if (personalEdit.draft) return { ...baseDocument, style: personalEdit.draft };
     if (candidate) return hearOriginal || candidateStyle?.status !== "active" ? baseDocument : { ...baseDocument, style: candidateStyle.style };
     return savedVariant.status === "active" ? { ...baseDocument, style: savedVariant.style } : baseDocument;
-  }, [baseDocument, candidate, candidateStyle, hearOriginal, savedVariant]);
+  }, [baseDocument, candidate, candidateStyle, hearOriginal, savedVariant, personalEdit.draft]);
   const dirty = !!project && keyOf(project) !== savedKey;
   // R20M · an old project that still keeps its chords per Section moves, in memory, to the one harmony mode as soon as its Style is loaded
   // (the Style tells which bars play). Undo/Redo steps move with it. This is not an edit: it adds no step and does not make the project
@@ -430,11 +446,11 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     if (snapshot.phase === "stopped" && source.current === "preview") setPreview(undefined);
   }, [snapshot.phase]);
   useEffect(() => {
-    if (!dirty) return undefined;
+    if (!dirty && !personalEdit.dirty) return undefined;
     const guard = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", guard);
     return () => window.removeEventListener("beforeunload", guard);
-  }, [dirty]);
+  }, [dirty, personalEdit.dirty]);
 
   // ---- editing -------------------------------------------------------------------------------------------------------------
   // The id of a project that was just created and not edited since: only such a project follows the Simple/Studio starting point.
@@ -930,7 +946,8 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     if (result.error !== undefined) throw new Error(result.error);
     return { ...next, sections: result.sections, loop: next.loop.mode === "section" ? { mode: "song" } : next.loop };
   }
-  async function chooseStyle(summary: PublishedSummary) {
+  async function chooseStyle(summary: PublishedSummary, silent = false) {
+    if (!silent && project && personalEdit.dirty && !window.confirm(t("Unsaved note changes will be lost. Continue?"))) return;
     try {
       const published = await catalog.getPublished(summary.styleId);
       const choice: PublishedChoice = { styleId: published.styleId, revision: published.revision, categoryName: published.categoryName, contentHash: published.contentHash, document: published.document };
@@ -948,7 +965,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
         const question = project.style.styleId === published.styleId
           ? t("Move the project to revision {revision} of the Style “{name}”? Chords, structure and mixer are kept.", { revision: published.revision, name: published.document.meta.name })
           : t("Change the project's Style to “{name}”?", { name: published.document.meta.name }) + " " + (sameMeter ? t("Chords and structure are kept; the mixer goes back to the new Style's mix.") : t("The new Style has another time signature: chords and structure follow the new Style."));
-        if (!window.confirm(question)) return;
+        if (!silent && !window.confirm(question)) return;
         stopPreview();
         stop();
         const next = switchStyle(project, choice, nowIso());
@@ -960,6 +977,21 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     } catch (error) {
       setNotice({ kind: "error", text: describeError(error).message });
     }
+  }
+  /** R24 · A new revision of the student's own Style was saved: the project moves to it (like "Use latest revision", without asking). */
+  async function adoptSavedRevision(saved: SavedRevision) {
+    if (!project) return;
+    const published = await catalog.getPublished(saved.styleId);
+    stop();
+    const next = switchStyle(project, { styleId: published.styleId, revision: published.revision, categoryName: published.categoryName, contentHash: published.contentHash, document: published.document }, nowIso());
+    setProject(next);
+    setNotice({ kind: "ok", text: t("Saved version r{revision} of your Style. Press Save to keep the project on it.", { revision: published.revision }) });
+  }
+  /** R24 · "Edit as My Style": the copy was made, the project moves to it and note editing opens. */
+  async function personalCreated(styleId: string) {
+    editAfterCreate.current = false;
+    personalEdit.startFor(styleId);
+    await chooseStyle({ styleId } as PublishedSummary, true);
   }
   async function useNewestRevision() {
     if (!project) return;
@@ -975,7 +1007,12 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }
 
   // ---- projects --------------------------------------------------------------------------------------------------------------
-  const confirmLeave = () => !dirty || window.confirm(t("The current project has unsaved changes. Discard them?"));
+  const confirmLeave = () => {
+    if (personalEdit.dirty && !window.confirm(t("Unsaved note changes will be lost. Continue?"))) return false;
+    if (dirty && !window.confirm(t("The current project has unsaved changes. Discard them?"))) return false;
+    if (personalEdit.dirty) personalEdit.drop();
+    return true;
+  };
   function save(copy = false) {
     if (!project) return;
     try {
@@ -1159,7 +1196,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   }
 
   // ---- panels ----------------------------------------------------------------------------------------------------------------
-  const libraryPanel = <StudioLibrary protectedRevisions={id => [...projects.list().map(x => projects.load(x.id)), project].flatMap(p => p?.style.styleId === id ? [p.style.revision] : [])} live={simpleMode} catalog={catalog} project={project??undefined} saveCurrent={dialog==="mySave"} browse={()=>setDialog("styles")} currentStyleId={project?.style.styleId} previewing={preview && busyPlayer ? preview.styleId : undefined}
+  const libraryPanel = <StudioLibrary protectedRevisions={studioProtectedRevisions} onCreated={editAfterCreate.current ? id => void personalCreated(id) : undefined} live={simpleMode} catalog={catalog} project={project??undefined} saveCurrent={dialog==="mySave"} browse={()=>setDialog("styles")} currentStyleId={project?.style.styleId} previewing={preview && busyPlayer ? preview.styleId : undefined}
     onPreview={summary => void previewStyle(summary)} onStopPreview={stopPreview} onChoose={summary => void chooseStyle(summary)} />;
 
   const simple = ui.mode === "simple";
@@ -1303,7 +1340,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     tick:snapshot.tick,snapOn,locked:!!rec,edit:editTracks,select:id=>{setSelectedClip(id);if(id)setChordSel(undefined)},selectTrack:setSelectedTrack,
     sample:c=>clipSamples.get(c.id),
     audition:(key,v)=>{if(selectedRec?.instrumentId)void listenSound(selectedRec.id,selectedRec.instrumentId,key,v)},seek:seekTick,
-    undo:history.past.length&&!rec?()=>goHistory(false):undefined,redo:history.future.length&&!rec?()=>goHistory(true):undefined,toggleSnap:()=>setSnapOn(!snapOn)
+    undo:personalEdit.on?(personalEdit.canUndo&&!rec?personalEdit.undo:undefined):history.past.length&&!rec?()=>goHistory(false):undefined,redo:personalEdit.on?(personalEdit.canRedo&&!rec?personalEdit.redo:undefined):history.future.length&&!rec?()=>goHistory(true):undefined,toggleSnap:()=>setSnapOn(!snapOn)
   })
   // R20B · tells the other open tabs of this account which recordings this tab holds (refreshed while open, cleared on close).
   const heldKey = [...new Set(heldTakes())].sort().join("|");
@@ -1346,6 +1383,10 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   /** Changing mode never rewrites a project; only a brand-new, untouched one moves to the other mode's starting point. */
   function changeMode(mode: "simple" | "studio") {
     if (mode === ui.mode || rec || busy) return;
+    if (mode === "simple" && personalEdit.on) {
+      if (personalEdit.dirty && !window.confirm(t("Unsaved note changes will be lost. Continue?"))) return;
+      personalEdit.drop();
+    }
     if (mode === "simple" && busyPlayer && trackSet.clips.length) stop();
     setSectionIssue(undefined);
     const original = studioReturn.current;
@@ -1386,10 +1427,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     }
     ui.setMode(mode);
   }
-  const editorChords = useMemo(() => {
-    if (!project) return "";
-    return barsToText(project.globalProgression.map(bar => ({ chords: bar.chords.map(chord => ({ ...chord, symbol: heardSymbol(chord.symbol, project.transposeSemitones) })) })));
-  }, [project]);
+  const editorChords = useMemo(() => editorChordsOf(project), [project]);
   const playingType = position ? timeline.find(entry => entry.section.id === position.sectionId)?.section.type : undefined;
   const editorPlay = (type: StudioSectionType) => {
     const entry = timeline.find(item => item.section.type === type);
@@ -1399,7 +1437,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const studioEditorOpen = ui.mode === "studio" && workTab === "editor";
   const editorPane = project && document && studioEditorOpen ? <EditorPane playback={document} styleId={project.style.styleId} chords={editorChords} tempoBpm={project.tempoBpm}
     busy={snapshot.phase === "loading"} instrumentName={id => instrumentLabels[id] ?? id} section={playingType ?? timeline.find(entry => entry.section.id === selected)?.section.type}
-    playing={score && source.current === "project" && snapshot.phase !== "stopped" ? { score, tick: snapshot.tick } : undefined} onPlaySection={editorPlay} onStop={stop} /> : null;
+    playing={score && source.current === "project" && snapshot.phase !== "stopped" ? { score, tick: snapshot.tick } : undefined} onPlaySection={editorPlay} onStop={stop} personalEdit={personalEdit} styleRevision={project.style.revision} recording={!!rec} onEditAsMine={() => { editAfterCreate.current = true; setDialog("mySave"); }} /> : null;
   /** Tools ▸ MIDI Setup / Audio Setup: selects (or creates) a track of that kind and opens its Inspector, where the device is chosen. */
   const openDeviceSetup = (kind: "midi" | "audio") => {
     if (!project) return;
@@ -1503,7 +1541,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       { id: "save", label: "Save Project", testId: "menu-save-project", onSelect: () => save(), keys: keyLabel("save"), disabled: !project || !document, off: needProject, tip: "Lưu dự án vào thiết bị này." },
       { id: "saveas", label: "Save Project As…", testId: "save-copy", onSelect: () => save(true), disabled: !project || !document, off: needProject, tip: "Lưu thành một bản sao mới, giữ nguyên bản hiện có." },
       "separator",
-      { id: "savepersonal", label: lang==="vi"?"Lưu vào Style của tôi…":"Save as My Style…", testId:"save-my-style", disabled: !project||!document||!!candidate||savedVariant.status==="invalid", onSelect:()=>setDialog("mySave"),tip:"Lưu Style, âm sắc và mix, không lưu bản thu hoặc hợp âm." },
+      { id: "savepersonal", label: lang==="vi"?"Lưu vào Style của tôi…":"Save as My Style…", testId:"save-my-style", disabled: !project||!document||!!candidate||savedVariant.status==="invalid", onSelect:()=>{ editAfterCreate.current = false; setDialog("mySave"); },tip:"Lưu Style, âm sắc và mix, không lưu bản thu hoặc hợp âm." },
       { id: "loadstyle", label: "Load Style…", testId: "menu-load-style", onSelect: () => setDialog("styles"), tip: "Mở thư viện Style để tìm, nghe thử và chọn Style. Hòa âm, cấu trúc, mixer và bản thu của dự án được giữ." },
       "separator",
       { id: "import", label: "Import Project…", testId: "import-file", onSelect: () => fileInput.current?.click(), tip: "Mở tệp dự án (.tkarranger.json) đã xuất trước đó." },
@@ -1543,7 +1581,7 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
     ] },
     { id: "tools", label: "Tools", items: [
       { id: "midisetup", label: "MIDI Settings…", testId: "menu-midi-settings", onSelect: () => setDialog("midi"), tip: "Connect your MIDI keyboard, choose the input and correct the delay. Shared by every MIDI track." },
-      { id: "ai", label: "AI Style…", testId: "menu-ai", onSelect: () => setAiOpen(open => !open), disabled: !project || styleState.status !== "ready", off: "Load a Style first.", tip: "Ask the AI for a richer variant of this Style.", tipTitle: "AI Style" },
+      { id: "ai", label: "AI Style…", testId: "menu-ai", onSelect: () => setAiOpen(open => !open), disabled: !project || styleState.status !== "ready" || personalEdit.on, off: personalEdit.on ? "Turn editing off first: AI variants and note editing do not mix." : "Load a Style first.", tip: "Ask the AI for a richer variant of this Style.", tipTitle: "AI Style" },
       { id: "audiosetup", label: "Audio Setup…", testId: "menu-audio-setup", onSelect: () => openDeviceSetup("audio"), disabled: simple, off: "Switch to Studio Mode to record.", tip: "Allow the microphone and choose the audio input." },
     ] },
     { id: "help", label: "Help", items: [

@@ -8,6 +8,7 @@ import { languages, setLang, t, useLang } from "./i18n";
 import type { StudioSectionType } from "../model";
 import type { Arrangement } from "../arrangement";
 import type { Playback } from "../style-library/document";
+import { PersonalEditBar, type PersonalEdit } from "./personal-edit";
 
 export type UiMode = "studio" | "simple";
 export type Theme = "light" | "dark";
@@ -72,7 +73,7 @@ export function WorkTabs({ tab, onTab }: { readonly tab: WorkTab; readonly onTab
 const StyleEditorLazy = lazy(async () => ({ default: (await import("../style-editor/StyleEditor")).StyleEditor }));
 
 /** The Style as the Engine plays it in THIS project (variant, chords, transpose and tempo included), shown read-only. Only built while its tab is open. */
-export function EditorPane({ playback, styleId, chords, tempoBpm, busy, instrumentName, playing, onPlaySection, onStop, section }: {
+export function EditorPane({ playback, styleId, chords, tempoBpm, busy, instrumentName, playing, onPlaySection, onStop, section, personalEdit, styleRevision, recording, onEditAsMine }: {
   readonly playback: Playback;
   readonly styleId: string;
   readonly chords: string;
@@ -83,12 +84,19 @@ export function EditorPane({ playback, styleId, chords, tempoBpm, busy, instrume
   readonly onPlaySection: (type: StudioSectionType) => void;
   readonly onStop: () => void;
   readonly section?: StudioSectionType;
+  /** R24 · note editing of the student's own Personal Style (Level 1). */
+  readonly personalEdit: PersonalEdit;
+  readonly styleRevision: number;
+  readonly recording: boolean;
+  readonly onEditAsMine: () => void;
 }) {
   return <div className="as-editor-pane" data-testid="editor-pane">
-    <p className="as-hint as-editor-note">{t("Dữ liệu thật của Style đang dùng, theo hợp âm, tempo và giọng của dự án. Chỉ xem: Style trong thư viện không bị sửa từ đây.")}</p>
+    <PersonalEditBar edit={personalEdit} styleId={styleId} revision={styleRevision} busy={recording} onEditAsMine={onEditAsMine} />
+    {!personalEdit.on && <p className="as-hint as-editor-note">{t("Dữ liệu thật của Style đang dùng, theo hợp âm, tempo và giọng của dự án. Chỉ xem: Style trong thư viện không bị sửa từ đây.")}</p>}
     <Suspense fallback={<p className="as-muted" role="status">{t("Opening Pattern and Piano Roll…")}</p>}>
       <StyleEditorLazy playback={playback} styleId={styleId} chords={chords} tempoBpm={tempoBpm} busy={busy} instrumentName={instrumentName} playing={playing}
-        onPlaySection={onPlaySection} onStop={onStop} {...(section ? { section } : {})} />
+        onPlaySection={onPlaySection} onStop={onStop} {...(section ? { section } : {})}
+        {...(personalEdit.api ? { edit: personalEdit.api, editMode: true } : {})} tr={t} />
     </Suspense>
   </div>;
 }

@@ -12,6 +12,8 @@ import { coreInstrumentCatalog } from "../../core-sound-library";
 import { coreInstrumentRevision } from "../sound-view";
 import { describeSoundRefs } from "../document";
 import { resolveVariant } from "../../ai-style/apply";
+import { applyLevelOne } from "../level-one";
+import { maxDocumentRequestBytes } from "../api";
 import { decodeDocument, encodeDocument } from "./codec";
 import { d1Limits, translateD1Error } from "./d1";
 import type { StyleHttpDeps, Identity } from "./http";
@@ -175,7 +177,11 @@ export async function personal(
     ]);
     if (!permit.results?.length) throw new CatalogError("rate","Tối đa 60 lần ghi trong 10 phút. / Limit of 60 writes per 10 minutes.");
   }
-  const b = await ports.readBody(req, 262144);
+  // R24: only the note-editing route (POST …/personal/edit) may carry a whole edited Style; every other action keeps the 256 KiB body limit.
+  const editRoute = !admin && path[1] === "edit";
+  const b = await ports.readBody(req, editRoute ? maxDocumentRequestBytes : 262144);
+  if (!admin && (b.edited !== undefined) !== editRoute) return invalid("Dữ liệu sửa nốt chỉ gửi bằng hành động cập nhật Style. / Edited notes are only sent by the Style update action.");
+  if (editRoute && b.action !== "update") return invalid();
   const action = b.action;
   const id = String(b.id ?? "");
   if (admin) {
@@ -305,12 +311,15 @@ export async function personal(
         }
       : {}),
   };
+  // R24 Level 1: the pattern is the stored revision's own Style with only its notes replaced; any structural difference is a 422.
+  const edited = editRoute ? applyLevelOne(base.style, b.edited) : undefined;
+  if (edited && b.variant) return invalid("Không kết hợp biến thể AI với sửa nốt. / An AI variant cannot be combined with note editing.");
   const variant = resolveVariant(
     base.style,
-    customize ? (b.variant as Parameters<typeof resolveVariant>[1]) : undefined
+    customize && !edited ? (b.variant as Parameters<typeof resolveVariant>[1]) : undefined
   );
   if (variant.status === "invalid") return invalid(variant.reason);
-  const pattern = variant.status === "active" ? variant.style : base.style;
+  const pattern = edited ?? (variant.status === "active" ? variant.style : base.style);
   const mixes: Record<string, StyleDocument["mixer"]["tracks"][string]> =
     Object.create(null);
   const tracks = pattern.tracks.map(track => {
@@ -361,7 +370,8 @@ export async function personal(
   const encoded = await encodeDocument(serialized);
   if (encoded.b64.length > d1Limits.maxCompressedChars)
     throw new CatalogError("too-large", "Style quá lớn.");
-  const changed = tracks.some(
+  const notesEdited = !!edited && canonicalJson(edited.sections) !== canonicalJson(base.style.sections);
+  const changed = notesEdited || tracks.some(
     (track, i) =>
       track.instrumentId !== pattern.tracks[i].instrumentId ||
       canonicalJson(mixes[track.id] ?? null) !==

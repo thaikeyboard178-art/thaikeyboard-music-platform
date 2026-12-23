@@ -10,6 +10,7 @@ import type { EditValidation } from "./validate";
 
 export interface EditBarProps {
   readonly api: EditApi;
+  readonly tr?: (text: string) => string;
   readonly tool: "select" | "draw";
   readonly onTool: (tool: "select" | "draw") => void;
   readonly snap: SubdivisionId | "off";
@@ -36,43 +37,44 @@ export interface EditBarProps {
 
 export function EditBar(props: EditBarProps) {
   const { api } = props;
+  const tr = props.tr ?? ((text: string) => text);
   const [confirmReset, setConfirmReset] = useState(false);
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(2);
   const [lane, setLane] = useState("");
   const none = props.selectedCount === 0;
-  return <div className="vse-editbar" role="toolbar" aria-label="Công cụ chỉnh sửa MIDI" data-testid="vse-editbar">
-    <div className="vse-eg"><button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label="Hoàn tác"><span aria-hidden="true">↶</span></button>
-      <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label="Làm lại"><span aria-hidden="true">↷</span></button></div>
-    <div className="vse-eg" role="group" aria-label="Công cụ">
-      <button type="button" className={props.tool === "select" ? "on" : ""} aria-pressed={props.tool === "select"} data-tool="select" onClick={() => props.onTool("select")}>Chọn</button>
-      <button type="button" className={props.tool === "draw" ? "on" : ""} aria-pressed={props.tool === "draw"} data-tool="draw" onClick={() => props.onTool("draw")}>Vẽ</button></div>
-    <label className="vse-eg">Lưới <select aria-label="Snap to Grid" value={props.snap} onChange={event => props.onSnap(event.target.value as SubdivisionId | "off")}>
-      <option value="off">Tắt</option>{subdivisions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-    <div className="vse-eg"><label>Quantize <select aria-label="Độ chia Quantize" value={props.quantize} onChange={event => props.onQuantize(event.target.value as SubdivisionId)}>
+  return <div className="vse-editbar" role="toolbar" aria-label={tr("Công cụ chỉnh sửa MIDI")} data-testid="vse-editbar">
+    <div className="vse-eg"><button type="button" onClick={api.undo} disabled={!api.canUndo} aria-label={tr("Hoàn tác")}><span aria-hidden="true">↶</span></button>
+      <button type="button" onClick={api.redo} disabled={!api.canRedo} aria-label={tr("Làm lại")}><span aria-hidden="true">↷</span></button></div>
+    <div className="vse-eg" role="group" aria-label={tr("Công cụ")}>
+      <button type="button" className={props.tool === "select" ? "on" : ""} aria-pressed={props.tool === "select"} data-tool="select" onClick={() => props.onTool("select")}>{tr("Chọn")}</button>
+      <button type="button" className={props.tool === "draw" ? "on" : ""} aria-pressed={props.tool === "draw"} data-tool="draw" onClick={() => props.onTool("draw")}>{tr("Vẽ")}</button></div>
+    <label className="vse-eg">{tr("Lưới")} <select aria-label="Snap to Grid" value={props.snap} onChange={event => props.onSnap(event.target.value as SubdivisionId | "off")}>
+      <option value="off">{tr("Tắt")}</option>{subdivisions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+    <div className="vse-eg"><label>Quantize <select aria-label={tr("Độ chia Quantize")} value={props.quantize} onChange={event => props.onQuantize(event.target.value as SubdivisionId)}>
       {subdivisions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-      <button type="button" onClick={props.onRunQuantize} disabled={none} data-tip="Quantize" data-tip-body="Đưa các nốt đang chọn về đúng vạch lưới (chọn Ctrl+A để chọn hết track trong section)">Quantize</button></div>
-    <label className="vse-eg">Velocity <input type="range" min={1} max={127} aria-label="Velocity của nốt đang chọn" value={props.velocity ?? 100} disabled={none} onChange={event => props.onVelocity(Number(event.target.value))} />
+      <button type="button" onClick={props.onRunQuantize} disabled={none} data-tip="Quantize" data-tip-body={tr("Đưa các nốt đang chọn về đúng vạch lưới (chọn Ctrl+A để chọn hết track trong section)")}>Quantize</button></div>
+    <label className="vse-eg">Velocity <input type="range" min={1} max={127} aria-label={tr("Velocity của nốt đang chọn")} value={props.velocity ?? 100} disabled={none} onChange={event => props.onVelocity(Number(event.target.value))} />
       <output data-testid="vse-velocity-value">{none ? "—" : props.velocity}</output></label>
     <div className="vse-eg">
-      <button type="button" onClick={props.onCopy} disabled={none} aria-label="Sao chép nốt">Copy</button>
-      <button type="button" onClick={props.onCut} disabled={none} aria-label="Cắt nốt">Cut</button>
-      <button type="button" onClick={props.onPaste} disabled={!props.canPaste} aria-label="Dán nốt">Paste</button>
-      <button type="button" onClick={props.onDuplicate} disabled={none} aria-label="Nhân đôi nốt">Duplicate</button>
-      <button type="button" onClick={props.onDelete} disabled={none} aria-label="Xóa nốt">Xóa</button></div>
-    {props.drumChoices && <div className="vse-eg"><label>Thêm tiếng <select aria-label="Thêm tiếng trống vào track" value={lane} onChange={event => setLane(event.target.value)}>
-      <option value="">Chọn tiếng…</option>{props.drumChoices.map(hit => <option key={hit} value={hit}>{drumName(hit)}</option>)}</select></label>
-      <button type="button" disabled={!lane} onClick={() => { props.onAddLane(lane); setLane(""); }}>＋ Hàng</button></div>}
-    {props.barCopy && props.barCopy.bars > 1 && <div className="vse-eg" role="group" aria-label="Sao chép nhóm tiết tấu">Ô <select aria-label="Ô nguồn" value={from} onChange={event => setFrom(Number(event.target.value))}>
-      {Array.from({ length: props.barCopy.bars }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select> → <select aria-label="Ô đích" value={to} onChange={event => setTo(Number(event.target.value))}>
+      <button type="button" onClick={props.onCopy} disabled={none} aria-label={tr("Sao chép nốt")}>Copy</button>
+      <button type="button" onClick={props.onCut} disabled={none} aria-label={tr("Cắt nốt")}>Cut</button>
+      <button type="button" onClick={props.onPaste} disabled={!props.canPaste} aria-label={tr("Dán nốt")}>Paste</button>
+      <button type="button" onClick={props.onDuplicate} disabled={none} aria-label={tr("Nhân đôi nốt")}>Duplicate</button>
+      <button type="button" onClick={props.onDelete} disabled={none} aria-label={tr("Xóa nốt")}>{tr("Xóa")}</button></div>
+    {props.drumChoices && <div className="vse-eg"><label>{tr("Thêm tiếng")} <select aria-label={tr("Thêm tiếng trống vào track")} value={lane} onChange={event => setLane(event.target.value)}>
+      <option value="">{tr("Chọn tiếng…")}</option>{props.drumChoices.map(hit => <option key={hit} value={hit}>{drumName(hit)}</option>)}</select></label>
+      <button type="button" disabled={!lane} onClick={() => { props.onAddLane(lane); setLane(""); }}>＋ {tr("Hàng")}</button></div>}
+    {props.barCopy && props.barCopy.bars > 1 && <div className="vse-eg" role="group" aria-label={tr("Sao chép nhóm tiết tấu")}>{tr("Ô")} <select aria-label={tr("Ô nguồn")} value={from} onChange={event => setFrom(Number(event.target.value))}>
+      {Array.from({ length: props.barCopy.bars }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select> → <select aria-label={tr("Ô đích")} value={to} onChange={event => setTo(Number(event.target.value))}>
       {Array.from({ length: props.barCopy.bars }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select>
-      <button type="button" onClick={() => props.barCopy!.onCopy(from - 1, to - 1)}>Sao chép ô</button></div>}
+      <button type="button" onClick={() => props.barCopy!.onCopy(from - 1, to - 1)}>{tr("Sao chép ô")}</button></div>}
     <div className="vse-eg vse-eg-end">
-      <button type="button" className={props.panelOpen ? "on" : ""} aria-pressed={props.panelOpen} data-testid="vse-panel-toggle" onClick={props.onPanel}>Track &amp; Section</button>
-      <button type="button" onClick={props.onValidate} data-testid="vse-validate">Kiểm tra</button>
-      {confirmReset ? <><button type="button" className="danger" onClick={() => { setConfirmReset(false); props.onReset(); }}>Chắc chắn khôi phục?</button><button type="button" onClick={() => setConfirmReset(false)}>Giữ bản sửa</button></>
-        : <button type="button" onClick={() => setConfirmReset(true)} disabled={!api.dirty}>Khôi phục bản gốc</button>}
-      <span className={`vse-dirty${api.dirty ? " on" : ""}`} data-testid="vse-dirty">{api.dirty ? "Đã sửa · chưa lưu" : "Chưa sửa"}</span>
+      {!api.level1 && <button type="button" className={props.panelOpen ? "on" : ""} aria-pressed={props.panelOpen} data-testid="vse-panel-toggle" onClick={props.onPanel}>Track &amp; Section</button>}
+      <button type="button" onClick={props.onValidate} data-testid="vse-validate">{tr("Kiểm tra")}</button>
+      {!api.level1 && (confirmReset ? <><button type="button" className="danger" onClick={() => { setConfirmReset(false); props.onReset(); }}>Chắc chắn khôi phục?</button><button type="button" onClick={() => setConfirmReset(false)}>Giữ bản sửa</button></>
+        : <button type="button" onClick={() => setConfirmReset(true)} disabled={!api.dirty}>Khôi phục bản gốc</button>)}
+      <span className={`vse-dirty${api.dirty ? " on" : ""}`} data-testid="vse-dirty">{api.dirty ? tr("Đã sửa · chưa lưu") : tr("Chưa sửa")}</span>
     </div>
     {(props.message || props.validation) && <div className="vse-messages" role="status" data-testid="vse-messages">
       {props.message && <p className="vse-msg">{props.message}</p>}

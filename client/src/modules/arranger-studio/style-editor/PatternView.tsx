@@ -5,6 +5,7 @@ import { trackColor, type Layer } from "./layout";
 import { gridVars, metricsFor, Playhead, Ruler, velocityAlpha, type Metrics } from "./parts";
 import type { EditCtx } from "./edit-context";
 import { sortDrumLanes } from "./drum-names";
+import { useWords } from "./words";
 
 export interface ViewProps {
   readonly view: StyleView;
@@ -38,6 +39,7 @@ const Notes = memo(function Notes({ track, lane, metrics, layer, color, selected
 });
 
 export function PatternView({ view, section, selection, onSelect, layer, zoom, playheadTick, instrumentName, edit }: ViewProps) {
+  const w = useWords();
   const metrics = metricsFor(view, section, zoom);
   const grid = edit ? (edit.gridTicks > 0 ? edit.gridTicks : view.stepTicks) : view.stepTicks;
   const select = (trackId: string, noteKey?: string) => onSelect({ sectionType: section.type, trackId, ...(noteKey ? { noteKey } : {}) });
@@ -68,14 +70,14 @@ export function PatternView({ view, section, selection, onSelect, layer, zoom, p
       };
       return <div key={track.id} className={`vse-track${active ? " active" : ""}`} data-vse-track={track.id} data-testid="vse-track-row">
         <div className="vse-label" onClick={() => select(track.id)} onDoubleClick={() => select(track.id)}>
-          <b style={{ background: color }} aria-hidden="true" /><span><strong>{track.label}</strong><small>{instrumentName(track.instrumentId)} · {data.source.filter(note => note.loop === 0).length} nốt nguồn · {data.real.length} thực tế</small></span>
+          <b style={{ background: color }} aria-hidden="true" /><span><strong>{track.label}</strong><small>{instrumentName(track.instrumentId)} · {data.source.filter(note => note.loop === 0).length} {w("nốt nguồn")} · {data.real.length} {w("thực tế")}</small></span>
         </div>
         <div className="vse-lanes">
-          {lanes.length === 0 && <div className="vse-lane vse-lane-empty" style={{ width: metrics.width, height: 22 }}><em>không có dữ liệu trong section này</em></div>}
+          {lanes.length === 0 && <div className="vse-lane vse-lane-empty" style={{ width: metrics.width, height: 22 }}><em>{w("không có dữ liệu trong section này")}</em></div>}
           {lanes.map(lane => <div key={lane ?? "notes"} className={`vse-lane${steps ? " vse-steps" : ""}`} style={{ width: metrics.width, height: lane === undefined ? 24 : 18 }} data-lane={lane ?? "notes"}
             onPointerDown={steps && lane !== undefined ? stepDown(lane) : undefined}>
             {lane !== undefined && <span className="vse-lane-name" style={{ left: 4 }}>{laneLabel(lane)}</span>}
-            {edit && lane === undefined && <span className="vse-lane-hint">Mở Piano Roll để sửa nốt của track này</span>}
+            {edit && lane === undefined && <span className="vse-lane-hint">{w("Mở Piano Roll để sửa nốt của track này")}</span>}
             <Notes track={data} lane={lane} metrics={metrics} layer={layer} color={color} selected={selection.noteKey} onSelect={select} trackId={track.id} {...(steps ? { editSelected: edit!.selected } : {})} height={lane === undefined ? 16 : 12} stepTicks={view.stepTicks} />
           </div>)}
         </div>

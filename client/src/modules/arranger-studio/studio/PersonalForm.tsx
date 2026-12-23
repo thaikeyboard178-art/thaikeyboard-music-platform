@@ -21,7 +21,7 @@ export function PersonalForm({
   project?: StudioProject;
   categories: { id: string; name: string }[];
   update: boolean;
-  done: (name: string) => void;
+  done: (name: string, styleId?: string) => void;
   cancel: () => void;
 }) {
   const vi = useLang() === "vi";
@@ -47,7 +47,7 @@ export function PersonalForm({
     setError("");
     const fields = new FormData(form);
     try {
-      const result = await catalog.personal<{ name: string }>({
+      const result = await catalog.personal<{ name: string; styleId?: string }>({
         action: update ? "update" : "create",
         protectedRevisions: update ? protectedRevisions?.(id) : undefined,
         id,
@@ -61,7 +61,7 @@ export function PersonalForm({
           doc.style.tracks.map((t, i) => [t.id, rows[i]])
         ),
       });
-      done(result.name);
+      done(result.name, result.styleId);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

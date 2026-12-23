@@ -1,4 +1,5 @@
 /** MT-05V2.R16D · Pieces every mode of the Style Editor shares: the ruler with the chord strip, the playhead and the grid background. */
+import { useWords } from "./words";
 import { memo, type CSSProperties } from "react";
 import type { SectionView, StyleView } from "./model";
 import { labelWidth, rulerHeight } from "./layout";
@@ -15,13 +16,14 @@ export const gridVars = (view: StyleView, ppt: number, stepTicks: number = view.
 } as CSSProperties);
 
 export const Ruler = memo(function Ruler({ view, section, metrics }: { view: StyleView; section: SectionView; metrics: Metrics }) {
+  const w = useWords();
   const bars = Array.from({ length: section.bars }, (_, bar) => bar);
   return <div className="vse-ruler" style={{ height: rulerHeight }}>
-    <div className="vse-corner" style={{ width: labelWidth }}>{section.label}<small>{section.bars} ô · {view.meter.numerator}/{view.meter.denominator}</small></div>
+    <div className="vse-corner" style={{ width: labelWidth }}>{section.label}<small>{section.bars} {w("ô nhịp")} · {view.meter.numerator}/{view.meter.denominator}</small></div>
     <div className="vse-ruler-body" style={{ width: metrics.width }}>
       <div className="vse-chords">{section.harmonic
         ? section.chords.map(span => <span key={`${span.startTick}-${span.symbol}`} className="vse-chord" style={{ left: span.startTick * metrics.ppt, width: (span.endTick - span.startTick) * metrics.ppt }}>{span.symbol}</span>)
-        : <span className="vse-chord vse-chord-none" style={{ left: 0 }}>Intro chỉ có trống, không theo hợp âm</span>}</div>
+        : <span className="vse-chord vse-chord-none" style={{ left: 0 }}>{w("Intro chỉ có trống, không theo hợp âm")}</span>}</div>
       <div className="vse-bars">{bars.map(bar => <span key={bar} className="vse-barnum" style={{ left: bar * view.barTicks * metrics.ppt, width: view.barTicks * metrics.ppt }}>{bar + 1}</span>)}</div>
     </div>
   </div>;

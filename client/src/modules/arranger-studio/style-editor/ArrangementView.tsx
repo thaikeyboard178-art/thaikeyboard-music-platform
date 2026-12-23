@@ -7,6 +7,7 @@ import { memo } from "react";
 import { laneLabel, sectionOrderForView, type SectionTrackView, type SectionView, type Selection, type StyleView } from "./model";
 import { labelWidth, trackColor } from "./layout";
 import { Playhead } from "./parts";
+import { useWords } from "./words";
 import type { StudioSectionType } from "../model";
 
 const gap = 12;
@@ -44,6 +45,7 @@ export function arrangementLayout(view: StyleView, zoom: number) {
 }
 
 export function ArrangementView({ view, selection, onSelect, onOpenRoll, zoom, playhead, instrumentName }: ArrangementProps) {
+  const w0 = useWords();
   const { ppt, offsets, total } = arrangementLayout(view, zoom);
   const x = playhead ? (offsets.get(playhead.type) ?? 0) + playhead.localTick * ppt : undefined;
   return <div className="vse-canvas vse-arr" style={{ width: labelWidth + total }} data-testid="vse-arrangement">
@@ -53,7 +55,7 @@ export function ArrangementView({ view, selection, onSelect, onOpenRoll, zoom, p
         {sectionOrderForView.map(type => { const section = view.sections[type]; const w = section.lengthTicks * ppt;
           return <button type="button" key={type} className={`vse-sec-head${selection.sectionType === type ? " active" : ""}${section.empty ? " empty" : ""}`} data-section={type}
             style={{ left: offsets.get(type), width: w }} onClick={() => onSelect({ sectionType: type })}>
-            <strong>{section.label}</strong><small>{section.empty ? "trống" : `${section.bars} ô`}</small>
+            <strong>{section.label}</strong><small>{section.empty ? w0("trống") : `${section.bars} ${w0("ô nhịp")}`}</small>
             {Array.from({ length: section.bars }, (_, bar) => bar > 0 && <i key={bar} className="vse-tick" style={{ left: bar * view.barTicks * ppt }} />)}
           </button>; })}
       </div>
@@ -74,12 +76,12 @@ export function ArrangementView({ view, selection, onSelect, onOpenRoll, zoom, p
             const loops = data ? Math.round(section.lengthTicks / (data.patternBars * view.barTicks)) : 1;
             return <div key={type} className={`vse-clip${empty ? " empty" : ""}${selection.sectionType === type && selection.trackId === track.id ? " active" : ""}`} data-clip={`${type}/${track.id}`}
               style={{ left: offsets.get(type), width: section.lengthTicks * ppt, borderColor: empty ? undefined : color }}
-              data-note-info={empty ? `${section.label}: track không có dữ liệu` : `${section.label} · ${data.source.filter(note => note.loop === 0).length} nốt nguồn · ${data.real.length} nốt thực tế · pattern ${data.patternBars} ô`}
+              data-note-info={empty ? `${section.label}: ${w0("track không có dữ liệu")}` : `${section.label} · ${data.source.filter(note => note.loop === 0).length} ${w0("nốt nguồn")} · ${data.real.length} ${w0("nốt thực tế")} · pattern ${data.patternBars} ${w0("ô nhịp")}`}
               onClick={() => onSelect({ sectionType: type, trackId: track.id })} onDoubleClick={() => onOpenRoll({ sectionType: type, trackId: track.id })}>
               {empty ? <span className="vse-clip-empty">—</span> : <>
                 <Mini data={data} section={section} ppt={ppt} color={color} laneIndex={laneIndex} range={range} />
                 {loops > 1 && Array.from({ length: loops - 1 }, (_, i) => <i key={i} className="vse-loopmark" style={{ left: (i + 1) * data.patternBars * view.barTicks * ppt }} />)}
-                {loops > 1 && <span className="vse-loop-tag">↻ pattern {data.patternBars} ô × {loops}</span>}
+                {loops > 1 && <span className="vse-loop-tag">↻ pattern {data.patternBars} {w0("ô nhịp")} × {loops}</span>}
                 {track.kind === "drum" && <span className="vse-clip-lanes">{data.lanes.slice(0, 3).map(laneLabel).join(" · ")}</span>}
               </>}
             </div>;

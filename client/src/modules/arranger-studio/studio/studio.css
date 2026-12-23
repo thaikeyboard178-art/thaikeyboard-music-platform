@@ -1304,3 +1304,12 @@
 @media(min-width:721px) and (max-width:1023px) {
   .arranger-studio .as-transport .as-frame .as-tlabel { font-size:9px; }
 }
+
+/* R24 · Edit bar of the student's own Style: solid blocks, wraps on narrow screens, never overlaps the editor below. */
+.arranger-studio .as-personal-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 4px 2px; }
+.arranger-studio .as-personal-edit > * { min-width: 0; }
+.arranger-studio .as-personal-edit .as-hint { margin: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.arranger-studio .as-personal-edit .as-error { flex: 1 1 100%; overflow-wrap: anywhere; }
+.arranger-studio .as-personal-edit button { min-height: 32px; white-space: normal; }
+.arranger-studio .as-personal-dirty { padding: 4px 10px; border-radius: 6px; font-size: 12px; background: var(--as-surface); color: var(--as-ink); border: 1px solid var(--as-line); }
+.arranger-studio .as-personal-dirty.on { background: var(--as-brand); border-color: var(--as-brand); color: #fff; font-weight: 700; }

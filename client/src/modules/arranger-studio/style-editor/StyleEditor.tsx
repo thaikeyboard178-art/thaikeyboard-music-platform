@@ -11,6 +11,7 @@ import type { Arrangement } from "../arrangement";
 import type { StudioSectionType } from "../model";
 import type { Playback } from "../style-library/document";
 import { ArrangementView, arrangementLayout } from "./ArrangementView";
+import { WordsContext } from "./words";
 import { clamp, labelWidth, modeLabel, positionLabel, trackColor, zoomRange, type EditorMode, type Layer } from "./layout";
 import { buildStyleView, laneLabel, playheadIn, sectionOrderForView, selectionScope, type EditScope, type Selection, type StyleView } from "./model";
 import { pitchName } from "./drum-names";
@@ -41,6 +42,10 @@ export interface StyleEditorProps {
   readonly focusTrackId?: string;
   /** R16F: when given, the editor can write MIDI edits into the Style (through this host). Without it the editor stays read-only. */
   readonly edit?: EditApi;
+  /** R24: the host switches editing on and off (the Studio's Edit switch); without it the editor keeps its own toggle. */
+  readonly editMode?: boolean;
+  /** R24: translates the editor's own words (the Studio passes its dictionary; the Admin keeps Vietnamese). */
+  readonly tr?: (text: string) => string;
 }
 
 const layers: readonly { id: Layer; label: string; title: string }[] = [
@@ -49,7 +54,7 @@ const layers: readonly { id: Layer; label: string; title: string }[] = [
   { id: "both", label: "Cả hai", title: "Nguồn (viền) chồng lên thực tế (tô màu)" },
 ];
 
-export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange, section: hostSection, focusTrackId, edit }: StyleEditorProps) {
+export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange, section: hostSection, focusTrackId, edit, editMode, tr = text => text }: StyleEditorProps) {
   // The view is rebuilt from the Engine when the Style, the instruments, the chords or the tempo change; not on every mixer move or player tick.
   const trackSignature = playback.style.tracks.map(track => `${track.id}:${track.instrumentId}:${track.label ?? ""}`).join("|");
   const view: StyleView = useMemo(() => buildStyleView(playback, { chords, tempoBpm }),
@@ -105,7 +110,8 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
   const inspector = useInspector(view, selection);
 
   // ---- R16F: editing -----------------------------------------------------------------------------------------------------------------------------------------
-  const [editing, setEditing] = useState(false);
+  const [editingOwn, setEditing] = useState(false);
+  const editing = editMode ?? editingOwn;
   const [tool, setTool] = useState<"select" | "draw">("select");
   const [snapId, setSnapId] = useState<SubdivisionId | "off">("1/16");
   const [quantId, setQuantId] = useState<SubdivisionId>("1/16");
@@ -133,11 +139,11 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
       setMessage("style" in result && result.note ? result.note : "");
       setValidation(undefined);
       after?.("style" in result ? result.indexes : undefined);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Không thực hiện được thao tác."); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : tr("Không thực hiện được thao tác.")); }
   };
   const selectedList = () => [...selected].sort((a, b) => a - b);
   const clipboardCtx = {
-    copy: () => { if (!edit) return; try { const c = clipFromEvents(edit.style, type, selected); if (c) { setClip(c); setMessage(`Đã sao chép ${c.events.length} nốt.`); } } catch (error) { setMessage(error instanceof Error ? error.message : ""); } },
+    copy: () => { if (!edit) return; try { const c = clipFromEvents(edit.style, type, selected); if (c) { setClip(c); setMessage(`${tr("Đã sao chép")} ${c.events.length} ${tr("nốt")}.`); } } catch (error) { setMessage(error instanceof Error ? error.message : ""); } },
     cut: () => { clipboardCtx.copy(); if (selected.size) run(style => deleteEvents(style, type, selected), () => setSelected(new Set())); },
     paste: () => { if (!clip || !trackId) return; run(style => pasteClip(style, type, trackId, clip, cursor.current), indexes => indexes && setSelected(new Set(indexes))); },
     duplicate: () => run(style => duplicateEvents(style, type, selected), indexes => indexes && setSelected(new Set(indexes))),
@@ -175,36 +181,36 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
     else if (mod && key === "v") { handled(); clipboardCtx.paste(); }
     else if (mod && key === "d") { handled(); clipboardCtx.duplicate(); }
     else if (mod && key === "a") { handled(); if (trackId) setSelected(new Set(section.tracks[trackId]?.source.filter(note => note.loop === 0).map(note => note.eventIndex))); }
-    else if (mod && key === "z" && !event.shiftKey) { handled(); edit.undo(); setSelected(new Set()); }
-    else if (mod && (key === "y" || (key === "z" && event.shiftKey))) { handled(); edit.redo(); setSelected(new Set()); }
+    else if (mod && key === "z" && !event.shiftKey) { handled(); event.stopPropagation(); edit.undo(); setSelected(new Set()); }
+    else if (mod && (key === "y" || (key === "z" && event.shiftKey))) { handled(); event.stopPropagation(); edit.redo(); setSelected(new Set()); }
     else if (key === "escape") setSelected(new Set());
   };
 
-  return <section className="vse" data-testid="style-editor" data-mode={mode} data-layer-shown={shownLayer} data-editing={active ? "on" : "off"} aria-label="Style Editor" tabIndex={-1} onKeyDown={onKeyDown}>
+  return <WordsContext.Provider value={tr}><section className="vse" data-testid="style-editor" data-mode={mode} data-layer-shown={shownLayer} data-editing={active ? "on" : "off"} aria-label="Style Editor" tabIndex={-1} onKeyDown={onKeyDown}>
     <header className="vse-bar">
-      <div className="vse-title"><strong>Style Editor</strong><span className="vse-badge">{edit ? (active ? "Đang chỉnh sửa pattern nguồn" : "Dữ liệu từ Engine") : "Chỉ xem · dữ liệu từ Engine"}</span>
-      {edit && <button type="button" className={`vse-edittoggle${active ? " on" : ""}`} aria-pressed={active} data-testid="vse-edit-toggle" onClick={() => setEditing(value => !value)}>✎ Chỉnh sửa</button>}</div>
-      <div className="vse-modes" role="tablist" aria-label="Chế độ hiển thị">
-        {(Object.keys(modeLabel) as EditorMode[]).map(id => <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? "on" : ""} data-mode-tab={id} onClick={() => setMode(id)}>{modeLabel[id]}</button>)}
+      <div className="vse-title"><strong>Style Editor</strong><span className="vse-badge" data-testid="vse-badge">{edit ? (active ? tr("Đang chỉnh sửa pattern nguồn") : tr("Dữ liệu từ Engine")) : tr("Chỉ xem · dữ liệu từ Engine")}</span>
+      {edit && editMode === undefined && <button type="button" className={`vse-edittoggle${active ? " on" : ""}`} aria-pressed={active} data-testid="vse-edit-toggle" onClick={() => setEditing(value => !value)}>✎ Chỉnh sửa</button>}</div>
+      <div className="vse-modes" role="tablist" aria-label={tr("Chế độ hiển thị")}>
+        {(Object.keys(modeLabel) as EditorMode[]).map(id => <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? "on" : ""} data-mode-tab={id} onClick={() => setMode(id)}>{tr(modeLabel[id])}</button>)}
       </div>
       <div className="vse-sections" role="group" aria-label="Section">
         {sectionOrderForView.map(id => { const item = view.sections[id];
           return <button key={id} type="button" className={`${type === id ? "on" : ""}${item.empty ? " empty" : ""}${head?.type === id ? " playing" : ""}`} aria-pressed={type === id} data-section-chip={id} onClick={() => pickSection(id)}>{item.label}</button>; })}
       </div>
       <div className="vse-tools">
-        {mode !== "arrangement" && <div className="vse-layers" role="group" aria-label="Lớp dữ liệu">{layers.map(item => <button key={item.id} type="button" className={shownLayer === item.id ? "on" : ""} aria-pressed={shownLayer === item.id} data-tip-off={item.title} data-layer={item.id} disabled={active && item.id === "real"} onClick={() => setLayer(item.id)}>{item.label}</button>)}</div>}
+        {mode !== "arrangement" && <div className="vse-layers" role="group" aria-label={tr("Lớp dữ liệu")}>{layers.map(item => <button key={item.id} type="button" className={shownLayer === item.id ? "on" : ""} aria-pressed={shownLayer === item.id} data-tip-off={tr(item.title)} data-layer={item.id} disabled={active && item.id === "real"} onClick={() => setLayer(item.id)}>{tr(item.label)}</button>)}</div>}
         <label className="vse-zoom"><span>Zoom</span>
-          <button type="button" aria-label="Thu nhỏ" onClick={() => setZoom(zoom / 1.25)}>−</button>
-          <input type="range" min={zoomRange[mode][0]} max={zoomRange[mode][1]} value={zoom} aria-label="Zoom trục thời gian" onChange={event => setZoom(Number(event.target.value))} />
-          <button type="button" aria-label="Phóng to" onClick={() => setZoom(zoom * 1.25)}>+</button></label>
-        {mode === "roll" && <label className="vse-zoom"><span>Cao</span><input type="range" min={8} max={24} value={rowHeight} aria-label="Chiều cao hàng" onChange={event => setRowHeight(Number(event.target.value))} /></label>}
-        <label className="vse-follow"><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} /> Theo con trỏ</label>
-        {playingHere ? <button type="button" className="vse-play on" onClick={onStop} aria-label="Dừng phát trong Style Editor">■ Dừng</button>
-          : <button type="button" className="vse-play" disabled={busy || section.empty || !!section.error} onClick={() => onPlaySection(type)} aria-label={`Phát ${section.label} trong Style Editor`}>▶ Phát {section.label}</button>}
+          <button type="button" aria-label={tr("Thu nhỏ")} onClick={() => setZoom(zoom / 1.25)}>−</button>
+          <input type="range" min={zoomRange[mode][0]} max={zoomRange[mode][1]} value={zoom} aria-label={tr("Zoom trục thời gian")} onChange={event => setZoom(Number(event.target.value))} />
+          <button type="button" aria-label={tr("Phóng to")} onClick={() => setZoom(zoom * 1.25)}>+</button></label>
+        {mode === "roll" && <label className="vse-zoom"><span>{tr("Cao")}</span><input type="range" min={8} max={24} value={rowHeight} aria-label={tr("Chiều cao hàng")} onChange={event => setRowHeight(Number(event.target.value))} /></label>}
+        <label className="vse-follow"><input type="checkbox" checked={follow} onChange={event => setFollow(event.target.checked)} /> {tr("Theo con trỏ")}</label>
+        {playingHere ? <button type="button" className="vse-play on" onClick={onStop} aria-label={tr("Dừng phát trong Style Editor")}>■ {tr("Dừng")}</button>
+          : <button type="button" className="vse-play" disabled={busy || section.empty || !!section.error} onClick={() => onPlaySection(type)} aria-label={`${tr("Phát")} ${section.label} ${tr("trong Style Editor")}`}>▶ {tr("Phát")} {section.label}</button>}
       </div>
     </header>
 
-    {active && edit && <EditBar api={edit} tool={tool} onTool={setTool} snap={snapId} onSnap={setSnapId} quantize={quantId} onQuantize={setQuantId} selectedCount={selected.size}
+    {active && edit && <EditBar tr={tr} api={edit} tool={tool} onTool={setTool} snap={snapId} onSnap={setSnapId} quantize={quantId} onQuantize={setQuantId} selectedCount={selected.size}
       onRunQuantize={() => run(style => quantizeEvents(style, type, selected, subdivisionTicks(quantId)))} velocity={firstSelected?.velocity}
       onVelocity={value => run(style => updateEvents(style, type, new Map(selectedList().map(index => [index, { velocity: value }] as const))))}
       canPaste={!!clip && !!trackId} onCopy={clipboardCtx.copy} onCut={clipboardCtx.cut} onPaste={clipboardCtx.paste} onDuplicate={clipboardCtx.duplicate} onDelete={clipboardCtx.remove}
@@ -212,29 +218,29 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
       onValidate={() => setValidation(edit.validate())} validation={validation} panelOpen={panelOpen} onPanel={() => setPanelOpen(value => !value)}
       drumChoices={mode !== "arrangement" ? drumChoices : undefined} onAddLane={hit => trackId && setExtraLanes(previous => ({ ...previous, [trackId]: [...(previous[trackId] ?? []), hit] }))}
       barCopy={mode !== "arrangement" && trackId && section.tracks[trackId] ? { bars: section.tracks[trackId].patternBars, onCopy: (from, to) => run(style => copyBar(style, type, trackId, from, to)) } : undefined} message={message} />}
-    {active && edit && panelOpen && <TrackPanel api={edit} style={edit.style} section={type} trackId={trackId} onSelectTrack={id => select({ sectionType: type, trackId: id })} onMessage={setMessage}
+    {active && edit && !edit.level1 && panelOpen && <TrackPanel api={edit} style={edit.style} section={type} trackId={trackId} onSelectTrack={id => select({ sectionType: type, trackId: id })} onMessage={setMessage}
       onAddLanes={(id, lanes) => setExtraLanes(previous => ({ ...previous, [id]: lanes }))} />}
 
-    {mode === "roll" && <div className="vse-trackbar" role="group" aria-label="Chọn track">
+    {mode === "roll" && <div className="vse-trackbar" role="group" aria-label={tr("Chọn track")}>
       {view.tracks.map((track, index) => <button key={track.id} type="button" className={track.id === trackId ? "on" : ""} aria-pressed={track.id === trackId} data-roll-track={track.id}
         onClick={() => select({ sectionType: type, trackId: track.id })}><b style={{ background: trackColor(index) }} aria-hidden="true" />{track.label}</button>)}
     </div>}
 
     {section.error && <p className="vse-warn" role="alert">Engine không dựng được nốt thực tế của {section.label} với hợp âm hiện tại: {section.error}. Vẫn hiển thị pattern nguồn.</p>}
-    {section.empty && mode !== "arrangement" && <p className="vse-warn" role="status">{section.label} chưa có dữ liệu trong Style này.</p>}
+    {section.empty && mode !== "arrangement" && <p className="vse-warn" role="status">{section.label} {tr("chưa có dữ liệu trong Style này.")}</p>}
 
-    <div className="vse-scroll" ref={scroller} tabIndex={0} aria-label={`Vùng dữ liệu ${modeLabel[mode]}`} data-testid="vse-scroll">
+    <div className="vse-scroll" ref={scroller} tabIndex={0} aria-label={`${tr("Vùng dữ liệu")} ${modeLabel[mode]}`} data-testid="vse-scroll">
       {mode === "pattern" && <PatternView view={view} section={section} selection={{ ...selection, ...(trackId ? { trackId } : {}) }} onSelect={select} layer={shownLayer} {...(editCtx ? { edit: editCtx } : {})} zoom={zoom} playheadTick={playheadTick} instrumentName={instrumentName} />}
       {mode === "roll" && trackId && <PianoRollView view={view} section={section} selection={{ ...selection, trackId }} onSelect={select} layer={shownLayer} {...(editCtx ? { edit: editCtx } : {})} zoom={zoom} playheadTick={playheadTick} instrumentName={instrumentName} trackId={trackId} rowHeight={rowHeight} />}
       {mode === "arrangement" && <ArrangementView view={view} selection={selection} onSelect={select} onOpenRoll={next => { select(next); setMode("roll"); }} zoom={zoom} playhead={head} instrumentName={instrumentName} />}
     </div>
 
     <footer className="vse-foot">
-      <p data-testid="vse-status" role="status">{section.label} · {section.bars} ô · {view.tempoBpm} BPM · {view.meter.numerator}/{view.meter.denominator} · {chords || "—"} · {counts.source} nốt nguồn → {counts.real} nốt thực tế
-        {head && head.type !== type && mode !== "arrangement" ? ` · đang phát ${view.sections[head.type].label}` : ""}</p>
-      <div className="vse-inspector" data-testid="vse-inspector" aria-live="polite">{inspector ?? <span>Chọn một nốt để xem dữ liệu nguồn và nốt thực tế sau hợp âm.{mode === "roll" && rollTrack ? ` Track: ${rollTrack.label}.` : ""}</span>}</div>
+      <p data-testid="vse-status" role="status">{section.label} · {section.bars} {tr("ô nhịp")} · {view.tempoBpm} BPM · {view.meter.numerator}/{view.meter.denominator} · {chords || "—"} · {counts.source} {tr("nốt nguồn")} → {counts.real} {tr("nốt thực tế")}
+        {head && head.type !== type && mode !== "arrangement" ? ` · ${tr("đang phát")} ${view.sections[head.type].label}` : ""}</p>
+      <div className="vse-inspector" data-testid="vse-inspector" aria-live="polite">{inspector ?? <span>{tr("Chọn một nốt để xem dữ liệu nguồn và nốt thực tế sau hợp âm.")}{mode === "roll" && rollTrack ? ` Track: ${rollTrack.label}.` : ""}</span>}</div>
     </footer>
-  </section>;
+  </section></WordsContext.Provider>;
 }
 
 function useInspector(view: StyleView, selection: Selection) {

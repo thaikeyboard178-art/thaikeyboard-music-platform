@@ -26,6 +26,8 @@ export interface InstrumentOption { readonly id: string; readonly displayName: s
 
 /** What a host (the Style Manager's saved-style editor) gives the Style Editor to make it editable. Without it the editor stays read-only. */
 export interface EditApi {
+  /** R24 · Level 1 (a student's own Style): notes only. No track or section tools, no instrument choice, no restore button (the host has Discard). */
+  readonly level1?: boolean;
   /** The Style as edited, before the host applies its instrument and mixer choices. Edits are made on this. */
   readonly style: StudioStyle;
   readonly dirty: boolean;

@@ -14,6 +14,7 @@ import { labelWidth, trackColor, type Layer } from "./layout";
 import { gridVars, metricsFor, Playhead, Ruler, velocityAlpha, type Metrics } from "./parts";
 import type { ViewProps } from "./PatternView";
 import type { EditCtx } from "./edit-context";
+import { useWords } from "./words";
 import { snapTick, type EventPatch } from "./edit";
 
 export interface RollProps extends ViewProps {
@@ -81,6 +82,7 @@ const Markers = memo(function Markers({ notes, metrics, color, selected, onSelec
 });
 
 export function PianoRollView({ view, section, selection, onSelect, layer, zoom, playheadTick, trackId, rowHeight, edit }: RollProps) {
+  const w = useWords();
   const metrics = metricsFor(view, section, zoom);
   const index = view.tracks.findIndex(track => track.id === trackId);
   const track = view.tracks[index];
@@ -113,7 +115,7 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
   const velLane = useRef<HTMLDivElement>(null);
   const lastDuration = useRef(0);
 
-  if (!track || !data) return <p className="vse-empty" role="status">Chọn một track để xem Piano Roll.</p>;
+  if (!track || !data) return <p className="vse-empty" role="status">{w("Chọn một track để xem Piano Roll.")}</p>;
   const select = (key: string) => onSelect({ sectionType: section.type, trackId, noteKey: key });
   const strip = layer !== "real" ? data.source.filter(note => !drum && note.sourceMidi === undefined) : [];
   const nothing = data.source.length === 0 && data.real.length === 0;
@@ -235,20 +237,20 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
 
   return <div className="vse-canvas vse-roll" style={{ width: labelWidth + metrics.width, ...gridVars(view, metrics.ppt, grid > 0 ? grid : undefined) }} data-testid="vse-roll" data-drum={drum}>
     <Ruler view={view} section={section} metrics={metrics} />
-    {strip.length > 0 && <div className="vse-strip"><div className="vse-label vse-keys-label"><span><strong>Pattern nguồn</strong><small>quy tắc theo hợp âm{edit ? " · kéo để đổi vị trí" : ", chưa có cao độ"}</small></span></div>
+    {strip.length > 0 && <div className="vse-strip"><div className="vse-label vse-keys-label"><span><strong>{w("Pattern nguồn")}</strong><small>{w("quy tắc theo hợp âm")}{edit ? " · " + w("kéo để đổi vị trí") : ", " + w("chưa có cao độ")}</small></span></div>
       <div className="vse-lane vse-strip-lane" style={{ width: metrics.width }}><Markers notes={strip} metrics={metrics} color={color} selected={selection.noteKey} onSelect={select} edit={edit} {...(drag ? { drag } : {})} onStart={start} /></div></div>}
     <div className="vse-roll-body">
       <div className="vse-keys" style={{ width: labelWidth }}>{rows.labels.map((row, i) => <div key={i} className={`vse-key${row.black ? " black" : ""}${row.octave ? " octave" : ""}`} style={{ height: rowHeight }}>{drum || row.octave || rowHeight >= 14 ? row.text : ""}</div>)}</div>
       <div className="vse-lane vse-roll-lane" ref={lane} style={{ width: metrics.width, height: rows.count * rowHeight, ["--vse-row" as string]: `${rowHeight}px` }} data-testid="vse-roll-lane"
         onPointerDown={laneDown} onDoubleClick={edit ? event => { if (event.target !== event.currentTarget) return; const { x, y } = laneCoords(event); addAt(x, y); } : undefined}>
         {!drum && rows.labels.map((row, i) => row.black ? <span key={i} className="vse-blackrow" style={{ top: i * rowHeight, height: rowHeight }} /> : null)}
-        {nothing && <em className="vse-lane-note">Track này không có nốt trong section {section.label}.{edit ? " Bấm đúp hoặc chọn công cụ Vẽ để thêm nốt." : ""}</em>}
+        {nothing && <em className="vse-lane-note">{w("Track này không có nốt trong section")} {section.label}.{edit ? " " + w("Bấm đúp hoặc chọn công cụ Vẽ để thêm nốt.") : ""}</em>}
         {section.error && <em className="vse-lane-note">Engine chưa dựng được nốt thực tế: {section.error}</em>}
         <Notes data={data} rowOf={rows.rowOf} metrics={metrics} layer={layer} color={color} selected={selection.noteKey} onSelect={select} rowHeight={rowHeight} drum={drum} edit={edit} {...(drag ? { drag } : {})} onStart={start} />
         {box && <div className="vse-box" style={{ left: Math.min(box.x0, box.x1), top: Math.min(box.y0, box.y1), width: Math.abs(box.x1 - box.x0), height: Math.abs(box.y1 - box.y0) }} />}
       </div>
     </div>
-    <div className="vse-velocity"><div className="vse-label vse-keys-label"><span><strong>Velocity</strong><small>{edit ? "pattern nguồn · kéo thanh để sửa" : layer === "source" ? "pattern nguồn" : "nốt thực tế"}</small></span></div>
+    <div className="vse-velocity"><div className="vse-label vse-keys-label"><span><strong>Velocity</strong><small>{edit ? w("pattern nguồn · kéo thanh để sửa") : layer === "source" ? w("pattern nguồn") : w("nốt thực tế")}</small></span></div>
       <div className="vse-lane vse-vel-lane" ref={velLane} style={{ width: metrics.width }}>
         {edit || layer === "source"
           ? data.source.filter(note => note.loop === 0).map(note => {

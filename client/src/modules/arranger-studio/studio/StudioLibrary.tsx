@@ -33,6 +33,8 @@ export interface StudioLibraryProps {
   readonly onPreview: (summary: PublishedSummary) => void;
   readonly onStopPreview: () => void;
   readonly onChoose: (summary: PublishedSummary) => void;
+  /** R24: a Style was just made from the open project ("Save as My Style"); the Studio may move the project to it. */
+  readonly onCreated?: (styleId: string) => void;
 }
 
 /**
@@ -51,6 +53,7 @@ export function StudioLibrary({
   onPreview,
   onStopPreview,
   onChoose,
+  onCreated,
 }: StudioLibraryProps) {
   const vi = useLang() === "vi";
   const cloud = !live && catalog instanceof HttpCatalogStore ? catalog : null;
@@ -243,7 +246,8 @@ export function StudioLibrary({
             setEditing(undefined);
             browse?.();
           }}
-          done={name => {
+          done={(name, styleId) => {
+            if (saveCurrent && onCreated && styleId) { setEditing(undefined); onCreated(styleId); return; }
             setEditing(undefined);
             browse?.();
             change(1);
