@@ -78,7 +78,9 @@ export function TransportBar(props: TransportBarProps) {
   const compact = useSyncExternalStore(watchCompact, () => !!window.matchMedia?.(compactQuery).matches, () => false);
   const busy = props.phase === "playing" || props.phase === "loading";
   const ws = props.workstation;
-  const shownChord = props.countingIn ? "Count-in" : props.chord ?? (props.hasProject ? "No chord" : "No project");
+  const emptyChord=!props.countingIn && (!props.chord || props.chord==="Empty");
+  const lang=useLang();
+  const shownChord = emptyChord ? "—" : props.countingIn ? "Count-in" : props.chord ?? (props.hasProject ? "No chord" : "No project");
   return <footer className="as-transport" aria-label={t("Transport controls")} data-testid="studio-transport" data-phase={props.phase}>
     <input className="as-seek" type="range" min={0} max={1000} step={1} value={Math.round(props.progress * 1000)} aria-label={t("Song position")} data-tip="Seek" data-tip-body="Kéo để chuyển đến vị trí khác trong bài."
       disabled={!props.canPlay} onChange={event => props.onSeek(Number(event.target.value) / 1000)} />
@@ -109,7 +111,7 @@ export function TransportBar(props: TransportBarProps) {
         </fieldset>
       <div className="as-readout" role="status" aria-live="off" data-testid="now-playing">
         <div className="as-tgroup as-lcd as-lcd-chord"><span className="as-tlabel">{t("Chord")}</span>
-          <b className="as-vbox as-now-chord" data-testid="now-chord" data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined} data-size={shownChord.length > 9 ? "xs" : shownChord.length > 6 ? "s" : undefined}>{shownChord}</b>
+          <b className="as-vbox as-now-chord" data-testid="now-chord" aria-label={emptyChord?(lang==="vi"?"Không có hợp âm":"No chord"):undefined} data-idle={props.idleReadout || undefined} data-long={shownChord.length > 6 || undefined} data-size={shownChord.length > 9 ? "xs" : shownChord.length > 6 ? "s" : undefined}>{shownChord}</b>
           <small className="as-sr" data-testid="now-section">{props.section ?? (props.hasProject ? "Section" : "")}</small></div>
         <div className="as-tgroup as-lcd as-lcd-pos"><span className="as-tlabel" data-compact={`${t("Bar")} · ${t("Beat")}`}>{t("Position")}</span>
           {/* R20N1: full text from 1024 px; below that the compact "bar · beat" pair is drawn from data-compact (CSS, silent for screen readers) and the label reads "Bar · Beat". */}
@@ -134,12 +136,12 @@ export function TransportBar(props: TransportBarProps) {
           <div className="as-tgroup as-tg-play"><span className="as-tlabel">{t("Loop")}</span>
             <select aria-label={t("Loop mode")} data-testid="loop-mode" data-tip-keys={keyLabel("loop") || undefined} value={props.loop} onChange={event => props.onLoop(event.target.value as LoopMode)}>
               <option value="off">{t("Off")}</option><option value="song">{t("Song")}</option>
-              <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ? t("Section: {name}", { name: props.loopSectionLabel }) : t("Selected Section")}</option></select></div>
+              <option value="section" disabled={!props.loopSectionLabel}>{props.loopSectionLabel ?? t("Selected Section")}</option></select></div>
           <div className="as-tgroup as-tg-metro"><span className="as-tlabel">{t("Metronome")}</span>
             <button type="button" className="as-toggle" aria-pressed={props.metronome} data-testid="metronome" data-tip-keys={keyLabel("metronome") || undefined} onClick={() => props.onMetronome(!props.metronome)}>{props.metronome ? t("On") : t("Off")}</button></div>
           <div className="as-tgroup as-tg-count"><span className="as-tlabel">{t("Count-in")}</span>
             <select aria-label={t("Count-in")} data-testid="count-in" value={props.countIn} onChange={event => props.onCountIn(Number(event.target.value) as 0 | 1 | 2)}>
-              <option value={0}>{t("Off")}</option><option value={1}>{t("1 bar")}</option><option value={2}>{t("2 bars")}</option></select></div>
+              <option value={0}>{t("Off")}</option><option value={1}>{compact && lang==="vi" ? "1 ô" : t("1 bar")}</option><option value={2}>{compact && lang==="vi" ? "2 ô" : t("2 bars")}</option></select></div>
         </fieldset>
         {ws?.onExport && <fieldset className="as-settings as-ws-controls" disabled={!props.hasProject}>
           <div className="as-tgroup as-tg-export"><span className="as-tlabel">{t("Export")}</span>

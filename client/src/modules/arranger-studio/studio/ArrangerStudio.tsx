@@ -1,3 +1,4 @@
+import { recoverPin } from "./revision-recovery";
 import { showMenuAction, checkProjectSize } from "./live-mode";
 import { frameBlocks, inputProblem } from "./input-help";
 import {useRecordingEditor} from "./RecordingEditor"
@@ -316,6 +317,15 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
       let newer: { revision: number; name: string } | undefined;
       try {
         const current = await catalog.getPublished(styleId);
+        const recovered = recoverPin(project.style, code, {
+          ...project.style, revision: current.revision, name: current.document.meta.name, contentHash: current.contentHash,
+        });
+        if (live && recovered) {
+          setHistory(h => h.present?.style.styleId === styleId && h.present.style.revision === revision
+            ? { ...h, present: { ...h.present, style: recovered } } : h);
+          setNotice({kind:"info", text:lang==="vi"?"Phiên bản Style trong Project này đã bị dọn, đang dùng phiên bản mới nhất.":"The saved Style revision was removed. This project is using the latest version."});
+          return;
+        }
         if (current.revision !== revision) newer = { revision: current.revision, name: current.document.meta.name };
       } catch {
         // no published revision left

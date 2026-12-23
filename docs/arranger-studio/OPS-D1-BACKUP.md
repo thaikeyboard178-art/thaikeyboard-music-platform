@@ -24,3 +24,7 @@ node "$T/ops-d1-restore.mjs" "$PRIVATE/archive" "$PRIVATE/blank.sqlite"
 ## B4 · Cổng production chưa được phép chạy
 
 Cần chủ dự án phê duyệt riêng cả quyền đọc để backup và thao tác khôi phục D1 production. Ghi mã bản đang chạy, binding, schema và checkpoint. Dừng ghi, xuất và phục hồi cách ly, đối chiếu tất cả bảng, thử quyền và playback. Chỉ cho phát hành sau khi có đường nạp lại D1 thật đã được duyệt, có phương án R2 riêng và bản sao an toàn. Đối chiếu lại dữ liệu và quyền trước khi cho ghi. Nếu lỗi, dừng ghi, giữ bằng chứng và bản sao mới, báo chủ dự án. Không tự lùi phiên bản vì IndexedDB bản thu đã lên v2. Ưu tiên sửa tiến. Nếu phải phục hồi, cần duyệt điểm phục hồi, đối soát các thay đổi sau điểm đó, khôi phục vào DB riêng, kiểm lại như trên rồi mới chuyển binding có kiểm soát với client tương thích v2. Công cụ này chỉ ghi SQLite cục bộ.
+
+## R22C · Dữ liệu đếm tạm
+
+Trong style_limits, các dòng có owner bắt đầu bằng `!r22b/` là biên nhận giới hạn tần suất ghi trong 10 phút. Công cụ ops sao lưu nguyên bảng. Phục hồi và so khớp nguyên trạng trước. Sau khi xác minh, có thể bỏ riêng các dòng tạm này nếu chấp nhận đặt lại cửa sổ giới hạn. Giữ nguyên mọi dòng cấp slot của chủ sở hữu thật. Fingerprint nghiệp vụ bỏ qua biên nhận tạm.

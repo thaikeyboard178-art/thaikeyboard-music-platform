@@ -40,7 +40,7 @@ Bundle, ZIP, log và bản nghe phải được tạo ngoài working tree (ví d
 - **Vitest:** Module 5 = **756 pass + 3 bỏ qua**; toàn bộ = **2.353 pass + 3 bỏ qua**. Python 12. Sites smoke (`pnpm test:sites`) 5. `tsc --noEmit` sạch.
 - **Chromium, thuộc baseline** (số bước PASS; mỗi script là một lượt chạy trọn vẹn):
   - Studio / workspace: `check-r07-studio` 30 · `check-r08-integration` 10 · `check-r13-simple` 17 · `check-r17-ui` 14 · `check-r17b-ux` 14 · `check-r17c-defaults` 9 · `check-r17d-ux` 25 · `check-r18b-workflow` 22.
-  - R20M–O: `check-r20m-harmony`, `check-r20m1-long`, `check-r20n-ui`, `check-r20n1-transport`, `check-r20o-toolbar` (8 cặp ngôn ngữ và kích thước), `check-r22b-simple` (EN và VI, 667×375 và 1920×1080).
+  - R20M–O: `check-r20m-harmony`, `check-r20m1-long`, `check-r20n-ui`, `check-r20n1-transport`, `check-r20o-toolbar` (8 cặp ngôn ngữ và kích thước), `check-r22b-simple` (EN và VI, 667×375 và 1920×1080). R22C: chạy `check-r22c-layout` bằng Chromium rồi WebKit (R22C_WEBKIT=1), mỗi engine 24 ca EN/VI, Simple/Studio, 667–1920 px.
   - Thu âm nhiều track (thiết bị MIDI/micro **giả lập**, chưa thử phần cứng): `check-r18-multitrack` **38**, và bản `ARRANGER_TEST_PERSONAL=1` **39**.
   - Lưu trữ R20B: `check-r20b-storage` 5 · `check-r20b-studio` 7.
   - AI / Style Editor: `check-r16-ai` 10 · `check-r16d-editor` 12 · `check-r16e-lab-editor` 11 · `check-r16f-midi-editor` 29.

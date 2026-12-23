@@ -79,19 +79,31 @@ describe("R20B · 02 backups of the Style Library", () => {
     expect(count(source.db, "style_personal")).toBe(2);
   });
 
+  it("cleans other expired receipts on write without changing the business fingerprint", async () => {
+    const { db, call, factoryId } = await populated();
+    const hash = await fullFingerprint(db);
+    db.sqlite.prepare("INSERT INTO style_limits(owner,slots) VALUES (?,1)").run("!r22b/other/expired");
+    expect(await fullFingerprint(db)).toBe(hash);
+    expect(await checkPersonalIntegrity(db)).toEqual([]);
+    await call("POST", "/api/styles/personal", lan, { action:"favorite", id:factoryId, value:true });
+    expect(db.sqlite.prepare("SELECT slots FROM style_limits WHERE owner=?").get("!r22b/other/expired")).toBeUndefined();
+    expect(db.sqlite.prepare("SELECT slots FROM style_limits WHERE owner=?").get(lan.id)?.slots).toBe(8);
+  });
+
   it("the full backup restores all eleven tables into an empty database, record for record", async () => {
     const source = await populated();
     expect(await checkPersonalIntegrity(source.db)).toEqual([]);
     const file = JSON.parse(JSON.stringify(await exportFullBackup(source.db))) as FullBackupFile;
     // R22B: one explicit slot grant plus the six rolling-window write receipts.
     expect(source.db.sqlite.prepare("SELECT count(*) n FROM style_limits WHERE owner LIKE '!r22b/%'").get()?.n).toBe(6);
-    expect(file.counts).toMatchObject({ personal: 2, versions: 3, limits: 7, stars: 1, submissions: 1 });
+    expect(file.counts).toMatchObject({ personal: 2, versions: 3, limits: 1, stars: 1, submissions: 1 });
     const target = fresh();
     const report = await restoreFullBackup(target, file, admin_);
     expect(report.problems).toEqual([]);
     expect(report.personalProblems).toEqual([]);
     expect(await fullFingerprint(target)).toBe(await fullFingerprint(source.db));
-    for (const table of ["style_personal", "style_versions", "style_limits", "style_stars", "style_submissions", "styles", "style_revisions"]) expect(count(target, table), table).toBe(count(source.db, table));
+    expect(count(target,"style_limits")).toBe(1);
+    for (const table of ["style_personal", "style_versions", "style_stars", "style_submissions", "styles", "style_revisions"]) expect(count(target, table), table).toBe(count(source.db, table));
 
     const restored = app(target);
     const own = await restored("GET", "/api/styles/personal", lan);

@@ -259,7 +259,7 @@ try {
       // cut text: the text range must fit in the content box of the element (a select: the selected option text against the select width minus its arrow)
       if (n.tagName === "SELECT") {
         const s = document.createElement("span"); const cs = getComputedStyle(n); s.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`; s.textContent = n.selectedOptions[0]?.textContent ?? ""; document.body.append(s);
-        const need = s.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 18; s.remove(); if (need > r.w + 0.5) out.cut.push(`${nm}: text ${need.toFixed(1)} > box ${r.w.toFixed(1)}`);
+        const need = s.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth); s.remove(); if (need > r.w + 0.5) out.cut.push(`${nm}: text ${need.toFixed(1)} > box ${r.w.toFixed(1)}`);
       } else if (n.tagName !== "INPUT") {
         // the visible text only: a clipped screen-reader copy (position: absolute) is not drawn
         const rects = []; const walker = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);

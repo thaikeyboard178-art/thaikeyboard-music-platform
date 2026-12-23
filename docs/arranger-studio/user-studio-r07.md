@@ -118,3 +118,9 @@ Nhấn nam châm (G) để bật hoặc tắt Snap. Đèn sáng báo clip sẽ b
 **English.** In Studio’s first row, choose Select (1), Range (2), Split (3), Glue (4), Erase (5) or Draw (8). An orange underline marks the current tool. Split divides a clip at the click position. Edit → Cut moves the selection to the clipboard.
 
 Click the magnet (G) to toggle Snap. When the light is on, drawing and moving clips follows the adjacent grid. Quantize (Q) is the third group. Select notes or a MIDI clip containing notes, set the independent grid and strength, then press Quantize. Undo and Redo come next, followed by the zoom controls with Fit between the magnifiers, then Inspector. On narrow screens swipe horizontally within this row to reach the last groups.
+
+## R22C · Simple / Studio
+
+**VI** — Nút Lưu có nền cam. Gạch dưới cam cho biết chế độ và ngôn ngữ đang dùng. Ở Simple, chọn Độ dài (biểu tượng lặp khi hẹp) 4, 8, 12 hoặc 16 ô. Zoom nằm bên phải. Ở Studio, bấm + MIDI Track hoặc + Audio Track (khi hẹp là + MIDI hoặc + Audio). Các Section có chấm màu và tên, không còn nhãn nhóm. Bấm để thêm cuối bài hoặc kéo vào vị trí mong muốn. Vuốt ngang trong hàng nếu thiếu chỗ. Ô hợp âm hiện — khi chưa có hợp âm. Nếu phiên bản Style cá nhân cũ đã bị dọn, dự án dùng bản mới nhất và hiện thông báo.
+
+**EN** — Save is orange. An orange underline marks the active mode and language. In Simple, use Length (repeat icon in narrow layouts) for 4, 8, 12 or 16 bars. Zoom is on the right. In Studio, use + MIDI Track or + Audio Track (shortened to + MIDI or + Audio). Sections show coloured dots and names without a group caption. Click to append or drag to place. Scroll within the row on small screens. A dash (—) means no chord. If an older Personal Style revision was pruned, the project uses the latest version and displays a notice.

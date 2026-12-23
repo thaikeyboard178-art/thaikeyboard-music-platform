@@ -1,4 +1,5 @@
-import { SnapButton, ToolbarTail } from "./ToolbarControls";
+import { Repeat } from "lucide-react";
+import { SnapButton, ToolbarTail, ZoomGroup } from "./ToolbarControls";
 import type { InputProblem } from "./input-help";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t, useLang } from "./i18n";
@@ -177,11 +178,7 @@ export function TrackArea(props: TrackAreaProps) {
     target.addEventListener("pointercancel", onCancel);
   }
 
-  const zoomGroup = <div className="as-zoom" role="group" aria-label={t("Zoom")}>
-    <button type="button" aria-label={t("Zoom out")} data-testid="zoom-out" data-tip-keys={keyLabel("zoomOut") || undefined} data-tip="Zoom Out" onClick={props.zoom.out}>{t("Zoom")} −</button>
-    <button type="button" aria-label={t("Fit song")} data-testid="zoom-fit" data-tip="Fit Song" data-tip-body="Shows the whole song in the window." onClick={props.zoom.fit}>{t("Fit")}</button>
-    <button type="button" aria-label={t("Zoom in")} data-testid="zoom-in" data-tip-keys={keyLabel("zoomIn") || undefined} data-tip="Zoom In" onClick={props.zoom.in}>{t("Zoom")} ＋</button>
-  </div>;
+  const vi=useLang()==="vi";
   const anySolo = props.solo.size > 0;
   const laneStyle = { width, ["--bar" as string]: `${pxPerBar}px` };
   return <section className="as-trackarea" aria-label={t("Tracks")} data-testid="track-area">
@@ -191,18 +188,19 @@ export function TrackArea(props: TrackAreaProps) {
       tail: <ToolbarTail zoom={props.zoom} open={props.inspectorOpen} toggle={props.onInspector} />,
     })}
     <div className="as-ta-tools" role="toolbar" aria-label={t("Track tools")}>
-      {!props.simple && <>
-        <button type="button" data-testid="add-midi-track" data-tip="Add MIDI Track" data-tip-body="Adds a track you record with a MIDI keyboard. Its sound starts as Grand Piano; click the sound name to change it." onClick={() => props.onAddTrack("midi")}>{t("＋ MIDI Track")}</button>
-        <button type="button" data-testid="add-audio-track" data-tip="Add Audio Track" data-tip-body="Adds a track you record with a microphone or audio interface." onClick={() => props.onAddTrack("audio")}>{t("＋ Audio Track")}</button>
-        <span className="as-ta-sep" aria-hidden="true" />
-      </>}
-      {props.sections}
-      {props.simple && props.loopLength && <div className="as-looplen" role="group" aria-label={t("Loop Length")} data-testid="loop-length">
-        <span className="as-add-label">{t("Loop Length")}</span>
+      <div className="as-column-one">
+      {!props.simple && <div className="as-new-tracks">
+        <button type="button" data-testid="add-midi-track" aria-label={t("＋ MIDI Track")} data-tip="Add MIDI Track" data-tip-body="Adds a track you record with a MIDI keyboard. Its sound starts as Grand Piano; click the sound name to change it." onClick={() => props.onAddTrack("midi")}><span className="wide-track">{t("＋ MIDI Track")}</span><span className="short-track">+ MIDI</span></button>
+        <button type="button" data-testid="add-audio-track" aria-label={t("＋ Audio Track")} data-tip="Add Audio Track" data-tip-body="Adds a track you record with a microphone or audio interface." onClick={() => props.onAddTrack("audio")}><span className="wide-track">{t("＋ Audio Track")}</span><span className="short-track">+ Audio</span></button>
+      </div>}
+      {props.simple && props.loopLength && <div className="as-looplen" role="group" aria-label={vi?"Độ dài vòng lặp":"Loop length"} data-testid="loop-length">
+        <span className="length-label" data-tip={t("Loop Length")}><Repeat size={14}/><span>{vi?"Độ dài":"Length"}</span></span>
         {props.loopLength.options.map(bars => <button key={bars} type="button" className="as-seg" aria-pressed={props.loopLength!.bars === bars} data-testid={`loop-length-${bars}`}
           data-tip={t("{n} bars", { n: bars })} data-tip-body={t("Makes the song {n} bars long by lengthening or shortening the Main sections. No Section or chord is removed.", { n: bars })} onClick={() => props.loopLength!.onPick(bars)}>{bars}</button>)}
       </div>}
-      {props.simple && <><span className="as-ta-spacer" />{zoomGroup}</>}
+      </div>
+      {props.sections}
+      {props.simple && <><span className="as-ta-spacer" /><ZoomGroup zoom={props.zoom}/></>}
     </div>
     <div className="as-ta-scroll" ref={scroller} data-testid="track-scroll">
       <div className="as-ta-inner" style={{ width: `calc(var(--as-head-w) + ${width}px)` }}>

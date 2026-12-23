@@ -170,7 +170,7 @@ const reportLayout = {};
 // R20O reuses the same real Studio, Worker, member session and published fixture.
 export async function runStudioCheck(extra) {
 let failure;
-const browser = await chromium.launch({ executablePath: process.env.ARRANGER_CHROMIUM, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const browser = process.env.R22C_WEBKIT ? await require(process.env.ARRANGER_PLAYWRIGHT_MODULE).webkit.launch({ executablePath: require(process.env.ARRANGER_PLAYWRIGHT_MODULE).webkit.executablePath() }) : await chromium.launch({ executablePath: process.env.ARRANGER_CHROMIUM, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 try {
   start("integrated-dev", process.execPath, [resolve(repo, "node_modules/vite/bin/vite.js"), "--config",
     fileURLToPath(new URL("../style-manager/integrated-dev/vite.config.ts", import.meta.url))], { ARRANGER_INTEGRATED_PORT: String(devPort), ARRANGER_LAB_ALLOWED_HOST: "" });

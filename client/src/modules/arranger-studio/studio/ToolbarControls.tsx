@@ -19,7 +19,20 @@ type Zoom = { in: () => void; out: () => void; fit: () => void };
 export function ToolbarTail({ zoom, open, toggle }: { zoom: Zoom; open: boolean; toggle: (open: boolean) => void }) {
   const vi = getLang() === "vi";
   return <>
-    <span className="re-group" role="group" aria-label={t("Zoom")}>
+    <ZoomGroup zoom={zoom}/>
+    <span className="re-group">
+      <button type="button" aria-pressed={open} data-testid="toggle-inspector" data-tip-always="true"
+        data-tip="Inspector" data-tip-body={vi ? "Hiện hoặc ẩn cài đặt của track và clip đang chọn." : "Show or hide settings for the selected track and clip."}
+        onClick={() => toggle(!open)}>
+        <PanelRight size={16} aria-hidden="true" />{t("Inspector")}
+      </button>
+    </span>
+  </>;
+}
+
+export function ZoomGroup({zoom}:{zoom:Zoom}) {
+ const vi=getLang()==="vi";
+ return (    <span className="re-group" role="group" aria-label={t("Zoom")}>
       <button type="button" aria-label={t("Zoom out")} data-testid="zoom-out"
         data-tip-always="true" data-tip-keys={keyLabel("zoomOut") || undefined} data-tip={t("Zoom out")}
         data-tip-body={vi ? "Hiện nhiều ô nhịp hơn." : "Show more bars at once."} onClick={zoom.out}>
@@ -35,12 +48,5 @@ export function ToolbarTail({ zoom, open, toggle }: { zoom: Zoom; open: boolean;
         <ZoomIn size={16} aria-hidden="true" />
       </button>
     </span>
-    <span className="re-group">
-      <button type="button" aria-pressed={open} data-testid="toggle-inspector" data-tip-always="true"
-        data-tip="Inspector" data-tip-body={vi ? "Hiện hoặc ẩn cài đặt của track và clip đang chọn." : "Show or hide settings for the selected track and clip."}
-        onClick={() => toggle(!open)}>
-        <PanelRight size={16} aria-hidden="true" />{t("Inspector")}
-      </button>
-    </span>
-  </>;
+);
 }

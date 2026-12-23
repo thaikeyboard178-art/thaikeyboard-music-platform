@@ -1138,7 +1138,7 @@
 /* R20N · phone width (667 px and up to 720 px): the three frames must fit ONE row with nothing cut or overlapping.
    Same boxes, tighter: 3 px between functions, narrower value boxes, Position on two lines, 30 px transport buttons. */
 @media (max-width: 720px) {
-  .arranger-studio { --as-tg: 3px; --as-box-h: 30px; }
+  .arranger-studio { --as-tg: 3px; --as-box-h: 32px; }
   .arranger-studio .as-transport .as-transport-row { gap: 12px; }  /* frames stay 12–16 px apart (R20M) */
   .arranger-studio .as-transport .as-frame { gap: 3px; padding: 2px 3px; }
   .arranger-studio .as-transport .as-frame :is(.as-settings, .as-readout, .as-buttons, .as-rec-pair, .as-tempo) { gap: 3px; }
@@ -1214,3 +1214,93 @@
   .arranger-studio .as-transport .as-frame .as-tgroup select { width: 42px; }
 }
 @media (min-width: 1280px) and (max-width: 1599px) { .arranger-studio { --as-tg: 12px; } .arranger-studio .as-transport .as-frame :is(.as-settings, .as-readout, .as-buttons) { gap: 12px; } }
+
+/* R22C: one set of column metrics for toolbar, ruler and lanes. */
+.arranger-studio {
+  box-sizing:border-box;
+  padding-inline:calc(4px + env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-right,0px));
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.arranger-studio * { scrollbar-width:thin; scrollbar-color:#626771 #252831; }
+.arranger-studio ::-webkit-scrollbar { width:6px; height:6px; background:#252831; }
+.arranger-studio ::-webkit-scrollbar-thumb { background:#626771; border-radius:4px; }
+.arranger-studio .as-trackarea { --as-head-w:208px; min-width:0; }
+.arranger-studio .as-trackarea .as-ta-inner { --as-head-w:inherit; }
+.arranger-studio .as-trackarea .as-ta-tools {
+  flex-wrap:nowrap; gap:8px; overflow-x:auto; padding:1px 0 1px 1px;
+}
+.arranger-studio .as-ta-tools .as-column-one { width:calc(var(--as-head-w) - 8px); flex:none; }
+.arranger-studio .as-ta-tools :is(.as-looplen,.as-new-tracks,.as-add-sections,.re-group) {
+  display:inline-flex; align-items:center; flex:none; flex-wrap:nowrap; white-space:nowrap;
+  border:1px solid var(--as-line); border-radius:6px; gap:0; background:var(--as-surface);
+}
+.arranger-studio .as-column-one > div { width:100%; box-sizing:border-box; }
+.arranger-studio .as-center .as-ta-tools button {
+  display:inline-flex; align-items:center; justify-content:center; flex:1 0 auto;
+  border:0; background:transparent; color:var(--as-ink); border-radius:0;
+  padding:0 7px; font-size:12px; height:30px; min-width:0;
+}
+.arranger-studio .as-center .as-ta-tools button:not(:first-child) { border-inline-start:1px solid var(--as-line); }
+.arranger-studio .as-center .as-ta-tools button:enabled:hover { background:var(--as-hover); }
+.arranger-studio .as-toolbar .as-head-right button.as-theme,
+.arranger-studio .as-toolbar .as-segmented button { background:var(--as-surface); color:var(--as-ink); border-color:var(--as-line); }
+.arranger-studio .as-toolbar .as-segmented button[aria-pressed=true],
+.arranger-studio .as-center .as-ta-tools button[aria-pressed=true] {
+  background:var(--as-hover); box-shadow:inset 0 -2px var(--as-brand);
+}
+.arranger-studio .as-ta-tools .length-label { display:inline-flex; align-items:center; gap:4px; padding:0 5px; color:var(--as-muted); font-size:12px; }
+.arranger-studio .as-ta-tools .as-ta-spacer { flex:1 0 0; }
+.arranger-studio .as-ta-tools .short-track { display:none; }
+.arranger-studio .as-trackarea > .re-bar { --segment-pad:clamp(2px,calc(2vw - 19px),10px); }
+@media(max-width:1150px){
+  .arranger-studio .as-trackarea > .re-bar button { gap:3px; }
+}
+@media(max-width:900px){
+  .arranger-studio .as-trackarea { --as-head-w:150px; }
+  .arranger-studio .as-ta-tools :is(.wide-track,.length-label span) { display:none; }
+  .arranger-studio .as-ta-tools .short-track { display:inline; }
+  .arranger-studio .as-center .as-ta-tools button { padding-inline:5px; }
+}
+
+/* Lucide ChevronDown, with space reserved for the arrow on both engines. */
+.arranger-studio select {
+  -webkit-appearance:none; appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23868b95' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-position:right 1px center !important; background-size:12px !important;
+  background-repeat:no-repeat !important; padding-right:13px !important;
+}
+.arranger-studio .as-transport .as-frame .as-tgroup select { padding-left:1px; font-size:12px; }
+.arranger-studio .as-transport .as-frame .as-tlabel { display:flex; justify-content:center; align-items:center; height:13px; }
+.arranger-studio .as-transport .as-now-chord[aria-label] { color:var(--as-muted); }
+@media(max-width:1279px){
+  .arranger-studio .as-transport .as-frame .as-tgroup select { font-size:10px; }
+}
+@media(max-width:1023px){
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-tlabel[data-compact]::before { line-height:11px; }
+  .arranger-studio .as-transport .as-frame .as-tgroup select { font-size:9px; padding-right:10px !important; background-size:10px !important; }
+}
+.arranger-studio .as-transport input.as-seek { appearance:none; -webkit-appearance:none; background:transparent; }
+.arranger-studio .as-seek::-webkit-slider-runnable-track { height:4px; background:var(--as-line); }
+.arranger-studio .as-seek::-moz-range-track { height:4px; background:var(--as-line); }
+.arranger-studio .as-seek::-webkit-slider-thumb { -webkit-appearance:none; background:var(--as-brand); width:12px; height:12px; border-radius:50%; margin-top:-4px; }
+.arranger-studio .as-seek::-moz-range-thumb { background:var(--as-brand); width:12px; height:12px; border:0; border-radius:50%; }
+@media(max-width:740px){
+  .arranger-studio[data-layout] .as-transport { padding-inline:0; }
+  .arranger-studio .as-transport .as-frame { padding-inline:1px; }
+}
+.arranger-studio .as-trackarea { container:tracks / inline-size; }
+@container tracks (max-width:1090px) {
+  .arranger-studio .as-trackarea > .re-bar { --segment-pad:2px; }
+  .arranger-studio .as-trackarea > .re-bar button { gap:3px; }
+}
+@container tracks (max-width:940px) {
+  .arranger-studio .as-trackarea > .re-bar { --segment-pad:1.5px; font-size:11.5px; }
+  .arranger-studio .as-trackarea > .re-bar button { gap:2px; }
+}
+@media(min-width:1280px) and (max-width:1350px) {
+  .arranger-studio .as-transport .as-frame { padding-inline:3px; }
+  .arranger-studio .as-transport .as-frame .as-lcd-pos .as-vbox { width:164px; font-size:12px; }
+}
+@media(min-width:721px) and (max-width:1023px) {
+  .arranger-studio .as-transport .as-frame .as-tlabel { font-size:9px; }
+}

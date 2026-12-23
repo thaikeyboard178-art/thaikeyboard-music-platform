@@ -389,9 +389,10 @@ try {
   assert.equal(await tip(B.page).count(), 0, "R20D: the Chord readout has no tooltip");
   check("Tooltip on disabled controls: Play and Save say they cannot be used and why (no project); the Chord readout has no tooltip (R20D policy)", `${early.text.replace(/\s+/g, " ")}`);
 
-  // The readouts of an empty transport say something readable, never a bare dash.
-  for (const id of ["now-chord", "now-position", "now-time"]) assert(!dashOnly(await B.page.getByTestId(id).innerText()), `${id} is not a bare dash`);
-  assert.equal((await B.page.getByTestId("now-chord").innerText()).trim(), "No project");
+  // R22C: the Chord field has a dash and an accessible description when empty.
+  for (const id of ["now-position", "now-time"]) assert(!dashOnly(await B.page.getByTestId(id).innerText()), `${id} is not a bare dash`);
+  assert.equal((await B.page.getByTestId("now-chord").innerText()).trim(), "—");
+  assert.equal(await B.page.getByTestId("now-chord").getAttribute("aria-label"), "No chord");
 
   // ---- 2. Start a project; ONE chord sequence (R20M · chủ dự án 19/12 replaces "Global Chords is the default + Section Chords") -------------------------
   await refreshStudioLibrary(B.page);

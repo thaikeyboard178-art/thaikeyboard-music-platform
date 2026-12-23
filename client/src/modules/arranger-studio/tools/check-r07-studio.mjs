@@ -796,7 +796,8 @@ try {
     const center = page.locator(".as-center");
     const before = await center.boundingBox();
     assert.equal(await tab.evaluate(el => getComputedStyle(el).writingMode), "vertical-rl");
-    assert.equal(await tab.evaluate(el => el.getBoundingClientRect().right), page.viewportSize().width);
+    // R22C: the tab is flush with the safe content edge, 4px inset on a rectangular viewport.
+    assert.equal(await tab.evaluate(el => el.getBoundingClientRect().right), page.viewportSize().width - 4);
     await tab.click();
     await page.getByTestId("close-mixer").waitFor();
     assert.equal(await page.locator(".as-mixer-panel").evaluate(el => getComputedStyle(el).position), "absolute");

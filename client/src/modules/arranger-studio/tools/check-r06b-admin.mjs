@@ -211,6 +211,11 @@ function sameStyle(left, right) {
 }
 async function settle(page, ms = 1500) {
   await page.waitForLoadState("domcontentloaded");
+  // R22C: fingerprint the resolved lazy route on both visits, never the loading shell.
+  if (new URL(page.url()).pathname === "/piano-academy") {
+    await page.locator("h1").first().waitFor({ state: "attached" });
+    await page.evaluate(() => document.fonts.ready);
+  }
   await page.waitForTimeout(ms);
 }
 const navigateInApp = (page, path) => page.evaluate(next => { window.history.pushState(null, "", next); }, path);

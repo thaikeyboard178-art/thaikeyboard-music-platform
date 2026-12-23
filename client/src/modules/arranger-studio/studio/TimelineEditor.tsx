@@ -159,7 +159,6 @@ export type SectionDrag = ReturnType<typeof useSectionDrag>;
 export function SectionPalette({ ctl }: { readonly ctl: SectionDrag }) {
   const { props, begin, justDragged } = ctl;
   return <div className="as-add-sections" role="group" aria-label={t("Available Sections")} data-testid="section-palette">
-    <span className="as-add-label">{t("Sections")}</span>
     {props.capabilities.map(capability => <button key={capability.type} type="button" className={`as-add-section t-${capability.type}`} data-testid={`add-${capability.type}`}
       aria-label={t("Add {name}", { name: capability.label })} data-tip={capability.label} data-tip-body="Click to add at the end of the Arranger Track, or drag it where you want it."
       onPointerDown={event => begin(event, () => ({ kind: "new", type: capability.type, label: capability.label, x: 0, y: 0 }))}

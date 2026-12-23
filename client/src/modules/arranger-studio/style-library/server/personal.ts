@@ -52,7 +52,7 @@ function stale(): never {
 }
 const uid = () => crypto.randomUUID().replaceAll("-", "");
 const slots =
-  "COALESCE((SELECT slots FROM style_limits WHERE owner=?)," + freeSlots + ")";
+  "COALESCE((SELECT slots FROM style_limits WHERE owner=? AND owner NOT GLOB '!r22b/*')," + freeSlots + ")";
 const joins =
   " FROM style_personal p JOIN style_versions v ON v.id=p.id JOIN style_categories c ON c.id=v.category ";
 const unpack = async (row: Version): Promise<StyleDocument> =>
@@ -168,7 +168,8 @@ export async function personal(
     // Reserved non-member namespace. Atomic sliding window, separate from actual slot overrides.
     const prefix = "!r22b/" + await sha256Hex(owner) + "/";
     const now = Date.now();
-    const [,permit] = await db.batch([
+    const [,,permit] = await db.batch([
+      q("DELETE FROM style_limits WHERE rowid IN (SELECT rowid FROM style_limits WHERE owner GLOB '!r22b/*' AND slots<=? LIMIT 60)",now-600000),
       q("DELETE FROM style_limits WHERE owner GLOB ? AND slots<=?",prefix+"*",now-600000),
       q("INSERT INTO style_limits(owner,slots) SELECT ?,? WHERE (SELECT count(*) FROM style_limits WHERE owner GLOB ?)<60 RETURNING owner",prefix+uid(),now,prefix+"*")
     ]);

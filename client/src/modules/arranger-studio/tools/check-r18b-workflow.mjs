@@ -308,7 +308,7 @@ try {
   assert.equal(first.theme, "dark", "Dark is the default on a first visit");
   assert.equal(first.lang, "en", "English is the default language");
   assert.deepEqual(first.layout, ["as-wide"], "wide layout from the first frame");
-  assert(first.toolbar.x === 0 && first.toolbar.w === first.innerW, `the header uses the full width ${JSON.stringify(first.toolbar)}`);
+  assert(first.toolbar.x === 4 && first.toolbar.w === first.innerW - 8, `the header uses the full width ${JSON.stringify(first.toolbar)}`);
   assert(first.prefs.x + first.prefs.w >= first.innerW - 20, `the preference group is flush right ${JSON.stringify(first.prefs)}`);
   report.observations.firstOpen = first;
   check("First visit: Dark and English by default, wide layout from the first frame, header full width with the preference group flush right", `toolbar ${JSON.stringify(first.toolbar)}, prefs ${JSON.stringify(first.prefs)}`);
@@ -330,7 +330,7 @@ try {
       };
     });
     assert.equal(geometry.display, "grid", `${view}: Header uses Grid`);
-    assert.equal(geometry.width, geometry.viewport, `${view}: Header fills the viewport`);
+    assert.equal(geometry.width, geometry.viewport - 8, `${view}: Header fills the viewport inside R22C 4px safe gutters`);
     assert(geometry.menuInset <= 16 && geometry.controlsInset <= 16, `${view}: Header groups reach both edges`);
     assert(geometry.ordered && Math.abs(geometry.titleOffset) <= 2, `${view}: Project is centred without overlapping controls`);
     return geometry.positions;
@@ -393,7 +393,7 @@ try {
       await page.waitForTimeout(100);
     }
     if (mode === "reload") { await page.reload({ waitUntil: "commit" }); const end = Date.now() + 8000; while (Date.now() < end) { const snap = await sampleNow().catch(() => null); if (snap) samples.push(snap); await page.waitForTimeout(100); } }
-    const bad = samples.filter(x => x.layout !== "as-wide" || x.tbX !== 0 || x.tbW !== x.innerW || x.prefsRight < x.innerW - 20 || x.hidden > 0);
+    const bad = samples.filter(x => x.layout !== "as-wide" || x.tbX !== 4 || x.tbW !== x.innerW - 8 || x.prefsRight < x.innerW - 20 || x.hidden > 0);
     attempts.push({ mode, samples: samples.length, firstBad: bad[0] ?? null, badCount: bad.length, first: samples[0] ?? null });
     await ctx.close();
   }

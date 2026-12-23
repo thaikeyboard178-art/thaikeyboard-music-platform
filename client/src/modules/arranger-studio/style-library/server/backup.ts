@@ -51,7 +51,7 @@ const pageSize = 50;
 async function readRows(db: D1Like, names: readonly string[], table: string, order: string): Promise<Row[]> {
   const rows: Row[] = [];
   for (let offset = 0; ; offset += pageSize) {
-    const page = (await db.prepare(`SELECT ${names.join(", ")} FROM ${table} ORDER BY ${order} LIMIT ${pageSize} OFFSET ?`).bind(offset).all<Row>()).results;
+    const page = (await db.prepare(`SELECT ${names.join(", ")} FROM ${table} ${table==="style_limits"?"WHERE owner NOT GLOB '!r22b/*'":""} ORDER BY ${order} LIMIT ${pageSize} OFFSET ?`).bind(offset).all<Row>()).results;
     rows.push(...page);
     if (page.length < pageSize) return rows;
   }
@@ -231,7 +231,7 @@ export async function restoreFullBackup(db: D1Like, file: FullBackupFile, actor:
   if (await sha256Hex(canonicalJson(file.tables)) !== file.digest) throw new CatalogError("invalid", "Mã kiểm tra của bản sao lưu không khớp. Không khôi phục.");
   const existing = await db.prepare(`SELECT (SELECT COUNT(*) FROM styles) AS styles, (SELECT COUNT(*) FROM style_audit) AS audit,
     (SELECT COUNT(*) FROM style_personal) AS personal, (SELECT COUNT(*) FROM style_versions) AS versions, (SELECT COUNT(*) FROM style_submissions) AS submissions,
-    (SELECT COUNT(*) FROM style_stars) AS stars, (SELECT COUNT(*) FROM style_limits) AS limits`).first<Record<string, number>>();
+    (SELECT COUNT(*) FROM style_stars) AS stars, (SELECT COUNT(*) FROM style_limits WHERE owner NOT GLOB '!r22b/*') AS limits`).first<Record<string, number>>();
   if (!existing || Object.values(existing).some(count => count > 0)) throw new CatalogError("blocked", "Chỉ khôi phục vào cơ sở dữ liệu trống (vừa được migrate).");
   await verifyDocumentHashes(file.tables.revisions);
   const extra: D1Statement[] = [];
