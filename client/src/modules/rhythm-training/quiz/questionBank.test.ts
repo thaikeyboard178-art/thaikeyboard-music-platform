@@ -96,17 +96,22 @@ describe("Rhythm Quiz question bank", () => {
           check(answer.replace(/ (phách|móc đơn)$/, ""), off === 0 ? "Vừa đủ" : off > 0 ? `Thừa ${off}` : `Thiếu ${-off}`);
           continue;
         }
+        const named: Record<string, number> = { "Nốt móc kép": 3, "Nốt móc đơn": 6, "Nốt móc đơn chấm dôi": 9, "Nốt đen": 12, "Nốt đen chấm dôi": 18, "Nốt trắng": 24, "Nốt trắng chấm dôi": 36, "Nốt tròn": 48, "Dấu lặng móc kép": 3, "Dấu lặng móc đơn": 6, "Dấu lặng đen": 12, "Dấu lặng trắng": 24 };
+        if (/Điền nốt nào/.test(ask)) {
+          check(named[answer], bar - total);
+          continue;
+        }
         if (/còn thiếu/.test(ask)) {
           const unit = /móc kép/.test(ask) ? 3 : /móc đơn/.test(ask) ? 6 : 12;
           check(number * unit, bar - total);
           continue;
         }
         check(total, bar);
-        if (/cần gõ/.test(ask)) check(number, phrase.codes.reduce((all, code, i) => all + (loud[i] ? (/[tT]/.test(code) ? 1 : cells[code].lengths.length) : 0), 0));
-        else if (/đầu phách/.test(ask)) check(number, starts.filter((start, i) => loud[i] && start % 12 === 0).length);
+        if (/^Nhóm nốt màu cam là gì/.test(ask)) check(answer, phrase.codes[phrase.marked] === "a" ? "Liên ba móc đơn" : "Liên ba nốt đen");
+        else if (/là (nốt|dấu) gì/.test(ask)) check(named[answer], lengths[phrase.marked]);
         else if (/[Dd]ấu lặng trong ô/.test(ask)) check(ticks(answer), lengths.reduce((all, n, i) => all + (loud[i] ? 0 : n), 0));
         else if (/màu cam dài/.test(ask)) check(ticks(answer), lengths[phrase.marked]);
-        else if (/lúc nào/.test(ask)) check((number - 1) * 12 + (/và/.test(answer) ? 6 : 0), starts[phrase.marked]);
+        else if (/(rơi vào|bắt đầu ở) đâu/.test(ask)) check((number - 1) * 12 + (/và/.test(answer) ? 6 : 0), starts[phrase.marked]);
         else if (/phách thứ mấy|móc đơn thứ mấy/.test(ask)) check((number - 1) * (bottom === 8 ? 6 : 12), starts[phrase.marked]);
         else throw Error(`Unknown question: ${ask}`);
       }
@@ -146,7 +151,21 @@ describe("Rhythm Quiz question bank", () => {
   it("explains answers in learner language, without code terms", () => {
     for (const question of tracks.flatMap(track => bankFor(track))) {
       const text = [question.prompt, question.explanation, question.notation?.caption, ...question.options.map(o => o.label)].join(" ");
-      expect(text, question.id).not.toMatch(/derive|metadata|canonical|onset|accent|medium|bắt đầu âm|click|Cả mẫu|đơn vị/i);
+      expect(text, question.id).not.toMatch(/derive|metadata|canonical|onset|accent|medium|bắt đầu âm|click|Cả mẫu|đơn vị|gõ/i);
+    }
+  });
+
+  it("shows a bar with its meter for every question, except those that ask which meter it is", () => {
+    // These name the meters in the question or the answers, so there is nothing to draw.
+    const wordsOnly = ["l3-two-four-meter", "l3-three-four-meter", "l3-four-four-meter", "l3-pulse-unit"];
+    for (const question of tracks.flatMap(track => bankFor(track))) {
+      if (wordsOnly.includes(question.id)) continue;
+      const phrase = readQuizPhrase(question.prompt);
+      expect(phrase || question.notation, question.id).toBeTruthy();
+      if (question.notation?.kind === "canonical" && question.notation.showTimeSignature === false)
+        expect(question.concept).toBe("meter-identification");
+      // "màu cam" in the question must match an orange figure on the staff.
+      if (phrase) expect(phrase.marked >= 0, question.id).toBe(/màu cam/.test(phrase.question));
     }
   });
 
@@ -186,7 +205,7 @@ describe("Rhythm Quiz question bank", () => {
     expect(level3.some(question => question.id === "l3-2-4-pulse-count")).toBe(
       true
     );
-    expect(level3.some(question => question.id === "l4-dotted-quarter")).toBe(
+    expect(level3.some(question => question.id === "l4-dotted-quarter-missing")).toBe(
       true
     );
     expect(level3.some(question => question.id === "l4-tie-no-new-onset")).toBe(

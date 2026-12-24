@@ -179,8 +179,6 @@ export function drawQuizPhrase(
   const bar = phrase.unchecked
     ? Math.max(1, rows.flat().reduce((all, cell) => all + cell.ticks.reduce((a, b) => a + b, 0), 0))
     : full;
-  // 3/8 joins its eighths under one beam but still counts three beats.
-  const countedBeat = phrase.meter === "3/8" ? 6 : beat;
   let pos = 0;
   let barlines = 0;
   rows.forEach((row, index) => {
@@ -237,27 +235,6 @@ export function drawQuizPhrase(
     }
     for (const [i, note] of notes.entries()) {
       const end = pos + ticks[i];
-      if (phrase.showBeats) {
-        // Centre of the note head; a beat inside a long note is placed between heads.
-        const left = note.getAbsoluteX() + 6;
-        const next = notes[i + 1];
-        const right = next ? next.getAbsoluteX() + 6 : stave.getNoteEndX();
-        for (
-          let mark = Math.ceil(pos / countedBeat) * countedBeat;
-          mark < end;
-          mark += countedBeat
-        ) {
-          const x = left + ((right - left) * (mark - pos)) / ticks[i];
-          context.save().setFont("sans-serif", 14, "bold").setFillStyle("#1f5f8b");
-          context.fillText(
-            String((mark % bar) / countedBeat + 1),
-            x - 4,
-            y + 118
-          );
-          context.fillRect(x - 0.75, y + 97, 1.5, 7);
-          context.restore();
-        }
-      }
       for (
         let mark = (Math.floor(pos / bar) + 1) * bar;
         mark < end;

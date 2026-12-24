@@ -56,7 +56,7 @@ export const MARKED = " (màu cam)";
 const EMPTY_BAR = "(ô nhịp trống)";
 export function readQuizPhrase(prompt: string | undefined) {
   const match =
-    /^Nhịp (4\/4|[369]\/8), đọc từ đầu ô nhịp: ([^.]+)\. (.+)$/u.exec(
+    /^Nhịp ([234]\/4|[369]\/8), đọc từ đầu ô nhịp: ([^.]+)\. (.+)$/u.exec(
       prompt ?? ""
     );
   if (!match) return null;
@@ -80,8 +80,6 @@ export function readQuizPhrase(prompt: string | undefined) {
     marked,
     /** The question is whether the bar is full, so nothing on the staff gives it away. */
     unchecked: /đã đủ (phách|móc đơn) chưa/u.test(match[3]),
-    /** The question is about beats, so they are numbered below the staff. */
-    showBeats: /đúng vào đầu phách/u.test(match[3]),
     prefix: prompt!.slice(0, -match[3].length),
   };
 }

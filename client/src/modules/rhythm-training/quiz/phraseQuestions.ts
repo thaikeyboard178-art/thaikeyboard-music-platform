@@ -13,19 +13,19 @@ const total = (codes: readonly string[]) =>
   );
 
 type Task =
-  | "taps"
+  | "name"
   | "position"
   | "rests"
-  | "on-beat"
+  | "fill"
   | "missing"
   | "length"
   | "enough";
 // The order gives each task its number in the question ID.
 const taskIds: readonly Task[] = [
-  "taps",
+  "name",
   "position",
   "rests",
-  "on-beat",
+  "fill",
   "missing",
   "length",
   "enough",
@@ -43,6 +43,8 @@ type Lesson = Readonly<{
   missing: Readonly<{ ticks: number; name: string; max: number }>;
   /** Lengths offered as answers. */
   lengths: readonly number[];
+  /** Notes offered by name. */
+  names: readonly number[];
 }>;
 const allTasks = taskIds;
 const quarterNotes = { ticks: 12, name: "nốt đen", max: 3 };
@@ -56,10 +58,10 @@ const lessons: Record<RhythmTrack, Lesson> = {
     focus: "qhwr",
     concept: "4-4-scaffold",
     count: 90,
-    // At this level every note starts on a beat.
-    tasks: allTasks.filter(task => task !== "on-beat"),
+    tasks: allTasks,
     missing: quarterNotes,
     lengths: [12, 24, 36, 48],
+    names: [6, 12, 24, 48],
   },
   2: {
     units: [["q"], ["ee"], ["ee"], ["ex"], ["xe"], ["r"], ["h", half]],
@@ -69,6 +71,7 @@ const lessons: Record<RhythmTrack, Lesson> = {
     tasks: allTasks,
     missing: eighths,
     lengths: [6, 12, 18, 24],
+    names: [6, 12, 24, 48],
   },
   3: {
     units: [
@@ -88,6 +91,7 @@ const lessons: Record<RhythmTrack, Lesson> = {
     tasks: allTasks,
     missing: eighths,
     lengths: [6, 12, 18, 24, 36],
+    names: [6, 12, 18, 24, 36],
   },
   4: {
     units: [
@@ -108,15 +112,17 @@ const lessons: Record<RhythmTrack, Lesson> = {
     tasks: allTasks,
     missing: sixteenths,
     lengths: [3, 6, 9, 12],
+    names: [3, 6, 9, 12],
   },
   5: {
     units: [["eee"], ["qe"], ["eq"], ["d"], ["eex"], ["xee"], ["qx"]],
     focus: "eqdx",
     concept: "eighth-metronome-count",
     count: 90,
-    tasks: allTasks.filter(task => task !== "on-beat"),
+    tasks: allTasks,
     missing: { ...eighths, max: 5 },
     lengths: [6, 12, 18, 24],
+    names: [6, 12, 18, 24],
   },
   6: {
     units: [
@@ -138,6 +144,7 @@ const lessons: Record<RhythmTrack, Lesson> = {
     tasks: allTasks,
     missing: sixteenths,
     lengths: [6, 9, 12, 18, 24],
+    names: [3, 6, 9, 12, 24],
   },
 };
 
@@ -150,6 +157,23 @@ const beatLabels: Record<number, string> = {
   24: "2 phách",
   36: "3 phách",
   48: "4 phách",
+};
+
+const noteNames: Record<number, string> = {
+  3: "Nốt móc kép",
+  6: "Nốt móc đơn",
+  9: "Nốt móc đơn chấm dôi",
+  12: "Nốt đen",
+  18: "Nốt đen chấm dôi",
+  24: "Nốt trắng",
+  36: "Nốt trắng chấm dôi",
+  48: "Nốt tròn",
+};
+const restNames: Record<number, string> = {
+  3: "Dấu lặng móc kép",
+  6: "Dấu lặng móc đơn",
+  12: "Dấu lặng đen",
+  24: "Dấu lặng trắng",
 };
 
 function subject(code: string, colour = " màu cam") {
@@ -230,17 +254,32 @@ export function phraseQuestions(
     const howLong = compound ? "bằng mấy móc đơn" : "mấy phách";
     const startOf = (index: number) => total(codes!.slice(0, index));
 
-    if (task === "taps") {
-      const taps = codes.map(c => (cells[c].silent ? 0 : cells[c].lengths.length));
-      const answer = taps.reduce((a, b) => a + b, 0);
-      ask = "Chơi ô nhịp này cần gõ mấy lần?";
-      choose(consecutive(answer), answer, value => `${value} lần`);
-      explanation = [
-        "Mỗi nốt gõ một lần",
-        ...(codes.some(c => cells[c].silent) ? ["dấu lặng không gõ"] : []),
-        ...(codes.some(c => "tT".includes(c)) ? ["hai nốt nối chỉ gõ một lần"] : []),
-      ].join(", ");
-      explanation += `. Tổng cộng ${answer} lần gõ.`;
+    if (task === "name") {
+      const triplets = track === 6;
+      const eligible = codes.flatMap((c, i) =>
+        (triplets ? "ab".includes(c) : isFocus(c) && !"tT".includes(c)) ? [i] : []
+      );
+      if (!eligible.length) return null;
+      marked = eligible[pick(eligible.length)];
+      const code = codes[marked];
+      const answer = total([code]);
+      if (triplets) {
+        ask = "Nhóm nốt màu cam là gì?";
+        options = [
+          { id: "a", label: "Liên ba móc đơn" },
+          { id: "b", label: "Liên ba nốt đen" },
+          { id: "eee", label: "Ba nốt móc đơn thường" },
+          { id: "qqq", label: "Ba nốt đen thường" },
+        ];
+        correct = code;
+        explanation = `Số 3 cho biết đây là liên ba. ${code === "a" ? "Ba nốt có vạch nối ngang, nên là liên ba móc đơn." : "Ba nốt không có móc, nên là liên ba nốt đen."}`;
+      } else {
+        const names = cells[code].silent ? restNames : noteNames;
+        const pool = cells[code].silent ? [3, 6, 12, 24] : lesson.names;
+        ask = cells[code].silent ? "Dấu lặng màu cam là dấu gì?" : "Nốt màu cam là nốt gì?";
+        choose(around(pool, answer), answer, value => names[value]);
+        explanation = `Đây là ${names[answer][0].toLowerCase()}${names[answer].slice(1)}, dài ${lengthLabel(answer)}.`;
+      }
     } else if (task === "position") {
       const eligible = codes.flatMap((c, i) => {
         const start = startOf(i);
@@ -259,7 +298,7 @@ export function phraseQuestions(
         choose([0, 1, 2, 3].map(i => low + i), answer, value => `Móc đơn thứ ${value}`);
         explanation = `Phần đứng trước dài ${answer - 1} móc đơn, nên nốt màu cam rơi vào móc đơn thứ ${answer}.`;
       } else if (track === 2 || track === 3) {
-        ask = `Đếm “1 và 2 và 3 và 4 và”. ${who} gõ vào lúc nào?`;
+        ask = `Khi đếm “1 và 2 và 3 và 4 và”, ${who[0].toLowerCase()}${who.slice(1)} ${"tT".includes(codes[marked]) ? "bắt đầu ở" : "rơi vào"} đâu?`;
         const answer = start / 6;
         const low = Math.min(4, Math.max(0, answer - pick(4)));
         const label = (value: number) => {
@@ -268,10 +307,10 @@ export function phraseQuestions(
         };
         choose([0, 1, 2, 3].map(i => low + i), answer, label);
         const written = label(answer);
-        explanation = `Phần đứng trước dài ${beatText(start)} phách, nên gõ vào ${written[0].toLowerCase()}${written.slice(1)}.`;
+        explanation = `Phần đứng trước dài ${beatText(start)} phách, nên đó là ${written[0].toLowerCase()}${written.slice(1)}.`;
       } else {
         const answer = start / QUARTER + 1;
-        ask = `${who} ${"ab".includes(codes[marked]) ? "bắt đầu ở" : "rơi vào"} phách thứ mấy?`;
+        ask = `${who} ${"abT".includes(codes[marked]) ? "bắt đầu ở" : "rơi vào"} phách thứ mấy?`;
         choose([1, 2, 3, 4], answer, value => `Phách ${value}`);
         explanation = `Phần đứng trước dài ${answer - 1} phách, nên đây là phách ${answer}.`;
       }
@@ -286,20 +325,13 @@ export function phraseQuestions(
       choose(around(lesson.lengths, answer), answer, lengthLabel);
       explanation = `${rests.map(c => `dấu ${cells[c].label} dài ${lengthLabel(total([c]))}`).join(", ")}${rests.length > 1 ? `, cộng lại là ${lengthLabel(answer)}` : ""}.`;
       explanation = explanation[0].toUpperCase() + explanation.slice(1);
-    } else if (task === "on-beat") {
-      const beats: number[] = [];
-      let tick = 0;
-      for (const code of codes) {
-        if (!cells[code].silent && tick % QUARTER === 0)
-          beats.push(tick / QUARTER + 1);
-        tick += total([code]);
-      }
-      const answer = beats.length;
-      // With a note on every beat there is nothing to look for.
-      if (answer < 1 || answer > 3) return null;
-      ask = "Số dưới khuông nhạc là số phách. Có mấy nốt gõ đúng vào đầu phách?";
-      choose([1, 2, 3, 4], answer, value => `${value} nốt`);
-      explanation = `Có nốt gõ đúng vào phách ${beats.join(", ")}. Tổng cộng ${answer} nốt.`;
+    } else if (task === "fill") {
+      const wanted = lesson.names[pick(lesson.names.length)];
+      while (codes.length > 1 && bar - total(codes) < wanted) codes = codes.slice(0, -1);
+      if (bar - total(codes) !== wanted) return null;
+      ask = "Ô nhịp này còn thiếu một nốt. Điền nốt nào vào dấu “?” cho đủ?";
+      choose(around(lesson.names, wanted), wanted, value => noteNames[value]);
+      explanation = `Ô nhịp ${meter}/${compound ? 8 : 4} còn thiếu ${lengthLabel(wanted)}, đúng bằng một ${noteNames[wanted][0].toLowerCase()}${noteNames[wanted].slice(1)}.`;
     } else if (task === "missing") {
       const { ticks, name, max } = lesson.missing;
       const wanted = (1 + pick(max)) * ticks;

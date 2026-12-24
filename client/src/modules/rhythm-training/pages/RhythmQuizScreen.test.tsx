@@ -381,12 +381,9 @@ describe("RhythmQuizScreen visual-only flow", () => {
     expect(host.querySelector("svg")!.getAttribute("data-barlines")).toBe("1");
   });
 
-  it("numbers the beats and marks the last note when the question points at them", () => {
+  it("draws the figure a question points at in orange", () => {
     const host = document.createElement("div");
-    const figures = "Nhịp 4/4, đọc từ đầu ô nhịp: đen → móc đơn → móc đơn → trắng → đen.";
-    drawQuizPhrase(host, readQuizPhrase(`${figures} Các số bên dưới là số phách. Có mấy nốt gõ đúng vào đầu phách?`)!, 620);
-    const beats = [...host.querySelectorAll("text")].map(node => node.textContent).filter(text => /^[1-4]$/.test(text ?? ""));
-    expect(beats).toEqual(["1", "2", "3", "4", "1"]);
+    drawQuizPhrase(host, readQuizPhrase("Nhịp 4/4, đọc từ đầu ô nhịp: đen → trắng → đen. Ô nhịp này có mấy phách?")!, 620);
     expect(host.innerHTML).not.toContain("#c2410c");
     drawQuizPhrase(host, readQuizPhrase("Nhịp 4/4, đọc từ đầu ô nhịp: đen → trắng (màu cam) → đen. Nốt màu cam rơi vào phách thứ mấy?")!, 620);
     expect(host.innerHTML).toContain("#c2410c");
