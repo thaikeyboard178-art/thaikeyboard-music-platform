@@ -308,8 +308,7 @@ export default function RhythmQuizScreen({
               <div className="rhythm-quiz-runline">
                 <span>
                   {QUIZ_TRACKS.find(track => track.id === selectedTrack)?.title}{" "}
-                  · Quiz run {runNumber}{" "}
-                  <span>(chỉ số lượt trong giao diện)</span>
+                  · Lượt {runNumber}{" "}
                   {selectedTrack === "mixed" && (
                     <small>
                       · Câu này thuộc{" "}
@@ -492,7 +491,7 @@ export default function RhythmQuizScreen({
               </div>
               <p className="rhythm-quiz-kicker">
                 {QUIZ_TRACKS.find(track => track.id === selectedTrack)?.title} ·
-                Quiz run {runNumber}
+                Lượt {runNumber}
               </p>
               <h1
                 id="rhythm-quiz-summary-title"
@@ -544,7 +543,7 @@ export default function RhythmQuizScreen({
                 </div>
                 <div className="rhythm-quiz-stat">
                   <strong>{runNumber}</strong>
-                  <span>Quiz run · chỉ số giao diện</span>
+                  <span>Lượt làm bài</span>
                 </div>
               </div>
               <QuestionDetails rows={questions.filter(q => session.seenQuestionIds.includes(q.id)).map(q => {

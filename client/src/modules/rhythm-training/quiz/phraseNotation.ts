@@ -49,6 +49,11 @@ export function isWritablePhrase(codes: readonly string[], bar: number): boolean
 const byLabel = new Map(
   Object.entries(cells).map(([code, cell]) => [cell.label, code])
 );
+/** Follows the label of the figure a question points at. */
+export const MARKED = " (màu cam)";
+
+/** Stands for a bar with nothing written in it yet. */
+const EMPTY_BAR = "(ô nhịp trống)";
 export function readQuizPhrase(prompt: string | undefined) {
   const match =
     /^Nhịp (4\/4|[369]\/8), đọc từ đầu ô nhịp: ([^.]+)\. (.+)$/u.exec(
@@ -56,8 +61,12 @@ export function readQuizPhrase(prompt: string | undefined) {
     );
   if (!match) return null;
   const codes: string[] = [];
-  for (const label of match[2].split(" → ")) {
-    const code = byLabel.get(label);
+  const labels = match[2] === EMPTY_BAR ? [] : match[2].split(" → ");
+  let marked = -1;
+  for (const label of labels) {
+    const plain = label.endsWith(MARKED) ? label.slice(0, -MARKED.length) : label;
+    if (plain !== label) marked = codes.length;
+    const code = byLabel.get(plain);
     if (!code) return null;
     codes.push(code);
   }
@@ -65,6 +74,14 @@ export function readQuizPhrase(prompt: string | undefined) {
     meter: match[1],
     codes,
     question: match[3],
+    /** The question asks what the last bar still needs, so the staff shows the gap. */
+    missing: /còn thiếu|còn trống/u.test(match[3]),
+    /** Index of the figure drawn in orange, or -1. */
+    marked,
+    /** The question is whether the bar is full, so nothing on the staff gives it away. */
+    unchecked: /đã đủ (phách|móc đơn) chưa/u.test(match[3]),
+    /** The question is about beats, so they are numbered below the staff. */
+    showBeats: /đúng vào đầu phách/u.test(match[3]),
     prefix: prompt!.slice(0, -match[3].length),
   };
 }

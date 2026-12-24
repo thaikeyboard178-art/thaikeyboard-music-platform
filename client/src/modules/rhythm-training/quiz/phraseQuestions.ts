@@ -1,81 +1,171 @@
-// Each cell describes one note, one rest, or one explicitly named group.
+// Every generated question shows one bar, written the way a textbook writes it,
+// and asks something a learner can answer by looking at that bar.
 // Durations use twelfths of a quarter note, including exact triplet divisions.
 import type { QuizQuestion } from "./questionBank";
 import type { RhythmTrack } from "../types";
+import { cells, isWritablePhrase, MARKED } from "./phraseNotation";
 
-import { cells, isWritablePhrase } from "./phraseNotation";
-type Lesson = {
-  palette: string;
+const QUARTER = 12;
+const total = (codes: readonly string[]) =>
+  codes.reduce(
+    (all, code) => all + cells[code].lengths.reduce((a, b) => a + b, 0),
+    0
+  );
+
+type Task =
+  | "taps"
+  | "position"
+  | "rests"
+  | "on-beat"
+  | "missing"
+  | "length"
+  | "enough";
+// The order gives each task its number in the question ID.
+const taskIds: readonly Task[] = [
+  "taps",
+  "position",
+  "rests",
+  "on-beat",
+  "missing",
+  "length",
+  "enough",
+];
+
+/** Figures that belong together, and the ticks in the bar where they may start. */
+type Unit = readonly [codes: string, starts?: readonly number[]];
+type Lesson = Readonly<{
+  units: readonly Unit[];
   focus: string;
-  unit: number;
-  unitName: string;
   concept: string;
   count: number;
-};
+  tasks: readonly Task[];
+  /** Note value used to count what a bar still needs. */
+  missing: Readonly<{ ticks: number; name: string; max: number }>;
+  /** Lengths offered as answers. */
+  lengths: readonly number[];
+}>;
+const allTasks = taskIds;
+const quarterNotes = { ticks: 12, name: "nốt đen", max: 3 };
+const eighths = { ticks: 6, name: "nốt móc đơn", max: 4 };
+const sixteenths = { ticks: 3, name: "nốt móc kép", max: 4 };
+const half = [0, 24];
+
 const lessons: Record<RhythmTrack, Lesson> = {
   1: {
-    palette: "qhwr",
-    focus: "hwr",
-    unit: 12,
-    unitName: "phách đen",
+    units: [["q"], ["r"], ["h", [0, 12, 24]], ["w", [0]]],
+    focus: "qhwr",
     concept: "4-4-scaffold",
     count: 90,
+    // At this level every note starts on a beat.
+    tasks: allTasks.filter(task => task !== "on-beat"),
+    missing: quarterNotes,
+    lengths: [12, 24, 36, 48],
   },
   2: {
-    palette: "eqxhr",
+    units: [["q"], ["ee"], ["ee"], ["ex"], ["xe"], ["r"], ["h", half]],
     focus: "ex",
-    unit: 6,
-    unitName: "móc đơn",
     concept: "binary-subdivision",
     count: 90,
+    tasks: allTasks,
+    missing: eighths,
+    lengths: [6, 12, 18, 24],
   },
   3: {
-    palette: "dHtTeqr",
+    units: [
+      ["q"],
+      ["r"],
+      ["ee"],
+      ["de", half],
+      ["dx", half],
+      ["H", [0, 12]],
+      ["T", [0, 12, 24]],
+      ["te", [12]],
+      ["tx", [12]],
+    ],
     focus: "dHtT",
-    unit: 6,
-    unitName: "móc đơn",
     concept: "dot-arithmetic",
     count: 80,
+    tasks: allTasks,
+    missing: eighths,
+    lengths: [6, 12, 18, 24, 36],
   },
   4: {
-    palette: "szeqr",
-    focus: "sz",
-    unit: 3,
-    unitName: "móc kép",
+    units: [
+      ["q"],
+      ["r"],
+      ["ee"],
+      ["ssss"],
+      ["ess"],
+      ["sse"],
+      ["Es"],
+      ["ses"],
+      ["zsss"],
+      ["ssx"],
+    ],
+    focus: "szE",
     concept: "sixteenth-subdivision",
     count: 90,
+    tasks: allTasks,
+    missing: sixteenths,
+    lengths: [3, 6, 9, 12],
   },
   5: {
-    palette: "eqdxr",
-    focus: "eqd",
-    unit: 6,
-    unitName: "móc đơn",
+    units: [["eee"], ["qe"], ["eq"], ["d"], ["eex"], ["xee"], ["qx"]],
+    focus: "eqdx",
     concept: "eighth-metronome-count",
     count: 90,
+    tasks: allTasks.filter(task => task !== "on-beat"),
+    missing: { ...eighths, max: 5 },
+    lengths: [6, 12, 18, 24],
   },
   6: {
-    palette: "abesEdTzr",
+    units: [
+      ["q"],
+      ["r"],
+      ["ee"],
+      ["a"],
+      ["a"],
+      ["b", half],
+      ["ess"],
+      ["sse"],
+      ["Es"],
+      ["ses"],
+      ["T", [12]],
+    ],
     focus: "ab",
-    unit: 3,
-    unitName: "móc kép",
     concept: "complex-rhythm-combinations",
     count: 96,
+    tasks: allTasks,
+    missing: sixteenths,
+    lengths: [6, 9, 12, 18, 24],
   },
 };
 
-function sum(values: number[]) {
-  return values.reduce((a, b) => a + b, 0);
-}
-function numberLabel(value: number) {
-  return String(value).replace(".", ",");
+const beatLabels: Record<number, string> = {
+  3: "¼ phách",
+  6: "½ phách",
+  9: "¾ phách",
+  12: "1 phách",
+  18: "1½ phách",
+  24: "2 phách",
+  36: "3 phách",
+  48: "4 phách",
+};
+
+function subject(code: string, colour = " màu cam") {
+  if (cells[code].silent) return `Dấu lặng${colour}`;
+  if (code === "a" || code === "b") return `Nhóm liên ba${colour}`;
+  if (code === "T" || code === "t") return `Hai nốt nối${colour}`;
+  return `Nốt${colour}`;
 }
 
-export function phraseQuestions(track: RhythmTrack): QuizQuestion[] {
+export function phraseQuestions(
+  track: RhythmTrack,
+  /** Prompts already written by hand for this level. */
+  written: ReadonlySet<string> = new Set()
+): QuizQuestion[] {
   const lesson = lessons[track];
   const result: QuizQuestion[] = [];
-  // A question whose figures cannot be written correctly gives its slot back to
-  // the end of the queue, so every other question keeps its ID and position.
-  const slots = Array.from({ length: lesson.count }, (_, i) => i);
   const seen = new Set<string>();
   // A fixed sequence keeps question IDs, prompts and answers stable between releases.
   let state = 112991 * track;
@@ -83,185 +173,225 @@ export function phraseQuestions(track: RhythmTrack): QuizQuestion[] {
     state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
     return Math.floor((state / 4294967296) * limit);
   };
-  for (
-    let attempt = 0;
-    attempt < 200000 && slots.length > 0;
-    attempt++
-  ) {
-    const task = slots[0] % 8;
-    const codes = Array.from(
-      { length: 3 + pick(4) },
-      () => lesson.palette[pick(lesson.palette.length)]
-    );
-    if (!codes.some(c => lesson.focus.includes(c)) || new Set(codes).size < 2)
-      continue;
-    const groups = codes.map(c => cells[c]);
-    const durations = groups.map(g => sum(g.lengths));
-    const total = sum(durations);
-    const attacks = sum(groups.map(g => (g.silent ? 0 : g.lengths.length)));
-    const quiet = sum(groups.map((g, i) => (g.silent ? durations[i] : 0)));
-    const meter = track === 5 ? [3, 6, 9][pick(3)] : 4;
-    const bar = track === 5 ? meter * 6 : 48;
-    const phrase = groups.map(g => g.label).join(" → ");
-    const context = track === 5 ? `Nhịp ${meter}/8` : "Nhịp 4/4";
-    const prefix = `${context}, đọc từ đầu ô nhịp: ${phrase}.`;
-    let ask: string, explain: string, answer: number, suffix: string;
-    const unit = lesson.unit,
-      name = lesson.unitName;
-    const lengths = durations.map(n => numberLabel(n / unit)).join(" + ");
-    const lastStart = total - durations[durations.length - 1];
-    if (task === 0) {
-      ask = `Cả mẫu dài bằng bao nhiêu ${name}?`;
-      answer = total / unit;
-      suffix = name;
-      explain = `Quy từng hình ra ${name} rồi cộng: ${lengths} = ${numberLabel(answer)}.`;
-    } else if (task === 1) {
-      ask = "Cần gõ bao nhiêu lần để chơi hết mẫu?";
-      answer = attacks;
-      suffix = "lần";
-      explain = `Số lần bắt đầu âm ở từng hình hoặc nhóm lần lượt là ${groups.map(g => (g.silent ? 0 : g.lengths.length)).join(" + ")}.`;
-    } else if (task === 2) {
-      if (!quiet) continue;
-      ask = `Tổng thời gian im lặng bằng bao nhiêu ${name}?`;
-      answer = quiet / unit;
-      suffix = name;
-      explain = `Chỉ cộng các dấu lặng: ${groups
-        .filter(g => g.silent)
-        .map(g => numberLabel(sum(g.lengths) / unit))
-        .join(" + ")} = ${numberLabel(answer)} ${name}.`;
-    } else if (task === 3) {
-      if (groups.at(-1)!.silent) continue;
-      const lastCode = codes[codes.length - 1];
-      const last = "ab".includes(lastCode)
-        ? "Nhóm liên ba cuối"
-        : "tT".includes(lastCode)
-          ? "Cặp nốt nối cuối"
-          : "Nốt cuối cùng";
-      ask = `${last} bắt đầu sau khoảng thời gian bằng bao nhiêu ${name}, tính từ đầu mẫu?`;
-      answer = lastStart / unit;
-      suffix = name;
-      explain = `Cộng trường độ trước hình cuối: ${durations
-        .slice(0, -1)
-        .map(n => numberLabel(n / unit))
-        .join(" + ")} = ${numberLabel(answer)} ${name}.`;
-    } else if (task === 4) {
-      if (total % bar === 0) continue;
-      ask = `Sau mẫu này cần thêm bao nhiêu ${name} để tới vạch nhịp kế tiếp?`;
-      answer = (bar - (total % bar)) / unit;
-      suffix = name;
-      explain = `Một ô chứa ${bar / unit} ${name}. Phần đã dùng ở ô cuối là ${numberLabel((total % bar) / unit)}, nên còn ${numberLabel(answer)}.`;
-    } else if (task === 5) {
-      const audible = total - quiet;
-      if (!quiet || !audible) continue;
-      ask = `Nếu giữ mỗi âm đủ trường độ, phần có âm tương đương bao nhiêu ${name}?`;
-      answer = audible / unit;
-      suffix = name;
-      explain = `Mẫu dài ${numberLabel(total / unit)} ${name}, trong đó phần lặng chiếm ${numberLabel(quiet / unit)}. Phần có âm còn ${numberLabel(answer)}.`;
-    } else if (task === 6) {
-      const pulse = track === 5 ? (meter === 3 ? 6 : 18) : 12;
-      const starts: number[] = [];
-      let tick = 0;
-      for (const group of groups) {
-        for (const duration of group.lengths) {
-          if (!group.silent && tick % pulse === 0)
-            starts.push(tick / pulse + 1);
-          tick += duration;
-        }
+  let checked = 0;
+  const isFocus = (code: string) => lesson.focus.includes(code);
+
+  function fullBar(bar: number): string[] | null {
+    const codes: string[] = [];
+    let tick = 0;
+    for (let guard = 0; tick < bar; guard++) {
+      if (guard > 60) return null;
+      const [unit, starts] = lesson.units[pick(lesson.units.length)];
+      if (starts && !starts.includes(tick)) continue;
+      const added = [...unit];
+      const length = total(added);
+      if (tick + length > bar) continue;
+      codes.push(...added);
+      tick += length;
+    }
+    // Neighbouring rests would be written as one longer rest.
+    if (codes.some((c, i) => cells[c].silent && cells[codes[i + 1]]?.silent))
+      return null;
+    return codes;
+  }
+
+  /** Three wrong answers from the same list, shown in ascending order. */
+  function around(values: readonly number[], answer: number) {
+    const others = values.filter(value => value !== answer);
+    while (others.length > 3) others.splice(pick(others.length), 1);
+    return [...others, answer].sort((a, b) => a - b);
+  }
+  const consecutive = (answer: number) => {
+    const low = Math.max(1, answer - pick(4));
+    return [low, low + 1, low + 2, low + 3];
+  };
+
+  function build(task: Task): QuizQuestion | null {
+    const compound = track === 5;
+    const meter = compound ? [3, 6, 9][pick(3)] : 4;
+    const bar = compound ? meter * 6 : 48;
+    let codes = fullBar(bar);
+    if (!codes) return null;
+    let marked = -1;
+    let ask = "";
+    let explanation = "";
+    let options: { id: string; label: string }[] = [];
+    let correct = "";
+    const choose = (
+      values: readonly number[],
+      answer: number,
+      label: (value: number) => string
+    ) => {
+      options = values.map(value => ({ id: `n${value}`, label: label(value) }));
+      correct = `n${answer}`;
+    };
+    const lengthLabel = (ticks: number) =>
+      compound ? `${ticks / 6} móc đơn` : beatLabels[ticks];
+    const howLong = compound ? "bằng mấy móc đơn" : "mấy phách";
+    const startOf = (index: number) => total(codes!.slice(0, index));
+
+    if (task === "taps") {
+      const taps = codes.map(c => (cells[c].silent ? 0 : cells[c].lengths.length));
+      const answer = taps.reduce((a, b) => a + b, 0);
+      ask = "Chơi ô nhịp này cần gõ mấy lần?";
+      choose(consecutive(answer), answer, value => `${value} lần`);
+      explanation = [
+        "Mỗi nốt gõ một lần",
+        ...(codes.some(c => cells[c].silent) ? ["dấu lặng không gõ"] : []),
+        ...(codes.some(c => "tT".includes(c)) ? ["hai nốt nối chỉ gõ một lần"] : []),
+      ].join(", ");
+      explanation += `. Tổng cộng ${answer} lần gõ.`;
+    } else if (task === "position") {
+      const eligible = codes.flatMap((c, i) => {
+        const start = startOf(i);
+        const step = compound || track === 2 || track === 3 ? 6 : QUARTER;
+        return i > 0 && !cells[c].silent && start % step === 0 ? [i] : [];
+      });
+      if (!eligible.length) return null;
+      marked = eligible[pick(eligible.length)];
+      const start = startOf(marked);
+      const who = subject(codes[marked]);
+      if (compound) {
+        const answer = start / 6 + 1;
+        ask = `${who} rơi vào móc đơn thứ mấy trong ô nhịp?`;
+        const last = Math.max(4, meter);
+        const low = Math.min(last - 3, Math.max(1, answer - pick(4)));
+        choose([0, 1, 2, 3].map(i => low + i), answer, value => `Móc đơn thứ ${value}`);
+        explanation = `Phần đứng trước dài ${answer - 1} móc đơn, nên nốt màu cam rơi vào móc đơn thứ ${answer}.`;
+      } else if (track === 2 || track === 3) {
+        ask = `Đếm “1 và 2 và 3 và 4 và”. ${who} gõ vào lúc nào?`;
+        const answer = start / 6;
+        const low = Math.min(4, Math.max(0, answer - pick(4)));
+        const label = (value: number) => {
+          const beat = Math.floor(value / 2) + 1;
+          return value % 2 ? `Chữ “và” sau số ${beat}` : `Số ${beat}`;
+        };
+        choose([0, 1, 2, 3].map(i => low + i), answer, label);
+        const written = label(answer);
+        explanation = `Phần đứng trước dài ${beatText(start)} phách, nên gõ vào ${written[0].toLowerCase()}${written.slice(1)}.`;
+      } else {
+        const answer = start / QUARTER + 1;
+        ask = `${who} ${"ab".includes(codes[marked]) ? "bắt đầu ở" : "rơi vào"} phách thứ mấy?`;
+        choose([1, 2, 3, 4], answer, value => `Phách ${value}`);
+        explanation = `Phần đứng trước dài ${answer - 1} phách, nên đây là phách ${answer}.`;
       }
-      const beat =
-        track === 5 ? (meter === 3 ? "móc đơn" : "đen chấm dôi") : "đen";
-      ask = `Nếu metronome gõ theo nốt ${beat}, có bao nhiêu lần bắt đầu âm trùng với tiếng click?`;
-      answer = starts.length;
-      suffix = "lần";
-      explain = `Đánh số tiếng click từ 1. Các âm bắt đầu trùng tiếng số ${starts.join(", ")}.`;
-    } else {
-      const skill = [
-        {
-          from: "hw",
-          action: "thay mỗi nốt trắng và nốt tròn bằng các nốt đen đánh rời",
-          step: 12,
-          unit: "nốt đen",
-        },
-        {
-          from: "q",
-          action: "tách mỗi nốt đen thành hai móc đơn đánh rời",
-          step: 6,
-          unit: "móc đơn",
-        },
-        {
-          from: "Tt",
-          action: "bỏ tất cả dấu nối và đánh lại đầu từng nốt",
-          step: 0,
-          unit: "",
-        },
-        {
-          from: "eq",
-          action: "tách mỗi nốt đen và móc đơn thành các móc kép đánh rời",
-          step: 3,
-          unit: "móc kép",
-        },
-        {
-          from: "d",
-          action: "tách mỗi nốt đen chấm dôi thành ba móc đơn đánh rời",
-          step: 6,
-          unit: "móc đơn",
-        },
-        {
-          from: "ab",
-          action: "chỉ gõ nốt đầu tiên của mỗi nhóm liên ba",
-          step: -1,
-          unit: "",
-        },
-      ][track - 1];
-      const affected = codes.filter(c => skill.from.includes(c));
-      if (!affected.length) continue;
-      ask = `Nếu ${skill.action} và chơi các hình còn lại như cũ, cả mẫu có bao nhiêu lần gõ?`;
-      const changes = affected.map(c =>
-        skill.step === -1
-          ? -2
-          : skill.step === 0
-            ? 1
-            : sum(cells[c].lengths) / skill.step - 1
+    } else if (task === "rests") {
+      const rests = codes.filter(c => cells[c].silent);
+      const answer = total(rests);
+      if (!rests.length || !lesson.lengths.includes(answer)) return null;
+      ask =
+        rests.length === 1
+          ? `Dấu lặng trong ô nhịp này dài ${howLong}?`
+          : `Các dấu lặng trong ô nhịp này cộng lại dài ${howLong}?`;
+      choose(around(lesson.lengths, answer), answer, lengthLabel);
+      explanation = `${rests.map(c => `dấu ${cells[c].label} dài ${lengthLabel(total([c]))}`).join(", ")}${rests.length > 1 ? `, cộng lại là ${lengthLabel(answer)}` : ""}.`;
+      explanation = explanation[0].toUpperCase() + explanation.slice(1);
+    } else if (task === "on-beat") {
+      const beats: number[] = [];
+      let tick = 0;
+      for (const code of codes) {
+        if (!cells[code].silent && tick % QUARTER === 0)
+          beats.push(tick / QUARTER + 1);
+        tick += total([code]);
+      }
+      const answer = beats.length;
+      // With a note on every beat there is nothing to look for.
+      if (answer < 1 || answer > 3) return null;
+      ask = "Số dưới khuông nhạc là số phách. Có mấy nốt gõ đúng vào đầu phách?";
+      choose([1, 2, 3, 4], answer, value => `${value} nốt`);
+      explanation = `Có nốt gõ đúng vào phách ${beats.join(", ")}. Tổng cộng ${answer} nốt.`;
+    } else if (task === "missing") {
+      const { ticks, name, max } = lesson.missing;
+      const wanted = (1 + pick(max)) * ticks;
+      while (codes.length > 1 && bar - total(codes) < wanted) codes = codes.slice(0, -1);
+      if (bar - total(codes) !== wanted) return null;
+      const answer = wanted / ticks;
+      ask = `Ô nhịp này còn thiếu mấy ${name}?`;
+      choose(consecutive(answer), answer, value => `${value} ${name}`);
+      explanation = `Ô nhịp ${meter}/${compound ? 8 : 4} dài bằng ${bar / ticks} ${name}. Trong ô đã có ${total(codes) / ticks}, nên còn thiếu ${answer}.`;
+    } else if (task === "length") {
+      const eligible = codes.flatMap((c, i) =>
+        isFocus(c) && lesson.lengths.includes(total([c])) ? [i] : []
       );
-      answer = attacks + sum(changes);
-      suffix = "lần";
-      explain =
-        skill.step === -1
-          ? `Ban đầu có ${attacks} lần gõ. Mỗi nhóm liên ba bớt 2 lần gõ, nên còn ${attacks} − ${affected.length} × 2 = ${answer}.`
-          : `Ban đầu có ${attacks} lần gõ. ${skill.step === 0 ? "Bỏ một dấu nối thì phải gõ thêm một lần." : "Khi chia thành " + skill.unit + ", số lần gõ tăng theo từng hình được tách."} Kết quả là ${attacks} + ${changes.join(" + ")} = ${answer}.`;
+      if (!eligible.length) return null;
+      marked = eligible[pick(eligible.length)];
+      const code = codes[marked];
+      const answer = total([code]);
+      const together = code === "a" || code === "b" || code === "T" || code === "t";
+      ask = `${subject(code)} dài ${together ? "tổng cộng " : ""}${howLong}?`;
+      choose(around(lesson.lengths, answer), answer, lengthLabel);
+      explanation =
+        code === "a"
+          ? "Ba nốt liên ba móc đơn chia đều một phách."
+          : code === "b"
+            ? "Ba nốt liên ba nốt đen chia đều hai phách."
+            : code === "T"
+              ? "Hai nốt đen nối nhau: 1 + 1 = 2 phách."
+              : code === "t"
+                ? "Nốt đen nối sang móc đơn: 1 + ½ = 1½ phách."
+                : `Đây là ${cells[code].silent ? "dấu " : "nốt "}${cells[code].label}, dài ${lengthLabel(answer)}.`;
+    } else {
+      const unit = compound ? 6 : QUARTER;
+      // Share the four answers out evenly.
+      const change = [0, -1, 1, -2][checked % 4];
+      if (change < 0) {
+        const wanted = -change * unit;
+        while (codes.length > 1 && bar - total(codes) < wanted) codes = codes.slice(0, -1);
+      } else if (change > 0) {
+        codes = [...codes, ...(compound ? ["e"] : [["q"], ["e", "e"]][track === 1 ? 0 : pick(2)])];
+      }
+      if (total(codes) - bar !== change * unit) return null;
+      const name = compound ? "móc đơn" : "phách";
+      ask = `Ô nhịp này đã đủ ${name} chưa?`;
+      options = [
+        { id: "enough", label: "Vừa đủ" },
+        { id: "short-1", label: `Thiếu 1 ${name}` },
+        { id: "short-2", label: `Thiếu 2 ${name}` },
+        { id: "over-1", label: `Thừa 1 ${name}` },
+      ];
+      correct = change === 0 ? "enough" : change > 0 ? "over-1" : `short${change}`;
+      const has = compound ? `${total(codes) / 6}` : beatText(total(codes));
+      explanation = `Ô nhịp ${meter}/${compound ? 8 : 4} cần ${bar / unit} ${name}. Trong ô có ${has} ${name}, nên ${change === 0 ? "vừa đủ" : change > 0 ? "thừa 1" : `thiếu ${-change}`}.`;
     }
-    if (!Number.isInteger(answer) || answer < 1) continue;
-    const key = [
-      task,
-      task === 4 ? meter : "",
-      (task === 3 || task === 6 ? codes : [...codes].sort()).join(""),
-    ].join("-");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const low = Math.max(0, answer - pick(4));
-    const slot = slots.shift()!;
-    if (!isWritablePhrase(codes, bar)) {
-      slots.push(slot);
-      continue;
-    }
-    const options = Array.from({ length: 4 }, (_, i) => ({
-      id: `n${low + i}`,
-      label: `${low + i} ${suffix}`,
-    }));
-    result[slot] = {
-      id: `rq-${track}-${task}-${meter}-${codes.join("")}`,
+
+    if (!codes.some(isFocus) || codes.every(c => cells[c].silent)) return null;
+    if (task !== "enough" && !isWritablePhrase(codes, bar)) return null;
+    const figures = codes
+      .map((c, i) => cells[c].label + (i === marked ? MARKED : ""))
+      .join(" → ");
+    const id = `rq-${track}-${taskIds.indexOf(task)}-${meter}-${codes.join("")}${marked < 0 ? "" : `-${marked + 1}`}`;
+    return {
+      id,
       track,
       concept:
         track === 3 && codes.some(c => "tT".includes(c))
           ? "tie-continuation"
           : lesson.concept,
-      prompt: `${prefix} ${ask}`,
+      prompt: `Nhịp ${meter}/${compound ? 8 : 4}, đọc từ đầu ô nhịp: ${figures}. ${ask}`,
       options,
-      correctOptionId: `n${answer}`,
-      explanation: explain,
+      correctOptionId: correct,
+      explanation,
     };
   }
-  if (slots.length > 0)
-    throw new Error(`Incomplete Rhythm Quiz inventory at Level ${track}`);
+
+  // Take the question types in turn; one that has run dry gives its place away.
+  for (let round = 0; result.length < lesson.count; round++) {
+    if (round > 400) throw new Error(`Incomplete Rhythm Quiz inventory at Level ${track}`);
+    const task = lesson.tasks[round % lesson.tasks.length];
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const question = build(task);
+      if (!question || seen.has(question.id) || written.has(question.prompt)) continue;
+      if (task === "enough") checked++;
+      seen.add(question.id);
+      result.push(question);
+      break;
+    }
+  }
   return result;
+}
+
+function beatText(ticks: number) {
+  const whole = Math.floor(ticks / QUARTER);
+  const part = { 0: "", 3: "¼", 6: "½", 9: "¾" }[ticks % QUARTER] ?? "";
+  return whole ? `${whole}${part}` : part;
 }

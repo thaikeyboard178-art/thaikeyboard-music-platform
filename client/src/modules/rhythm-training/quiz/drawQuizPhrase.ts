@@ -16,6 +16,8 @@ import { cells, writtenTicks, type QuizPhrase } from "./phraseNotation";
 // Engrave the exact figures used in the question, with barlines and beams by
 // beat. Scored decks opened before the bank was corrected can still hold a note
 // that runs over a barline; that boundary is only marked below the staff.
+const GAP_WIDTH = 76;
+const HIGHLIGHT = "#c2410c";
 const durations: Record<number, string> = {
   3: "16",
   6: "8",
@@ -90,37 +92,119 @@ function beamByBeat(row: readonly DrawnCell[], start: number, beat: number) {
   return beams;
 }
 
+/** A dashed box with a question mark where the bar is still incomplete. */
+function drawGap(
+  host: HTMLDivElement,
+  x: number,
+  y: number,
+  width: number,
+  height: number
+) {
+  const svg = host.querySelector("svg")!;
+  const make = (name: string, attributes: Record<string, string | number>) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes))
+      node.setAttribute(key, String(value));
+    return svg.appendChild(node);
+  };
+  make("rect", {
+    x,
+    y,
+    width,
+    height,
+    rx: 6,
+    fill: "#fff6e0",
+    stroke: "#a85b00",
+    "stroke-width": 1.5,
+    "stroke-dasharray": "5 4",
+    "data-quiz-gap": "true",
+  });
+  make("text", {
+    x: x + width / 2,
+    y: y + height / 2 + 9,
+    "text-anchor": "middle",
+    "font-family": "sans-serif",
+    "font-size": 26,
+    "font-weight": 700,
+    fill: "#a85b00",
+    stroke: "none",
+  }).textContent = "?";
+}
+
 export function drawQuizPhrase(
   host: HTMLDivElement,
   phrase: QuizPhrase,
   width: number
 ) {
-  const rows: ReturnType<typeof createCell>[][] = [[]];
-  let used = 0;
+  const [top, bottom] = phrase.meter.split("/").map(Number);
+  const beat = bottom === 8 ? 18 : 12;
+  // Rows break between beats, so a beamed beat is never torn in two.
+  const beats: DrawnCell[][] = [[]];
+  let tick = 0;
   for (const code of phrase.codes) {
     const cell = createCell(code);
-    const space = 40 * cell.notes.length;
-    if (used && used + space > width - 100) {
-      rows.push([]);
-      used = 0;
+    beats[beats.length - 1].push(cell);
+    tick += cell.ticks.reduce((a, b) => a + b, 0);
+    if (tick % beat === 0) beats.push([]);
+  }
+  if (beats[beats.length - 1].length === 0) beats.pop();
+  const space = (group: readonly DrawnCell[]) =>
+    40 * group.reduce((all, cell) => all + cell.notes.length, 0);
+  const rows: DrawnCell[][] = [[]];
+  beats.forEach((group, index) => {
+    const row = rows[rows.length - 1];
+    const gapWidth =
+      phrase.missing && index === beats.length - 1 ? GAP_WIDTH : 0;
+    if (row.length && space(row) + space(group) + gapWidth > width - 100)
+      rows.push([...group]);
+    else row.push(...group);
+  });
+  const markedCell = rows.flat()[phrase.marked];
+  if (markedCell) {
+    const style = { fillStyle: HIGHLIGHT, strokeStyle: HIGHLIGHT };
+    for (const note of markedCell.notes) {
+      note.setStyle(style);
+      note.setStemStyle(style);
+      note.setFlagStyle(style);
     }
-    rows[rows.length - 1].push(cell);
-    used += space;
+    for (const mark of [markedCell.beam, markedCell.tuplet, markedCell.tie])
+      mark?.setStyle(style);
   }
   host.replaceChildren();
   const renderer = new Renderer(host, Renderer.Backends.SVG);
   const rowHeight = 134;
   renderer.resize(width, rows.length * rowHeight);
   const context = renderer.getContext();
-  const [top, bottom] = phrase.meter.split("/").map(Number);
-  const bar = (top * 48) / bottom;
-  const beat = bottom === 8 ? 18 : 12;
+  const full = (top * 48) / bottom;
+  const bar = phrase.unchecked
+    ? Math.max(1, rows.flat().reduce((all, cell) => all + cell.ticks.reduce((a, b) => a + b, 0), 0))
+    : full;
+  // 3/8 joins its eighths under one beam but still counts three beats.
+  const countedBeat = phrase.meter === "3/8" ? 6 : beat;
   let pos = 0;
+  let barlines = 0;
   rows.forEach((row, index) => {
     const y = index * rowHeight;
     const stave = new Stave(8, y + 15, width - 16);
     if (index === 0) stave.addClef("percussion").addTimeSignature(phrase.meter);
-    stave.setEndBarType(BarlineType.NONE).setContext(context).draw();
+    const gap = phrase.missing && index === rows.length - 1;
+    const rowTicks = row
+      .flatMap(group => group.ticks)
+      .reduce((a, b) => a + b, 0);
+    const closes = row.length > 0 && (pos + rowTicks) % bar === 0;
+    if (gap || closes) barlines++;
+    stave
+      .setEndBarType(gap || closes ? BarlineType.SINGLE : BarlineType.NONE)
+      .setContext(context)
+      .draw();
+    if (gap) {
+      const right = stave.getX() + stave.getWidth() - 10;
+      const left =
+        row.length > 0 ? right - GAP_WIDTH + 14 : stave.getNoteStartX() + 10;
+      const boxTop = stave.getYForLine(0) - 8;
+      drawGap(host, left, boxTop, right - left, stave.getYForLine(4) + 8 - boxTop);
+    }
+    if (row.length === 0) return;
     const notes = row.flatMap(group => group.notes);
     const ticks = row.flatMap(group => group.ticks);
     const beams = beamByBeat(row, pos, beat);
@@ -129,12 +213,22 @@ export function drawQuizPhrase(
     for (const [i, note] of notes.entries()) {
       tickables.push(note);
       end += ticks[i];
-      if (end % bar === 0) tickables.push(new BarNote(BarlineType.SINGLE));
+      // The stave itself draws the barline that ends a row.
+      if (end % bar === 0 && i < notes.length - 1) {
+        tickables.push(new BarNote(BarlineType.SINGLE));
+        barlines++;
+      }
     }
     const voice = new Voice({ numBeats: top, beatValue: bottom })
       .setMode(Voice.Mode.SOFT)
       .addTickables(tickables);
-    new Formatter().joinVoices([voice]).formatToStave([voice], stave);
+    const formatter = new Formatter().joinVoices([voice]);
+    if (gap)
+      formatter.format(
+        [voice],
+        stave.getNoteEndX() - stave.getNoteStartX() - GAP_WIDTH - 14
+      );
+    else formatter.formatToStave([voice], stave);
     voice.draw(context, stave);
     for (const beam of beams) beam.setContext(context).draw();
     for (const group of row) {
@@ -143,6 +237,27 @@ export function drawQuizPhrase(
     }
     for (const [i, note] of notes.entries()) {
       const end = pos + ticks[i];
+      if (phrase.showBeats) {
+        // Centre of the note head; a beat inside a long note is placed between heads.
+        const left = note.getAbsoluteX() + 6;
+        const next = notes[i + 1];
+        const right = next ? next.getAbsoluteX() + 6 : stave.getNoteEndX();
+        for (
+          let mark = Math.ceil(pos / countedBeat) * countedBeat;
+          mark < end;
+          mark += countedBeat
+        ) {
+          const x = left + ((right - left) * (mark - pos)) / ticks[i];
+          context.save().setFont("sans-serif", 14, "bold").setFillStyle("#1f5f8b");
+          context.fillText(
+            String((mark % bar) / countedBeat + 1),
+            x - 4,
+            y + 118
+          );
+          context.fillRect(x - 0.75, y + 97, 1.5, 7);
+          context.restore();
+        }
+      }
       for (
         let mark = (Math.floor(pos / bar) + 1) * bar;
         mark < end;
@@ -165,6 +280,7 @@ export function drawQuizPhrase(
   const svg = host.querySelector("svg")!;
   svg.setAttribute("viewBox", `0 0 ${width} ${rows.length * rowHeight}`);
   svg.setAttribute("data-quiz-notation", "rhythmic-phrase");
+  svg.setAttribute("data-barlines", String(barlines));
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", phrase.prefix);
 }

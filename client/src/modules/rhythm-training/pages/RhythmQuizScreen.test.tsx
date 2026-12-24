@@ -211,14 +211,32 @@ describe("Rhythm Quiz tiered visual question bank", () => {
     expect(wrongOption.totalScore).toBe(0);
   });
 
-  it("ships a separate quiz-specific incomplete 3/8 illustration, never as canonical pattern data", () => {
-    const question = bank(5).find(
-      item => item.id === "l6-3-8-incomplete-fill"
-    )!;
-    expect(question.notation?.kind).toBe("illustrative-3-8-partial");
-    expect(question.correctOptionId).toBe("partial-add-eighth");
-    expect("pattern" in question.notation!).toBe(false);
-  });
+  it("draws the unfinished bar for every question about what a bar still needs", () => {
+    const host = document.createElement("div");
+    let missing = 0;
+    for (const question of Object.values(QUIZ_QUESTION_BANK).flat()) {
+      expect(question.prompt).not.toMatch(/lấp đầy (một )?ô|để đủ ô|vạch nhịp kế tiếp/);
+      const phrase = readQuizPhrase(question.prompt);
+      if (!/Ô nhịp (này|cuối) còn/.test(question.prompt)) {
+        if (!phrase) continue;
+        expect(phrase.missing).toBe(false);
+        continue;
+      }
+      expect(phrase, question.id).not.toBeNull();
+      for (const width of [272, 620]) {
+        drawQuizPhrase(host, phrase!, width);
+        expect(host.querySelectorAll("[data-quiz-gap]"), question.id).toHaveLength(1);
+      }
+      missing++;
+    }
+    expect(missing).toBeGreaterThan(60);
+    // A bar the learner has to check shows no hint about being full.
+    drawQuizPhrase(host, readQuizPhrase("Nhịp 4/4, đọc từ đầu ô nhịp: đen → trắng. Ô nhịp này đã đủ phách chưa?")!, 620);
+    expect(host.querySelector("[data-quiz-gap]")).toBeNull();
+    const complete = "Nhịp 4/4, đọc từ đầu ô nhịp: đen → trắng. Cần gõ bao nhiêu lần để chơi hết mẫu?";
+    drawQuizPhrase(host, readQuizPhrase(complete)!, 620);
+    expect(host.querySelector("[data-quiz-gap]")).toBeNull();
+  }, 30000);
 });
 
 describe("shared in-memory Rhythm Quiz session", () => {
@@ -355,14 +373,23 @@ describe("RhythmQuizScreen visual-only flow", () => {
       drawQuizPhrase(host, readQuizPhrase(prompt)!, 620);
       return host.querySelectorAll(selector).length;
     };
-    // The stave draws its own edge markers even when no bar is completed.
-    const edges = count("Nhịp 4/4, đọc từ đầu ô nhịp: đen → trắng. Cần gõ bao nhiêu lần để chơi hết mẫu?", ".vf-stavebarline");
     const threeEight = "Nhịp 3/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → đen chấm dôi. Cần gõ bao nhiêu lần để chơi hết mẫu?";
     expect(count(threeEight, ".vf-beam")).toBe(1);
-    expect(count(threeEight, ".vf-stavebarline") - edges).toBe(2);
+    expect(host.querySelector("svg")!.getAttribute("data-barlines")).toBe("2");
     const fourFour = "Nhịp 4/4, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → trắng → đen. Cần gõ bao nhiêu lần để chơi hết mẫu?";
     expect(count(fourFour, ".vf-beam")).toBe(2);
-    expect(count(fourFour, ".vf-stavebarline") - edges).toBe(1);
+    expect(host.querySelector("svg")!.getAttribute("data-barlines")).toBe("1");
+  });
+
+  it("numbers the beats and marks the last note when the question points at them", () => {
+    const host = document.createElement("div");
+    const figures = "Nhịp 4/4, đọc từ đầu ô nhịp: đen → móc đơn → móc đơn → trắng → đen.";
+    drawQuizPhrase(host, readQuizPhrase(`${figures} Các số bên dưới là số phách. Có mấy nốt gõ đúng vào đầu phách?`)!, 620);
+    const beats = [...host.querySelectorAll("text")].map(node => node.textContent).filter(text => /^[1-4]$/.test(text ?? ""));
+    expect(beats).toEqual(["1", "2", "3", "4", "1"]);
+    expect(host.innerHTML).not.toContain("#c2410c");
+    drawQuizPhrase(host, readQuizPhrase("Nhịp 4/4, đọc từ đầu ô nhịp: đen → trắng (màu cam) → đen. Nốt màu cam rơi vào phách thứ mấy?")!, 620);
+    expect(host.innerHTML).toContain("#c2410c");
   });
 
   it("draws both triplets in the dotted Level 6 example with a short instruction", () => {
@@ -442,9 +469,8 @@ describe("RhythmQuizScreen visual-only flow", () => {
     ).toBeTruthy();
     expect(container.querySelector("svg .vf-stave")).toBeTruthy();
     expect(errors).not.toHaveBeenCalled();
-    const partial = bank(5).find(
-      item => item.id === "l6-3-8-incomplete-fill"
-    )!.notation!;
+    // Scored decks issued earlier still carry this illustration.
+    const partial = { kind: "illustrative-3-8-partial", caption: "" } as const;
     rerender(<RhythmQuizNotation notation={partial!} onRenderError={errors} />);
     expect(
       container.querySelector(
@@ -542,7 +568,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
         stat => stat.textContent === `${plannedCount * 10}Tổng điểm cuối`
       )
     ).toBe(true);
-    expect(screen.getByText("Quiz run · chỉ số giao diện")).toBeTruthy();
+    expect(screen.getByText("Lượt làm bài")).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: /Quay (về|lại) Rhythm Training/ })
     ).toBeNull();
@@ -552,7 +578,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
     expect(bank(1).some(candidate => candidate.id === secondPrompt)).toBe(
       true
     );
-    expect(screen.getByText(/Quiz run 2/)).toBeTruthy();
+    expect(screen.getByText(/Lượt 2/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Về thiết lập" }));
     expect(
       screen.getByRole("heading", { name: "Trắc nghiệm kiến thức nhịp điệu" })

@@ -72,45 +72,62 @@ describe("Rhythm Quiz question bank", () => {
     }
   });
 
-  it("checks the math and uniqueness of all 90 generated Level 4 items", () => {
-    const signatures = new Set<string>();
-    const generated = bankFor(4).filter(q => q.id.startsWith("rq-"));
-    expect(generated).toHaveLength(90);
-    for (const question of generated) {
-      const phrase = readQuizPhrase(question.prompt)!;
-      const figures = phrase.codes.map(code => cells[code]);
-      const lengths = figures.map(figure => figure.lengths.reduce((a, b) => a + b, 0));
-      const total = lengths.reduce((a, b) => a + b, 0);
-      const rest = lengths.reduce((all, duration, i) => all + (figures[i].silent ? duration : 0), 0);
-      let beat = 0;
-      let pulseAttacks = 0;
-      for (const [i, duration] of lengths.entries()) {
-        if (!figures[i].silent && beat % 12 === 0) pulseAttacks++;
-        beat += duration;
+  it("answers every generated question correctly, recomputed from the written bar", () => {
+    const value: Record<string, number> = { "¼": 3, "½": 6, "¾": 9, "1½": 18 };
+    for (const track of tracks) {
+      for (const question of bankFor(track).filter(q => q.id.startsWith("rq-"))) {
+        const phrase = readQuizPhrase(question.prompt)!;
+        const [top, bottom] = phrase.meter.split("/").map(Number);
+        const bar = (top * 48) / bottom;
+        const lengths = phrase.codes.map(code => cells[code].lengths.reduce((a, b) => a + b, 0));
+        const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((a, b) => a + b, 0));
+        const total = lengths.reduce((a, b) => a + b, 0);
+        const loud = phrase.codes.map(code => !cells[code].silent);
+        const answer = question.options.find(o => o.id === question.correctOptionId)!.label;
+        const number = Number(/\d+/.exec(answer)?.[0]);
+        const ticks = (label: string) => {
+          const amount = label.split(" ")[0];
+          return label.endsWith("móc đơn") ? Number(amount) * 6 : (value[amount] ?? Number(amount) * 12);
+        };
+        const ask = phrase.question;
+        const check = (actual: unknown, expected: unknown) => expect(actual, `${question.id}: ${ask}`).toBe(expected);
+        if (/đã đủ/.test(ask)) {
+          const off = (total - bar) / (bottom === 8 ? 6 : 12);
+          check(answer.replace(/ (phách|móc đơn)$/, ""), off === 0 ? "Vừa đủ" : off > 0 ? `Thừa ${off}` : `Thiếu ${-off}`);
+          continue;
+        }
+        if (/còn thiếu/.test(ask)) {
+          const unit = /móc kép/.test(ask) ? 3 : /móc đơn/.test(ask) ? 6 : 12;
+          check(number * unit, bar - total);
+          continue;
+        }
+        check(total, bar);
+        if (/cần gõ/.test(ask)) check(number, phrase.codes.reduce((all, code, i) => all + (loud[i] ? (/[tT]/.test(code) ? 1 : cells[code].lengths.length) : 0), 0));
+        else if (/đầu phách/.test(ask)) check(number, starts.filter((start, i) => loud[i] && start % 12 === 0).length);
+        else if (/[Dd]ấu lặng trong ô/.test(ask)) check(ticks(answer), lengths.reduce((all, n, i) => all + (loud[i] ? 0 : n), 0));
+        else if (/màu cam dài/.test(ask)) check(ticks(answer), lengths[phrase.marked]);
+        else if (/lúc nào/.test(ask)) check((number - 1) * 12 + (/và/.test(answer) ? 6 : 0), starts[phrase.marked]);
+        else if (/phách thứ mấy|móc đơn thứ mấy/.test(ask)) check((number - 1) * (bottom === 8 ? 6 : 12), starts[phrase.marked]);
+        else throw Error(`Unknown question: ${ask}`);
       }
-      const task = Number(question.id.split("-")[2]);
-      const amount = [
-        total / 3,
-        figures.filter(f => !f.silent).length,
-        rest / 3,
-        (total - lengths.at(-1)!) / 3,
-        (48 - total % 48) / 3,
-        (total - rest) / 3,
-        pulseAttacks,
-        (total - rest) / 3,
-      ][task];
-      const correct = question.options.find(option => option.id === question.correctOptionId);
-      expect(Number(correct!.label.split(" ")[0].replace(",", ".")), question.id).toBe(amount);
-      const signature = [task, (task === 3 || task === 6 ? phrase.codes : [...phrase.codes].sort()).join("")].join(":");
-      expect(signatures.has(signature), question.id).toBe(false);
-      signatures.add(signature);
+    }
+  });
+
+  it("keeps each generated question to one bar that is mostly notes", () => {
+    for (const question of tracks.flatMap(track => bankFor(track)).filter(q => q.id.startsWith("rq-"))) {
+      const { codes, meter, unchecked } = readQuizPhrase(question.prompt)!;
+      const [top, bottom] = meter.split("/").map(Number);
+      const length = (code: string) => cells[code].lengths.reduce((a, b) => a + b, 0);
+      const bar = (top * 48) / bottom;
+      expect(codes.reduce((all, code) => all + length(code), 0)).toBeLessThanOrEqual(unchecked ? bar + 12 : bar);
+      expect(codes.some((code, i) => cells[code].silent && codes[i + 1] && cells[codes[i + 1]].silent), question.id).toBe(false);
     }
   });
 
   it("writes every phrase without a note, rest or triplet running over a barline", () => {
     for (const question of tracks.flatMap(track => bankFor(track))) {
       const phrase = readQuizPhrase(question.prompt);
-      if (!phrase) continue;
+      if (!phrase || phrase.unchecked) continue;
       const [top, bottom] = phrase.meter.split("/").map(Number);
       expect(isWritablePhrase(phrase.codes, (top * 48) / bottom), question.id).toBe(true);
     }
@@ -129,7 +146,7 @@ describe("Rhythm Quiz question bank", () => {
   it("explains answers in learner language, without code terms", () => {
     for (const question of tracks.flatMap(track => bankFor(track))) {
       const text = [question.prompt, question.explanation, question.notation?.caption, ...question.options.map(o => o.label)].join(" ");
-      expect(text, question.id).not.toMatch(/derive|metadata|canonical|onset|accent|medium/i);
+      expect(text, question.id).not.toMatch(/derive|metadata|canonical|onset|accent|medium|bắt đầu âm|click|Cả mẫu|đơn vị/i);
     }
   });
 
