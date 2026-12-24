@@ -181,16 +181,16 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(practiceCount.value).toBe("6");
     expect(practiceCount.closest(".rhythm-metronome-zone")).not.toBeNull();
     expect(practiceCount.disabled).toBe(false);
-    expect(screen.getByTestId("rhythm-metronome-layout")).not.toBeNull();
-    expect(screen.getByTestId("rhythm-metronome-tempo-column")).not.toBeNull();
-    expect(screen.getByTestId("rhythm-metronome-center-column")).not.toBeNull();
-    expect(screen.getByTestId("rhythm-metronome-volume-column")).not.toBeNull();
-    expect(
-      (screen.getByLabelText("Tempo Practice (BPM)") as HTMLInputElement).getAttribute("aria-orientation")
-    ).toBe("vertical");
-    expect(
-      (screen.getByLabelText("Âm lượng metronome") as HTMLInputElement).getAttribute("aria-orientation")
-    ).toBe("vertical");
+    const bar = screen.getByTestId("rhythm-metronome-bar");
+    expect(within(bar).getByTestId("visual-metronome-mock")).not.toBeNull();
+    expect(within(bar).getByRole("group", { name: "Tempo" })).not.toBeNull();
+    expect(within(bar).getByRole("button", { name: "Nghe metronome" })).not.toBeNull();
+    // Set-once options stay folded away under the bar.
+    const options = screen.getByTestId("rhythm-metronome-options") as HTMLDetailsElement;
+    expect(options.open).toBe(false);
+    expect(options.contains(practiceCount)).toBe(true);
+    expect(options.contains(screen.getByLabelText("Âm lượng metronome"))).toBe(true);
+    expect(options.contains(screen.getByLabelText("Tempo Practice (BPM)"))).toBe(true);
     expect(screen.getByTestId("practice-metronome-preview")).not.toBeNull();
     for (const bars of ["1", "2", "4", "6", "8"] as const) {
       await user.selectOptions(practiceCount, bars);

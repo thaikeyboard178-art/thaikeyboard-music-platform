@@ -184,19 +184,9 @@ export function VisualMetronome({
       data-testid="rhythm-metronome"
       data-active={active ? "true" : "false"}
     >
-      <div className="rhythm-metronome-heading">
-        <div>
-          <span className="rhythm-eyebrow">THEO DÕI PHÁCH</span>
-          <h3>Metronome trực quan</h3>
-        </div>
-        <span
-          className="rhythm-metronome-position"
-          role="status"
-          aria-live="polite"
-        >
-          {activeLabel}
-        </span>
-      </div>
+      <span className="rhythm-metronome-position" role="status" aria-live="polite">
+        {activeLabel}
+      </span>
       <div
         className="rhythm-metronome-beats"
         role="img"
@@ -226,10 +216,6 @@ export function VisualMetronome({
           );
         })}
       </div>
-      <p className="rhythm-metronome-caption">
-        Đỏ: mạnh · Vàng: vừa · Xám: nhẹ. Số trên chấm là thứ tự phách; ranh giới
-        nhóm theo cấu trúc nhịp.
-      </p>
     </section>
   );
 }

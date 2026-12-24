@@ -113,6 +113,14 @@ export function getTapFocuses(
     : focuses;
 }
 
+/** One 3/8 bar never needs a tie, so that study starts at two bars. */
+export function getTapBars(
+  meter: RhythmMeter,
+  focus: RhythmFocus
+): readonly (1 | 2 | 4)[] {
+  return meterKey(meter) === "3/8" && focus === "ties" ? [2, 4] : [1, 2, 4];
+}
+
 export function pulseDescription(meter: RhythmMeter): string {
   const info = deriveMeter(meter);
   const pulse =

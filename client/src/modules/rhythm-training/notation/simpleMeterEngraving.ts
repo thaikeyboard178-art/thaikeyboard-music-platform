@@ -20,6 +20,26 @@ export function simpleNotationGroupStarts(
   return undefined;
 }
 
+/**
+ * Where a held note has to be split so the reader still sees the beat. A note
+ * that starts on a beat stays whole, except when it hides the middle of a 4/4
+ * bar from beat two; a dotted quarter or a half is never cut up needlessly.
+ */
+function splitPoints(
+  meter: RhythmMeter,
+  start: number,
+  end: number
+): readonly number[] {
+  const nextBeat = (Math.floor(start / 480) + 1) * 480;
+  if (start > 0 && start < 960 && end > 960 && meter.numerator !== 3) return [960];
+  const offBeat = start % 480 !== 0;
+  if (offBeat && end > nextBeat && (start % 240 !== 0 || end - start > 720))
+    return [nextBeat];
+  if (offBeat && meter.numerator === 3 && end - start > 480 && end > nextBeat)
+    return [nextBeat];
+  return [];
+}
+
 const WRITTEN_VALUES: readonly WrittenDuration[] = [
   { denominator: 1, dots: 0 },
   { denominator: 2, dots: 1 },
@@ -80,7 +100,10 @@ export function engraveSimpleTapPattern(pattern: RhythmPattern): RhythmPattern {
     for (const segment of measure.segments) {
       const ticks = segmentDurationToTicks(segment);
       const end = offset + ticks;
-      const boundaries = starts.filter(start => start > offset && start < end);
+      const boundaries =
+        segment.kind === "rest"
+          ? starts.filter(start => start > offset && start < end)
+          : splitPoints(pattern.meter, offset, end);
       if (boundaries.length === 0 || segment.tupletGroup !== undefined) {
         segments.push(segment);
       } else {

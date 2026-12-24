@@ -10,6 +10,7 @@ import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
 import { durationToTicks, segmentDurationToTicks } from "../rhythm/durations";
 import { compoundGroupAt } from "../rhythm/grouping";
 import { simpleNotationGroupStarts } from "../notation/simpleMeterEngraving";
+import { hasPointlessTie, sustainNeedsTie, tieJoinsOnBeat } from "../rhythm/tiePurpose";
 import {
   deriveMeter,
   getDefaultPulseBpm,
@@ -88,7 +89,7 @@ const CONFIG_FOCI: readonly ConfigFocus[] = Object.freeze([
   "eighth-triplets",
   "triplet-combined",
 ]);
-const MAX_GENERATION_ATTEMPTS = 256;
+const MAX_GENERATION_ATTEMPTS = 1024;
 const MAX_COMPOSITION_NODES = 24_000;
 const MAX_SEGMENTS_PER_BAR = 32;
 
@@ -328,6 +329,10 @@ function featureSet(
         syncopation: false,
         tuplets: "quarter",
       };
+    if (focus === "ties" && bars === 1 && meter.numerator === 3)
+      fail(
+        "Tap Level 6 ties focus needs two or four bars in 3/4: beside a triplet, one bar has no room for a tie that is needed."
+      );
     if (focus === "ties")
       return {
         dots: false,
@@ -451,7 +456,9 @@ function featureSet(
       !(tupletKind === "quarter" && meter.numerator === 3)
     )
       sources.push("dots");
-    if (policy.allowTies) sources.push("ties");
+    // One 3/4 bar with a triplet and a rest has no room for a tie that is needed.
+    if (policy.allowTies && !(bars === 1 && meter.numerator === 3))
+      sources.push("ties");
     if (policy.allowSixteenths) sources.push("sixteenths");
     const onlySixteenthsFitWithARequiredRest =
       (tupletKind === "quarter" && meter.numerator === 3) ||
@@ -572,6 +579,15 @@ function featureSet(
     // independent dot or tie. Sixteenths can genuinely coexist in the other
     // pulse, so retain the two-source budget with that feasible pairing.
     selected.delete("dots");
+    selected.delete("ties");
+    if (policy.allowSixteenths) selected.add("sixteenths");
+  }
+  if (
+    selected.has("tuplets") &&
+    selected.has("ties") &&
+    bars === 1 &&
+    meter.numerator === 3
+  ) {
     selected.delete("ties");
     if (policy.allowSixteenths) selected.add("sixteenths");
   }
@@ -972,148 +988,40 @@ function buildBar(
   );
 }
 
-function splitOptions(
-  duration: WrittenDuration,
-  durations: readonly WrittenDuration[]
-): readonly [WrittenDuration, WrittenDuration][] {
-  const total = durationToTicks(duration);
-  const rows: Array<[WrittenDuration, WrittenDuration]> = [];
-  for (const first of durations) {
-    const firstTicks = durationToTicks(first);
-    for (const second of durations) {
-      if (firstTicks + durationToTicks(second) === total)
-        rows.push([first, second]);
-    }
-  }
-  return rows;
-}
-
+/** Tie two neighbouring notes, only where the written rhythm needs a tie. */
 function applyIntraBarTie(
   bars: RawSegment[][],
   resolved: ResolvedConfig,
-  random: () => number,
-  durations: readonly WrittenDuration[]
+  random: () => number
 ): boolean {
-  const candidates: Array<{
-    bar: number;
-    index: number;
-    options: readonly [WrittenDuration, WrittenDuration][];
-  }> = [];
+  const candidates: Array<{ bar: number; index: number }> = [];
   bars.forEach((bar, barIndex) => {
+    let offset = 0;
     bar.forEach((segment, index) => {
-      if (segment.kind !== "note" || segment.tupletGroup !== undefined) return;
-      const options = splitOptions(segment.duration, durations).filter(
-        ([left, right]) => {
-          if (resolved.features.sixteenths) return true;
-          return !isSixteenthFamily(left) && !isSixteenthFamily(right);
-        }
-      );
-      if (options.length > 0)
-        candidates.push({ bar: barIndex, index, options });
+      const next = bar[index + 1];
+      const ticks = durationToTicks(segment.duration);
+      if (
+        next &&
+        segment.kind === "note" &&
+        next.kind === "note" &&
+        segment.tupletGroup === undefined &&
+        next.tupletGroup === undefined
+      ) {
+        const length = ticks + durationToTicks(next.duration);
+        if (
+          sustainNeedsTie(resolved.meter, offset, length) &&
+          tieJoinsOnBeat(resolved.meter, offset + ticks)
+        )
+          candidates.push({ bar: barIndex, index });
+      }
+      offset += ticks;
     });
   });
-  if (resolved.features.sixteenths) {
-    const finePairCandidates = candidates.flatMap(candidate => {
-      const options = candidate.options.filter(
-        ([left, right]) => isSixteenthFamily(left) && isSixteenthFamily(right)
-      );
-      return options.length > 0 ? [{ ...candidate, options }] : [];
-    });
-    if (finePairCandidates.length > 0) {
-      const chosen =
-        finePairCandidates[Math.floor(random() * finePairCandidates.length)];
-      const pair = chosen.options[Math.floor(random() * chosen.options.length)];
-      bars[chosen.bar].splice(
-        chosen.index,
-        1,
-        { kind: "note", duration: pair[0], tieGroupId: "tie-1" },
-        { kind: "note", duration: pair[1], tieGroupId: "tie-1" }
-      );
-      return true;
-    }
-
-    const pulseTicks = deriveMeter(resolved.meter).pulseTicks;
-    const adjacentFine: Array<{ bar: number; index: number }> = [];
-    bars.forEach((bar, barIndex) => {
-      let offset = 0;
-      bar.forEach((segment, index) => {
-        const next = bar[index + 1];
-        const end =
-          offset +
-          durationToTicks(segment.duration) +
-          (next ? durationToTicks(next.duration) : 0);
-        const pulseEnd = (Math.floor(offset / pulseTicks) + 1) * pulseTicks;
-        if (
-          next &&
-          segment.kind === "note" &&
-          next.kind === "note" &&
-          segment.tupletGroup === undefined &&
-          next.tupletGroup === undefined &&
-          isSixteenthFamily(segment.duration) &&
-          isSixteenthFamily(next.duration) &&
-          (resolved.features.syncopation ||
-            offset % pulseTicks === 0 ||
-            end <= pulseEnd)
-        ) {
-          adjacentFine.push({ bar: barIndex, index });
-        }
-        offset += durationToTicks(segment.duration);
-      });
-    });
-    if (adjacentFine.length > 0) {
-      const chosen = adjacentFine[Math.floor(random() * adjacentFine.length)];
-      bars[chosen.bar][chosen.index].tieGroupId = "tie-1";
-      bars[chosen.bar][chosen.index + 1].tieGroupId = "tie-1";
-      return true;
-    }
-  }
-  if (candidates.length === 0) {
-    // Two adjacent fine-grid notes can be tied even when neither note can be
-    // split further. Requiring a splittable segment made fine+tie generation
-    // impossible when the exact-fill search selected only sixteenths.
-    const adjacent: Array<{ bar: number; index: number }> = [];
-    const pulseTicks = deriveMeter(resolved.meter).pulseTicks;
-    bars.forEach((bar, barIndex) => {
-      let offset = 0;
-      bar.forEach((segment, index) => {
-        const next = bar[index + 1];
-        const ticks = durationToTicks(segment.duration);
-        if (
-          next &&
-          segment.kind === "note" &&
-          next.kind === "note" &&
-          segment.tupletGroup === undefined &&
-          next.tupletGroup === undefined
-        ) {
-          const end = offset + ticks + durationToTicks(next.duration);
-          const pulseEnd = (Math.floor(offset / pulseTicks) + 1) * pulseTicks;
-          if (
-            resolved.features.syncopation ||
-            offset % pulseTicks === 0 ||
-            end <= pulseEnd
-          ) {
-            adjacent.push({ bar: barIndex, index });
-          }
-        }
-        offset += ticks;
-      });
-    });
-    if (adjacent.length === 0) return false;
-    const chosen = adjacent[Math.floor(random() * adjacent.length)];
-    bars[chosen.bar][chosen.index].tieGroupId = "tie-1";
-    bars[chosen.bar][chosen.index + 1].tieGroupId = "tie-1";
-    return true;
-  }
+  if (candidates.length === 0) return false;
   const chosen = candidates[Math.floor(random() * candidates.length)];
-  const pair = chosen.options[Math.floor(random() * chosen.options.length)];
-  const source = bars[chosen.bar][chosen.index];
-  bars[chosen.bar].splice(
-    chosen.index,
-    1,
-    { kind: "note", duration: pair[0], tieGroupId: "tie-1" },
-    { kind: "note", duration: pair[1], tieGroupId: "tie-1" }
-  );
-  return source.kind === "note";
+  bars[chosen.bar][chosen.index].tieGroupId = "tie-1";
+  bars[chosen.bar][chosen.index + 1].tieGroupId = "tie-1";
+  return true;
 }
 
 function applyCrossBarTie(bars: RawSegment[][]): boolean {
@@ -1373,6 +1281,9 @@ function patternFlags(pattern: RhythmPattern) {
           position.measureIndex === measureIndex &&
           position.isOnset &&
           position.tupletGroup === undefined &&
+          // Carrying a sound over a beat is what a written tie teaches; the tie
+          // is already counted as its own source.
+          position.tieGroupId === undefined &&
           position.measureOffsetTicks % meter.pulseTicks !== 0 &&
           timeline.soundingSpans.some(
             span =>
@@ -1937,6 +1848,16 @@ export function generateRhythmPattern(
       "Quarter-note triplets fill a 2/4 measure exactly, so they cannot coexist with the required 1–2 rests in that measure."
     );
   }
+  if (
+    resolved.focus === "ties" &&
+    resolved.meter.numerator === 3 &&
+    resolved.meter.denominator === 8 &&
+    resolved.bars === 1
+  ) {
+    fail(
+      "A single 3/8 measure has no use for a tie: one note always shows the same length. Use two or four measures."
+    );
+  }
   const durations = allowedDurations(resolved);
   if (durations.length === 0)
     fail("No durations are available for this level and focus.");
@@ -2006,7 +1927,7 @@ export function generateRhythmPattern(
         resolved.policy.allowCrossBarTies &&
         (!resolved.features.sixteenths || tapFineCrossBarEligible)
           ? applyCrossBarTie(bars)
-          : applyIntraBarTie(bars, resolved, random, durations);
+          : applyIntraBarTie(bars, resolved, random);
       if (!tied) continue;
     }
     if (
@@ -2024,6 +1945,7 @@ export function generateRhythmPattern(
     const candidate = requireValidRhythmPattern(
       rawPattern(resolved, bars, config.seed)
     );
+    if (hasPointlessTie(candidate)) continue;
     try {
       assertLevelConstraints(candidate, config);
       return candidate;

@@ -19,7 +19,6 @@ import {
   Headphones,
   Play,
   Square,
-  Volume2,
   Waves,
 } from "lucide-react";
 import { TrainingModuleFrame, type TrainingStage } from "@/app/TrainingModuleFrame";
@@ -40,6 +39,7 @@ import {
   defaultTapFocus,
   getTapMeters,
   tapFocusLabel,
+  getTapBars,
   getTapFocuses,
   getTapSections,
   getTapTempoBand,
@@ -116,8 +116,8 @@ const PHASE_COPY: Record<string, string> = {
   idle: "Sẵn sàng — có thể nghe mẫu hoặc bắt đầu.",
   reference: "Đang phát mẫu — bài chưa được chấm.",
   starting: "Đang mở âm thanh…",
-  "count-in": "Đang đếm trước — bài tự bắt đầu tại phách 1 sau Count-in.",
-  collecting: "Đang thực hiện — chạm ở đầu mỗi nốt, giữ nhịp qua dấu lặng.",
+  "count-in": "Đang đếm trước.",
+  collecting: "Chạm ở đầu mỗi nốt, giữ nhịp qua dấu lặng.",
   draining: "Đang hoàn tất bài — vui lòng chờ kết quả.",
   completed: "Đã hoàn thành — đang mở kết quả.",
   aborted: "Bài chưa được chấm — đây không phải lỗi của bạn.",
@@ -200,7 +200,7 @@ export default function RhythmTrainingPage() {
   const [selectedMeter, setSelectedMeter] = useState(() =>
     meterKey(defaultTapMeter(3))
   );
-  const [bars, setBars] = useState<1 | 2 | 4>(2);
+  const [chosenBars, setBars] = useState<1 | 2 | 4>(2);
   const [countInBars, setCountInBars] = useState<TapCountInBars>(DEFAULT_TAP_COUNT_IN_BARS);
   const [focus, setFocus] = useState<RhythmFocus>(
     policyForLevel(3).defaultFocus
@@ -306,6 +306,8 @@ export default function RhythmTrainingPage() {
   const band = getTapTempoBand(track, meter);
   const pulseName = pulseUnitLabel(meter);
   const focuses = getTapFocuses(track, meter);
+  const barOptions = getTapBars(meter, focus);
+  const bars = barOptions.includes(chosenBars) ? chosenBars : barOptions[0];
   const tempoInputValid =
     /^\d+$/.test(tempoInput) &&
     Number(tempoInput) === tempo &&
@@ -1085,7 +1087,7 @@ export default function RhythmTrainingPage() {
             <SettingsChoice label="Nhịp" value={selectedMeter} disabled={locked} onChange={selectMeter}
               options={tapMeters.map(item => ({ value: meterKey(item), label: meterKey(item) }))} />
             <SettingsChoice label="Độ dài" value={bars} disabled={locked} onChange={setBars}
-              options={[1, 2, 4].map(value => ({ value: value as 1 | 2 | 4, label: `${value} ô nhịp` }))} />
+              options={barOptions.map(value => ({ value, label: `${value} ô nhịp` }))} />
           </div>
 
           <section
@@ -1336,56 +1338,28 @@ export default function RhythmTrainingPage() {
                 aria-labelledby="rhythm-metronome-zone-title"
               >
                 <h3 id="rhythm-metronome-zone-title" className="rhythm-zone-title">
-                  2 · METRONOME
+                  Metronome
                 </h3>
-                <div className="rhythm-metronome-layout" data-testid="rhythm-metronome-layout">
-                <section
-                  className="rhythm-metronome-volume"
-                  aria-labelledby="practice-volume-heading"
-                  data-testid="rhythm-metronome-volume-column"
-                >
-                  <h4 id="practice-volume-heading">Âm lượng</h4>
-                  <label className="rhythm-volume-control rhythm-volume-vertical">
-                    <div className="rhythm-volume-summary">
-                      <Volume2 size={22} aria-hidden="true" />
-                      <output aria-label="Âm lượng hiện tại">
-                        <strong>{Math.round(metronomeVolume * 100)}</strong>
-                        <span>%</span>
-                      </output>
-                    </div>
-                    <input
-                      type="range"
-                      aria-label="Âm lượng metronome"
-                      aria-orientation="vertical"
-                      min="0"
-                      max="1"
-                      step="0.01"
-                      value={metronomeVolume}
-                      onChange={event => {
-                        const next = Number(event.target.value);
-                        setMetronomeVolume(next);
-                        controller.setMetronomeVolume(next);
-                      }}
-                    />
-                  </label>
-                </section>
-                  <section
-                    className="rhythm-tempo-control rhythm-practice-tempo rhythm-metronome-tempo"
-                    aria-labelledby="practice-tempo-heading"
-                    data-testid="rhythm-metronome-tempo-column"
+                <div className="rhythm-metronome-bar" data-testid="rhythm-metronome-bar">
+                <VisualMetronome
+                  meter={view.exercise.pattern.meter}
+                  pulseBpm={view.exercise.pattern.tempo.pulseBpm}
+                  countInBars={
+                    view.phase === "reference"
+                      ? 1
+                      : active
+                        ? view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS
+                        : 0
+                  }
+                  readPlayback={() => controller.getAudioPlayback()}
+                />
+                  <div
+                    className="rhythm-metronome-tempo"
+                    role="group"
+                    aria-label="Tempo"
+                    data-testid="rhythm-metronome-tempo"
                   >
-                  <div className="rhythm-tempo-heading">
-                    <h4 id="practice-tempo-heading">Tempo</h4>
-                    <output
-                      className="rhythm-tempo-value"
-                      aria-label="Tempo hiện tại"
-                    >
-                      <strong>{view.exercise.pattern.tempo.pulseBpm}</strong>
-                      <span>BPM</span>
-                    </output>
-                  </div>
-                  {!controller.scoredConfigurationLocked && <div className="rhythm-tempo-row">
-                    <button
+                    {!controller.scoredConfigurationLocked && <button
                       type="button"
                       className="rhythm-stepper"
                       aria-label="Giảm BPM trong Practice"
@@ -1400,21 +1374,15 @@ export default function RhythmTrainingPage() {
                       }
                     >
                       −
-                    </button>
-                    <input
-                      type="range"
-                      aria-label="Tempo Practice (BPM)"
-                      min="30"
-                      max="300"
-                      step="1"
-                      value={view.exercise.pattern.tempo.pulseBpm}
-                      disabled={!canEditPracticeBpm}
-                      aria-orientation="vertical"
-                      onChange={event =>
-                        void applyPracticeBpm(Number(event.target.value))
-                      }
-                    />
-                    <button
+                    </button>}
+                    <output
+                      className="rhythm-tempo-value"
+                      aria-label="Tempo hiện tại"
+                    >
+                      <strong>{view.exercise.pattern.tempo.pulseBpm}</strong>
+                      <span>BPM</span>
+                    </output>
+                    {!controller.scoredConfigurationLocked && <button
                       type="button"
                       className="rhythm-stepper"
                       aria-label="Tăng BPM trong Practice"
@@ -1429,8 +1397,96 @@ export default function RhythmTrainingPage() {
                       }
                     >
                       +
-                    </button>
-                    <label className="rhythm-bpm-input-label">
+                    </button>}
+                  </div>
+                  {!controller.scoredConfigurationLocked && <button
+                  type="button"
+                  className="rhythm-primary rhythm-metronome-preview-button"
+                  data-testid="practice-metronome-preview"
+                  aria-label={previewing ? "Dừng metronome" : "Nghe metronome"}
+                  aria-pressed={previewing}
+                  disabled={
+                    (locked && !previewing) ||
+                    (!previewing && !practiceTempoInputValid)
+                  }
+                  onClick={() => void playPreview()}
+                >
+                  <Headphones size={18} />
+                  <span>{previewing ? "Dừng" : "Nghe"}</span>
+                </button>}
+                </div>
+                <div
+                  className={`rhythm-status phase-${view.phase}`}
+                  role="status"
+                  aria-live="polite"
+                  data-testid="rhythm-status"
+                  data-phase={view.phase}
+                >
+                  {PHASE_COPY[view.phase] ?? "Đang chuẩn bị bài luyện…"}
+                  {view.practice && !active && <span> · Lượt này không ghi thêm điểm</span>}
+                </div>
+                {active && (
+                  <p
+                    className="rhythm-current-round-status"
+                    role="status"
+                    aria-live="polite"
+                    data-testid="rhythm-current-round-status"
+                  >
+                    {view.currentRound !== null
+                      ? `Vòng ${view.currentRound}/2.`
+                      : view.phase === "count-in" || view.phase === "starting"
+                        ? `${view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS} ô nhịp rồi vào bài.`
+                        : "Đang tổng kết kết quả."}
+                    {view.skippedRounds.length > 0 &&
+                      ` Đã bỏ qua vòng ${view.skippedRounds.join(", ")} theo lựa chọn; không trừ điểm.`}
+                  </p>
+                )}
+                  {!controller.scoredConfigurationLocked && !practiceTempoInputValid && (
+                    <p className="rhythm-error" role="alert">
+                      BPM trong Practice phải là số nguyên từ 30 đến 300. Giá trị
+                      không hợp lệ sẽ không được tự điều chỉnh.
+                    </p>
+                  )}
+                {previewError && (
+                  <p className="rhythm-error rhythm-preview-error" role="alert">
+                    {previewError}
+                  </p>
+                )}
+                <details className="rhythm-metronome-options" data-testid="rhythm-metronome-options">
+                  <summary>Âm lượng, đếm trước, tempo</summary>
+                  <div>
+                    <label className="rhythm-metronome-option">
+                      <span>
+                        Âm lượng{" "}
+                        <output aria-label="Âm lượng hiện tại">
+                          {Math.round(metronomeVolume * 100)}%
+                        </output>
+                      </span>
+                    <input
+                      type="range"
+                      aria-label="Âm lượng metronome"
+                      min="0"
+                      max="1"
+                      step="0.01"
+                      value={metronomeVolume}
+                      onChange={event => {
+                        const next = Number(event.target.value);
+                        setMetronomeVolume(next);
+                        controller.setMetronomeVolume(next);
+                      }}
+                    />
+                    </label>
+                    {controller.scoredConfigurationLocked ? <p>Count-in · {activeCountInBars} ô nhịp</p> : <CountInControl
+                  value={view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS}
+                  disabled={!controller.canAdjustCountIn || locked || bpmRetiming}
+                  label="Count-in trong Practice"
+                  title="Đếm trước"
+                  onChange={value => {
+                    if (controller.setCountInBars(value)) setCountInBars(value);
+                  }}
+                />}
+                    {!controller.scoredConfigurationLocked && <div className="rhythm-metronome-option rhythm-metronome-bpm">
+                      <label className="rhythm-bpm-input-label">
                       Nhập BPM
                       <input
                         aria-label="BPM trong Practice"
@@ -1447,83 +1503,21 @@ export default function RhythmTrainingPage() {
                         }
                       />
                     </label>
-                  </div>}
-                  {!controller.scoredConfigurationLocked && !practiceTempoInputValid && (
-                    <p className="rhythm-error" role="alert">
-                      BPM trong Practice phải là số nguyên từ 30 đến 300. Giá trị
-                      không hợp lệ sẽ không được tự điều chỉnh.
-                    </p>
-                  )}
-                </section>
-                <div className="rhythm-metronome-center" data-testid="rhythm-metronome-center-column">
-                {controller.scoredConfigurationLocked ? <p>Count-in · {activeCountInBars} ô nhịp</p> : <CountInControl
-                  value={view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS}
-                  disabled={!controller.canAdjustCountIn || locked || bpmRetiming}
-                  label="Count-in trong Practice"
-                  title="Count-in"
-                  onChange={value => {
-                    if (controller.setCountInBars(value)) setCountInBars(value);
-                  }}
-                />}
-                <div
-                  className={`rhythm-status phase-${view.phase}`}
-                  role="status"
-                  aria-live="polite"
-                  data-testid="rhythm-status"
-                  data-phase={view.phase}
-                >
-                  {PHASE_COPY[view.phase] ?? "Đang chuẩn bị bài luyện…"}
-                  {view.practice && <span> · Lượt này không ghi thêm điểm</span>}
-                </div>
-                {active && (
-                  <p
-                    className="rhythm-current-round-status"
-                    role="status"
-                    aria-live="polite"
-                    data-testid="rhythm-current-round-status"
-                  >
-                    {view.currentRound !== null
-                      ? `Đang ở vòng ${view.currentRound}/2.`
-                      : view.phase === "count-in" || view.phase === "starting"
-                        ? `Đang đếm trước ${view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS} ô nhịp; chưa tính vòng.`
-                        : "Đang tổng kết kết quả."}
-                    {view.skippedRounds.length > 0 &&
-                      ` Đã bỏ qua vòng ${view.skippedRounds.join(", ")} theo lựa chọn; không trừ điểm.`}
-                  </p>
-                )}
-                <VisualMetronome
-                  meter={view.exercise.pattern.meter}
-                  pulseBpm={view.exercise.pattern.tempo.pulseBpm}
-                  countInBars={
-                    view.phase === "reference"
-                      ? 1
-                      : active
-                        ? view.configuration?.countInBars ?? DEFAULT_TAP_COUNT_IN_BARS
-                        : 0
-                  }
-                  readPlayback={() => controller.getAudioPlayback()}
-                />
-                {!controller.scoredConfigurationLocked && <button
-                  type="button"
-                  className="rhythm-primary rhythm-metronome-preview-button"
-                  data-testid="practice-metronome-preview"
-                  aria-pressed={previewing}
-                  disabled={
-                    (locked && !previewing) ||
-                    (!previewing && !practiceTempoInputValid)
-                  }
-                  onClick={() => void playPreview()}
-                >
-                  <Headphones size={18} />
-                  {previewing ? "Dừng metronome" : "Nghe metronome"}
-                </button>}
-                {previewError && (
-                  <p className="rhythm-error rhythm-preview-error" role="alert">
-                    {previewError}
-                  </p>
-                )}
-                </div>
-                </div>
+                      <input
+                      type="range"
+                      aria-label="Tempo Practice (BPM)"
+                      min="30"
+                      max="300"
+                      step="1"
+                      value={view.exercise.pattern.tempo.pulseBpm}
+                      disabled={!canEditPracticeBpm}
+                      onChange={event =>
+                        void applyPracticeBpm(Number(event.target.value))
+                      }
+                    />
+                    </div>}
+                  </div>
+                </details>
               </section>
 
               <section
