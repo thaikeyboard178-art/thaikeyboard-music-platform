@@ -126,6 +126,13 @@ describe("Rhythm Quiz question bank", () => {
     }
   });
 
+  it("explains answers in learner language, without code terms", () => {
+    for (const question of tracks.flatMap(track => bankFor(track))) {
+      const text = [question.prompt, question.explanation, question.notation?.caption, ...question.options.map(o => o.label)].join(" ");
+      expect(text, question.id).not.toMatch(/derive|metadata|canonical|onset|accent|medium/i);
+    }
+  });
+
   it("does not reveal the tie answer in its caption", () => {
     const question = bankFor(3).find(q => q.id === "l4-tie-notation")!;
     expect(question.notation?.caption).not.toMatch(/onset|nốt đầu/i);

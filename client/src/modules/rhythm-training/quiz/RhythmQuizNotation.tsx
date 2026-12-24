@@ -135,8 +135,7 @@ export function RhythmQuizNotation({
       <div ref={hostRef} className="rhythm-quiz-notation-canvas" />
       {notation.kind === "illustrative-3-8-partial" && (
         <p className="rhythm-quiz-notation-caption is-illustrative">
-          Minh họa Quiz chưa hoàn chỉnh — không phải mẫu nhịp canonical được
-          chấm điểm.
+          Ô nhịp này còn thiếu, chưa đủ phách.
         </p>
       )}
       {notation.kind === "canonical" && (

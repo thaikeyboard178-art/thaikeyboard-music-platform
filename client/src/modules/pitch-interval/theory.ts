@@ -34,10 +34,14 @@ export const theory = [
   ["m7", 10, "Minor Seventh", "Quãng 7 thứ"],
   ["M7", 11, "Major Seventh", "Quãng 7 trưởng"],
   ["P8", 12, "Perfect Octave", "Quãng 8 đúng"],
+  ["m9", 13, "Minor Ninth", "Quãng 9 thứ"],
   ["M9", 14, "Major Ninth", "Quãng 9 trưởng"],
   ["m10", 15, "Minor Tenth", "Quãng 10 thứ"],
+  ["M10", 16, "Major Tenth", "Quãng 10 trưởng"],
   ["P11", 17, "Perfect Eleventh", "Quãng 11 đúng"],
   ["P12", 19, "Perfect Twelfth", "Quãng 12 đúng"],
+  ["m13", 20, "Minor Thirteenth", "Quãng 13 thứ"],
+  ["M13", 21, "Major Thirteenth", "Quãng 13 trưởng"],
 ] as const;
 export const pools = [
   [],
@@ -46,8 +50,23 @@ export const pools = [
   [5, 6, 7, 8],
   [9, 10, 11, 12, 13],
   Array.from({ length: 14 }, (_, i) => i),
-  [14, 15, 16, 17],
+  Array.from({ length: 8 }, (_, i) => 14 + i),
 ];
+const MAJOR_THIRD = 4;
+const DIMINISHED_FIFTH = 7;
+// Ledger lines a learner has to read above or below the staff.
+const MAX_LEDGER_LINES = 2;
+const bottomLine = { treble: 4 * 7 + 2, bass: 2 * 7 + 4 } as const;
+function readableOnStaff(p: ChordPitch, clef: Settings["clef"]) {
+  const position = p.octave * 7 + letters.indexOf(p.letter) - bottomLine[clef];
+  return (
+    position >= -2 * MAX_LEDGER_LINES - 1 &&
+    position <= 8 + 2 * MAX_LEDGER_LINES + 1
+  );
+}
+/** E♯, B♯, C♭ and F♭ only make a basic interval harder to read. */
+const plainlySpelled = (p: ChordPitch) =>
+  !["E♯", "B♯", "C♭", "F♭"].includes(p.name);
 export type Mode = "visual" | "ear" | "bonus";
 export type Settings = {
   autoAdvance?: boolean;
@@ -131,8 +150,14 @@ export function generate(
     (relative || s.level === 1 || s.directed)
   )
     throw Error("Dạng bài này cần hai âm phát lần lượt.");
-  const indexes = pools[s.level],
-    audible = mode === "ear" || s.display === "piano";
+  const audible = mode === "ear" || s.display === "piano";
+  // Without a staff A4 and d5 are both "Tritone": keep one so it is not asked twice as often.
+  const indexes = pools[s.level].filter(
+    index => !(audible && index === DIMINISHED_FIFTH)
+  );
+  // On a staff the clef, not a fixed octave, decides which notes are readable.
+  const byStaff =
+    mode === "visual" && s.display !== "piano" && s.register === "middle";
   const fixedReference = bonus && s.relative;
   const kind = bonus
     ? (fixedReference ? "relative" : "absolute")
@@ -141,8 +166,9 @@ export function generate(
       : s.level === 1
         ? "comparison"
         : "interval";
-  const reg =
-    s.register === "random"
+  const reg = byStaff
+    ? [1, 2, 3, 4, 5, 6]
+    : s.register === "random"
       ? [2, 3, 4, 5]
       : s.register === "low"
         ? [2, 3]
@@ -184,7 +210,11 @@ export function generate(
           first.midi <= 108 &&
           second.midi >= 24 &&
           second.midi <= 108 &&
-          Math.abs(second.accidental) <= 1
+          Math.abs(second.accidental) <= 1 &&
+          plainlySpelled(first) &&
+          plainlySpelled(second) &&
+          (!byStaff ||
+            (readableOnStaff(first, s.clef) && readableOnStaff(second, s.clef)))
       );
     const previous = list.at(-1);
     const available = candidates.filter(
@@ -223,6 +253,9 @@ export function generate(
                   ? [interval(idx, true), interval(idx, false)]
                   : [interval(idx, true)]
               );
+    // Tritone counts once by ear, which leaves three names at Level 3.
+    if (kind === "interval" && new Set(options).size < 4)
+      options.push(interval(MAJOR_THIRD, true));
     const distractors = shuffle(
       [...new Set(options)].filter(v => v !== answer)
     ).slice(0, 3);

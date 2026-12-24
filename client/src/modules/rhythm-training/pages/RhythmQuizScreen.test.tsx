@@ -451,7 +451,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
         "svg[data-quiz-notation='illustrative-incomplete-3-8']"
       )
     ).toBeTruthy();
-    expect(container.textContent).toContain("không phải mẫu nhịp canonical");
+    expect(container.textContent).toContain("còn thiếu");
     expect(errors).not.toHaveBeenCalled();
   });
 
