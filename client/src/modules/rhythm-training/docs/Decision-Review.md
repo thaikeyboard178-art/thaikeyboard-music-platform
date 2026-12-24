@@ -154,7 +154,7 @@ Ba ID P-01/P-02/P-03 được giữ nguyên cho history, nhưng trạng thái hi
 
 | Nội dung | Quyết định đã chốt |
 |---|---|
-| `3/8` | Ba móc đơn/eighth được trình bày **riêng từng nốt với flag**, không beam ba nốt với nhau; giữ rõ 3 phách đơn độc lập. Không còn bar-wide beam `3/8` và không còn optional beam proposal active. |
+| `3/8` | 3/8 beam 3 móc đơn liền nhau thành **một nhóm** theo chuẩn sách giáo khoa; vẫn đếm và nghe rõ 3 phách đơn độc lập (Mạnh – Nhẹ – Nhẹ) *(quyết định chủ sản phẩm 2026-12-24, thay quy tắc flag riêng ngày 2026-11-11)*. |
 | `6/8` | Beam theo nhóm `3+3`, không beam xuyên ranh giới hai phách phức. |
 | `9/8` | Beam theo nhóm `3+3+3`, không beam xuyên ranh giới các phách phức. |
 | Sixteenths, rests, mixed-duration | Tuân theo notation rules phù hợp, giữ ranh giới phách/phách phức. Các secondary-beam case chưa quy định là **PENDING TECHNICAL DETAIL**, không reopen approved eighth rule. |

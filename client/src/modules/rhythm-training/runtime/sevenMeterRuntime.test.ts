@@ -272,7 +272,9 @@ describe("Seven-meter runtime completion gate", () => {
         const groupStartFor = (tick: number) => {
           const measureIndex = Math.floor(tick / f.capacity);
           const offset = tick - measureIndex * f.capacity;
-          const localStart = expected.groupStarts
+          // 3/8 counts three beats but joins its eighths under one beam.
+          const beamStarts = f.name === "3/8" ? [0] : expected.groupStarts;
+          const localStart = beamStarts
             .filter(start => start <= offset)
             .at(-1)!;
           return measureIndex * f.capacity + localStart;

@@ -10,7 +10,7 @@ import {
   type QuizTrack,
 } from "./questionBank";
 import { requireValidRhythmPattern } from "../rhythm/validate";
-import { cells, readQuizPhrase } from "./phraseNotation";
+import { cells, isWritablePhrase, readQuizPhrase } from "./phraseNotation";
 import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
 
 const tracks: readonly Exclude<QuizTrack, "mixed">[] = [1, 2, 3, 4, 5, 6];
@@ -105,6 +105,30 @@ describe("Rhythm Quiz question bank", () => {
       expect(signatures.has(signature), question.id).toBe(false);
       signatures.add(signature);
     }
+  });
+
+  it("writes every phrase without a note, rest or triplet running over a barline", () => {
+    for (const question of tracks.flatMap(track => bankFor(track))) {
+      const phrase = readQuizPhrase(question.prompt);
+      if (!phrase) continue;
+      const [top, bottom] = phrase.meter.split("/").map(Number);
+      expect(isWritablePhrase(phrase.codes, (top * 48) / bottom), question.id).toBe(true);
+    }
+    expect(isWritablePhrase(["q", "w"], 48)).toBe(false);
+    expect(isWritablePhrase(["e", "a"], 48)).toBe(false);
+    expect(isWritablePhrase(["h", "q", "T"], 48)).toBe(true);
+  });
+
+  it("teaches textbook eighth grouping in 3/8, 6/8 and 9/8", () => {
+    for (const [meter, label] of [[3, "Một nhóm 3 móc đơn"], [6, "Hai nhóm 3 móc đơn"], [9, "Ba nhóm 3 móc đơn"]] as const) {
+      const question = bankFor(5).find(q => q.id === `l6-${meter}-8-grouping`)!;
+      expect(question.options.find(o => o.id === question.correctOptionId)?.label).toBe(label);
+    }
+  });
+
+  it("does not reveal the tie answer in its caption", () => {
+    const question = bankFor(3).find(q => q.id === "l4-tie-notation")!;
+    expect(question.notation?.caption).not.toMatch(/onset|nốt đầu/i);
   });
 
   it("fills all Level 4 Scored coverage slots before randomizing the 10-question deck", () => {

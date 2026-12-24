@@ -133,6 +133,28 @@ describe("seeded chord question generation", () => {
     }
   });
 
+  it.each([3, 4, 5, 6] as const)("does not let Visual Level %i be solved by counting notes", level => {
+    const size = (id: string) => eligibleQualities(6).find(quality => quality.id === id)!.intervals.length;
+    for (let seed = 1; seed <= 20; seed += 1) {
+      for (const q of generateChordQuestions(configuration(level, { answerMode: "quality" }), seed, 20)) {
+        expect(q.choices).toHaveLength(4);
+        const sameSize = q.choices.filter(({ id }) => id !== q.correctAnswer.id && size(id) === size(q.correctAnswer.id));
+        expect(sameSize.length).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
+  it("never asks for an inversion that is also another chord on its bass note", () => {
+    for (const method of ["visual", "ear"] as const) for (const level of [3, 4, 5, 6] as const) {
+      const questions = generateChordQuestions(configuration(level, { method, answerMode: "quality", inversions: true }), 41 + level, 120);
+      expect(questions.some(q => q.chord.inversion > 0)).toBe(true);
+      for (const q of questions.filter(q => q.chord.inversion > 0)) {
+        const others = eligibleQualities(6).map(quality => createChord(q.chord.bass.name, quality.id, { octave: 4 }).pitchClasses.join(","));
+        expect(others, q.chord.symbol).not.toContain(pcSet(q));
+      }
+    }
+  });
+
   it("defaults unlimited sessions to a 30-question initial chunk and snapshots playback", () => {
     const config = configuration(2, { questionCount: null });
     const questions = generateChordQuestions(config, 9);

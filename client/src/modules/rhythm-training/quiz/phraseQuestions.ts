@@ -3,7 +3,7 @@
 import type { QuizQuestion } from "./questionBank";
 import type { RhythmTrack } from "../types";
 
-import { cells } from "./phraseNotation";
+import { cells, isWritablePhrase } from "./phraseNotation";
 type Lesson = {
   palette: string;
   focus: string;
@@ -73,6 +73,9 @@ function numberLabel(value: number) {
 export function phraseQuestions(track: RhythmTrack): QuizQuestion[] {
   const lesson = lessons[track];
   const result: QuizQuestion[] = [];
+  // A question whose figures cannot be written correctly gives its slot back to
+  // the end of the queue, so every other question keeps its ID and position.
+  const slots = Array.from({ length: lesson.count }, (_, i) => i);
   const seen = new Set<string>();
   // A fixed sequence keeps question IDs, prompts and answers stable between releases.
   let state = 112991 * track;
@@ -82,10 +85,10 @@ export function phraseQuestions(track: RhythmTrack): QuizQuestion[] {
   };
   for (
     let attempt = 0;
-    attempt < 50000 && result.length < lesson.count;
+    attempt < 200000 && slots.length > 0;
     attempt++
   ) {
-    const task = result.length % 8;
+    const task = slots[0] % 8;
     const codes = Array.from(
       { length: 3 + pick(4) },
       () => lesson.palette[pick(lesson.palette.length)]
@@ -128,7 +131,13 @@ export function phraseQuestions(track: RhythmTrack): QuizQuestion[] {
         .join(" + ")} = ${numberLabel(answer)} ${name}.`;
     } else if (task === 3) {
       if (groups.at(-1)!.silent) continue;
-      ask = `Hình hoặc nhóm cuối bắt đầu sau khoảng thời gian bằng bao nhiêu ${name}, tính từ đầu mẫu?`;
+      const lastCode = codes[codes.length - 1];
+      const last = "ab".includes(lastCode)
+        ? "Nhóm liên ba cuối"
+        : "tT".includes(lastCode)
+          ? "Cặp nốt nối cuối"
+          : "Nốt cuối cùng";
+      ask = `${last} bắt đầu sau khoảng thời gian bằng bao nhiêu ${name}, tính từ đầu mẫu?`;
       answer = lastStart / unit;
       suffix = name;
       explain = `Cộng trường độ trước hình cuối: ${durations
@@ -230,11 +239,16 @@ export function phraseQuestions(track: RhythmTrack): QuizQuestion[] {
     if (seen.has(key)) continue;
     seen.add(key);
     const low = Math.max(0, answer - pick(4));
+    const slot = slots.shift()!;
+    if (!isWritablePhrase(codes, bar)) {
+      slots.push(slot);
+      continue;
+    }
     const options = Array.from({ length: 4 }, (_, i) => ({
       id: `n${low + i}`,
       label: `${low + i} ${suffix}`,
     }));
-    result.push({
+    result[slot] = {
       id: `rq-${track}-${task}-${meter}-${codes.join("")}`,
       track,
       concept:
@@ -245,9 +259,9 @@ export function phraseQuestions(track: RhythmTrack): QuizQuestion[] {
       options,
       correctOptionId: `n${answer}`,
       explanation: explain,
-    });
+    };
   }
-  if (result.length !== lesson.count)
+  if (slots.length > 0)
     throw new Error(`Incomplete Rhythm Quiz inventory at Level ${track}`);
   return result;
 }

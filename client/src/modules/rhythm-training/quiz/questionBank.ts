@@ -739,8 +739,7 @@ const l3DottedAndTies: QuizQuestion[] = [
     {
       kind: "canonical",
       pattern: tiedQuarterPair,
-      caption:
-        "Hai nốt đen nối trường độ, tiếp theo là nốt trắng; onset chỉ ở nốt đầu của cặp.",
+      caption: "Ô nhịp 4/4 gồm hai nốt đen có dấu nối và một nốt trắng.",
     }
   ),
   makeQuestion(
@@ -1031,9 +1030,9 @@ const complexCombinations: QuizQuestion[] = [
 function eighthCount(meter: RhythmPattern["meter"]): number {
   return deriveMeterStructure(meter, PPQ / 2).subdivisionStarts.length;
 }
+/** How textbooks beam the eighths of each meter; 3/8 is one group of three. */
 function groupingText(meter: RhythmPattern["meter"]): string {
-  const info = deriveMeter(meter);
-  return info.groups.join("+");
+  return Array.from({ length: meter.numerator / 3 }, () => 3).join("+");
 }
 function mediumEighthBeats(meter: RhythmPattern["meter"]): number[] {
   const structure = deriveMeterStructure(meter, PPQ / 2);
@@ -1066,15 +1065,17 @@ const groupingInThrees: QuizQuestion[] = [
       5,
       `l6-${meter.numerator}-8-grouping`,
       "grouping-in-threes",
-      `Các móc đơn trong nhịp ${meter.numerator}/8 được nhóm như thế nào theo dữ liệu nhịp?`,
+      `Khi viết các móc đơn liền nhau trong một ô nhịp ${meter.numerator}/8, ta nối chúng thành nhóm như thế nào?`,
       [
-        option("groups-1-1-1", "1 + 1 + 1 · ba phách móc đơn riêng biệt"),
-        option("groups-3-3", "3 + 3"),
-        option("groups-3-3-3", "3 + 3 + 3"),
-        option("groups-2-2-2", "2 + 2 + 2"),
+        option("groups-3", "Một nhóm 3 móc đơn"),
+        option("groups-3-3", "Hai nhóm 3 móc đơn"),
+        option("groups-3-3-3", "Ba nhóm 3 móc đơn"),
+        option("groups-2-2-2", "Ba nhóm 2 móc đơn"),
       ],
       `groups-${groups.replaceAll("+", "-")}`,
-      `deriveMeter cung cấp cấu trúc nhóm ${groups}.`
+      meter.numerator === 3
+        ? "Nhịp 3/8 có 3 phách, mỗi phách một móc đơn. Khi viết, 3 móc đơn được nối thành một nhóm."
+        : `Nhịp ${meter.numerator}/8 có ${meter.numerator / 3} phách, mỗi phách bằng một nốt đen chấm dôi. Vì vậy các móc đơn được nối theo nhóm ${groups.replaceAll("+", " + ")}.`
     );
   }),
   makeQuestion(

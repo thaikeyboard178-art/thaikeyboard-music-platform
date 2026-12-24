@@ -129,7 +129,7 @@ export function groupingDescription(meter: RhythmMeter): string {
   if (meter.denominator === 8 && info.groups.some(size => size > 1))
     return `Nhóm móc đơn ${info.groups.join(" + ")} · không chạm lại ở nốt nối tiếp`;
   if (meterKey(meter) === "3/8")
-    return "Ba phách móc đơn độc lập · không gộp thành một phách phức";
+    return "Ba phách móc đơn độc lập · khi viết nối thành một nhóm 3";
   if (meterKey(meter) === "2/2")
     return "Nhóm 1 + 1: 1 | 2 · mỗi phách là nốt trắng, khác cách đếm 4/4";
   if (meterKey(meter) === "2/4")

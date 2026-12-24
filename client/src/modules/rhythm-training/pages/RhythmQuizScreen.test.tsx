@@ -349,6 +349,22 @@ describe("RhythmQuizScreen visual-only flow", () => {
     expect(rendered).toBe(536);
   }, 30000);
 
+  it("draws real barlines and beams eighths by beat, three together in 3/8", () => {
+    const host = document.createElement("div");
+    const count = (prompt: string, selector: string) => {
+      drawQuizPhrase(host, readQuizPhrase(prompt)!, 620);
+      return host.querySelectorAll(selector).length;
+    };
+    // The stave draws its own edge markers even when no bar is completed.
+    const edges = count("Nhịp 4/4, đọc từ đầu ô nhịp: đen → trắng. Cần gõ bao nhiêu lần để chơi hết mẫu?", ".vf-stavebarline");
+    const threeEight = "Nhịp 3/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → đen chấm dôi. Cần gõ bao nhiêu lần để chơi hết mẫu?";
+    expect(count(threeEight, ".vf-beam")).toBe(1);
+    expect(count(threeEight, ".vf-stavebarline") - edges).toBe(2);
+    const fourFour = "Nhịp 4/4, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → trắng → đen. Cần gõ bao nhiêu lần để chơi hết mẫu?";
+    expect(count(fourFour, ".vf-beam")).toBe(2);
+    expect(count(fourFour, ".vf-stavebarline") - edges).toBe(1);
+  });
+
   it("draws both triplets in the dotted Level 6 example with a short instruction", () => {
     const prompt = "Nhịp 4/4, đọc từ đầu ô nhịp: (liên ba nốt đen) → móc đơn chấm dôi → móc đơn chấm dôi → đen chấm dôi → (liên ba móc đơn). Nếu metronome gõ theo nốt đen, có bao nhiêu lần bắt đầu âm trùng với tiếng click?";
     const onError = vi.fn();

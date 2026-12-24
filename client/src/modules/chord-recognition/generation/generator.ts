@@ -1,4 +1,4 @@
-import type { ChordAnswer, ChordConfiguration, ChordLevel, ChordQuestion, CanonicalChord, QualityId } from "../types";
+import type { ChordAnswer, ChordConfiguration, ChordLevel, ChordQuality, ChordQuestion, CanonicalChord, QualityId } from "../types";
 import { eligibleQualities, qualitiesAtLevel } from "../curriculum/levels";
 import { createChord } from "../theory/chords";
 import { ROOT_NAMES } from "../theory/spelling";
@@ -88,27 +88,27 @@ function makeChoices(correct: Candidate, config: ChordConfiguration, random: () 
     if (alternatives.length !== 2) throw new Error(`Missing same-size Ear Training choices for ${correct.chord.quality}`);
     return Object.freeze(shuffle([correct.answer, ...alternatives], random));
   }
-  if (config.answerMode === "quality") {
-    const alternatives = permitted.filter((quality) => {
-      if (quality.id === correct.chord.quality) return false;
-      const alternative = createChord(correct.chord.root.name, quality.id, { octave: 4 });
-      return pitchSetSignature(alternative) !== correctSet;
-    });
-    const count = Math.min(QUALITY_CHOICE_COUNT, alternatives.length + 1);
-    const selected = alternatives.slice(0, count - 1).map((quality) => Object.freeze({ id: quality.id, label: quality.name }));
-    return Object.freeze(shuffle([correct.answer, ...selected], random));
-  }
+  // Prefer names with the same number of notes, so counting notes on the staff
+  // does not give the answer away; the nearest sizes fill any remaining place.
+  const size = correct.chord.pitches.length;
+  const gap = (quality: ChordQuality) => Math.abs(quality.intervals.length - size);
+  const count = Math.min(QUALITY_CHOICE_COUNT, permitted.length);
+  const alternatives = shuffle(permitted.filter(quality =>
+    quality.id !== correct.chord.quality &&
+    pitchSetSignature(createChord(correct.chord.root.name, quality.id, { octave: 4 })) !== correctSet
+  ), random)
+    .sort((a, b) => gap(a) - gap(b))
+    .slice(0, count - 1)
+    .map(quality => answerFor(createChord(correct.chord.root.name, quality.id, { octave: 4 }), config.answerMode));
+  if (alternatives.length !== count - 1) throw new Error(`Unable to construct non-equivalent distractors at Level ${config.level} for ${correct.chord.name}`);
+  return Object.freeze(shuffle([correct.answer, ...alternatives], random));
+}
 
-  const candidates: Candidate[] = permitted
-    .filter((quality) => quality.id !== correct.chord.quality)
-    .map((quality) => candidateFor(correct.chord.root.name, quality.id, 0, config))
-    .filter((value): value is Candidate => value !== null && pitchSetSignature(value.chord) !== correctSet);
-  const desiredCount = Math.min(QUALITY_CHOICE_COUNT, permitted.length);
-  const unique = new Map<string, ChordAnswer>();
-  for (const candidate of candidates) unique.set(candidate.answer.id, candidate.answer);
-  const answers = [...unique.values()].slice(0, desiredCount - 1);
-  if (answers.length !== desiredCount - 1) throw new Error(`Unable to construct non-equivalent full-name distractors at Level ${config.level} for ${correct.chord.name}`);
-  return Object.freeze(shuffle([correct.answer, ...answers], random));
+/** True when the notes of an inversion also spell another catalog chord built on the sounding bass, e.g. Asus4/D = Dsus2. */
+function hasSecondName(chord: CanonicalChord): boolean {
+  if (chord.inversion === 0) return false;
+  const notes = pitchSetSignature(chord);
+  return eligibleQualities(6).some(quality => pitchSetSignature(createChord(chord.bass.name, quality.id, { octave: 4 })) === notes);
 }
 
 function validateAnswerSet(question: ChordQuestion): void {
@@ -120,7 +120,8 @@ function validateAnswerSet(question: ChordQuestion): void {
 /**
  * Seeded canonical questions. Augmented triads and fully diminished sevenths are kept in root position:
  * their pitch-class sets are rotationally symmetric, so generated questions never ask learners to infer
- * an arbitrary root from an inversion. Full-name distractors also remain on the correct root.
+ * an arbitrary root from an inversion. Inversions that equal another chord on their bass note are
+ * skipped for the same reason. Full-name distractors also remain on the correct root.
  */
 export function generateChordQuestions(config: ChordConfiguration, seed: number, count?: number, roots: readonly string[] = ROOT_NAMES): readonly ChordQuestion[] {
   validateChordConfiguration(config);
@@ -143,7 +144,7 @@ export function generateChordQuestions(config: ChordConfiguration, seed: number,
     for (const root of roots) {
       for (const inversion of inversions) {
         const candidate = candidateFor(root, quality.id, inversion, config);
-        if (candidate) group.push(candidate);
+        if (candidate && !hasSecondName(candidate.chord)) group.push(candidate);
       }
     }
     if (!group.length) throw new Error(`No valid chord candidates for ${quality.id} in register ${config.register}`);

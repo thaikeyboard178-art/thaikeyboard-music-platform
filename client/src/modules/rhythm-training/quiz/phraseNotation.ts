@@ -17,6 +17,33 @@ export const cells: Record<string, Cell> = {
   b: { label: "(liên ba nốt đen)", lengths: [8, 8, 8] },
 };
 
+/** Written note values of one figure; a tied pair is two notes. */
+export function writtenTicks(code: string): number[] {
+  if (code === "T") return [12, 12];
+  if (code === "t") return [12, 6];
+  return cells[code].lengths;
+}
+
+/**
+ * Textbook notation: no single note or rest runs over a barline, and a triplet
+ * starts on a beat and stays inside its bar. A tied pair may cross a barline
+ * between its two notes.
+ */
+export function isWritablePhrase(codes: readonly string[], bar: number): boolean {
+  let tick = 0;
+  for (const code of codes) {
+    const triplet = code === "a" || code === "b";
+    if (triplet && tick % 12 !== 0) return false;
+    const values = writtenTicks(code);
+    const parts = triplet ? [values.reduce((a, b) => a + b, 0)] : values;
+    for (const length of parts) {
+      if ((tick % bar) + length > bar) return false;
+      tick += length;
+    }
+  }
+  return true;
+}
+
 // The original stimulus also exists in already-open Scored decks. Decode the
 // same written labels that the question author uses so those decks render too.
 const byLabel = new Map(
