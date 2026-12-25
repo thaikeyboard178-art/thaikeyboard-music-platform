@@ -81,7 +81,8 @@ export function RhythmQuizNotation({
     try {
       if (notation.kind === "canonical") {
         const rendered = renderRhythmNotation(host, notation.pattern, {
-          width: 620,
+          // Draw close to the real width on a phone, so the notes stay readable.
+          width: Math.max(360, Math.min(620, Math.round((host.clientWidth || 620) * 1.2))),
           measuresPerRow: 1,
           displayTimeSignature: notation.showTimeSignature !== false,
           exposeCanonicalMetadata: notation.showTimeSignature !== false,
