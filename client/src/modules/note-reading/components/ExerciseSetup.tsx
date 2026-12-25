@@ -39,7 +39,7 @@ export function ExerciseSetup({
   }
   return (
     <SettingsLayout label="Thiết lập đọc nốt">
-      <h2>Đọc nốt</h2>
+      <h2>Note Reading</h2>
       <LevelSelector<PracticeLevel>
         label="Level"
         value={level}

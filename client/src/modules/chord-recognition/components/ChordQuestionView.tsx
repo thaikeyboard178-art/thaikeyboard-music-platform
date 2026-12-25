@@ -7,7 +7,7 @@ import { ChordPiano } from "./ChordPiano";
 import { PlaybackControls } from "./ChordSetup";
 import { replayRemaining } from "../audio/playback";
 
-export const chordMethodNames = { visual: "Nhìn hợp âm", ear: "Nghe hợp âm" } as const;
+export const chordMethodNames = { visual: "Chord Visual", ear: "Chord Ear" } as const;
 
 export function ChordQuestionView({ session, onAnswer, onNext, onSkip, onFinish, onPlay, onStopAudio, plays, busy, playback, setPlayback }: {
   session: ChordSession; onAnswer: (answer: string) => void; onNext: () => void; onSkip: () => void; onFinish: () => void;

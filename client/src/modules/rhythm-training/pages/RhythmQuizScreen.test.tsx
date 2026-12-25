@@ -411,7 +411,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
     vi.stubGlobal("AudioContext", undefined);
     const { container } = render(<RhythmQuizScreen />);
     expect(
-      screen.getByRole("heading", { name: "Trắc nghiệm tiết tấu" })
+      screen.getByRole("heading", { name: "Rhythm Quiz" })
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Level 1/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Bonus · 2\/2/ })).toBeNull();
@@ -581,7 +581,7 @@ describe("RhythmQuizScreen visual-only flow", () => {
     fireEvent.click(screen.getByRole("button", { name: "Kết thúc lượt" }));
     fireEvent.click(screen.getByRole("button", { name: "Về thiết lập" }));
     expect(
-      screen.getByRole("heading", { name: "Trắc nghiệm tiết tấu" })
+      screen.getByRole("heading", { name: "Rhythm Quiz" })
     ).toBeTruthy();
   });
 

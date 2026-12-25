@@ -240,7 +240,7 @@ export default function RhythmQuizScreen({
                 configuration: { track: typeof selectedTrack === "number" ? selectedTrack : 1, questionCount: 10, autoAdvance: autoNext } }}
               resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}>
               {actions => <SettingsLayout label="Thiết lập trắc nghiệm tiết tấu">
-                <h2>Trắc nghiệm tiết tấu</h2>
+                <h2>Rhythm Quiz</h2>
                 <LevelSelector label="Level" value={selectedTrack}
                   options={QUIZ_TRACKS.filter(track => !actions.scored || typeof track.id === "number")
                     .map(track => ({ value: track.id, label: track.title, description: track.description }))}
@@ -273,7 +273,7 @@ export default function RhythmQuizScreen({
               data-question-id={currentQuestion.id}
               data-question-track={String(currentQuestion.track)}
             >
-              <PracticeProgress name="Trắc nghiệm tiết tấu" level={selectedTrack} sourceLevel={currentQuestion.track}
+              <PracticeProgress name="Rhythm Quiz" level={selectedTrack} sourceLevel={currentQuestion.track}
                 number={session.runQuestionIds.indexOf(currentQuestion.id) + 1} total={questions.length}
                 done={processedQuestionCount} correct={session.correctAnswers} />
               <h2 id="rhythm-quiz-question" className="practice-question">
@@ -300,7 +300,7 @@ export default function RhythmQuizScreen({
 
           {screen === "summary" && <XPResultView />}
           {screen === "summary" && session && (
-            <PracticeResults name="Trắc nghiệm tiết tấu" level={selectedTrack}
+            <PracticeResults name="Rhythm Quiz" level={selectedTrack}
               total={session.runQuestionIds.length} correct={session.correctAnswers}
               incorrect={session.incorrectAnswers} skipped={session.skippedQuestionIds.length}
               rows={questions.filter(q => session.seenQuestionIds.includes(q.id)).map(q => {

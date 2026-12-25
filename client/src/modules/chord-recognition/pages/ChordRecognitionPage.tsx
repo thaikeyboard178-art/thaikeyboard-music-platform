@@ -189,9 +189,9 @@ export default function ChordRecognitionPage() {
   >
       {(!session || referenceOpen) && <ActivityTabs label="Bài luyện hợp âm" value={!hasChosen ? null : referenceOpen ? "reference" : method}
         options={[
-          { value: "visual", name: "Nhìn hợp âm", hint: "Nhìn khuông nhạc hoặc phím đàn", Icon: Eye },
-          { value: "ear", name: "Nghe hợp âm", hint: "Nghe âm thanh rồi gọi tên", Icon: Headphones },
-          { value: "reference", name: "Tra cứu hợp âm", hint: "Cấu tạo và cách chơi", Icon: BookOpen },
+          { value: "visual", name: "Chord Visual", hint: "Nhìn khuông nhạc hoặc phím đàn", Icon: Eye },
+          { value: "ear", name: "Chord Ear", hint: "Nghe âm thanh rồi gọi tên", Icon: Headphones },
+          { value: "reference", name: "Chord Reference", hint: "Cấu tạo và cách chơi", Icon: BookOpen },
         ]}
         onChange={choice => {
           stopAudio(); setHasChosen(true); setReferenceOpen(choice === "reference");
@@ -205,6 +205,6 @@ export default function ChordRecognitionPage() {
         </LearningSetup> : result ? <><XPResultView /><ChordResults result={result} saved={guest ? savedIds.has(session.id) : null} onReplay={() => start(true)} onNew={() => start()} onSetup={returnToSetup} /></> : <><ModeStatus mode="practice" /><ChordQuestionView session={session} onAnswer={answer} onNext={() => advance(false)} onSkip={() => advance(true)} onFinish={() => { stopAudio(); store(stopChordSession(sessionsRef.current[method]!)); }} onPlay={playQuestion} onStopAudio={stopAudio} plays={plays} busy={busy} playback={playback} setPlayback={setPlayback} />{error && <p role="alert" className="chord-error">{error}</p>}</>}
       </div>
       <div hidden={!referenceOpen}><ChordReference onPlay={p => { void runAudio(p, { mode: "harmony", direction: "ascending", spacingMs: 350 }); }} onStop={stopAudio} /></div>
-      {guest && <details hidden={!hasChosen || referenceOpen || (!!session && !result)} className="chord-panel chord-history"><summary>Lịch sử · {method === "visual" ? "Nhìn hợp âm" : "Nghe hợp âm"} · {levelName(config.level)} ({history.length})</summary><p className="chord-muted">Chỉ lưu trên trình duyệt này. Không gộp kết quả giữa phương thức hoặc Level.</p>{history.length ? history.map(r => <div className="chord-history-row" key={r.sessionId}><span>{new Date(r.completedAt).toLocaleString("vi-VN")}</span><strong>{r.accuracy === null ? "Chưa có độ chính xác" : `${r.accuracy}%`}</strong><span>{r.correct}/{r.answered} đúng · {r.skipped} bỏ qua</span></div>) : <p className="chord-muted">Chưa có kết quả cho phương thức và Level này.</p>}</details>}
+      {guest && <details hidden={!hasChosen || referenceOpen || (!!session && !result)} className="chord-panel chord-history"><summary>Lịch sử · {method === "visual" ? "Chord Visual" : "Chord Ear"} · {levelName(config.level)} ({history.length})</summary><p className="chord-muted">Chỉ lưu trên trình duyệt này. Không gộp kết quả giữa phương thức hoặc Level.</p>{history.length ? history.map(r => <div className="chord-history-row" key={r.sessionId}><span>{new Date(r.completedAt).toLocaleString("vi-VN")}</span><strong>{r.accuracy === null ? "Chưa có độ chính xác" : `${r.accuracy}%`}</strong><span>{r.correct}/{r.answered} đúng · {r.skipped} bỏ qua</span></div>) : <p className="chord-muted">Chưa có kết quả cho phương thức và Level này.</p>}</details>}
   </TrainingModuleFrame>;
 }

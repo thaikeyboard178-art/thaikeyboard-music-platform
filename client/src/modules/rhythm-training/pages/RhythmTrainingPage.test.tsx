@@ -139,7 +139,7 @@ async function openTapSetup() {
   const chooser = screen.getByTestId("screen-chooser");
   if (!chooser.hasAttribute("hidden")) {
     await userEvent.click(
-      within(chooser).getByRole("button", { name: /^Gõ tiết tấu/ })
+      within(chooser).getByRole("button", { name: /^Tap Rhythm/ })
     );
   }
   await waitFor(() =>
@@ -258,7 +258,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     ).toBeNull();
 
     await user.click(
-      within(chooser).getByRole("button", { name: /^Gõ tiết tấu/ })
+      within(chooser).getByRole("button", { name: /^Tap Rhythm/ })
     );
     expect(screen.getByTestId("screen-setup").hasAttribute("hidden")).toBe(
       false
@@ -268,7 +268,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     ).toBe("setup");
     expect(
       within(screen.getByTestId("screen-setup")).queryByRole("button", {
-        name: /^Trắc nghiệm tiết tấu/,
+        name: /^Rhythm Quiz/,
       })
     ).toBeNull();
     expect(
@@ -277,7 +277,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
 
     await user.click(
       within(screen.getByTestId("screen-chooser")).getByRole("button", {
-        name: /^Trắc nghiệm tiết tấu/,
+        name: /^Rhythm Quiz/,
       })
     );
     const quiz = screen.getByTestId("screen-quiz");
@@ -501,7 +501,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
   it("shows Level 3 dotted notes without splitting them into ties in 3/4", async () => {
     const user = userEvent.setup();
     showPage();
-    await user.click(screen.getByRole("button", { name: /^Gõ tiết tấu/ }));
+    await user.click(screen.getByRole("button", { name: /^Tap Rhythm/ }));
     await user.click(screen.getByRole("button", { name: /^Level 3 —/ }));
     await user.click(screen.getByRole("button", { name: "3/4" }));
     await user.click(screen.getByRole("button", { name: "Dấu chấm dôi" }));
@@ -514,12 +514,12 @@ describe("Rhythm learner page: three screens and real controller integration", (
   it("opens the independent visual-only Rhythm Quiz from the chooser and returns without entering Tap practice", async () => {
     const user = userEvent.setup();
     showPage();
-    await user.click(screen.getByRole("button", { name: /^Trắc nghiệm tiết tấu/ }));
+    await user.click(screen.getByRole("button", { name: /^Rhythm Quiz/ }));
     const quiz = screen.getByTestId("screen-quiz");
     expect(quiz.hasAttribute("hidden")).toBe(false);
     expect(
       within(quiz).getByRole("heading", {
-        name: "Trắc nghiệm tiết tấu",
+        name: "Rhythm Quiz",
       })
     ).not.toBeNull();
     expect(

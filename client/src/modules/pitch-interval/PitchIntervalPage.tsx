@@ -30,8 +30,8 @@ import "../chord-recognition/pages/chord.css";
 import "./pitch.css";
 
 const names = {
-  visual: "Nhìn quãng",
-  ear: "Nghe quãng",
+  visual: "Interval Visual",
+  ear: "Interval Ear",
   bonus: "Absolute Pitch",
 };
 const levels = [
@@ -489,7 +489,7 @@ export default function PitchIntervalPage() {
             { value: "visual", name: names.visual, hint: "Nhìn khuông nhạc hoặc phím đàn", Icon: Eye },
             { value: "ear", name: names.ear, hint: "Nghe hai nốt rồi gọi tên", Icon: Headphones },
             { value: "bonus", name: names.bonus, hint: "Nghe và đoán tên nốt", Icon: AudioLines },
-            { value: "reference", name: "Tra cứu quãng", hint: "Tên quãng và số bán cung", Icon: BookOpen },
+            { value: "reference", name: "Interval Reference", hint: "Tên quãng và số bán cung", Icon: BookOpen },
           ]}
           onChange={choice => {
             if (choice === "reference") {
@@ -507,7 +507,7 @@ export default function PitchIntervalPage() {
             Hai nốt cách nhau <em>bao xa?</em>
           </h2>
           <p>
-            Chọn Nhìn quãng để đọc quãng trên khuông hoặc piano. Chọn Nghe quãng để nghe hai nốt, so sánh cao độ và luyện gọi tên quãng.
+            Chọn Interval Visual để đọc quãng trên khuông hoặc piano. Chọn Interval Ear để nghe hai nốt, so sánh cao độ và luyện gọi tên quãng.
           </p>
         </aside>
       )}

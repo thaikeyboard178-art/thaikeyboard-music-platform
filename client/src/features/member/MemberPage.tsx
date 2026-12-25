@@ -28,12 +28,12 @@ const modeNames: Record<string, string> = {
   "ear-relative": "Nghe nốt tham chiếu",
   "perfect-pitch": "Perfect Pitch",
   "relative-pitch": "Relative Pitch",
-  "tap-graded": "Gõ tiết tấu · Chấm điểm",
-  "tap-practice": "Gõ tiết tấu · Luyện tập",
-  "rhythm-quiz": "Trắc nghiệm tiết tấu",
-  free: "Đọc nốt",
-  speed: "Đọc nốt · giới hạn thời gian",
-  challenge: "Đọc nốt",
+  "tap-graded": "Tap Rhythm · Chấm điểm",
+  "tap-practice": "Tap Rhythm · Luyện tập",
+  "rhythm-quiz": "Rhythm Quiz",
+  free: "Note Reading",
+  speed: "Note Reading · giới hạn thời gian",
+  challenge: "Note Reading",
   daily: "Thử thách hằng ngày",
 };
 const modeName = (name: string) => modeNames[name] || name;
@@ -228,7 +228,7 @@ function SessionDetail({ row, owner }: { row: Row; owner: string }) {
       </p>
       <p>
         {s.answered == null
-          ? "Phiên gõ tiết tấu"
+          ? "Phiên Tap Rhythm"
           : s.answered + " câu đã trả lời"}
         {s.correct != null && " · " + s.correct + " đúng"}
         {s.skipped != null && " · " + s.skipped + " bỏ qua"}

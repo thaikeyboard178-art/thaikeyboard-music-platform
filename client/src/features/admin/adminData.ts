@@ -13,12 +13,12 @@ const modes: Record<string, string> = {
   "ear-relative": "Nghe · nốt tham chiếu",
   "perfect-pitch": "Perfect Pitch",
   "relative-pitch": "Relative Pitch",
-  "tap-graded": "Gõ tiết tấu · chấm điểm",
-  "tap-practice": "Gõ tiết tấu · luyện tập",
-  "rhythm-quiz": "Trắc nghiệm tiết tấu",
-  free: "Đọc nốt",
-  speed: "Đọc nốt · giới hạn thời gian",
-  challenge: "Đọc nốt",
+  "tap-graded": "Tap Rhythm · chấm điểm",
+  "tap-practice": "Tap Rhythm · luyện tập",
+  "rhythm-quiz": "Rhythm Quiz",
+  free: "Note Reading",
+  speed: "Note Reading · giới hạn thời gian",
+  challenge: "Note Reading",
   daily: "Hằng ngày",
 };
 export const modeName = (id: string) => modes[id] ?? id;

@@ -75,7 +75,7 @@ export function ChordSetup({
   return (
     <SettingsLayout label="Thiết lập hợp âm">
       <h2>
-        {config.method === "visual" ? "Nhìn hợp âm" : "Nghe hợp âm"}
+        {config.method === "visual" ? "Chord Visual" : "Chord Ear"}
       </h2>
       <LevelSelector
         label="Level"

@@ -918,7 +918,7 @@ export default function RhythmTrainingPage() {
               disabled={!view.result}
               onClick={() => timingTrace.download()}
             >
-              Tải log gõ tiết tấu
+              Tải log Tap Rhythm
             </button>
           )}
           <button
@@ -1022,16 +1022,16 @@ export default function RhythmTrainingPage() {
           <ActivityTabs label="Hình thức luyện tập"
             value={screen === "setup" ? "tap" : screen === "quiz" ? "quiz" : null}
             options={[
-              { value: "tap", name: "Gõ tiết tấu", hint: "Gõ theo khuông nhạc và metronome", Icon: Waves },
-              { value: "quiz", name: "Trắc nghiệm tiết tấu", hint: "Nhìn khuông nhạc và chọn đáp án", Icon: BookOpen },
+              { value: "tap", name: "Tap Rhythm", hint: "Gõ theo khuông nhạc và metronome", Icon: Waves },
+              { value: "quiz", name: "Rhythm Quiz", hint: "Nhìn khuông nhạc và chọn đáp án", Icon: BookOpen },
             ]}
             onChange={choice => (choice === "tap" ? selectTap() : selectQuiz())} />
         </div>
 
         {screen === "chooser" && <aside className="module-introduction">
           <h2>Đọc tiết tấu, <em>gõ đúng nhịp.</em></h2>
-          <p>Ở phần Gõ, hãy theo tiếng metronome và chạm vào lúc mỗi nốt bắt đầu. Sau lượt luyện, xem những chỗ mình gõ sớm, muộn hoặc bỏ sót.</p>
-          <p>Muốn tập đọc trước khi gõ? Chọn Trắc nghiệm để quan sát khuông nhạc và trả lời câu hỏi về nhịp và trường độ.</p>
+          <p>Trong Tap Rhythm, hãy theo tiếng metronome và chạm vào lúc mỗi nốt bắt đầu. Sau lượt luyện, xem những chỗ mình gõ sớm, muộn hoặc bỏ sót.</p>
+          <p>Muốn tập đọc trước khi gõ? Chọn Rhythm Quiz để quan sát khuông nhạc và trả lời câu hỏi về nhịp và trường độ.</p>
         </aside>}
 
         <section
@@ -1043,7 +1043,7 @@ export default function RhythmTrainingPage() {
         >
           <div className="rhythm-screen-heading">
             <div className="rhythm-setup-heading-copy">
-                            <h2 id="rhythm-setup-title">Gõ tiết tấu</h2>
+                            <h2 id="rhythm-setup-title">Tap Rhythm</h2>
               <p>{tapMode==="graded"?"Chọn Level để thi theo điều kiện cố định.":"Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo."}</p>
             </div>
           </div>
@@ -1188,7 +1188,7 @@ export default function RhythmTrainingPage() {
           className="rhythm-quiz-screen"
           data-testid="screen-quiz"
           data-screen="quiz"
-          aria-label="Trắc nghiệm tiết tấu"
+          aria-label="Rhythm Quiz"
           hidden={screen !== "quiz"}
         >
           <RhythmQuizScreen
@@ -1253,7 +1253,7 @@ export default function RhythmTrainingPage() {
           {view.exercise && (
             <section
               className="rhythm-workspace-shell"
-              aria-label="Bài gõ tiết tấu"
+              aria-label="Bài tập Tap Rhythm"
               data-exercise-id={view.exercise.id}
               data-track={view.exercise.track}
               data-section={view.exercise.section}
@@ -1740,7 +1740,7 @@ export default function RhythmTrainingPage() {
                   </span>
                 </div>
               </div>
-                {selectedVerification?.pending && <p role="status">Đang xác minh XP gõ tiết tấu…</p>}
+                {selectedVerification?.pending && <p role="status">Đang xác minh XP Tap Rhythm…</p>}
               {selectedVerification?.error && <p role="alert">{selectedVerification.error} <button type="button"
                 onClick={() => void submitTap(selectedReceipt, selectedVerification.submission, null)}>Thử lưu lại</button></p>}
               {selectedReceipt.mode === "practice" ? <XPResultView /> : selectedVerification?.value ? (

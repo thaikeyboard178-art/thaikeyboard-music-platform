@@ -48,7 +48,7 @@ const cases = [
   {
     exam: "chord-visual",
     Page: ChordRecognitionPage,
-    entry: /Nhìn hợp âm/,
+    entry: /Chord Visual/,
     role: "button",
     levels: 6,
     field: "Cách hiển thị",
@@ -57,7 +57,7 @@ const cases = [
   {
     exam: "chord-ear",
     Page: ChordRecognitionPage,
-    entry: /Nghe hợp âm/,
+    entry: /Chord Ear/,
     role: "button",
     levels: 6,
     field: "Cách phát",
@@ -66,7 +66,7 @@ const cases = [
   {
     exam: "pitch-visual",
     Page: PitchIntervalPage,
-    entry: /Nhìn quãng/,
+    entry: /Interval Visual/,
     role: "button",
     levels: 6,
     field: "Cách hiển thị",
@@ -75,7 +75,7 @@ const cases = [
   {
     exam: "pitch-ear",
     Page: PitchIntervalPage,
-    entry: /Nghe quãng/,
+    entry: /Interval Ear/,
     role: "button",
     levels: 6,
     field: "Dạng bài",
@@ -155,7 +155,7 @@ it("keeps Tap Level, meter and count-in selected in both modes", () => {
       <RhythmTrainingPage />
     </Router>
   );
-  fireEvent.click(screen.getByRole("button", { name: /Gõ tiết tấu/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Tap Rhythm/ }));
   const level = within(screen.getByRole("group", { name: "Level" })).getByRole(
     "button",
     { name: /^Level 3/ }

@@ -75,7 +75,7 @@ it("shows public V2 leaderboard scores, mastered Levels, equal ranks, and no acc
   expect(picker.selectedOptions[0].textContent).toBe("Điểm tổng hợp");
   fireEvent.change(picker, { target: { value: "rhythm" } });
   await waitFor(() => expect(screen.getByText("88.00")).not.toBeNull());
-  expect(screen.getByText(/Gõ tiết tấu · L4 \(86%\).*Trắc nghiệm tiết tấu · L2 \(90%\)/)).not.toBeNull();
+  expect(screen.getByText(/Tap Rhythm · L4 \(86%\).*Rhythm Quiz · L2 \(90%\)/)).not.toBeNull();
   fireEvent.change(picker, { target: { value: "note" } });
   expect(screen.getByText("90.00")).not.toBeNull();
   fireEvent.change(picker, { target: { value: "chord" } });

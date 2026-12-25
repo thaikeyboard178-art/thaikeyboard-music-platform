@@ -285,7 +285,7 @@ export default function NoteReadingPage() {
         ) : complete ? (
           <>
             <XPResultView />
-            <PracticeResults name="Đọc nốt" level={examLevel} total={total} correct={session.correctAnswers}
+            <PracticeResults name="Note Reading" level={examLevel} total={total} correct={session.correctAnswers}
               incorrect={session.incorrectAnswers} skipped={skipped}
               rows={recentAnswers.current.map(r => ({
                 number: r.index, answer: r.note, choice: r.answer ?? (r.skipped ? null : "Hết giờ"),
@@ -297,7 +297,7 @@ export default function NoteReadingPage() {
           <>
             <ModeStatus mode="practice" />
             <section className="practice-panel note-practice" aria-label="Bài luyện đọc nốt">
-              <PracticeProgress name="Đọc nốt" level={examLevel} sourceLevel={levelOfNote(currentNote)}
+              <PracticeProgress name="Note Reading" level={examLevel} sourceLevel={levelOfNote(currentNote)}
                 number={currentExercise.index} total={total} done={recentAnswers.current.length} correct={session.correctAnswers}
                 aside={remainingMs !== null && <span className="practice-timer">{`Còn ${Math.ceil(remainingMs / 1000)} giây`}</span>} />
               <h2 className="practice-question">Nốt nào đang ở trên khuông nhạc?</h2>
