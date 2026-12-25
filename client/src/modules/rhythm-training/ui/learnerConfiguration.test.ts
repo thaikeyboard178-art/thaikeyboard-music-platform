@@ -143,15 +143,15 @@ describe("Phase5 learner configuration reads approved runtime gates", () => {
     );
   });
   it("offers 3/8 ties only from two bars, where a tie has a barline to cross", () => {
-    expect(getTapBars({ numerator: 3, denominator: 8 }, "ties")).toEqual([2, 4]);
-    expect(getTapBars({ numerator: 3, denominator: 8 }, "basic")).toEqual([1, 2, 4]);
-    expect(getTapBars({ numerator: 4, denominator: 4 }, "ties")).toEqual([1, 2, 4]);
+    expect(getTapBars(5, { numerator: 3, denominator: 8 }, "ties")).toEqual([2, 4]);
+    expect(getTapBars(5, { numerator: 3, denominator: 8 }, "basic")).toEqual([1, 2, 4]);
+    expect(getTapBars(3, { numerator: 4, denominator: 4 }, "ties")).toEqual([1, 2, 4]);
   });
   it("executes the real generator for every exposed track/meter/focus/bar endpoint combination", () => {
     for (const track of [3, 4, 5, 6] as const)
       for (const meter of getTapMeters(track))
         for (const focus of getTapFocuses(track, meter))
-          for (const bars of getTapBars(meter, focus))
+          for (const bars of getTapBars(track, meter, focus))
             for (const pulseBpm of [
               getTapTempoBand(track, meter).min,
               getTapTempoBand(track, meter).max,

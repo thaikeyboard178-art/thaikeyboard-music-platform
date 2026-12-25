@@ -10,6 +10,7 @@ import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
 import { durationToTicks, segmentDurationToTicks } from "../rhythm/durations";
 import { compoundGroupAt } from "../rhythm/grouping";
 import { simpleNotationGroupStarts } from "../notation/simpleMeterEngraving";
+import { composeTapBars, supportsTapBars } from "./tapBars";
 import { hasPointlessTie, sustainNeedsTie, tieJoinsOnBeat } from "../rhythm/tiePurpose";
 import {
   deriveMeter,
@@ -1864,6 +1865,42 @@ export function generateRhythmPattern(
 
   let lastRejection =
     "a measure could not be filled with the required rest budget";
+  const accept = (bars: RawSegment[][]): RhythmPattern | null => {
+    const candidate = requireValidRhythmPattern(
+      rawPattern(resolved, bars, config.seed)
+    );
+    if (hasPointlessTie(candidate)) return null;
+    try {
+      assertLevelConstraints(candidate, config);
+      return candidate;
+    } catch (error) {
+      // A bounded retry is preferable to trimming or coercing an exact bar.
+      lastRejection =
+        error instanceof Error
+          ? error.message
+          : "curriculum constraints rejected the candidate";
+      return null;
+    }
+  };
+  const { level } = resolved.policy;
+  if (resolved.purpose === "tap" && supportsTapBars(level, resolved.meter)) {
+    for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt += 1) {
+      const bars = composeTapBars(
+        {
+          level,
+          focus: resolved.focus,
+          meter: resolved.meter,
+          bars: resolved.bars,
+          ties: resolved.features.ties,
+          restStudy: resolved.restStudy,
+          maxFinePulses: resolved.policy.maxFinePulsesPerBar,
+        },
+        random
+      );
+      const pattern = bars && accept(bars);
+      if (pattern) return pattern;
+    }
+  }
   for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt += 1) {
     const bars: RawSegment[][] = [];
     let complete = true;
@@ -1942,20 +1979,8 @@ export function generateRhythmPattern(
     ) {
       continue;
     }
-    const candidate = requireValidRhythmPattern(
-      rawPattern(resolved, bars, config.seed)
-    );
-    if (hasPointlessTie(candidate)) continue;
-    try {
-      assertLevelConstraints(candidate, config);
-      return candidate;
-    } catch (error) {
-      // A bounded retry is preferable to trimming or coercing an exact bar.
-      lastRejection =
-        error instanceof Error
-          ? error.message
-          : "curriculum constraints rejected the candidate";
-    }
+    const pattern = accept(bars);
+    if (pattern) return pattern;
   }
   fail(
     `Unable to generate a pattern within the bounded curriculum search budget: ${lastRejection}.`

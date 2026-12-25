@@ -46,7 +46,7 @@ describe("a tie must have a job", () => {
     for (const track of [1, 2, 3, 4, 5, 6] as const)
       for (const meter of getTapMeters(track))
         for (const focus of getTapFocuses(track, meter))
-          for (const bars of getTapBars(meter, focus))
+          for (const bars of getTapBars(track, meter, focus))
             for (let seed = 0; seed < 8; seed += 1) {
               const exercise = generateTapRhythmExercise({
                 track, meter, focus, bars, seed: `tie-purpose-${seed}`,

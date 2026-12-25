@@ -113,12 +113,21 @@ export function getTapFocuses(
     : focuses;
 }
 
-/** One 3/8 bar never needs a tie, so that study starts at two bars. */
+/**
+ * One bar is offered only where it leaves room for different exercises. A 3/8
+ * tie, a Level 1 rest study and a Level 3 bar of 2/4 each fit one or two ways.
+ */
 export function getTapBars(
+  track: RhythmTrack,
   meter: RhythmMeter,
   focus: RhythmFocus
 ): readonly (1 | 2 | 4)[] {
-  return meterKey(meter) === "3/8" && focus === "ties" ? [2, 4] : [1, 2, 4];
+  const key = meterKey(meter);
+  const oneBarIsAlwaysTheSame =
+    (key === "3/8" && focus === "ties") ||
+    (track === 1 && focus === "rests") ||
+    (track === 3 && key === "2/4");
+  return oneBarIsAlwaysTheSame ? [2, 4] : [1, 2, 4];
 }
 
 export function pulseDescription(meter: RhythmMeter): string {

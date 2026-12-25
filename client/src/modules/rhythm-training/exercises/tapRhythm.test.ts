@@ -722,7 +722,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
         expect(focuses.length).toBeGreaterThan(0);
 
         for (const focus of focuses) {
-          for (const bars of getTapBars(meter, focus)) {
+          for (const bars of getTapBars(track, meter, focus)) {
             configurationsChecked += 1;
             const key = `${track}-${meter.numerator}-${meter.denominator}-${focus}-${bars}`;
             const signatures: string[] = [];

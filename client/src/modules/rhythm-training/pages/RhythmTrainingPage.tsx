@@ -309,7 +309,7 @@ export default function RhythmTrainingPage() {
   const focuses = getTapFocuses(track, meter);
   // The Level default is not offered in every meter (2/4 has no combined study).
   const focus = focuses.includes(chosenFocus) ? chosenFocus : (focuses[0] ?? chosenFocus);
-  const barOptions = getTapBars(meter, focus);
+  const barOptions = getTapBars(track, meter, focus);
   const bars = barOptions.includes(chosenBars) ? chosenBars : barOptions[0];
   const tempoInputValid =
     /^\d+$/.test(tempoInput) &&
