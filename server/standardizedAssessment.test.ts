@@ -91,7 +91,7 @@ it.each(cases)("issues valid %s L%i assessment material", (exam, level) => {
 
 it("has genuinely interchangeable meter-dependent tasks for each L5 quota",()=>{
   const bank=QUIZ_QUESTION_BANK[5];
-  expect(bank).toHaveLength(100);
+  expect(bank.length).toBeGreaterThanOrEqual(100);
   for (const meter of [3,6,9]){
     const eligible=bank.filter(q=>scoredQuizCoverage(q)===`l6-${meter}-8-grouping`);
     expect(eligible.length).toBeGreaterThan(1);

@@ -54,6 +54,51 @@ export const MARKED = " (màu cam)";
 
 /** Stands for a bar with nothing written in it yet. */
 const EMPTY_BAR = "(ô nhịp trống)";
+
+export type QuizRow = Readonly<{
+  codes: readonly string[];
+  /** joins[i]: a beam runs from figure i to the next one. */
+  joins: readonly boolean[];
+}>;
+const NEXT = " → ";
+const JOINED = " + ";
+/** Four bars to compare. A join written with "+" is a beam. */
+export function writeRows(meter: string, rows: readonly QuizRow[], question: string) {
+  const bars = rows.map(({ codes, joins }, row) =>
+    `ô ${row + 1}: ${codes.map((code, i) => cells[code].label + (i === codes.length - 1 ? "" : joins[i] ? JOINED : NEXT)).join("")}`
+  );
+  return `Nhịp ${meter}, so sánh bốn ô nhịp: ${bars.join("; ")}. ${question}`;
+}
+
+export function readQuizRows(prompt: string | undefined) {
+  const match = /^Nhịp ([234]\/4|[369]\/8), so sánh bốn ô nhịp: ([^.]+)\. (.+)$/u.exec(prompt ?? "");
+  if (!match) return null;
+  const rows: QuizRow[] = [];
+  for (const bar of match[2].split("; ")) {
+    const codes: string[] = [];
+    const joins: boolean[] = [];
+    for (const part of bar.replace(/^ô \d: /u, "").split(NEXT)) {
+      const labels = part.split(JOINED);
+      for (const [i, label] of labels.entries()) {
+        const code = byLabel.get(label);
+        if (!code) return null;
+        codes.push(code);
+        joins.push(i < labels.length - 1);
+      }
+    }
+    rows.push({ codes, joins });
+  }
+  return {
+    meter: match[1],
+    rows,
+    question: match[3],
+    /** The beams themselves are the question, so draw them exactly as written. */
+    beamed: rows.some(row => row.joins.some(Boolean)),
+    prefix: prompt!.slice(0, -match[3].length),
+  };
+}
+export type QuizRows = NonNullable<ReturnType<typeof readQuizRows>>;
+
 export function readQuizPhrase(prompt: string | undefined) {
   const match =
     /^Nhịp ([234]\/4|[369]\/8), đọc từ đầu ô nhịp: ([^.]+)\. (.+)$/u.exec(
@@ -78,8 +123,10 @@ export function readQuizPhrase(prompt: string | undefined) {
     missing: /còn thiếu|còn trống/u.test(match[3]),
     /** Index of the figure drawn in orange, or -1. */
     marked,
-    /** The question is whether the bar is full, so nothing on the staff gives it away. */
-    unchecked: /đã đủ (phách|móc đơn) chưa/u.test(match[3]),
+    /** The barline or the length is the question, so nothing on the staff gives it away. */
+    unchecked: /đã đủ (phách|móc đơn) chưa|thiếu vạch nhịp ở giữa|bị thừa/u.test(match[3]),
+    /** The answer is a note by its number, so the staff numbers every note and rest. */
+    numbered: /nốt số mấy/u.test(match[3]),
     prefix: prompt!.slice(0, -match[3].length),
   };
 }

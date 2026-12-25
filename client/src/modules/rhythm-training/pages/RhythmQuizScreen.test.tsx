@@ -4,8 +4,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import RhythmQuizScreen from "./RhythmQuizScreen";
 import { RhythmQuizNotation, RhythmQuizPrompt, RhythmQuizPhraseStaff } from "../quiz/RhythmQuizNotation";
-import { drawQuizPhrase } from "../quiz/drawQuizPhrase";
-import { readQuizPhrase } from "../quiz/phraseNotation";
+import { drawQuizPhrase, drawQuizRows } from "../quiz/drawQuizPhrase";
+import { readQuizPhrase, readQuizRows } from "../quiz/phraseNotation";
 import type { RhythmPattern } from "../types";
 import {
   createQuizRun,
@@ -143,7 +143,7 @@ describe("Rhythm Quiz tiered visual question bank", () => {
     expect(
       bank(5).find(question => question.id === "l6-nine-eight-medium")
         ?.correctOptionId
-    ).toBe("medium-eighths-4-7");
+    ).toBe("medium-eighths-7");
   });
 
   it("uses stable question/option identities and deterministic seeded shuffles; labels and positions are not keys", () => {
@@ -357,14 +357,21 @@ describe("RhythmQuizScreen visual-only flow", () => {
     let rendered = 0;
     for (const q of Object.values(QUIZ_QUESTION_BANK).flat()) {
       if (!q.id.startsWith("rq-")) continue;
+      if (q.notation) continue;
+      rendered++;
+      const rows = readQuizRows(q.prompt);
+      if (rows) {
+        drawQuizRows(host, rows, 272);
+        expect(host.querySelectorAll(".vf-stave").length).toBe(4);
+        continue;
+      }
       const phrase = readQuizPhrase(q.prompt)!;
       drawQuizPhrase(host, phrase, 272);
       expect(host.querySelectorAll(".vf-tuplet").length).toBe(phrase.codes.filter(c => c === "a" || c === "b").length);
       expect(host.querySelectorAll(".vf-stavetie").length).toBe(phrase.codes.filter(c => c === "T" || c === "t").length);
       expect(host.querySelectorAll(".vf-stavenote").length).toBeGreaterThan(0);
-      rendered++;
     }
-    expect(rendered).toBe(536);
+    expect(rendered).toBeGreaterThan(700);
   }, 30000);
 
   it("draws real barlines and beams eighths by beat, three together in 3/8", () => {

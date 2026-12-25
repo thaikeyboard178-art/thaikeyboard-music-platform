@@ -11,11 +11,11 @@ import {
 import { renderRhythmNotation } from "../notation/VexFlowRhythm";
 import type { QuizNotation } from "./questionBank";
 
-import { drawQuizPhrase } from "./drawQuizPhrase";
-import { readQuizPhrase } from "./phraseNotation";
+import { drawQuizPhrase, drawQuizRows } from "./drawQuizPhrase";
+import { readQuizPhrase, readQuizRows } from "./phraseNotation";
 
 export function RhythmQuizPrompt({ prompt }: { prompt: string }) {
-  const phrase = readQuizPhrase(prompt);
+  const phrase = readQuizPhrase(prompt) ?? readQuizRows(prompt);
   return phrase ? <>{phrase.question}</> : <>{prompt}</>;
 }
 
@@ -27,7 +27,12 @@ export function RhythmQuizPhraseStaff({
   onRenderError: (message: string) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const phrase = React.useMemo(() => readQuizPhrase(prompt), [prompt]);
+  const phrase = React.useMemo(() => {
+    const single = readQuizPhrase(prompt);
+    if (single) return (host: HTMLDivElement, width: number) => drawQuizPhrase(host, single, width);
+    const rows = readQuizRows(prompt);
+    return rows && ((host: HTMLDivElement, width: number) => drawQuizRows(host, rows, width));
+  }, [prompt]);
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host || !phrase) return;
@@ -41,7 +46,7 @@ export function RhythmQuizPhraseStaff({
       if (width === last) return;
       last = width;
       try {
-        drawQuizPhrase(host, phrase, width);
+        phrase(host, width);
       } catch (error) {
         onRenderError(
           error instanceof Error ? error.message : "Không thể dựng khuông nhạc."

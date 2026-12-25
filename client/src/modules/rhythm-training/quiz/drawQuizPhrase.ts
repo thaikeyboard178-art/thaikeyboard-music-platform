@@ -11,7 +11,7 @@ import {
   Tuplet,
   Voice,
 } from "vexflow";
-import { cells, writtenTicks, type QuizPhrase } from "./phraseNotation";
+import { cells, writtenTicks, type QuizPhrase, type QuizRows } from "./phraseNotation";
 
 // Engrave the exact figures used in the question, with barlines and beams by
 // beat. Scored decks opened before the bank was corrected can still hold a note
@@ -131,6 +131,62 @@ function drawGap(
   }).textContent = "?";
 }
 
+/** Four numbered bars, side by side where there is room. */
+export function drawQuizRows(host: HTMLDivElement, rows: QuizRows, available: number) {
+  const [top, bottom] = rows.meter.split("/").map(Number);
+  const beat = bottom === 8 ? 18 : 12;
+  const columns = available >= 560 ? 2 : 1;
+  // A crowded bar is drawn at its natural width and the whole picture is scaled down.
+  const crowded = Math.max(...rows.rows.map(row => row.codes.flatMap(writtenTicks).length));
+  const columnWidth = Math.max(available / columns, 110 + crowded * 31);
+  const width = columnWidth * columns;
+  const rowHeight = 104;
+  const lines = Math.ceil(rows.rows.length / columns);
+  host.replaceChildren();
+  const renderer = new Renderer(host, Renderer.Backends.SVG);
+  renderer.resize(width, lines * rowHeight);
+  const context = renderer.getContext();
+  rows.rows.forEach(({ codes, joins }, index) => {
+    const x = (index % columns) * columnWidth;
+    const y = Math.floor(index / columns) * rowHeight;
+    const stave = new Stave(x + 32, y, columnWidth - 44);
+    stave.addTimeSignature(rows.meter);
+    stave.setEndBarType(BarlineType.SINGLE).setContext(context).draw();
+    context.save().setFont("sans-serif", 20, "bold").setFillStyle("#8c3f2c");
+    context.fillText(String(index + 1), x + 8, stave.getYForLine(2) + 7);
+    context.restore();
+    const row = codes.map(createCell);
+    const beams: Beam[] = [];
+    if (rows.beamed) {
+      let group = [row[0].notes[0]];
+      for (let i = 0; i < row.length; i++) {
+        if (joins[i]) group.push(row[i + 1].notes[0]);
+        else {
+          if (group.length > 1) beams.push(new Beam(group));
+          if (row[i + 1]) group = [row[i + 1].notes[0]];
+        }
+      }
+    } else beams.push(...beamByBeat(row, 0, beat));
+    const voice = new Voice({ numBeats: top, beatValue: bottom })
+      .setMode(Voice.Mode.SOFT)
+      .addTickables(row.flatMap(cell => cell.notes));
+    new Formatter().joinVoices([voice]).formatToStave([voice], stave);
+    voice.draw(context, stave);
+    for (const beam of beams) beam.setContext(context).draw();
+    for (const cell of row)
+      for (const mark of [cell.beam, cell.tuplet, cell.tie]) mark?.setContext(context).draw();
+  });
+  const svg = host.querySelector("svg")!;
+  svg.setAttribute("viewBox", `0 0 ${width} ${lines * rowHeight}`);
+  svg.setAttribute("width", String(available));
+  svg.setAttribute("height", String((lines * rowHeight * available) / width));
+  svg.style.width = `${available}px`;
+  svg.style.height = "auto";
+  svg.setAttribute("data-quiz-notation", "bar-comparison");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", rows.prefix);
+}
+
 export function drawQuizPhrase(
   host: HTMLDivElement,
   phrase: QuizPhrase,
@@ -180,6 +236,7 @@ export function drawQuizPhrase(
     ? Math.max(1, rows.flat().reduce((all, cell) => all + cell.ticks.reduce((a, b) => a + b, 0), 0))
     : full;
   let pos = 0;
+  let number = 0;
   let barlines = 0;
   rows.forEach((row, index) => {
     const y = index * rowHeight;
@@ -229,6 +286,14 @@ export function drawQuizPhrase(
     else formatter.formatToStave([voice], stave);
     voice.draw(context, stave);
     for (const beam of beams) beam.setContext(context).draw();
+    if (phrase.numbered) {
+      context.save().setFont("sans-serif", 14, "bold").setFillStyle("#8c3f2c");
+      for (const note of notes) {
+        const label = String(++number);
+        context.fillText(label, note.getAbsoluteX() + 6 - 4 * label.length, y + 116);
+      }
+      context.restore();
+    }
     for (const group of row) {
       for (const mark of [group.beam, group.tuplet, group.tie])
         mark?.setContext(context).draw();

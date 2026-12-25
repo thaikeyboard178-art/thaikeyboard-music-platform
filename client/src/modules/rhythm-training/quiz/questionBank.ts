@@ -631,9 +631,10 @@ const dottedQuarterAndEighth = canonicalPattern(
   ]
 );
 const tiedQuarterPair = canonicalPattern("l4-tied-quarter-pair", fourFour, [
+  { id: "l4-first-quarter", denominator: 4 },
   { id: "l4-tie-start", denominator: 4, tieGroupId: "l4-tie" },
   { id: "l4-tie-continuation", denominator: 4, tieGroupId: "l4-tie" },
-  { id: "l4-final-half", denominator: 2 },
+  { id: "l4-final-quarter", denominator: 4 },
 ]);
 const l3DottedAndTies: QuizQuestion[] = [
   makeQuestion(
@@ -706,7 +707,7 @@ const l3DottedAndTies: QuizQuestion[] = [
     3,
     "l4-tie-no-new-onset",
     "tie-continuation",
-    "Nhịp 4/4, đọc từ đầu ô nhịp: (đen nối sang đen) (màu cam) → trắng. Hai nốt nối (màu cam) chơi thế nào?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → (đen nối sang đen) (màu cam) → đen. Hai nốt nối (màu cam) chơi thế nào?",
     [
       option("l4-tie-no-new-onset-0", "Đánh tách rời cả hai nốt"),
       option("l4-tie-no-new-onset-1", "Đánh nốt đầu rồi giữ, không đánh lại"),
@@ -736,15 +737,15 @@ const l3DottedAndTies: QuizQuestion[] = [
     "Hai nốt đen trong hình có dấu nối. Đến nốt thứ hai có đánh lại không?",
     [
       option("tie-example-yes", "Có, đánh lại như nốt đầu"),
-      option("tie-example-no", "Không; đó là phần tiếp tục của tiếng trước"),
-      option("tie-example-rest", "Không; đó là dấu lặng"),
+      option("tie-example-no", "Không, chỉ ngân tiếp nốt trước"),
+      option("tie-example-rest", "Không, vì đó là dấu lặng"),
     ],
     "tie-example-no",
     "Dấu nối làm nốt thứ hai tiếp tục trường độ, không khởi phát tiếng mới.",
     {
       kind: "canonical",
       pattern: tiedQuarterPair,
-      caption: "Ô nhịp 4/4 gồm hai nốt đen có dấu nối và một nốt trắng.",
+      caption: "Ô nhịp 4/4: nốt đen ở phách 2 nối sang nốt đen ở phách 3.",
     }
   ),
   makeQuestion(
@@ -917,6 +918,7 @@ const l5ComboPatterns = {
     "l5-combo-tied-pair-sixteenths",
     fourFour,
     [
+      { id: "l5-combo-final-quarter", denominator: 4 },
       { id: "l5-combo-tie-start", denominator: 4, tieGroupId: "l5-combo-tie" },
       {
         id: "l5-combo-tie-continuation",
@@ -927,7 +929,6 @@ const l5ComboPatterns = {
         id: `l5-combo-tie-sixteenth-${index + 1}`,
         denominator: 16 as const,
       })),
-      { id: "l5-combo-final-quarter", denominator: 4 },
     ]
   ),
   restDottedAndSixteenths: canonicalPattern(
@@ -1010,7 +1011,7 @@ const complexCombinations: QuizQuestion[] = [
     {
       kind: "canonical",
       pattern: l5ComboPatterns.tiedPairAndSixteenths,
-      caption: "Cặp nốt đen nối trường độ, bốn móc kép và một nốt đen.",
+      caption: "Một nốt đen, hai nốt đen có dấu nối và bốn móc kép.",
     }
   ),
   makeQuestion(
@@ -1089,27 +1090,27 @@ const groupingInThrees: QuizQuestion[] = [
     5,
     "l6-six-eight-medium",
     "compound-group-accent",
-    "Nhịp 6/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn. Nhóm thứ hai bắt đầu ở móc đơn thứ mấy?",
+    "Nhịp 6/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn. Sáu nốt được nối thành hai nhóm móc đơn. Nhóm móc đơn thứ hai bắt đầu từ nốt số mấy?",
     [
-      option("medium-eighth-3", "Móc đơn thứ 3"),
-      option("medium-eighth-4", "Móc đơn thứ 4"),
-      option("medium-eighth-6", "Móc đơn thứ 6"),
+      option("medium-eighth-3", "Nốt số 3"),
+      option("medium-eighth-4", "Nốt số 4"),
+      option("medium-eighth-6", "Nốt số 6"),
     ],
     `medium-eighth-${mediumEighthBeats(sixEight)[0]}`,
-    "Ô 6/8 chia thành 3 + 3 móc đơn. Nhóm thứ hai bắt đầu ở móc đơn thứ 4 và mang trọng âm vừa."
+    "Ô 6/8 nối móc thành 3 + 3. Nhóm đầu gồm nốt 1, 2, 3 nên nhóm thứ hai bắt đầu từ nốt số 4."
   ),
   makeQuestion(
     5,
     "l6-nine-eight-medium",
     "compound-group-accent",
-    "Nhịp 9/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn. Nhóm thứ hai và nhóm thứ ba bắt đầu ở móc đơn thứ mấy?",
+    "Nhịp 9/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn. Chín nốt được nối thành ba nhóm móc đơn. Nhóm móc đơn cuối cùng bắt đầu từ nốt số mấy?",
     [
-      option("medium-eighths-3-6", "Móc đơn thứ 3 và 6"),
-      option("medium-eighths-4-7", "Móc đơn thứ 4 và 7"),
-      option("medium-eighths-5-8", "Móc đơn thứ 5 và 8"),
+      option("medium-eighths-6", "Nốt số 6"),
+      option("medium-eighths-7", "Nốt số 7"),
+      option("medium-eighths-8", "Nốt số 8"),
     ],
-    `medium-eighths-${mediumEighthBeats(nineEight).join("-")}`,
-    "Ô 9/8 chia thành 3 + 3 + 3 móc đơn. Nhóm hai và nhóm ba bắt đầu ở móc đơn thứ 4 và thứ 7, mang trọng âm vừa."
+    `medium-eighths-${mediumEighthBeats(nineEight)[1]}`,
+    "Ô 9/8 nối móc thành 3 + 3 + 3. Hai nhóm đầu hết 6 nốt nên nhóm cuối bắt đầu từ nốt số 7."
   ),
   meterIdentityQuestions(5, threeEight, "l6-3-8"),
   makeQuestion(
@@ -1180,8 +1181,8 @@ const FOURTH_OPTION_BY_ID: Readonly<Record<string, QuizOption>> = Object.freeze(
     ),
     "l4-dotted-notation": option("dotted-staff-two-half", "2½ phách"),
     "l5-sixteenth-rest": option("sixteenth-rest-half-quarter", "Nửa nốt đen"),
-    "l6-six-eight-medium": option("medium-eighth-5", "Móc đơn thứ 5"),
-    "l6-nine-eight-medium": option("medium-eighths-3-8", "Móc đơn thứ 3 và 8"),
+    "l6-six-eight-medium": option("medium-eighth-5", "Nốt số 5"),
+    "l6-nine-eight-medium": option("medium-eighths-5", "Nốt số 5"),
   }
 );
 
@@ -1355,6 +1356,22 @@ function questionPool(
   );
 }
 
+/** The form of a question: its generated type, or one shared form for hand-written ones. */
+export function quizForm(question: QuizQuestion): string {
+  return /^rq-\d-(\d+)-/.exec(question.id)?.[1] ?? "written";
+}
+
+/** Take the next question whose form has come up least in this run. */
+function takeVaried(deck: QuizQuestion[], used: Map<string, number>): QuizQuestion | undefined {
+  let best = 0;
+  const count = (index: number) => used.get(quizForm(deck[index])) ?? 0;
+  for (let index = 1; index < deck.length && count(best) > 0; index += 1)
+    if (count(index) < count(best)) best = index;
+  const [question] = deck.splice(best, 1);
+  if (question) used.set(quizForm(question), (used.get(quizForm(question)) ?? 0) + 1);
+  return question;
+}
+
 function selectMixedQuestions(
   seed: string,
   questionCount: number,
@@ -1369,6 +1386,7 @@ function selectMixedQuestions(
     );
   }
   const selected: QuizQuestion[] = [];
+  const used = new Map<string, number>();
   let round = 0;
   while (selected.length < questionCount) {
     const levelOrder = shuffle(
@@ -1377,7 +1395,7 @@ function selectMixedQuestions(
     );
     let addedThisRound = false;
     for (const sourceTrack of levelOrder) {
-      const question = decks.get(sourceTrack)?.shift();
+      const question = takeVaried(decks.get(sourceTrack) ?? [], used);
       if (question) {
         selected.push(question);
         addedThisRound = true;
@@ -1462,6 +1480,18 @@ export function createQuizRun(
   return makeQuizRun(track, seed, questionCount, banks, false);
 }
 
+function varied(
+  questions: readonly QuizQuestion[],
+  count: number,
+  already: readonly QuizQuestion[] = []
+): QuizQuestion[] {
+  const deck = [...questions];
+  const used = new Map<string, number>();
+  for (const question of already)
+    used.set(quizForm(question), (used.get(quizForm(question)) ?? 0) + 1);
+  return Array.from({ length: count }, () => takeVaried(deck, used)!);
+}
+
 function makeQuizRun(
   track: QuizTrack,
   seed: string | undefined,
@@ -1494,7 +1524,7 @@ function makeQuizRun(
   let selected =
     track === "mixed"
       ? selectMixedQuestions(runSeed, questionCount, banks)
-      : shuffled.slice(0, questionCount);
+      : varied(shuffled, questionCount);
   if (scored && track !== "mixed") {
     const required = scoredQuizGroups[track]
       .map(skill => shuffled.find(question => scoredQuizCoverage(question) === skill));
@@ -1502,7 +1532,7 @@ function makeQuizRun(
       throw new Error(`Rhythm Quiz Level ${track} Scored coverage is incomplete.`);
     const mandatory = required;
     const remaining = shuffled.filter(question => !mandatory.includes(question));
-    selected = shuffle([...mandatory, ...remaining.slice(0, questionCount - mandatory.length)], random);
+    selected = shuffle([...mandatory, ...varied(remaining, questionCount - mandatory.length, mandatory)], random);
   }
   if (new Set(selected.map(question => question.id)).size !== selected.length)
     throw new Error("A Rhythm Quiz run cannot contain duplicate question IDs.");
@@ -1511,10 +1541,13 @@ function makeQuizRun(
       Object.freeze({
         ...question,
         options: Object.freeze(
-          shuffle(
-            question.options,
-            seededRandom(`${runSeed}:${question.id}:options`)
-          )
+          // Bars numbered on the staff keep their order; the right one is already random.
+          question.options.every(option => /^Ô \d$/.test(option.label))
+            ? question.options
+            : shuffle(
+                question.options,
+                seededRandom(`${runSeed}:${question.id}:options`)
+              )
         ),
       })
     )
