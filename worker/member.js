@@ -206,6 +206,12 @@ async function record(db, user, s) {
       s = { ...s, configuration };
     }
   }
+  if (s.module === "pitch-interval" && s.mode === "visual" &&
+      Number.isInteger(s.configuration.level) && s.configuration.level === Number(s.level) + 1) {
+    // The previous client numbered Visual one below the Level it stored in its
+    // settings; saves it still has queued take the number used now.
+    s = { ...s, level: String(s.configuration.level) };
+  }
   if (s.module === "rhythm-training" && (
     s.level === "bonus" || s.configuration.track === "bonus" ||
     (s.configuration.meter?.numerator === 2 && s.configuration.meter?.denominator === 2)

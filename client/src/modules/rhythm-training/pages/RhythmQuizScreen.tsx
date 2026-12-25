@@ -1,9 +1,8 @@
-import { QuestionDetails } from "@/features/training/ResultDetails";
-import { LevelSelector, QuestionCount, SettingsButtonGroup, SettingsLayout, SettingsToggle, StartButton } from "@/features/settings/Settings";
+import { PracticeActions, PracticeCountSelector, PracticeFeedback, PracticeOptions, PracticeProgress, PracticeResults } from "@/features/training/PracticeView";
+import { LevelSelector, QuestionCount, SettingsLayout, SettingsToggle, StartButton } from "@/features/settings/Settings";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { toTrainingResult } from "@/features/training/session";
 import { RhythmQuizNotation, RhythmQuizPrompt, RhythmQuizPhraseStaff } from "../quiz/RhythmQuizNotation";
 import {
   createQuizRun,
@@ -17,6 +16,7 @@ import {
 import {
   advanceRhythmQuizSession,
   createRhythmQuizSession,
+  finishRhythmQuizSession,
   skipRhythmQuizQuestion,
   submitRhythmQuizAnswer,
   type RhythmQuizSession,
@@ -29,7 +29,6 @@ export type RhythmQuizScreenState =
   | "summary"
   | "technical-error";
 
-const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 import { AUTO_ADVANCE_DELAY_MS } from "@/features/training/useAutoAdvance";
 
 type RhythmQuizScreenProps = {
@@ -62,7 +61,6 @@ export default function RhythmQuizScreen({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [runNumber, setRunNumber] = useState(0);
   const [technicalError, setTechnicalError] = useState<string | null>(null);
-  const [skipDialogOpen, setSkipDialogOpen] = useState(false);
   const memberOwner = useRef<Promise<string | null>>(Promise.resolve(null));
   const memberId = useRef<string | null>(null);
   const answers = useRef<Record<string, string>>({});
@@ -90,9 +88,10 @@ export default function RhythmQuizScreen({
     (
       track = selectedTrack,
       nextRun = runNumber + 1,
-      questionCount: number = selectedQuestionCount
+      questionCount: number = selectedQuestionCount,
+      replay?: readonly QuizQuestion[]
     ) => {
-      const deck = createQuizRun(track, undefined, questionCount);
+      const deck = replay ?? createQuizRun(track, undefined, questionCount);
       setSelectedTrack(track);
       memberOwner.current = capturePracticeOwner();
       memberId.current = crypto.randomUUID();
@@ -100,7 +99,6 @@ export default function RhythmQuizScreen({
       setQuestions(deck);
       setSession(createRhythmQuizSession(track, deck, nextRun));
       setSelectedOptionId(null);
-      setSkipDialogOpen(false);
       advanceLockRef.current = null;
       setRunNumber(nextRun);
       setTechnicalError(null);
@@ -172,7 +170,7 @@ export default function RhythmQuizScreen({
     return () => window.clearTimeout(timer);
   }, [autoNext, advance, screen, session]);
 
-  const confirmSkip = () => {
+  const skipQuestion = () => {
     if (!session || skipLockRef.current || selectedOptionId !== null) return;
     skipLockRef.current = true;
     const currentIndex = session.runQuestionIds.indexOf(
@@ -188,10 +186,15 @@ export default function RhythmQuizScreen({
     }
     setSession(skipped);
     setSelectedOptionId(null);
-    setSkipDialogOpen(false);
     if (skipped.completedAt !== null) setScreen("summary");
     else questionStartedAt.current = Date.now();
   };
+
+  function finishRun() {
+    if (!session || session.completedAt !== null) return;
+    setSession(finishRhythmQuizSession(session));
+    setScreen("summary");
+  }
 
   function persistQuiz(current: RhythmQuizSession, status: "completed" | "ended-early") {
     if (!memberId.current) return;
@@ -206,7 +209,7 @@ export default function RhythmQuizScreen({
       score: current.questionsAnswered ? current.accuracy : null, scoringVersion: "rhythm-quiz-accuracy-v1",
       configuration: { rhythmLevelOrder: 2, learningMode: "practice", track: selectedTrack, questionCount: current.runQuestionIds.length, autoNext },
       details: {
-        points: current.totalScore, pointsDeducted: current.pointsDeducted,
+        points: current.totalScore,
         answers: questions.filter(q => seen.has(q.id)).map(q => ({
           id: q.id, prompt: q.prompt, answer: q.options.find(o => o.id === q.correctOptionId)?.label,
           choice: q.options.find(o => o.id === answers.current[q.id])?.label ?? null,
@@ -216,49 +219,29 @@ export default function RhythmQuizScreen({
     }, memberOwner.current);
   }
   useEffect(() => {
-    if (session && session.completedAt !== null) persistQuiz(session, "completed");
+    if (!session || session.completedAt === null) return;
+    const done = session.questionsAnswered + session.skippedQuestionIds.length;
+    if (done) persistQuiz(session, done === session.runQuestionIds.length ? "completed" : "ended-early");
   }, [session]);
   const currentQuestion = session?.currentExercise ?? null;
-  const result = session ? toTrainingResult(session) : null;
   const availableQuestionCount = getAvailableQuizQuestionCount(selectedTrack);
   const questionCountAvailable =
     selectedQuestionCount > 0 && availableQuestionCount >= selectedQuestionCount;
   const processedQuestionCount = session
     ? session.questionsAnswered + session.skippedQuestionIds.length
     : 0;
-  const correctOption = currentQuestion?.options.find(
-    option => option.id === currentQuestion.correctOptionId
-  );
+  const last = session ? session.seenQuestionIds.length === session.runQuestionIds.length : false;
 
   return (
     <div className="rhythm-quiz-app">
-      <div className="rhythm-quiz-main">
-        <div className="rhythm-quiz-shell">
-          <div className="rhythm-quiz-topline">
-            <p className="rhythm-quiz-kicker">Rhythm Training · Quiz</p>
-            {screen !== "select" && (
-              <button
-                type="button"
-                className="rhythm-quiz-back"
-                onClick={() => {
-                  if (screen === "quiz" && session && session.completedAt === null &&
-                      (session.questionsAnswered || session.skippedQuestionIds.length)) persistQuiz(session, "ended-early");
-                  setScreen("select");
-                }}
-              >
-                {screen === "quiz" ? "Về thiết lập" : "Thoát Quiz"}
-              </button>
-            )}
-          </div>
-
           {screen === "select" && (
             <LearningSetup exam="rhythm-quiz" onPracticeStart={() => startRun()}
               settings={{ level: typeof selectedTrack === "number" ? selectedTrack : 0,
                 configuration: { track: typeof selectedTrack === "number" ? selectedTrack : 1, questionCount: 10, autoAdvance: autoNext } }}
               resume={resumeConfiguration?.learningMode === "scored" ? { exam: resumeConfiguration.exam, level: Number(resumeConfiguration.level) } : undefined}>
-              {actions => <SettingsLayout label="Thiết lập Rhythm Quiz">
-                <h1>Trắc nghiệm kiến thức nhịp điệu</h1>
-                <LevelSelector label="Chọn cấp độ Quiz" value={selectedTrack}
+              {actions => <SettingsLayout label="Thiết lập trắc nghiệm tiết tấu">
+                <h2>Trắc nghiệm tiết tấu</h2>
+                <LevelSelector label="Level" value={selectedTrack}
                   options={QUIZ_TRACKS.filter(track => !actions.scored || typeof track.id === "number")
                     .map(track => ({ value: track.id, label: track.title, description: track.description }))}
                   onChange={track => {
@@ -274,25 +257,9 @@ export default function RhythmQuizScreen({
                 {actions.scored && typeof selectedTrack !== "number" && <p>Chọn Level 1–6 để chấm điểm. Hỗn hợp dành cho Luyện tập.</p>}
                 <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={autoNext} onChange={setAutoNext} />
                 <QuestionCount scored={actions.scored}>
-                  <SettingsButtonGroup label="Số câu trong Quiz" value={selectedQuestionCount} onChange={setSelectedQuestionCount}
-                    options={[
-                      ...RHYTHM_QUIZ_QUESTION_COUNTS.map(count => ({ value: count, label: `${count} câu`, disabled: count > availableQuestionCount })),
-                      ...(availableQuestionCount > 0 && availableQuestionCount < 5 ? [{ value: availableQuestionCount, label: `${availableQuestionCount} câu hiện có`, disabled: false }] : []),
-                    ]} />
+                  <PracticeCountSelector value={selectedQuestionCount} onChange={setSelectedQuestionCount} />
                 </QuestionCount>
-                {actions.scored ? null : questionCountAvailable ? (
-<p className="rhythm-quiz-note" role="status">
-                  Ngân hàng có {availableQuestionCount} câu khác nhau; lượt này
-                  sẽ có đúng {selectedQuestionCount} câu.
-                </p>
-              ) : (
-                <p className="rhythm-quiz-availability-warning" role="status">
-                  Ngân hàng hiện có {availableQuestionCount} câu khác nhau, chưa
-                  đủ {selectedQuestionCount} câu. Hãy chọn mức ngắn hơn hoặc dùng
-                  toàn bộ số câu khả dụng.
-                </p>
-              ) }
-                <StartButton actions={actions} disabled={!actions.scored && !questionCountAvailable}>Bắt đầu Quiz</StartButton>
+                <StartButton actions={actions} disabled={!actions.scored && !questionCountAvailable} />
               </SettingsLayout>}
             </LearningSetup>
           )}
@@ -300,46 +267,18 @@ export default function RhythmQuizScreen({
           {screen === "quiz" && session && currentQuestion && <ModeStatus mode="practice" />}
           {screen === "quiz" && session && currentQuestion && (
             <section
+              className="practice-panel"
               aria-labelledby="rhythm-quiz-question"
               aria-live="polite"
               data-question-id={currentQuestion.id}
               data-question-track={String(currentQuestion.track)}
             >
-              <div className="rhythm-quiz-runline">
-                <span>
-                  {QUIZ_TRACKS.find(track => track.id === selectedTrack)?.title}{" "}
-                  · Lượt {runNumber}{" "}
-                  {selectedTrack === "mixed" && (
-                    <small>
-                      · Câu này thuộc{" "}
-                      {QUIZ_TRACKS.find(
-                        track => track.id === currentQuestion.track
-                      )?.title ?? String(currentQuestion.track)}
-                    </small>
-                  )}
-                </span>
-                <span>
-                  Câu {session.runQuestionIds.indexOf(currentQuestion.id) + 1} /{" "}
-                  {questions.length}
-                </span>
-              </div>
-              <div
-                className="rhythm-quiz-progress"
-                role="progressbar"
-                aria-label="Tiến độ câu hỏi"
-                aria-valuemin={0}
-                aria-valuemax={questions.length}
-                aria-valuenow={processedQuestionCount}
-              >
-                <span
-                  style={{
-                    width: `${(processedQuestionCount / questions.length) * 100}%`,
-                  }}
-                />
-              </div>
-              <h1 id="rhythm-quiz-question" className="rhythm-quiz-question">
+              <PracticeProgress name="Trắc nghiệm tiết tấu" level={selectedTrack} sourceLevel={currentQuestion.track}
+                number={session.runQuestionIds.indexOf(currentQuestion.id) + 1} total={questions.length}
+                done={processedQuestionCount} correct={session.correctAnswers} />
+              <h2 id="rhythm-quiz-question" className="practice-question">
                 <RhythmQuizPrompt prompt={currentQuestion.prompt} />
-              </h1>
+              </h2>
               {!currentQuestion.notation && <RhythmQuizPhraseStaff prompt={currentQuestion.prompt} onRenderError={onNotationFailure} />}
               {currentQuestion.notation && (
                 <RhythmQuizNotation
@@ -347,228 +286,37 @@ export default function RhythmQuizScreen({
                   onRenderError={onNotationFailure}
                 />
               )}
-              <ul
-                className="rhythm-quiz-options"
-                aria-label="Các phương án trả lời"
-              >
-                {currentQuestion.options.map((option, index) => {
-                  const chosen = selectedOptionId === option.id;
-                  const optionLetter = OPTION_LETTERS[index] ?? "?";
-                  const isCorrect =
-                    option.id === currentQuestion.correctOptionId;
-                  const stateClass =
-                    selectedOptionId === null
-                      ? ""
-                      : isCorrect
-                        ? "is-correct"
-                        : chosen
-                          ? "is-incorrect"
-                          : "";
-                  return (
-                    <li key={option.id}>
-                      <button
-                        type="button"
-                        className={`rhythm-quiz-option ${stateClass}`}
-                        aria-label={`${optionLetter}. ${option.label}`}
-                        aria-pressed={chosen}
-                        data-option-id={option.id}
-                        disabled={selectedOptionId !== null}
-                        onClick={() => chooseAnswer(option.id)}
-                      >
-                        <span
-                          className="rhythm-quiz-option-letter"
-                          aria-hidden="true"
-                        >
-                          {optionLetter}
-                        </span>
-                        <span className="rhythm-quiz-option-copy">
-                          {option.label}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {!session.hasAnsweredCurrent && selectedOptionId === null && (
-                <div className="rhythm-quiz-action-row rhythm-quiz-skip-row">
-                  <button
-                    type="button"
-                    className="rhythm-quiz-secondary"
-                    onClick={() => setSkipDialogOpen(true)}
-                  >
-                    Bỏ qua câu hỏi
-                  </button>
-                </div>
+              <PracticeOptions options={currentQuestion.options} chosenId={selectedOptionId}
+                correctId={currentQuestion.correctOptionId} answered={selectedOptionId !== null} onChoose={chooseAnswer} />
+              {session.hasAnsweredCurrent && (
+                <PracticeFeedback correct={!!session.lastAnswerCorrect} auto={autoNext} last={last}
+                  answer={currentQuestion.options.find(option => option.id === currentQuestion.correctOptionId)!.label}
+                  explanation={currentQuestion.explanation} />
               )}
-              {skipDialogOpen && (
-                <div className="rhythm-quiz-dialog-backdrop">
-                  <div
-                    className="rhythm-quiz-dialog"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="rhythm-quiz-skip-title"
-                    aria-describedby="rhythm-quiz-skip-copy"
-                  >
-                    <h2 id="rhythm-quiz-skip-title">Xác nhận bỏ qua câu hỏi?</h2>
-                    <p id="rhythm-quiz-skip-copy">
-                      Câu hỏi này được đánh dấu đã bỏ qua và không thể trả lời lại
-                      trong lượt này. Xác nhận sẽ trừ 5 điểm, tối thiểu 0 điểm.
-                    </p>
-                    <div className="rhythm-quiz-action-row">
-                      <button
-                        type="button"
-                        className="rhythm-quiz-secondary"
-                        onClick={() => setSkipDialogOpen(false)}
-                      >
-                        Tiếp tục làm
-                      </button>
-                      <button
-                        type="button"
-                        className="rhythm-quiz-primary"
-                        onClick={confirmSkip}
-                      >
-                        Xác nhận bỏ qua · −5 điểm
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {selectedOptionId !== null && session.hasAnsweredCurrent && (
-                <div
-                  className={`rhythm-quiz-feedback ${session.lastAnswerCorrect ? "" : "is-incorrect"}`}
-                  role="status"
-                >
-                  <strong>
-                    {session.lastAnswerCorrect
-                      ? "Chính xác · +10 điểm"
-                      : "Chưa đúng · +0 điểm"}
-                  </strong>
-                  <span>{currentQuestion.explanation}</span>
-                  {!session.lastAnswerCorrect && correctOption && (
-                    <span>
-                      Đáp án đúng:{" "}
-                      {OPTION_LETTERS[
-                        currentQuestion.options.findIndex(
-                          option => option.id === correctOption.id
-                        )
-                      ] ?? "?"}
-                      . {correctOption.label}.
-                    </span>
-                  )}
-                  {autoNext && (
-                    <small className="rhythm-quiz-auto-next-hint">
-                      {session.completedAt !== null
-                        ? "Tổng kết sẽ tự mở sau 0,9 giây."
-                        : "Câu tiếp theo sẽ tự mở sau 0,9 giây."}
-                    </small>
-                  )}
-                </div>
-              )}
-              {session.hasAnsweredCurrent && !autoNext && (
-                <div className="rhythm-quiz-action-row">
-                  <button
-                    type="button"
-                    className="rhythm-quiz-primary"
-                    onClick={advance}
-                  >
-                    {session.completedAt !== null
-                      ? "Xem tổng kết"
-                      : "Câu tiếp theo"}
-                  </button>
-                </div>
-              )}
+              <PracticeActions answered={session.hasAnsweredCurrent} last={last}
+                onNext={advance} onSkip={skipQuestion} onFinish={finishRun} />
             </section>
           )}
 
           {screen === "summary" && <XPResultView />}
-          {screen === "summary" && result && session && (
-            <section
-              className="rhythm-quiz-summary"
-              aria-labelledby="rhythm-quiz-summary-title"
-            >
-              <div className="rhythm-quiz-summary-mark" aria-hidden="true">
-                ✓
-              </div>
-              <p className="rhythm-quiz-kicker">
-                {QUIZ_TRACKS.find(track => track.id === selectedTrack)?.title} ·
-                Lượt {runNumber}
-              </p>
-              <h1
-                id="rhythm-quiz-summary-title"
-                className="rhythm-quiz-heading"
-              >
-                Tổng kết Quiz
-              </h1>
-              <p className="rhythm-quiz-intro">
-                Bạn đã hoàn thành đủ {session.runQuestionIds.length} câu đã chọn.
-                Độ chính xác tính trên câu đã trả lời; câu bỏ qua được tính riêng.
-              </p>
-              <div className="rhythm-quiz-summary-grid">
-                <div className="rhythm-quiz-stat">
-                  <strong>{result.totalScore}</strong>
-                  <span>Tổng điểm cuối</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>{result.accuracy}%</strong>
-                  <span>Độ chính xác</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>
-                    {result.correctAnswers}/
-                    {result.correctAnswers + result.incorrectAnswers}
-                  </strong>
-                  <span>Câu đúng / đã trả lời</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>{result.incorrectAnswers}</strong>
-                  <span>Câu trả lời sai · +0 điểm</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>{session.skippedQuestionIds.length}</strong>
-                  <span>Câu đã bỏ qua</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>{result.correctAnswers * 10}</strong>
-                  <span>Điểm cộng từ câu đúng</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>{session.pointsDeducted}</strong>
-                  <span>Điểm thực tế bị trừ khi bỏ qua</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>
-                    {Math.round(result.averageResponseTimeMs / 1000)}s
-                  </strong>
-                  <span>Thời gian phản hồi TB</span>
-                </div>
-                <div className="rhythm-quiz-stat">
-                  <strong>{runNumber}</strong>
-                  <span>Lượt làm bài</span>
-                </div>
-              </div>
-              <QuestionDetails rows={questions.filter(q => session.seenQuestionIds.includes(q.id)).map(q => {
+          {screen === "summary" && session && (
+            <PracticeResults name="Trắc nghiệm tiết tấu" level={selectedTrack}
+              total={session.runQuestionIds.length} correct={session.correctAnswers}
+              incorrect={session.incorrectAnswers} skipped={session.skippedQuestionIds.length}
+              rows={questions.filter(q => session.seenQuestionIds.includes(q.id)).map(q => {
                 const choiceId = answers.current[q.id];
-                return {prompt: q.prompt, explanation: q.explanation, answer: q.options.find(o => o.id === q.correctOptionId)?.label,
+                return {
+                  prompt: q.prompt, explanation: q.explanation,
+                  answer: q.options.find(o => o.id === q.correctOptionId)?.label,
                   choice: q.options.find(o => o.id === choiceId)?.label,
-                  status: session.skippedQuestionIds.includes(q.id) ? "skipped" : choiceId === q.correctOptionId ? "correct" : "incorrect"};
-              })} />
-              <div className="rhythm-quiz-action-row">
-                <button
-                  type="button"
-                  className="rhythm-quiz-primary"
-                  onClick={() => startRun(selectedTrack, runNumber + 1)}
-                >
-                  Làm lại lượt này
-                </button>
-                <button
-                  type="button"
-                  className="rhythm-quiz-secondary"
-                  onClick={() => setScreen("select")}
-                >
-                  Chọn cấp độ khác
-                </button>
-              </div>
-            </section>
+                  status: session.skippedQuestionIds.includes(q.id) ? "skipped"
+                    : !choiceId ? "unanswered"
+                    : choiceId === q.correctOptionId ? "correct" : "incorrect",
+                };
+              })}
+              onReplay={() => startRun(selectedTrack, runNumber + 1, questions.length, questions)}
+              onNew={() => startRun(selectedTrack, runNumber + 1)}
+              onSetup={() => setScreen("select")} />
           )}
 
           {screen === "technical-error" && (
@@ -591,20 +339,18 @@ export default function RhythmQuizScreen({
                   className="rhythm-quiz-primary"
                   onClick={() => startRun(selectedTrack, runNumber + 1)}
                 >
-                  Thử lại Quiz
+                  Thử lại
                 </button>
                 <button
                   type="button"
                   className="rhythm-quiz-secondary"
                   onClick={() => setScreen("select")}
                 >
-                  Chọn cấp độ khác
+                  Về thiết lập
                 </button>
               </div>
             </section>
           )}
-        </div>
-      </div>
     </div>
   );
 }

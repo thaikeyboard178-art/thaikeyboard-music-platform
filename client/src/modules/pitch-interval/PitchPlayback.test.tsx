@@ -14,7 +14,7 @@ vi.mock("../chord-recognition/audio/playback", () => ({
 it("plays La4 and the hidden target independently and counts only target plays", async () => {
   render(<PitchIntervalPage />);
   const button = (name: string | RegExp) => screen.getByRole("button", { name });
-  fireEvent.click(button("Absolute Pitch"));
+  fireEvent.click(screen.getByRole("button", { name: /^Absolute Pitch/ }));
   fireEvent.click(button("Relative Pitch · La4 mẫu"));
   fireEvent.click(button("Bắt đầu luyện"));
   fireEvent.click(button("Phát La mẫu"));

@@ -22,19 +22,19 @@ type LeaderboardData = {
 };
 const leaderboardTabs = [
   ["overall", "Điểm tổng hợp"],
-  ["note", "Note Reading"],
-  ["rhythm", "Rhythm Training"],
-  ["chord", "Chord Recognition"],
-  ["pitch", "Pitch & Interval"],
+  ["note", "Đọc nốt"],
+  ["rhythm", "Tiết tấu"],
+  ["chord", "Hợp âm"],
+  ["pitch", "Cao độ và quãng"],
 ] as const;
 const examNames: Record<string, string> = {
-  "note-reading": "Note Reading",
-  "tap-rhythm": "Tap Rhythm",
-  "rhythm-quiz": "Rhythm Quiz",
-  "chord-visual": "Chord Visual",
-  "chord-ear": "Chord Ear",
-  "pitch-visual": "Pitch Visual",
-  "pitch-ear": "Pitch Ear",
+  "note-reading": "Đọc nốt",
+  "tap-rhythm": "Gõ tiết tấu",
+  "rhythm-quiz": "Trắc nghiệm tiết tấu",
+  "chord-visual": "Nhìn hợp âm",
+  "chord-ear": "Nghe hợp âm",
+  "pitch-visual": "Nhìn quãng",
+  "pitch-ear": "Nghe quãng",
 };
 
 function levelDetails(row: LeaderboardRow) {

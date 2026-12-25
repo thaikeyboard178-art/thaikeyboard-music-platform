@@ -1,3 +1,4 @@
+import { defaultChordConfiguration } from "../configuration";
 import { describe, expect, it } from "vitest";
 import type { ChordConfiguration } from "../types";
 import { eligibleQualities } from "../curriculum/levels";
@@ -155,8 +156,8 @@ describe("seeded chord question generation", () => {
     }
   });
 
-  it("defaults unlimited sessions to a 30-question initial chunk and snapshots playback", () => {
-    const config = configuration(2, { questionCount: null });
+  it("snapshots playback", () => {
+    const config = configuration(2, { questionCount: 30 });
     const questions = generateChordQuestions(config, 9);
     expect(questions).toHaveLength(30);
     expect(questions[0].playback).toEqual(config.playback);
@@ -179,5 +180,17 @@ describe("seeded chord question generation", () => {
     expect(() => generateChordQuestions(configuration(1), 1.25)).toThrow(RangeError);
     expect(() => generateChordQuestions(configuration(1), 1, 0)).toThrow(RangeError);
     expect(() => generateChordQuestions(configuration(1), 1, 10_001)).toThrow(RangeError);
+  });
+
+  it.each([5, 10, 20, 30, 50])("mixes all six Levels evenly in a %i-question run", questionCount => {
+    for (const method of ["visual", "ear"] as const) {
+      const config = { ...defaultChordConfiguration(method), level: "mixed" as const, questionCount };
+      const questions = generateChordQuestions(config, 7);
+      const shares = [1, 2, 3, 4, 5, 6].map(level => questions.filter(q => q.level === level).length);
+      expect(questions).toHaveLength(questionCount);
+      expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1);
+      expect(new Set(questions.map(q => q.id)).size).toBe(questionCount);
+      for (const q of questions) expect(q.choices.filter(c => c.id === q.correctAnswer.id)).toHaveLength(1);
+    }
   });
 });

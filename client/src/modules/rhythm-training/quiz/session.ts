@@ -1,7 +1,6 @@
 import {
   advanceSession,
   advanceSessionWithoutAnswer,
-  applySessionPenalty,
   createTrainingSession,
   submitSessionAnswer,
   type TrainingSession,
@@ -13,7 +12,6 @@ export type RhythmQuizSession = TrainingSession<QuizQuestion> &
     runQuestionIds: readonly string[];
     seenQuestionIds: readonly string[];
     skippedQuestionIds: readonly string[];
-    pointsDeducted: number;
   }>;
 export type RhythmQuizAnswer = Readonly<{
   questionId: string;
@@ -54,7 +52,6 @@ export function createRhythmQuizSession(
     runQuestionIds: questionIds,
     seenQuestionIds: [questions[0].id],
     skippedQuestionIds: [],
-    pointsDeducted: 0,
   };
 }
 
@@ -90,7 +87,6 @@ export function submitRhythmQuizAnswer(
     runQuestionIds: session.runQuestionIds,
     seenQuestionIds: session.seenQuestionIds,
     skippedQuestionIds: session.skippedQuestionIds,
-    pointsDeducted: session.pointsDeducted,
   };
 }
 
@@ -114,11 +110,10 @@ export function advanceRhythmQuizSession(
     runQuestionIds: session.runQuestionIds,
     seenQuestionIds: [...session.seenQuestionIds, nextQuestion.id],
     skippedQuestionIds: session.skippedQuestionIds,
-    pointsDeducted: session.pointsDeducted,
   };
 }
 
-/** Skip the current unanswered quiz item using shared clamped scoring semantics. */
+/** Skip the current unanswered quiz item. Skipping costs no points. */
 export function skipRhythmQuizQuestion(
   session: RhythmQuizSession,
   nextQuestion: QuizQuestion | null,
@@ -142,28 +137,32 @@ export function skipRhythmQuizQuestion(
   )
     return session;
 
-  const penalized = applySessionPenalty(session, 5);
-  const pointsDeducted = session.totalScore - penalized.totalScore;
   const skippedQuestionIds = [
     ...session.skippedQuestionIds,
     session.currentExercise.id,
   ];
   if (isFinal)
     return {
-      ...penalized,
+      ...session,
       completedAt,
       runQuestionIds: session.runQuestionIds,
       seenQuestionIds: session.seenQuestionIds,
       skippedQuestionIds,
-      pointsDeducted: session.pointsDeducted + pointsDeducted,
     };
 
-  const advanced = advanceSessionWithoutAnswer(penalized, nextQuestion!);
+  const advanced = advanceSessionWithoutAnswer(session, nextQuestion!);
   return {
     ...advanced,
     runQuestionIds: session.runQuestionIds,
     seenQuestionIds: [...session.seenQuestionIds, nextQuestion!.id],
     skippedQuestionIds,
-    pointsDeducted: session.pointsDeducted + pointsDeducted,
   };
+}
+
+/** End a run before its last question. Everything answered so far is kept. */
+export function finishRhythmQuizSession(
+  session: RhythmQuizSession,
+  completedAt = Date.now()
+): RhythmQuizSession {
+  return session.completedAt === null ? { ...session, completedAt } : session;
 }

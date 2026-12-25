@@ -1275,8 +1275,8 @@ export const QUIZ_TRACKS: readonly Readonly<{
   { id: 6, title: "Level 6", description: "Tổ hợp trường độ phức tạp" },
   {
     id: "mixed",
-    title: "Hỗn hợp — All Levels",
-    description: "Câu hỏi ngẫu nhiên từ Level 1–6",
+    title: "Hỗn hợp",
+    description: "Trộn đều câu hỏi của cả 6 level",
   },
 ]);
 

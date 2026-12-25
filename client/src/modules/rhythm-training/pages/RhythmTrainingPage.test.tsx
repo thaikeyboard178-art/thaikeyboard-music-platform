@@ -139,7 +139,7 @@ async function openTapSetup() {
   const chooser = screen.getByTestId("screen-chooser");
   if (!chooser.hasAttribute("hidden")) {
     await userEvent.click(
-      within(chooser).getByRole("button", { name: /Tap Rhythm/ })
+      within(chooser).getByRole("button", { name: /^Gõ tiết tấu/ })
     );
   }
   await waitFor(() =>
@@ -149,10 +149,10 @@ async function openTapSetup() {
   );
 }
 
-async function openExercise(mode: "Chơi thử" | "Chấm điểm" = "Chơi thử") {
+async function openExercise(mode: "Luyện tập" | "Chấm điểm" = "Luyện tập") {
   await openTapSetup();
   if (mode === "Chấm điểm") await userEvent.click(screen.getByRole("button", { name: "Chấm điểm" }));
-  await userEvent.click(screen.getByRole("button", { name: mode === "Chấm điểm" ? "Bắt đầu chấm điểm" : /^Chơi thử/ }));
+  await userEvent.click(screen.getByRole("button", { name: mode === "Chấm điểm" ? "Bắt đầu chấm điểm" : "Bắt đầu luyện" }));
   await waitFor(() =>
     expect(
       screen.getByTestId("screen-practice").getAttribute("hidden")
@@ -161,7 +161,7 @@ async function openExercise(mode: "Chơi thử" | "Chấm điểm" = "Chơi th�
 }
 
 async function openPracticeWorkspace(
-  mode: "Chơi thử" | "Chấm điểm" = "Chơi thử"
+  mode: "Luyện tập" | "Chấm điểm" = "Luyện tập"
 ) {
   await openExercise(mode);
   await screen.findByTestId("rhythm-workspace");
@@ -246,10 +246,10 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(chooser.hasAttribute("hidden")).toBe(false);
     expect(within(chooser).getAllByRole("button")).toHaveLength(2);
     expect(
-      within(chooser).getByText("Luyện gõ tiết tấu theo ký âm.")
+      within(chooser).getByText("Gõ theo khuông nhạc và metronome")
     ).not.toBeNull();
     expect(
-      within(chooser).getByText("Trắc nghiệm kiến thức nhịp điệu.")
+      within(chooser).getByText("Nhìn khuông nhạc và chọn đáp án")
     ).not.toBeNull();
     expect(screen.queryByTestId("rhythm-step-progress")).toBeNull();
     expect(within(chooser).queryByLabelText("Tempo (BPM)")).toBeNull();
@@ -258,7 +258,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     ).toBeNull();
 
     await user.click(
-      within(chooser).getByRole("button", { name: /Tap Rhythm/ })
+      within(chooser).getByRole("button", { name: /^Gõ tiết tấu/ })
     );
     expect(screen.getByTestId("screen-setup").hasAttribute("hidden")).toBe(
       false
@@ -268,7 +268,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     ).toBe("setup");
     expect(
       within(screen.getByTestId("screen-setup")).queryByRole("button", {
-        name: /Rhythm Quiz/,
+        name: /^Trắc nghiệm tiết tấu/,
       })
     ).toBeNull();
     expect(
@@ -277,7 +277,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
 
     await user.click(
       within(screen.getByTestId("screen-chooser")).getByRole("button", {
-        name: /Rhythm Quiz/,
+        name: /^Trắc nghiệm tiết tấu/,
       })
     );
     const quiz = screen.getByTestId("screen-quiz");
@@ -293,7 +293,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     await user.click(autoNextSwitch);
     expect(autoNextSwitch.getAttribute("aria-checked")).toBe("false");
     await user.click(
-      within(quiz).getByRole("button", { name: "Bắt đầu Quiz" })
+      within(quiz).getByRole("button", { name: "Bắt đầu luyện" })
     );
     const quizPracticeState = window.history.state;
     expect(quizPracticeState.rhythmTrainingScreen).toBe("quiz");
@@ -316,7 +316,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       expect(seen.has(question!.id)).toBe(false);
       seen.add(question!.id);
       const correctButton = Array.from(
-        quiz.querySelectorAll<HTMLButtonElement>(".rhythm-quiz-option")
+        quiz.querySelectorAll<HTMLButtonElement>(".practice-option")
       ).find(
         button =>
           button.getAttribute("data-option-id") === question!.correctOptionId
@@ -325,12 +325,12 @@ describe("Rhythm learner page: three screens and real controller integration", (
       await user.click(correctButton!);
       await user.click(
         within(quiz).getByRole("button", {
-          name: index === plannedCount - 1 ? "Xem tổng kết" : "Câu tiếp theo",
+          name: index === plannedCount - 1 ? "Xem kết quả" : "Câu tiếp theo",
         })
       );
     }
     expect(
-      within(quiz).getByRole("heading", { name: "Tổng kết Quiz" })
+      within(quiz).getByRole("heading", { name: "Kết quả luyện tập" })
     ).not.toBeNull();
     expect(
       screen.getByRole("main").getAttribute("data-training-stage")
@@ -366,7 +366,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     await openTapSetup();
     const input = screen.getByRole("spinbutton", { name: "Nhập tempo BPM" });
     const play = screen.getByRole("button", {
-      name: /^Chơi thử/,
+      name: "Bắt đầu luyện",
     }) as HTMLButtonElement;
     const preview = screen.getByRole("button", {
       name: "Nghe thử metronome",
@@ -427,7 +427,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
         .getAllByRole("button")
         .map(option => option.textContent)
     ).toEqual(["4/4"]);
-    await user.click(screen.getByRole("button", { name: /^Chơi thử/ }));
+    await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     expect(
       (await screen.findByTestId("rhythm-workspace")).getAttribute("data-track")
     ).toBe("1");
@@ -462,7 +462,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
       "4/4"
     );
     expect(zones[0].querySelector(".rhythm-mode-badge")?.textContent).toContain(
-      "Chơi thử"
+      "Luyện tập"
     );
     expect(zones[3].querySelectorAll(".rhythm-controls button").length).toBeGreaterThanOrEqual(3);
     const tapTarget = staffTapZone.querySelector(
@@ -474,7 +474,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     expect(staffTapZone.querySelectorAll(".rhythm-tap-surface")).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
     await user.click(screen.getByRole("button", { name: /^Level 2 —/ }));
-    await user.click(screen.getByRole("button", { name: /^Chơi thử/ }));
+    await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     expect(
       (await screen.findByTestId("rhythm-workspace")).getAttribute("data-track")
     ).toBe("2");
@@ -501,11 +501,11 @@ describe("Rhythm learner page: three screens and real controller integration", (
   it("shows Level 3 dotted notes without splitting them into ties in 3/4", async () => {
     const user = userEvent.setup();
     showPage();
-    await user.click(screen.getByRole("button", { name: /Tap Rhythm/ }));
+    await user.click(screen.getByRole("button", { name: /^Gõ tiết tấu/ }));
     await user.click(screen.getByRole("button", { name: /^Level 3 —/ }));
     await user.click(screen.getByRole("button", { name: "3/4" }));
     await user.click(screen.getByRole("button", { name: "Dấu chấm dôi" }));
-    await user.click(screen.getByRole("button", { name: /^Chơi thử/ }));
+    await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     const notation = await screen.findByTestId("notation-jsdom-placeholder");
     expect(notation.getAttribute("data-pattern-id")).toMatch(/-dots$/);
     expect(notation.getAttribute("data-tap-groups")).toBe("false");
@@ -514,12 +514,12 @@ describe("Rhythm learner page: three screens and real controller integration", (
   it("opens the independent visual-only Rhythm Quiz from the chooser and returns without entering Tap practice", async () => {
     const user = userEvent.setup();
     showPage();
-    await user.click(screen.getByRole("button", { name: /Rhythm Quiz/ }));
+    await user.click(screen.getByRole("button", { name: /^Trắc nghiệm tiết tấu/ }));
     const quiz = screen.getByTestId("screen-quiz");
     expect(quiz.hasAttribute("hidden")).toBe(false);
     expect(
       within(quiz).getByRole("heading", {
-        name: "Trắc nghiệm kiến thức nhịp điệu",
+        name: "Trắc nghiệm tiết tấu",
       })
     ).not.toBeNull();
     expect(
@@ -565,7 +565,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     await user.click(within(screen.getByRole("group", { name: "Độ dài" })).getByRole("button", { name: "4 ô nhịp" }));
     await user.clear(screen.getByLabelText("Nhập tempo BPM"));
     await user.type(screen.getByLabelText("Nhập tempo BPM"), "77");
-    await openExercise("Chơi thử");
+    await openExercise("Luyện tập");
 
     const workspace = await screen.findByTestId("rhythm-workspace");
     expect(screen.queryByTestId("practice-mode-chooser")).toBeNull();
@@ -574,7 +574,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     ).toBe("practice");
     expect(
       within(screen.getByTestId("screen-practice")).getByText(
-        "Chế độ: Chơi thử"
+        "Chế độ: Luyện tập"
       )
     ).not.toBeNull();
     expect(screen.getByTestId("rhythm-status").getAttribute("data-phase")).toBe(
@@ -706,7 +706,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
   it("retimes the written Practice pattern within 30–300 BPM and blocks invalid values without clamping", async () => {
     const user = userEvent.setup();
     showPage();
-    await openPracticeWorkspace("Chơi thử");
+    await openPracticeWorkspace("Luyện tập");
 
     const workspace = screen.getByTestId("rhythm-workspace");
     const originalExerciseId = workspace.getAttribute("data-exercise-id");
@@ -840,7 +840,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
   it("does not start when notation failed and keeps generator errors actionable", async () => {
     scenario.mode = "notation-error";
     showPage();
-    await openPracticeWorkspace("Chơi thử");
+    await openPracticeWorkspace("Luyện tập");
     expect(
       (screen.getByRole("button", { name: "Bắt đầu" }) as HTMLButtonElement)
         .disabled
@@ -849,7 +849,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
     cleanup();
     scenario.mode = "generator-error";
     showPage();
-    await openExercise("Chơi thử");
+    await openExercise("Luyện tập");
     await screen.findByRole("alert");
     expect(screen.queryByRole("button", { name: "Bắt đầu" })).toBeNull();
     expect(screen.getByRole("button", { name: "Thử mở lại" })).not.toBeNull();
@@ -858,7 +858,7 @@ describe("Rhythm learner page: three screens and real controller integration", (
   it("renders defensive N=0 as empty and offers another item without a result or fabricated grade", async () => {
     scenario.mode = "empty";
     showPage();
-    await openExercise("Chơi thử");
+    await openExercise("Luyện tập");
     await screen.findByText("Không có onset cần chạm");
     expect(screen.getByTestId("rhythm-status").getAttribute("data-phase")).toBe(
       "empty"

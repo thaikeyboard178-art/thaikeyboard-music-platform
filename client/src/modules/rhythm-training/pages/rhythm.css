@@ -96,56 +96,6 @@
 .rhythm-page .rhythm-setup-heading-copy h2 + p {
   margin-top: 5px;
 }
-.rhythm-page .rhythm-activity-selector {
-  margin: 0 0 17px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.rhythm-page .rhythm-activity-card {
-  min-width: 0;
-  min-height: 82px;
-  padding: 12px 14px;
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  gap: 4px 9px;
-  border: 1px solid #d8d8d2;
-  border-radius: 10px;
-  background: #fff;
-  color: #34464c;
-  text-align: left;
-  cursor: pointer;
-}
-.rhythm-page .rhythm-activity-card > svg {
-  grid-row: span 2;
-  color: #7a675e;
-}
-.rhythm-page .rhythm-activity-card strong {
-  font:
-    800 14px/1.25 "Manrope",
-    sans-serif;
-}
-.rhythm-page .rhythm-activity-card span {
-  color: #59676d;
-  font-size: 11px;
-  line-height: 1.4;
-}
-.rhythm-page .rhythm-activity-card:hover {
-  border-color: #df826e;
-  background: #fff9f6;
-}
-.rhythm-page .rhythm-activity-card.is-selected {
-  border-color: var(--rhythm-coral);
-  background: var(--rhythm-coral-wash);
-  color: #953b2e;
-  box-shadow: inset 0 0 0 1px rgb(232 71 45 / 12%);
-}
-.rhythm-page .rhythm-activity-card.is-selected > svg,
-.rhythm-page .rhythm-activity-card.is-selected span {
-  color: #795147;
-}
 .rhythm-page .rhythm-chooser-screen .rhythm-screen-heading {
   margin-bottom: 12px;
 }
@@ -1099,24 +1049,6 @@
   .rhythm-page .rhythm-practice-zone {
     padding: 9px;
   }
-  .rhythm-page .rhythm-activity-selector {
-    gap: 7px;
-  }
-  .rhythm-page .rhythm-activity-card {
-    min-height: 76px;
-    padding: 9px;
-    grid-template-columns: 20px minmax(0, 1fr);
-    gap: 3px 6px;
-  }
-  .rhythm-page .rhythm-activity-card > svg {
-    width: 17px;
-  }
-  .rhythm-page .rhythm-activity-card strong {
-    font-size: 12px;
-  }
-  .rhythm-page .rhythm-activity-card span {
-    font-size: 10px;
-  }
   .rhythm-page .rhythm-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
@@ -1194,14 +1126,6 @@
   }
   .rhythm-page .rhythm-screen {
     padding: 12px;
-  }
-  .rhythm-page .rhythm-activity-selector {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rhythm-page .rhythm-activity-card {
-    min-height: 68px;
-    grid-template-columns: 24px minmax(0, 1fr);
-    padding: 11px;
   }
   .rhythm-page .rhythm-controls {
     grid-template-columns: minmax(0, 1fr);

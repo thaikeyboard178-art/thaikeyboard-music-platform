@@ -3,7 +3,7 @@ import { exams, SCORING_VERSION } from "../shared/scoring/v1.js";
 import { evaluateLevel } from "./mastery.js";
 
 export const LEADERBOARD_VERSION = 2;
-const CACHE_KEY = "public-v2-note-curriculum-2";
+const CACHE_KEY = "public-v2-note-curriculum-2-pitch-levels-6";
 const CACHE_TTL = 60_000;
 const moduleExams = {
   note: ["note-reading"],
@@ -212,7 +212,7 @@ async function loadRows(db) {
         AND p.leaderboard_name IS NOT NULL AND length(trim(p.leaderboard_name))>0
         AND s.finalized_at IS NOT NULL
         AND s.exam IN ('note-reading','rhythm-quiz','chord-visual','chord-ear','pitch-visual','pitch-ear','tap-rhythm')
-        AND s.level BETWEEN 1 AND CASE WHEN s.exam='pitch-visual' THEN 5 ELSE 6 END
+        AND s.level BETWEEN 1 AND 6
         AND (s.exam!='note-reading' OR json_extract(s.configuration,'$.curriculumVersion')=?)
         AND json_extract(s.settlement,'$.completed')=1
         AND json_extract(s.settlement,'$.reason')='eligible'

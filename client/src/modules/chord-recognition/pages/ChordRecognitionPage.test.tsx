@@ -17,79 +17,77 @@ vi.mock("../audio/playback", async importOriginal => ({ ...(await importOriginal
 vi.mock("../notation/ChordStaff", () => ({ ChordStaff: ({ pitches }: { pitches: { midi: number }[] }) => <div role="img" aria-label="Khuông nhạc hợp âm" data-testid="chord-staff">{pitches.map(p => <i key={p.midi} data-midi={p.midi} />)}</div> }));
 afterEach(() => { cleanup(); localStorage.clear(); vi.clearAllMocks(); });
 describe("real Chord learner workflow", () => {
-  it("keeps separate Visual/Ear setup and preserves active Visual question while switching", async () => {
+  it("keeps separate Visual/Ear setup and hides the tabs during a run", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
+    await user.click(screen.getByRole("button", { name: /^Nhìn hợp âm/ }));
     await user.click(screen.getByRole("button", { name: "Level 6" }));
     await user.click(screen.getByRole("button", { name: "20 câu" }));
-    await user.click(screen.getByRole("tab", { name: /Ear Training/ }));
+    await user.click(screen.getByRole("button", { name: /^Nghe hợp âm/ }));
     expect(screen.getByRole("button", { name: "Level 1" }).getAttribute("aria-pressed")).toBe("true");
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
+    await user.click(screen.getByRole("button", { name: /^Nhìn hợp âm/ }));
     expect(screen.getByRole("button", { name: "Level 6" }).getAttribute("aria-pressed")).toBe("true");
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     expect(screen.getByText("Câu 1 / 20")).not.toBeNull();
-    await user.click(screen.getByRole("tab", { name: /Ear Training/ }));
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
-    expect(screen.getByText("Câu 1 / 20")).not.toBeNull();
+    // As in every module, other exercises stay out of the way during a run.
+    expect(screen.queryByRole("button", { name: /^Nghe hợp âm/ })).toBeNull();
   });
-  it("toggles independent reference during practice without resetting question or reference selections", async () => {
+  it("keeps the reference selections while switching tabs", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
-    await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
-    await user.click(screen.getByRole("tab", { name: /Tra cứu hợp âm/ }));
+    await user.click(screen.getByRole("button", { name: /^Nhìn hợp âm/ }));
+    await user.click(screen.getByRole("button", { name: /Tra cứu hợp âm/ }));
     await user.selectOptions(screen.getByLabelText("Loại hợp âm tra cứu"), "minor9");
     await user.selectOptions(screen.getByLabelText("Nốt bass tra cứu"), "G");
     const ref = screen.getByRole("region", { name: "Bảng tra cứu hợp âm" });
     expect(within(ref).getByText("Cm9/G")).not.toBeNull();
     expect(within(ref).getByText("Cách chơi gợi ý trên Piano")).not.toBeNull();
     expect(within(ref).getByText("C4 – E♭4 – B♭4 – D5")).not.toBeNull();
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
-    expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
-    await user.click(screen.getByRole("tab", { name: /Tra cứu hợp âm/ }));
+    await user.click(screen.getByRole("button", { name: /^Nhìn hợp âm/ }));
+    expect(screen.getByRole("button", { name: "Bắt đầu luyện" })).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: /Tra cứu hợp âm/ }));
     expect((screen.getByLabelText("Nốt bass tra cứu") as HTMLSelectElement).value).toBe("G");
   });
   it.each(["staff", "piano", "both"])("implements Visual display %s and hides note names before answer", async display => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
-    await user.click(screen.getByRole("button", { name: display === "staff" ? "Khuông nhạc" : display === "piano" ? "Piano" : "Khuông nhạc và Piano" }));
+    await user.click(screen.getByRole("button", { name: /^Nhìn hợp âm/ }));
+    await user.click(screen.getByRole("button", { name: display === "staff" ? "Khuông nhạc" : display === "piano" ? "Piano" : "Cả hai" }));
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     const practice = screen.getByRole("region", { name: "Bài luyện hợp âm" });
     expect(within(practice).queryByTestId("chord-staff") !== null).toBe(display !== "piano");
     expect(practice.querySelector(".chord-piano") !== null).toBe(display !== "staff");
     expect(practice.querySelectorAll(".chord-key span")).toHaveLength(0);
-    expect(within(practice).queryByText(/Đáp án:/)).toBeNull();
-    await user.click(within(screen.getByLabelText("Các đáp án")).getAllByRole("button")[0]);
-    expect(screen.getByRole("status").textContent).toContain("Đáp án:");
-    expect(within(screen.getByLabelText("Các đáp án")).getAllByRole("button").every(b => (b as HTMLButtonElement).disabled)).toBe(true);
+    expect(within(practice).queryByText(/gồm các nốt/)).toBeNull();
+    await user.click(within(screen.getByLabelText("Các phương án trả lời")).getAllByRole("button")[0]);
+    expect(screen.getByRole("status").textContent).toMatch(/gồm các nốt/);
+    expect(within(screen.getByLabelText("Các phương án trả lời")).getAllByRole("button").every(b => (b as HTMLButtonElement).disabled)).toBe(true);
   });
   it("records answer/skip/early-stop, retains results, and supports replay/new/setup", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
+    await user.click(screen.getByRole("button", { name: /^Nhìn hợp âm/ }));
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
-    await user.click(within(screen.getByLabelText("Các đáp án")).getAllByRole("button")[0]);
+    await user.click(within(screen.getByLabelText("Các phương án trả lời")).getAllByRole("button")[0]);
     await user.click(screen.getByRole("button", { name: "Câu tiếp theo" }));
     await user.click(screen.getByRole("button", { name: "Bỏ qua câu" }));
     expect(screen.getByText("Câu 3 / 10")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Dừng phiên" }));
+    await user.click(screen.getByRole("button", { name: "Kết thúc lượt" }));
     expect(readChordHistory()[0]).toMatchObject({ presented: 3, answered: 1, skipped: 1, status: "stopped" });
     await user.click(screen.getByText("Bảng điểm chi tiết"));
     expect(screen.getByText("Chưa trả lời", { selector: ".answer-status" })).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "Luyện lại" }));
     expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Dừng phiên" }));
-    await user.click(screen.getByRole("button", { name: "Tạo phiên mới" }));
+    await user.click(screen.getByRole("button", { name: "Kết thúc lượt" }));
+    await user.click(screen.getByRole("button", { name: "Tạo bài mới" }));
     expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Dừng phiên" }));
+    await user.click(screen.getByRole("button", { name: "Kết thúc lượt" }));
     await user.click(screen.getByRole("button", { name: "Về thiết lập" }));
     expect(screen.getByRole("button", { name: "Bắt đầu luyện" })).not.toBeNull();
     expect(readChordHistory()).toHaveLength(3);
   });
   it("completes all 10 questions with final feedback before results", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
-    await user.click(screen.getByRole("tab", { name: /Visual Recognition/ }));
+    await user.click(screen.getByRole("button", { name: /^Nhìn hợp âm/ }));
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     for (let i = 0; i < 10; i++) {
-      await user.click(within(screen.getByLabelText("Các đáp án")).getAllByRole("button")[0]);
+      await user.click(within(screen.getByLabelText("Các phương án trả lời")).getAllByRole("button")[0]);
       expect(screen.queryByRole("heading", { name: "Kết quả luyện tập" })).toBeNull();
       await user.click(screen.getByRole("button", { name: i === 9 ? "Xem kết quả" : "Câu tiếp theo" }));
     }
@@ -97,8 +95,8 @@ describe("real Chord learner workflow", () => {
   });
   it("Ear hides tones, grants free first play plus one replay, uses same pitches across modes and cancels on skip", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
-    await user.click(screen.getByRole("tab", { name: /Ear Training/ }));
-    await user.click(screen.getByRole("button", { name: "1 lần nghe lại" }));
+    await user.click(screen.getByRole("button", { name: /^Nghe hợp âm/ }));
+    await user.click(screen.getByRole("button", { name: "1 lần" }));
     await user.click(screen.getByRole("button", { name: "Bắt đầu luyện" }));
     const practice = screen.getByRole("region", { name: "Bài luyện hợp âm" });
     expect(practice.querySelector(".chord-piano")).toBeNull();

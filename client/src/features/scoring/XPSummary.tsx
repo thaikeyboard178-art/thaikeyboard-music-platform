@@ -59,7 +59,7 @@ export function XPSummary({
       </dl>
       {admin && (
         <p>
-          Tap Rhythm · {data.tapPending ?? 0} phiên đang chờ xác minh ·{" "}
+          Gõ tiết tấu · {data.tapPending ?? 0} phiên đang chờ xác minh ·{" "}
           {data.tapPreview ?? 0} phiên XP tạm tính · {data.tapFailed ?? 0} xác
           minh thất bại
         </p>

@@ -1,3 +1,4 @@
+import { levelName } from "@/features/training/PracticeView";
 import { MasteryPanel, type MasteryReport } from "@/features/mastery/MasteryPanel";
 import { XPSummary, SavedXP, learningLabel, type XPReport, type SessionXP } from "@/features/scoring/XPSummary";
 import { exams } from "@shared/scoring/v1.js";
@@ -27,12 +28,12 @@ const modeNames: Record<string, string> = {
   "ear-relative": "Nghe nốt tham chiếu",
   "perfect-pitch": "Perfect Pitch",
   "relative-pitch": "Relative Pitch",
-  "tap-graded": "Tap Rhythm · Chấm điểm",
-  "tap-practice": "Tap Rhythm · Thực hành",
-  "rhythm-quiz": "Rhythm Quiz",
-  free: "Tự do",
-  speed: "Tốc độ",
-  challenge: "Thử thách",
+  "tap-graded": "Gõ tiết tấu · Chấm điểm",
+  "tap-practice": "Gõ tiết tấu · Luyện tập",
+  "rhythm-quiz": "Trắc nghiệm tiết tấu",
+  free: "Đọc nốt",
+  speed: "Đọc nốt · giới hạn thời gian",
+  challenge: "Đọc nốt",
   daily: "Thử thách hằng ngày",
 };
 const modeName = (name: string) => modeNames[name] || name;
@@ -169,7 +170,7 @@ function ProgressView({ data, full }: { data: Progress; full: boolean }) {
                 key={JSON.stringify([g.mode, g.level, g.scoringVersion, g.curriculumVersion])}
               >
                 <h3>
-                  {modeName(g.mode)} {g.level && "· Level " + g.level} {g.curriculumVersion === 1 && "· Giáo trình cũ"}
+                  {modeName(g.mode)} {g.level && "· " + levelName(g.level)} {g.curriculumVersion === 1 && "· Giáo trình cũ"}
                 </h3>
                 <p>
                   {g.count} phiên · Gần nhất {grade(g.latestScore)} · Tốt nhất{" "}
@@ -193,7 +194,7 @@ function ProgressView({ data, full }: { data: Progress; full: boolean }) {
                 {g ? (
                   <>
                     <p>
-                      {modeName(g.mode)} {g.level && "· Level " + g.level} {g.curriculumVersion === 1 && "· Giáo trình cũ"} ·{" "}
+                      {modeName(g.mode)} {g.level && "· " + levelName(g.level)} {g.curriculumVersion === 1 && "· Giáo trình cũ"} ·{" "}
                       {grade(g.latestScore)}
                     </p>
                     <ResumeButton group={g} />
@@ -358,7 +359,7 @@ function HistoryList({
             <span>
               <strong>{moduleName(r.module)}</strong>
               <small>
-                {r.exam ? exams[r.exam]?.label : modeName(r.mode)} {r.level && "· Level " + r.level} ·{" "}
+                {r.exam ? exams[r.exam]?.label : modeName(r.mode)} {r.level && "· " + levelName(r.level)} ·{" "}
                 {when(r.completedAt)} · {learningLabel(r.learningMode)}
                 {r.curriculumVersion === 1 && " · Giáo trình cũ"}
                 {r.earnedXP != null && ` · ${r.earnedXP} XP · Điểm phiên ${Number(r.sessionScore?.toFixed(2))}`}

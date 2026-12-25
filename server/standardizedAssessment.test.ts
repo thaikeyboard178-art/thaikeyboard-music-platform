@@ -79,9 +79,8 @@ it.each(cases)("issues valid %s L%i assessment material", (exam, level) => {
       expect(skills.size).toBeGreaterThanOrEqual(quizGroupCounts[level-1]);
     }
     if (exam.startsWith("pitch-")) {
-      const expected = exam === "pitch-visual" ? pitchGroups[level-1]
-        : level === 1 ? ["Cao hơn","Thấp hơn","Bằng nhau"]
-          : level === 3 ? ["P4","Tritone","P5"] : pitchGroups[level-2];
+      const expected = level === 1 ? ["Cao hơn","Thấp hơn","Bằng nhau"]
+          : exam === "pitch-ear" && level === 3 ? ["P4","Tritone","P5"] : pitchGroups[level-2];
       const answers = deck.map((q: {correct: string}) => q.correct.split(" · ")[0]);
       expect(answers).toEqual(expect.arrayContaining(expected));
       if (exam === "pitch-ear") expect(deck.every((q: {spacing: number}) => q.spacing === 800)).toBe(true);

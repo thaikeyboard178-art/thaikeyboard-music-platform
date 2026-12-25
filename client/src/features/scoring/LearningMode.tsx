@@ -167,7 +167,7 @@ function LearningSetupForm({
   const groups=exam==="note-reading"?["Sol trong khuông","Fa trong khuông","Sol và Fa","Sol ngoài khuông","Fa ngoài khuông","Sol/Fa trong và ngoài khuông"]:
     exam==="rhythm-quiz"?["Trường độ cơ bản và lặng đen","Móc đơn và chia đôi phách","Chấm dôi và dấu nối","Móc kép, lặng móc kép, móc giật, đòn gánh","Nhóm nhịp 3/8, 6/8, 9/8","Liên ba, onset và dấu lặng"]:
     exam.startsWith("chord")?["Trưởng và thứ","Giảm và tăng","Sus2 và sus4","Hợp âm bảy","Bán giảm, giảm bảy và thứ–trưởng bảy","Hợp âm 9, 11 và 13"]:
-    [...(exam==="pitch-ear"?["Cao, thấp, bằng"]:[]),"Quãng 2 và 3","Quãng 4, tritone và 5","Quãng 6, 7 và 8","Tổng hợp quãng đơn","Quãng kép"];
+    ["Cao, thấp, bằng nhau","Quãng 2 và 3","Quãng 4, tritone và 5","Quãng 6, 7 và 8","Tổng hợp quãng đơn","Quãng kép"];
   const condition=exam==="note-reading"?(level===6?"3 giây/câu":"Không giới hạn thời gian"):
     exam==="chord-ear"?"Piano · thế gốc · rải lên rồi hòa thanh · 600 ms · nghe tối đa 2 lượt":
     exam==="pitch-ear"?"Piano · giai điệu · 800 ms · nghe tối đa 2 lượt":

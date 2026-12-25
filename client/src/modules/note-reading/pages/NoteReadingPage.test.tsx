@@ -40,10 +40,10 @@ describe("Note Reading browser interactions", () => {
     await user.keyboard("1");
     const status = await screen.findByRole("status");
     expect(status.textContent).toMatch(/Chính xác|Chưa đúng/);
-    expect(screen.getByText("Câu 1").textContent).toBe("Câu 1");
+    expect(screen.getByText("Câu 1 / 10")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Câu tiếp/ })).not.toBeNull();
     await user.click(screen.getByRole("button", { name: /Câu tiếp/ }));
-    expect(screen.getByText("Câu 2").textContent).toBe("Câu 2");
+    expect(screen.getByText("Câu 2 / 10")).toBeTruthy();
   });
 
   it("shows a functional two-octave piano and rejects an incorrect black key without negative points", async () => {
@@ -57,7 +57,7 @@ describe("Note Reading browser interactions", () => {
     await user.click(screen.getAllByRole("button", { name: /Phím Đô thăng/ })[0]);
     const status = await screen.findByRole("status");
     expect(status.textContent).toMatch(/Chưa đúng/);
-    expect(status.textContent).toMatch(/Không trừ điểm/);
+    expect(status.textContent).toMatch(/\+0 điểm/);
     expect(screen.getByText("0 điểm").textContent).toBe("0 điểm");
   });
 });

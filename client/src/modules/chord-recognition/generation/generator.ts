@@ -12,8 +12,8 @@ type Candidate = Readonly<{ chord: CanonicalChord; answer: ChordAnswer }>;
 export function validateChordConfiguration(config: ChordConfiguration): void {
   if (!config || typeof config !== "object") throw new TypeError("Chord configuration is required");
   if (config.method !== "visual" && config.method !== "ear") throw new RangeError("Invalid chord method");
-  if (!isChordLevel(config.level)) throw new RangeError("Invalid chord level");
-  if (![10, 20, 30, null].includes(config.questionCount)) throw new RangeError("Invalid question count");
+  if (config.level !== "mixed" && !isChordLevel(config.level)) throw new RangeError("Invalid chord level");
+  if (![5, 10, 20, 30, 50].includes(config.questionCount)) throw new RangeError("Invalid question count");
   if (config.answerMode !== "quality" && config.answerMode !== "full") throw new RangeError("Invalid answer mode");
   if (typeof config.inversions !== "boolean") throw new TypeError("inversions must be boolean");
   if (config.display !== "staff" && config.display !== "piano" && config.display !== "both") throw new RangeError("Invalid display mode");
@@ -69,7 +69,9 @@ function candidateFor(root: string, quality: QualityId, inversion: number, confi
   return Object.freeze({ chord, answer: answerFor(chord, config.answerMode) });
 }
 
-function makeChoices(correct: Candidate, config: ChordConfiguration, random: () => number): readonly ChordAnswer[] {
+type LevelConfiguration = ChordConfiguration & Readonly<{ level: ChordLevel }>;
+
+function makeChoices(correct: Candidate, config: LevelConfiguration, random: () => number): readonly ChordAnswer[] {
   const permitted = eligibleQualities(config.level);
   const correctSet = pitchSetSignature(correct.chord);
   if (config.method === "ear") {
@@ -126,10 +128,26 @@ function validateAnswerSet(question: ChordQuestion): void {
 export function generateChordQuestions(config: ChordConfiguration, seed: number, count?: number, roots: readonly string[] = ROOT_NAMES): readonly ChordQuestion[] {
   validateChordConfiguration(config);
   if (!Number.isSafeInteger(seed)) throw new RangeError("Seed must be a safe integer");
-  const requested = count ?? config.questionCount ?? 30;
+  const requested = count ?? config.questionCount;
   if (!Number.isSafeInteger(requested) || requested < 1 || requested > MAX_GENERATED_QUESTIONS) {
     throw new RangeError(`Count must be an integer from 1 through ${MAX_GENERATED_QUESTIONS}`);
   }
+  if (config.level === "mixed") return mixedQuestions(config, seed, requested, roots);
+  return levelQuestions({ ...config, level: config.level }, seed, requested, roots);
+}
+
+/** An even share of every Level, in random order, with each question keeping its own Level. */
+function mixedQuestions(config: ChordConfiguration, seed: number, requested: number, roots: readonly string[]): readonly ChordQuestion[] {
+  const random = seededRandom(seed);
+  const levels = Array.from({ length: Math.ceil(requested / 6) }, () => shuffle([1, 2, 3, 4, 5, 6] as const, random)).flat().slice(0, requested);
+  const decks = new Map(([1, 2, 3, 4, 5, 6] as const).map(level => {
+    const share = levels.filter(item => item === level).length;
+    return [level, share ? [...levelQuestions({ ...config, level }, (seed + level) >>> 0, share, roots)] : []];
+  }));
+  return Object.freeze(levels.map(level => decks.get(level)!.shift()!));
+}
+
+function levelQuestions(config: LevelConfiguration, seed: number, requested: number, roots: readonly string[]): readonly ChordQuestion[] {
   const random = seededRandom(seed);
   const allowed = eligibleQualities(config.level);
   const tierQualities = qualitiesAtLevel(config.level);
@@ -181,7 +199,7 @@ export function generateChordQuestions(config: ChordConfiguration, seed: number,
       id,
       chord: chosen.chord,
       method: config.method,
-      level: config.level as ChordLevel,
+      level: config.level,
       correctAnswer: chosen.answer,
       choices,
       playback: Object.freeze({ ...config.playback }),

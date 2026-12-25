@@ -8,17 +8,17 @@ export const modules = getActiveTrainingModules();
 export const moduleName = (id: string) =>
   modules.find(m => m.id === id)?.name ?? id;
 const modes: Record<string, string> = {
-  visual: "Visual",
-  ear: "Ear",
-  "ear-relative": "Ear · nốt tham chiếu",
+  visual: "Nhìn",
+  ear: "Nghe",
+  "ear-relative": "Nghe · nốt tham chiếu",
   "perfect-pitch": "Perfect Pitch",
   "relative-pitch": "Relative Pitch",
-  "tap-graded": "Tap Rhythm · chấm điểm",
-  "tap-practice": "Tap Rhythm · thực hành",
-  "rhythm-quiz": "Rhythm Quiz",
-  free: "Tự do",
-  speed: "Tốc độ",
-  challenge: "Thử thách",
+  "tap-graded": "Gõ tiết tấu · chấm điểm",
+  "tap-practice": "Gõ tiết tấu · luyện tập",
+  "rhythm-quiz": "Trắc nghiệm tiết tấu",
+  free: "Đọc nốt",
+  speed: "Đọc nốt · giới hạn thời gian",
+  challenge: "Đọc nốt",
   daily: "Hằng ngày",
 };
 export const modeName = (id: string) => modes[id] ?? id;
@@ -37,7 +37,8 @@ export const date = (time: number | null) =>
       }).format(time);
 export const grade = (n: number | null) =>
   n == null ? "Chưa có điểm" : n + "%";
-export const levelName = (level: string | null) => level ?? "—";
+export const levelName = (level: string | null) =>
+  level === "mixed" ? "Hỗn hợp" : level ?? "—";
 export const sessionStatus = (status: string) =>
   status === "completed" ? "Hoàn thành" : "Dừng sớm";
 export type Section =

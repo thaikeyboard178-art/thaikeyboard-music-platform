@@ -117,7 +117,7 @@ async function openOfficial(level: number, armFailure?: "reject" | "offline") {
       <RhythmTrainingPage />
     </Router>
   );
-  fireEvent.click(screen.getByRole("button", { name: /Tap Rhythm/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Gõ tiết tấu/ }));
   fireEvent.click(screen.getByRole("button", { name: "Chấm điểm" }));
   fireEvent.click(
     within(screen.getByRole("group", { name: "Level" })).getByRole("button", {

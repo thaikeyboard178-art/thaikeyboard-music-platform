@@ -39,16 +39,10 @@ describe("Chord-local practice transitions", () => {
     for (let i = 0; i < 10; i++) s = skipChordQuestion(s, s.records[s.index].question.id);
     expect(toChordResult(s)).toMatchObject({ presented: 10, answered: 0, skipped: 10, incorrect: 0, accuracy: null, status: "completed" });
   });
-  it("extends unlimited sessions explicitly; rejects missing or mismatched question data", () => {
-    const config = { ...defaultChordConfiguration("visual"), questionCount: null };
-    let s = createChordSession(config, generateChordQuestions(config, 4, 2), 4);
-    s = answer(s); s = advanceChordQuestion(s, s.questions[0].id); s = answer(s);
-    expect(() => advanceChordQuestion(s, s.questions[1].id)).toThrow(/không giảm Level/);
-    const extra = generateChordQuestions(config, 99, 2);
-    s = advanceChordQuestion(s, s.questions[1].id, extra);
-    expect(s.records).toHaveLength(3); expect(s.status).toBe("active");
+  it("rejects missing or mismatched question data", () => {
+    const config = defaultChordConfiguration("visual");
     expect(() => createChordSession(config, [], 1)).toThrow();
-    expect(() => createChordSession({ ...config, method: "ear" }, extra, 1)).toThrow();
+    expect(() => createChordSession({ ...config, method: "ear" }, generateChordQuestions(config, 99), 1)).toThrow();
   });
   it("keeps Visual/Ear and different Levels in distinct result records", () => {
     const v = toChordResult(stopChordSession(fixture("visual")))!;

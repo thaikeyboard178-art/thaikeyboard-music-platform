@@ -138,7 +138,7 @@ it("uses only verified evidence, partitions by user/exam/level, and preserves au
   });
   expect(get("note-reading").levels[0].history).toHaveLength(20);
   expect(get("note-reading").levels[2].status).toBe("mastered");
-  expect(get("pitch-visual").levels).toHaveLength(5);
+  expect(get("pitch-visual").levels).toHaveLength(6);
   expect(get("chord-visual").levels[0].score).toBe(65);
   expect(get("chord-ear").levels[0].score).toBe(0);
   expect(get("tap-rhythm").levels[0].score).toBe(87.5);

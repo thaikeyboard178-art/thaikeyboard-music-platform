@@ -40,13 +40,13 @@ describe("Phase5 real lazy Rhythm learner route integration", () => {
       screen.queryByRole("spinbutton", { name: "Nhập tempo BPM" })
     ).toBeNull();
     await user.click(
-      screen.getByRole("button", { name: /Tap Rhythm.*Luyện gõ/ })
+      screen.getByRole("button", { name: /Gõ tiết tấu/ })
     );
     expect(
       (screen.getByRole("button", { name: /^Level 1 —/ }) as HTMLButtonElement)
         .disabled
     ).toBe(false);
-    expect(screen.getByRole("button", { name: "Chơi thử" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Bắt đầu luyện" })).not.toBeNull();
     expect(screen.getByRole("button", { name: "Chấm điểm" })).not.toBeNull();
     expect(
       screen

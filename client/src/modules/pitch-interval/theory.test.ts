@@ -1,3 +1,4 @@
+import { generateMixed } from "./theory";
 import { describe, it, expect } from "vitest";
 import {
   defaults,
@@ -95,4 +96,29 @@ it("uses La4 before each target in Relative Pitch and scores the target", () => 
       if (i) expect(q.second.midi).not.toBe(questions[i - 1].second.midi);
     }
   }
+});
+
+it("compares natural notes on the staff at Visual Level 1", () => {
+  const answers = new Set<string>();
+  for (let run = 0; run < 20; run++)
+    for (const q of generate("visual", { ...defaults, level: 1, count: 10 })) {
+      const delta = q.second.midi - q.first.midi;
+      expect(q.kind).toBe("comparison");
+      expect([q.first.accidental, q.second.accidental]).toEqual([0, 0]);
+      expect(q.answer).toBe(delta > 0 ? "Cao hơn" : delta < 0 ? "Thấp hơn" : "Bằng nhau");
+      answers.add(q.answer);
+    }
+  expect(answers.size).toBe(3);
+});
+it("mixes the Levels evenly and leaves comparison out of harmony", () => {
+  for (const mode of ["visual", "ear"] as const)
+    for (const count of [5, 10, 20, 30, 50])
+      for (const playback of ["melody", "harmony"] as const) {
+        const deck = generateMixed(mode, { ...defaults, count, playback });
+        const from = mode === "ear" && playback === "harmony" ? 2 : 1;
+        const shares = [1, 2, 3, 4, 5, 6].slice(from - 1).map(level => deck.filter(q => q.level === level).length);
+        expect(deck).toHaveLength(count);
+        expect(shares.reduce((a, b) => a + b, 0)).toBe(count);
+        expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1);
+      }
 });

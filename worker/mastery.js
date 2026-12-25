@@ -90,7 +90,7 @@ export async function readMastery(db, owner) {
       FROM scored_sessions
       WHERE user_id=? AND finalized_at IS NOT NULL
         AND exam IN ('note-reading','rhythm-quiz','chord-visual','chord-ear','pitch-visual','pitch-ear','tap-rhythm')
-        AND level BETWEEN 1 AND CASE WHEN exam='pitch-visual' THEN 5 ELSE 6 END
+        AND level BETWEEN 1 AND 6
         AND (exam!='note-reading' OR json_extract(configuration,'$.curriculumVersion')=?)
         AND json_extract(settlement,'$.completed')=1
         AND json_extract(settlement,'$.reason')='eligible'

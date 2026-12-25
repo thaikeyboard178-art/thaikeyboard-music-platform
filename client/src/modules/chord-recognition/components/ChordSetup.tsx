@@ -1,5 +1,6 @@
 import React from "react";
-import type { ChordConfiguration, PlaybackConfiguration } from "../types";
+import type { ChordConfiguration, ChordLevelChoice, PlaybackConfiguration } from "../types";
+import { MIXED_LEVEL, PracticeCountSelector } from "@/features/training/PracticeView";
 import { LEVELS } from "../curriculum/levels";
 import {
   LevelSelector,
@@ -74,17 +75,20 @@ export function ChordSetup({
   return (
     <SettingsLayout label="Thiết lập hợp âm">
       <h2>
-        {config.method === "visual" ? "Nhìn và nhận biết" : "Nghe và nhận biết"}
+        {config.method === "visual" ? "Nhìn hợp âm" : "Nghe hợp âm"}
       </h2>
       <LevelSelector
         label="Level"
         value={config.level}
         onChange={level => onChange({ ...config, level })}
-        options={LEVELS.map(level => ({
-          value: level.level,
-          label: `Level ${level.level}`,
-          description: level.description,
-        }))}
+        options={[
+          ...LEVELS.map(level => ({
+            value: level.level as ChordLevelChoice,
+            label: `Level ${level.level}`,
+            description: level.description,
+          })),
+          { value: MIXED_LEVEL, label: "Hỗn hợp", description: "Trộn đều câu hỏi của cả 6 level" },
+        ]}
       />
       {actions.scored
         ? <p className="settings-hint">{config.method === "visual"
@@ -119,7 +123,7 @@ export function ChordSetup({
             options={[
               { value: "staff", label: "Khuông nhạc" },
               { value: "piano", label: "Piano" },
-              { value: "both", label: "Khuông nhạc và Piano" },
+              { value: "both", label: "Cả hai" },
             ]}
           />
         )}
@@ -136,12 +140,12 @@ export function ChordSetup({
             onChange={playback => onChange({ ...config, playback })}
           />
           <SettingsButtonGroup
-            label="Giới hạn nghe lại"
+            label="Số lần nghe lại"
             value={config.replayLimit ?? "unlimited"}
             options={[
               { value: "unlimited", label: "Không giới hạn" },
-              { value: 3, label: "3 lần nghe lại" },
-              { value: 1, label: "1 lần nghe lại" },
+              { value: 3, label: "3 lần" },
+              { value: 1, label: "1 lần" },
             ]}
             onChange={limit =>
               onChange({
@@ -159,22 +163,7 @@ export function ChordSetup({
       <SettingsToggle label="Tự động chuyển câu tiếp theo" checked={config.autoAdvance ?? true}
         onChange={autoAdvance => onChange({ ...config, autoAdvance })} />
       <QuestionCount scored={actions.scored}>
-        <SettingsButtonGroup
-          label="Số câu hỏi"
-          value={config.questionCount ?? "unlimited"}
-          options={[
-            { value: 10, label: "10 câu" },
-            { value: 20, label: "20 câu" },
-            { value: 30, label: "30 câu" },
-            { value: "unlimited", label: "Không giới hạn" },
-          ]}
-          onChange={count =>
-            onChange({
-              ...config,
-              questionCount: count === "unlimited" ? null : count,
-            })
-          }
-        />
+        <PracticeCountSelector value={config.questionCount} onChange={questionCount => onChange({ ...config, questionCount })} />
       </QuestionCount>
       {error && (
         <p role="alert" className="chord-error">

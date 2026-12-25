@@ -316,20 +316,20 @@ describe("Tap verification", () => {
     });
   });
 
-  it("rejects Pitch Visual Level 6 and a forged completion of a recognition exam", async () => {
+  it("rejects Pitch Visual Level 7 and a forged completion of a recognition exam", async () => {
     const h = harness();
     expect(
       (
         await h.scored("start", {
           id: crypto.randomUUID(),
           exam: "pitch-visual",
-          level: 6,
+          level: 7,
         })
       ).status
     ).toBe(400);
     const id = crypto.randomUUID();
     expect(
-      (await h.scored("start", { id, exam: "pitch-visual", level: 5 })).status
+      (await h.scored("start", { id, exam: "pitch-visual", level: 6 })).status
     ).toBe(200);
     expect(
       await (

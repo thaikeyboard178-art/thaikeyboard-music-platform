@@ -131,6 +131,15 @@ export function shuffle<T>(values: readonly T[]): T[] {
   }
   return a;
 }
+/** An even share of every Level in random order. Harmony has no first and second note to compare. */
+export function generateMixed(mode: "visual" | "ear", s: Settings) {
+  const source = mode === "ear" && s.playback === "harmony" ? [2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6];
+  const levels = Array.from({ length: Math.ceil(s.count / source.length) }, () => shuffle(source))
+    .flat()
+    .slice(0, s.count);
+  const decks = new Map(source.map(level => [level, generate(mode, { ...s, level })]));
+  return levels.map(level => decks.get(level)!.pop()!);
+}
 export function generate(
   mode: Mode,
   s: Settings,
@@ -140,7 +149,7 @@ export function generate(
     relative = mode === "ear" && s.relative;
   if (
     !pools[s.level]?.length ||
-    ![5, 10, 20].includes(s.count) ||
+    ![5, 10, 20, 30, 50].includes(s.count) ||
     !["low", "middle", "high", "random"].includes(s.register)
   )
     throw Error("Cấu hình bài luyện không hợp lệ.");
@@ -213,6 +222,10 @@ export function generate(
           Math.abs(second.accidental) <= 1 &&
           plainlySpelled(first) &&
           plainlySpelled(second) &&
+          // Reading higher and lower comes before accidentals.
+          (kind !== "comparison" ||
+            mode === "ear" ||
+            (!first.accidental && !second.accidental)) &&
           (!byStaff ||
             (readableOnStaff(first, s.clef) && readableOnStaff(second, s.clef)))
       );

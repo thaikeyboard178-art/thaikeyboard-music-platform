@@ -1,3 +1,4 @@
+import { ActivityTabs } from "@/features/training/PracticeView";
 import { generateScoredTap, scoredTapConfiguration, SCORED_TAP_COUNT_IN } from "../exercises/scoredTap";
 import { TapTimingTrace } from "../audio/tapTimingTrace";
 import { LevelSelector, SettingsChoice, StartButton } from "@/features/settings/Settings";
@@ -202,7 +203,7 @@ export default function RhythmTrainingPage() {
   );
   const [chosenBars, setBars] = useState<1 | 2 | 4>(2);
   const [countInBars, setCountInBars] = useState<TapCountInBars>(DEFAULT_TAP_COUNT_IN_BARS);
-  const [focus, setFocus] = useState<RhythmFocus>(
+  const [chosenFocus, setFocus] = useState<RhythmFocus>(
     policyForLevel(3).defaultFocus
   );
   const [tempo, setTempo] = useState(() => defaultTempo(3, defaultTapMeter(3)));
@@ -306,6 +307,8 @@ export default function RhythmTrainingPage() {
   const band = getTapTempoBand(track, meter);
   const pulseName = pulseUnitLabel(meter);
   const focuses = getTapFocuses(track, meter);
+  // The Level default is not offered in every meter (2/4 has no combined study).
+  const focus = focuses.includes(chosenFocus) ? chosenFocus : (focuses[0] ?? chosenFocus);
   const barOptions = getTapBars(meter, focus);
   const bars = barOptions.includes(chosenBars) ? chosenBars : barOptions[0];
   const tempoInputValid =
@@ -336,7 +339,7 @@ export default function RhythmTrainingPage() {
   const skipIsPracticeOnly =
     view.replayOnly || view.practice || view.selectedMode === "practice";
   const skipConfirmationCopy = skipIsPracticeOnly
-    ? `Bỏ qua bài ${view.replayOnly ? "luyện tập tham khảo" : "Chơi thử"}? Không bị trừ điểm (0 điểm phạt). Bài tiếp theo sẽ mở ở trạng thái sẵn sàng, không tự phát.`
+    ? `Bỏ qua bài ${view.replayOnly ? "luyện tập tham khảo" : "luyện tập"}? Không bị trừ điểm (0 điểm phạt). Bài tiếp theo sẽ mở ở trạng thái sẵn sàng, không tự phát.`
     : "Bỏ qua bài Chấm điểm chưa nộp? Sẽ trừ 5 điểm; tổng điểm mới = max(0, tổng điểm hiện tại − 5), không thấp hơn 0. Bài tiếp theo sẽ mở ở trạng thái sẵn sàng, không tự phát.";
   const configuration: TapUiConfiguration = {
     track,
@@ -898,6 +901,16 @@ export default function RhythmTrainingPage() {
       mainClassName="rhythm-main"
       actions={
         <div className="rhythm-heading-actions" data-testid="rhythm-heading-actions">
+          {screen === "quiz" && quizScreen === "quiz" && (
+            <button type="button" className="training-secondary" onClick={() => handleQuizScreenChange("select")}>
+              Về thiết lập
+            </button>
+          )}
+          {screen === "practice" && hasExercise && (
+            <button type="button" className="training-secondary" onClick={() => transitionTo("setup")} disabled={locked}>
+              Về thiết lập
+            </button>
+          )}
           {timingTrace && (
             <button
               type="button"
@@ -905,7 +918,7 @@ export default function RhythmTrainingPage() {
               disabled={!view.result}
               onClick={() => timingTrace.download()}
             >
-              Tải log Tap Rhythm
+              Tải log gõ tiết tấu
             </button>
           )}
           <button
@@ -950,7 +963,7 @@ export default function RhythmTrainingPage() {
             <section className="rhythm-guide-card" aria-labelledby="guide-play-title">
               <h3 id="guide-play-title">Bài tập và cách chơi</h3>
               <p>
-                Ở màn thiết lập, chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo; sau đó chọn Chơi thử hoặc Chấm điểm.
+                Ở màn thiết lập, chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo; sau đó chọn Luyện tập hoặc Chấm điểm.
               </p>
               <p>
                 Quan sát bản nhạc và gõ theo nhịp, tập trung vào thời điểm các nốt bắt đầu.
@@ -966,7 +979,7 @@ export default function RhythmTrainingPage() {
                 <li>Khi kết thúc, xem độ chính xác và kết quả của từng vòng.</li>
               </ol>
               <p>
-                “Bỏ qua vòng” bỏ qua vòng đang chơi, không trừ điểm. “Bỏ qua bài” chuyển sang bài mới; ở Chấm điểm trừ 5 điểm (tối thiểu 0), còn Chơi thử không trừ.
+                “Bỏ qua vòng” bỏ qua vòng đang chơi, không trừ điểm. “Bỏ qua bài” chuyển sang bài mới; ở Chấm điểm trừ 5 điểm (tối thiểu 0), còn Luyện tập không trừ.
               </p>
               <p>
                 Gặp dấu lặng thì không gõ. Nốt dài không cần gõ liên tục; hãy giữ đúng khoảng cách giữa các lần chạm.
@@ -1001,53 +1014,24 @@ export default function RhythmTrainingPage() {
           </div>
         </section>
 
-        <section
-          className="rhythm-screen rhythm-chooser-screen"
+        <div
           data-testid="screen-chooser"
           data-screen="chooser"
-          aria-labelledby="rhythm-chooser-title"
           hidden={screen !== "chooser" && screen !== "setup" && !(screen === "quiz" && quizScreen === "select")}
         >
-          <div className="rhythm-screen-heading">
-            <div>
-              <span className="module-kicker">RHYTHM TRAINING</span>
-              <h2 id="rhythm-chooser-title">Chọn hình thức luyện tập</h2>
-            </div>
-          </div>
-          <div
-            className="rhythm-activity-selector"
-            role="group"
-            aria-label="Hình thức luyện tập"
-          >
-            <button
-              type="button"
-              className="rhythm-activity-card"
-              aria-pressed={screen === "setup"}
-              data-activity-choice="tap"
-              onClick={selectTap}
-            >
-              <Waves size={20} aria-hidden="true" />
-              <strong>Tap Rhythm</strong>
-              <span>Luyện gõ tiết tấu theo ký âm.</span>
-            </button>
-            <button
-              type="button"
-              className="rhythm-activity-card"
-              aria-pressed={screen === "quiz"}
-              data-activity-choice="quiz"
-              onClick={selectQuiz}
-            >
-              <BookOpen size={20} aria-hidden="true" />
-              <strong>Rhythm Quiz</strong>
-              <span>Trắc nghiệm kiến thức nhịp điệu.</span>
-            </button>
-          </div>
-        </section>
+          <ActivityTabs label="Hình thức luyện tập"
+            value={screen === "setup" ? "tap" : screen === "quiz" ? "quiz" : null}
+            options={[
+              { value: "tap", name: "Gõ tiết tấu", hint: "Gõ theo khuông nhạc và metronome", Icon: Waves },
+              { value: "quiz", name: "Trắc nghiệm tiết tấu", hint: "Nhìn khuông nhạc và chọn đáp án", Icon: BookOpen },
+            ]}
+            onChange={choice => (choice === "tap" ? selectTap() : selectQuiz())} />
+        </div>
 
         {screen === "chooser" && <aside className="module-introduction">
           <h2>Đọc tiết tấu, <em>gõ đúng nhịp.</em></h2>
-          <p>Trong Tap Rhythm, hãy theo tiếng metronome và chạm vào lúc mỗi nốt bắt đầu. Sau lượt luyện, xem những chỗ mình gõ sớm, muộn hoặc bỏ sót.</p>
-          <p>Muốn tập đọc trước khi gõ? Chọn Rhythm Quiz để quan sát khuông nhạc và trả lời câu hỏi về nhịp và trường độ.</p>
+          <p>Ở phần Gõ, hãy theo tiếng metronome và chạm vào lúc mỗi nốt bắt đầu. Sau lượt luyện, xem những chỗ mình gõ sớm, muộn hoặc bỏ sót.</p>
+          <p>Muốn tập đọc trước khi gõ? Chọn Trắc nghiệm để quan sát khuông nhạc và trả lời câu hỏi về nhịp và trường độ.</p>
         </aside>}
 
         <section
@@ -1059,12 +1043,8 @@ export default function RhythmTrainingPage() {
         >
           <div className="rhythm-screen-heading">
             <div className="rhythm-setup-heading-copy">
-              <span className="module-kicker">MÀN HÌNH 1 · THIẾT LẬP</span>
-              <h2 id="rhythm-setup-title">Thiết lập Tap Rhythm</h2>
+                            <h2 id="rhythm-setup-title">Gõ tiết tấu</h2>
               <p>{tapMode==="graded"?"Chọn Level để thi theo điều kiện cố định.":"Chọn cấp độ, nhịp, nội dung luyện, số ô nhịp và tempo."}</p>
-              <span className="rhythm-note">
-                Level 1–6
-              </span>
             </div>
           </div>
 
@@ -1190,7 +1170,7 @@ export default function RhythmTrainingPage() {
             </button>
             )}
             <StartButton actions={{ scored: tapMode === "graded", start: () => void openExercise(tapMode),
-              startDisabled: locked || (tapMode === "practice" && !tempoInputValid) || getTapSections(track).length === 0 }}>Chơi thử</StartButton>
+              startDisabled: locked || (tapMode === "practice" && !tempoInputValid) || getTapSections(track).length === 0 }} />
           </div>
           {previewError && (
             <p className="rhythm-error" role="alert">
@@ -1205,10 +1185,10 @@ export default function RhythmTrainingPage() {
         </section>
 
         <section
-          className="rhythm-screen rhythm-quiz-screen"
+          className="rhythm-quiz-screen"
           data-testid="screen-quiz"
           data-screen="quiz"
-          aria-label="Rhythm Quiz"
+          aria-label="Trắc nghiệm tiết tấu"
           hidden={screen !== "quiz"}
         >
           <RhythmQuizScreen
@@ -1228,21 +1208,11 @@ export default function RhythmTrainingPage() {
           <ModeStatus mode={view.selectedMode === "graded" ? "scored" : "practice"} preview={!view.exercise || !tapTickets.current.has(view.exercise)} />
           <div className="rhythm-screen-heading">
             <div>
-              <span className="module-kicker">MÀN HÌNH 2 · THỰC HÀNH</span>
+              <span className="module-kicker">GÕ TIẾT TẤU</span>
               <h2 id="rhythm-practice-title">
                 {hasExercise ? "Bài tập tiết tấu" : "Đang mở bài tập"}
               </h2>
             </div>
-            {hasExercise && (
-              <button
-                type="button"
-                className="training-secondary"
-                onClick={() => transitionTo("setup")}
-                disabled={locked}
-              >
-                Về thiết lập
-              </button>
-            )}
           </div>
 
           {view.phase === "preparing" && (
@@ -1274,7 +1244,7 @@ export default function RhythmTrainingPage() {
               <Headphones size={22} />
               <h3>Chuẩn bị trước khi chạm</h3>
               <p>
-                Chọn Chơi thử để luyện không ghi điểm, hoặc Chấm điểm để thực
+                Chọn Luyện tập để luyện không ghi điểm, hoặc Chấm điểm để thực
                 hiện một lượt được chấm theo chính sách hiện hành.
               </p>
             </div>
@@ -1283,7 +1253,7 @@ export default function RhythmTrainingPage() {
           {view.exercise && (
             <section
               className="rhythm-workspace-shell"
-              aria-label="Bài tập Tap Rhythm"
+              aria-label="Bài gõ tiết tấu"
               data-exercise-id={view.exercise.id}
               data-track={view.exercise.track}
               data-section={view.exercise.section}
@@ -1300,7 +1270,7 @@ export default function RhythmTrainingPage() {
                 <ExerciseMetadata view={view} />
                 <span className="rhythm-mode-badge" aria-disabled="true">
                   Chế độ:{" "}
-                  {view.selectedMode === "practice" ? "Chơi thử" : "Chấm điểm"}
+                  {view.selectedMode === "practice" ? "Luyện tập" : "Chấm điểm"}
                 </span>
                 {view.previousCompletedResult && (
                   <details
@@ -1525,7 +1495,7 @@ export default function RhythmTrainingPage() {
                 aria-labelledby="rhythm-staff-tap-zone-title"
               >
                 <h3 id="rhythm-staff-tap-zone-title" className="rhythm-zone-title">
-                  3 · STAFF AND TAP
+                  KHUÔNG NHẠC VÀ VÙNG CHẠM
                 </h3>
                 {active ? (
                   <TapResultNotation
@@ -1765,12 +1735,12 @@ export default function RhythmTrainingPage() {
                   <span className="rhythm-mode-badge" aria-disabled="true">
                     Chế độ:{" "}
                     {view.selectedMode === "practice"
-                      ? "Chơi thử"
+                      ? "Luyện tập"
                       : "Chấm điểm"}
                   </span>
                 </div>
               </div>
-                {selectedVerification?.pending && <p role="status">Đang xác minh XP Tap Rhythm…</p>}
+                {selectedVerification?.pending && <p role="status">Đang xác minh XP gõ tiết tấu…</p>}
               {selectedVerification?.error && <p role="alert">{selectedVerification.error} <button type="button"
                 onClick={() => void submitTap(selectedReceipt, selectedVerification.submission, null)}>Thử lưu lại</button></p>}
               {selectedReceipt.mode === "practice" ? <XPResultView /> : selectedVerification?.value ? (
