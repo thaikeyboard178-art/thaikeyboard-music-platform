@@ -236,5 +236,6 @@
   margin-bottom: 8px;
 }
 .reference-dialog-heading h2 { margin: 0; font-size: 1.3rem; }
-/* The answers must not be one tap away during a Scored exam. */
-.training-module:has(.learning-exam) .reference-open { display: none; }
+/* The answers must not be one tap away during a Scored exam.
+   Must outrank the shared button rule in training-module.css, whatever loads last. */
+.training-app.training-module:has(.learning-exam) .reference-open { display: none; }
