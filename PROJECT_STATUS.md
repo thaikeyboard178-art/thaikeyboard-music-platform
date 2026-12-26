@@ -380,3 +380,4 @@ GitHub `main` trước hợp nhất ở `591995a9dc326d18ee76f64f6af11b9e5e24747
 - R22C · 23/12/2026 · 227ddbb, Sites staging V29 f7a4ed0. Chromium và WebKit 24/24 mỗi bên, D1 đối chiếu đạt trong phạm vi snapshot. Chờ nghiệm thu trên iPhone và tài khoản thật.
 - R24 · 23/12/2026 · Học viên sửa nốt trong Personal Style (Mức 1), server kiểm cấu trúc so với revision cha. Chromium 22/22, Vitest Module 5 777, toàn bộ 2.374. Chưa chạy WebKit, chưa deploy (chờ Codex V30).
 - R24 VERIFY · cb50408 · BLOCKED V30, staging giữ V29. Chromium/WebKit sửa nốt 22/22 mỗi engine, full retry 2374 đạt + 3 bỏ qua. Còn thiếu bằng chứng B/C, xem MT-05V2-R24-VERIFY.md.
+- R24 VERIFY 26/12 · B đạt qua HTTP Miniflare 3, C/D được chấp nhận. V30 chờ JSON Factory mới từ Admin V29, chưa deploy.

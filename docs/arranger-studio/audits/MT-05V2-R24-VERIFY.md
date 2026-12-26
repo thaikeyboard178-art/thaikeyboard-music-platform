@@ -1,6 +1,7 @@
 # MT-05V2-R24-VERIFY — Kiểm chứng sửa nốt Personal Style
 
-**BLOCKED · chưa phát hành V30.** Kiểm tại cb50408b823c184a478211966d81300441593d04 trên mt-05v2-arranger-studio. Kết quả chức năng bên dưới chỉ có giá trị trong môi trường cục bộ. Chưa đủ bằng chứng độc lập cho toàn bộ B và C để kết luận an toàn phát hành.
+**Trạng thái mới nhất · B đạt, C/D được reviewer chấp nhận. V30 chờ backup mới ở bước E.**
+**Lượt 1 · trước quyết định reviewer 26/12.** Kiểm tại cb50408b823c184a478211966d81300441593d04 trên mt-05v2-arranger-studio. Kết quả chức năng bên dưới chỉ có giá trị trong môi trường cục bộ. Chưa đủ bằng chứng độc lập cho toàn bộ B và C để kết luận an toàn phát hành.
 
 ## A · Chạy lại
 
@@ -127,3 +128,136 @@ Bốn track Root đều cho 0/128 với C, Cm và F, nhưng 128/128 với C7. Pn
 - LOW: log EN còn tên hi-hat tiếng Việt, ảnh WebKit VI 667×375 giữ thông báo xuất MIDI tiếng Anh sau đổi ngôn ngữ. Kiểm lại bản dịch và thời điểm tạo thông báo. Ba lỗi Vitest đầu không tái diễn khi chạy riêng toàn bộ suite.
 
 Chưa mở giai đoạn backup, deploy và smoke V30. Không bật ops, không ghi D1/R2 staging, không so D1 trước/sau khi chưa phát hành. Sites get_site metadata trả staging V29 và production V42. git ls-remote main vẫn 8d960db691aee07c9efff226f468ee6bff9ceb9b. Không đọc dữ liệu hay log production. Chỉ commit tài liệu.
+
+## Lượt 2 · 26/12/2026 · Kiểm tra hợp đồng HTTP độc lập
+
+Reviewer chấp nhận C và D. Ba lỗi Vitest ngoài Module 5 khi có Chromium không chặn phát hành. Không sửa ứng dụng hoặc assertion. Mã chạy cb50408, khác 4a6cdda duy nhất tài liệu. Script tạm ngoài Git gọi HTTP tới Worker đã build trên Miniflare 3. Mỗi nhóm dùng bản sao riêng của DB giả lập có chủ A, bản hiện hành r3 và phiếu chờ r1. B bổ sung trong danh sách tài khoản giả lập với role student, không dùng role teacher. Đọc lại head theo tài khoản A sau từng POST. Không gọi API ghi trên dữ liệu thật.
+
+### B1–B3 và B8
+
+/personal/edit viết tắt là personal/edit dưới /api/styles/. Trừ create, delete, các ca dùng update. Mỗi ca thay đổi đúng một thuộc tính của edited so với bản vừa đọc, trừ các ca kiểm tra đường dẫn, action, kích thước và variant. Pitch là sourceMidi, thời lượng durationTicks, tiêu đề title, tempo defaultTempoBpm. Đo giới hạn body bằng JSON hợp lệ có khoảng trắng cuối, không khẳng định document âm nhạc nén có dung lượng 6 MiB.
+
+| Request | Byte | HTTP | Revision |
+|---|---:|---:|---|
+| POST personal/edit · addTrack | 235808 | 422 | 3 → 3 |
+| POST personal/edit · removeTrack | 235465 | 422 | 3 → 3 |
+| POST personal/edit · order | 235643 | 422 | 3 → 3 |
+| POST personal/edit · role | 235642 | 422 | 3 → 3 |
+| POST personal/edit · instrument | 235645 | 422 | 3 → 3 |
+| POST personal/edit · label | 235630 | 422 | 3 → 3 |
+| POST personal/edit · addSection | 235681 | 422 | 3 → 3 |
+| POST personal/edit · removeSection | 235605 | 422 | 3 → 3 |
+| POST personal/edit · bars | 235643 | 422 | 3 → 3 |
+| POST personal/edit · sectionField | 235672 | 422 | 3 → 3 |
+| POST personal/edit · meter | 235643 | 422 | 3 → 3 |
+| POST personal/edit · title | 235648 | 422 | 3 → 3 |
+| POST personal/edit · tempo | 235643 | 422 | 3 → 3 |
+| POST personal/edit · schema | 235643 | 422 | 3 → 3 |
+| POST personal/edit · pitchLow | 235643 | 422 | 3 → 3 |
+| POST personal/edit · pitchHigh | 235644 | 422 | 3 → 3 |
+| POST personal/edit · velLow | 235642 | 422 | 3 → 3 |
+| POST personal/edit · velHigh | 235644 | 422 | 3 → 3 |
+| POST personal/edit · durZero | 235641 | 422 | 3 → 3 |
+| POST personal/edit · durNegative | 235642 | 422 | 3 → 3 |
+| POST personal/edit · negativeTick | 235644 | 422 | 3 → 3 |
+| POST personal/edit · endTick | 235647 | 422 | 3 → 3 |
+| POST personal/edit · count | 1372689 | 422 | 3 → 3 |
+| POST personal/edit · kind | 235641 | 422 | 3 → 3 |
+| POST personal/edit · create | 235643 | 422 | 3 → 3 |
+| POST personal/edit · delete | 235643 | 422 | 3 → 3 |
+| POST personal/edit · variant | 235674 | 422 | 3 → 3 |
+| POST personal · wrongRoute | 235643 | 422 | 3 → 3 |
+| POST personal · 256KiB+1 | 262145 | 413 | 3 → 3 |
+| POST personal/edit · 6MiB-1 | 6291455 | 200 | 3 → 4 |
+| POST personal/edit · 6MiB+1 | 6291457 | 413 | 4 → 4 |
+
+B1 14/14, B2 10/10, B3 6/6, B8 1/1. Không có lần từ chối nào làm tăng head. Xem level-one.ts:21–68, server/personal.ts:180–184,315–316 và api.ts:75 trong style-library.
+
+### B4 · Quyền trên tài khoản thử
+
+| Yêu cầu | HTTP | Head trước → sau |
+|---|---:|---|
+| Khách POST /personal/edit | 401 | 3 → 3 |
+| Học viên B POST /personal/edit | 404 | 3 → 3 |
+| Admin POST /personal/edit | 404 | 3 → 3 |
+| Admin GET trực tiếp Style cá nhân | 404 | 3 → 3 |
+| Admin GET phiếu chờ qua submissions | 200 | 3 → 3 |
+
+Style trong phiếu có revision 1. So JSON style khớp bản r1 lấy bởi chủ sở hữu, không phải r3. Đã có B5 và B7 ở lượt 1.
+
+### B6 · Dọn revision, dung lượng, tần suất
+
+Mỗi lượt lưu đổi velocity, gửi protectedRevisions [2]. Sau 60 lượt, truy vấn SQLite của Miniflare có đúng 50 revision, min 1, max 63. r1 gắn phiếu chưa quyết định và r2 được ghim còn đúng một dòng mỗi bản. r3 không bảo vệ đã được dọn. style_limits ghi 60 lượt trong 5835 ms. Nhóm quota tạo dữ liệu đệm riêng đủ 20.971.519 byte theo phép tính của kho trước POST. Xem server/personal.ts:22–24,169–179,400–405.
+
+| POST personal/edit | Byte | HTTP | Head |
+|---|---:|---:|---|
+| write1 | 235643 | 200 | 3 → 4 |
+| write2 | 235643 | 200 | 4 → 5 |
+| write3 | 235643 | 200 | 5 → 6 |
+| write4 | 235643 | 200 | 6 → 7 |
+| write5 | 235643 | 200 | 7 → 8 |
+| write6 | 235643 | 200 | 8 → 9 |
+| write7 | 235643 | 200 | 9 → 10 |
+| write8 | 235645 | 200 | 10 → 11 |
+| write9 | 235645 | 200 | 11 → 12 |
+| write10 | 235645 | 200 | 12 → 13 |
+| write11 | 235645 | 200 | 13 → 14 |
+| write12 | 235645 | 200 | 14 → 15 |
+| write13 | 235645 | 200 | 15 → 16 |
+| write14 | 235645 | 200 | 16 → 17 |
+| write15 | 235645 | 200 | 17 → 18 |
+| write16 | 235645 | 200 | 18 → 19 |
+| write17 | 235645 | 200 | 19 → 20 |
+| write18 | 235645 | 200 | 20 → 21 |
+| write19 | 235645 | 200 | 21 → 22 |
+| write20 | 235645 | 200 | 22 → 23 |
+| write21 | 235645 | 200 | 23 → 24 |
+| write22 | 235645 | 200 | 24 → 25 |
+| write23 | 235645 | 200 | 25 → 26 |
+| write24 | 235645 | 200 | 26 → 27 |
+| write25 | 235645 | 200 | 27 → 28 |
+| write26 | 235645 | 200 | 28 → 29 |
+| write27 | 235645 | 200 | 29 → 30 |
+| write28 | 235645 | 200 | 30 → 31 |
+| write29 | 235645 | 200 | 31 → 32 |
+| write30 | 235645 | 200 | 32 → 33 |
+| write31 | 235645 | 200 | 33 → 34 |
+| write32 | 235645 | 200 | 34 → 35 |
+| write33 | 235645 | 200 | 35 → 36 |
+| write34 | 235645 | 200 | 36 → 37 |
+| write35 | 235645 | 200 | 37 → 38 |
+| write36 | 235645 | 200 | 38 → 39 |
+| write37 | 235645 | 200 | 39 → 40 |
+| write38 | 235645 | 200 | 40 → 41 |
+| write39 | 235645 | 200 | 41 → 42 |
+| write40 | 235645 | 200 | 42 → 43 |
+| write41 | 235645 | 200 | 43 → 44 |
+| write42 | 235645 | 200 | 44 → 45 |
+| write43 | 235645 | 200 | 45 → 46 |
+| write44 | 235645 | 200 | 46 → 47 |
+| write45 | 235645 | 200 | 47 → 48 |
+| write46 | 235645 | 200 | 48 → 49 |
+| write47 | 235645 | 200 | 49 → 50 |
+| write48 | 235645 | 200 | 50 → 51 |
+| write49 | 235645 | 200 | 51 → 52 |
+| write50 | 235645 | 200 | 52 → 53 |
+| write51 | 235645 | 200 | 53 → 54 |
+| write52 | 235645 | 200 | 54 → 55 |
+| write53 | 235645 | 200 | 55 → 56 |
+| write54 | 235645 | 200 | 56 → 57 |
+| write55 | 235645 | 200 | 57 → 58 |
+| write56 | 235645 | 200 | 58 → 59 |
+| write57 | 235645 | 200 | 59 → 60 |
+| write58 | 235645 | 200 | 60 → 61 |
+| write59 | 235645 | 200 | 61 → 62 |
+| write60 | 235645 | 200 | 62 → 63 |
+| write61 | 235645 | 429 | 63 → 63 |
+| quota | 235643 | 413 | 3 → 3 |
+
+### E · Tạm dừng trước khi phát hành
+
+Không phát hiện BLOCKER ứng dụng ở B. Git diff 227ddbb..cb50408 cho worker, db và drizzle rỗng. Không bật ops. Bản Factory gần nhất trong workspace là bản V29 ngày 23/12 lúc 05:45:46.773Z. Kiểm lại bằng restoreBackup trên SQLite trống đã migrate, digest và hash hợp lệ, 0 vấn đề. Không dùng bản cũ thay bản xuất mới cho V30.
+
+Đọc sơ bộ 18 bảng staging. Factory meta 1, categories 9, styles 4, revisions 6, soundRefs 33, audit 28. Các bảng còn lại admin_audit 1, data_updates 1, leaderboard_cache 1, member_profiles 2, practice_sessions 1, scored_sessions 0, style_guard 0, style_limits 0, style_personal 6, style_stars 0, style_submissions 1, style_versions 8. Sites cắt dữ liệu dài ở style_revisions, style_versions và practice_sessions.details. Cần lưu ý giới hạn mới của practice_sessions khi đối chiếu. Không coi các hàng hiển thị là backup toàn D1.
+
+Trình duyệt không được cấp quyền mở trang xác thực Admin. Chờ chủ dự án gửi bản Factory mới, sau đó kiểm lại ngoại lệ audit, snapshot, deploy, smoke và đối chiếu D1. Chưa chạy smoke V30. Production V42, main 8d960db.
