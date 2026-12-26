@@ -1,6 +1,6 @@
 # MT-05V2-R24-VERIFY — Kiểm chứng sửa nốt Personal Style
 
-**Trạng thái mới nhất · B đạt, C/D được reviewer chấp nhận. V30 chờ backup mới ở bước E.**
+**V30 đã triển khai thành công. B đạt, C/D được reviewer chấp nhận. Còn thiếu smoke có đăng nhập thật trên V30.**
 **Lượt 1 · trước quyết định reviewer 26/12.** Kiểm tại cb50408b823c184a478211966d81300441593d04 trên mt-05v2-arranger-studio. Kết quả chức năng bên dưới chỉ có giá trị trong môi trường cục bộ. Chưa đủ bằng chứng độc lập cho toàn bộ B và C để kết luận an toàn phát hành.
 
 ## A · Chạy lại
@@ -261,3 +261,37 @@ Không phát hiện BLOCKER ứng dụng ở B. Git diff 227ddbb..cb50408 cho wo
 Đọc sơ bộ 18 bảng staging. Factory meta 1, categories 9, styles 4, revisions 6, soundRefs 33, audit 28. Các bảng còn lại admin_audit 1, data_updates 1, leaderboard_cache 1, member_profiles 2, practice_sessions 1, scored_sessions 0, style_guard 0, style_limits 0, style_personal 6, style_stars 0, style_submissions 1, style_versions 8. Sites cắt dữ liệu dài ở style_revisions, style_versions và practice_sessions.details. Cần lưu ý giới hạn mới của practice_sessions khi đối chiếu. Không coi các hàng hiển thị là backup toàn D1.
 
 Trình duyệt không được cấp quyền mở trang xác thực Admin. Chờ chủ dự án gửi bản Factory mới, sau đó kiểm lại ngoại lệ audit, snapshot, deploy, smoke và đối chiếu D1. Chưa chạy smoke V30. Production V42, main 8d960db.
+
+## E · Phát hành staging V30 ngày 26/12/2026
+
+Đã thay thế trạng thái chờ backup ở trên. Factory v1 xuất lúc 16:45:10.581Z, SHA-256 tệp 1491484ffd90d0d357849a91cd2c14d95f4612d8b493a72532f19d141da866f8. restoreBackup vào SQLite trống đã migrate, xác minh digest, hash revision và integrity, 0 lỗi. Khớp 6 bảng Factory theo dữ liệu Sites đọc được. Có đúng 29 audit trong JSON và 1 dòng backup.export success bổ sung do Admin, trùng mili giây. Snapshot tạm ngoài Git, quyền riêng, gồm 12 bảng còn lại và dòng audit bổ sung.
+
+| Bảng | Trước | Sau |
+|---|---:|---:|
+| admin_audit | 1 | 1 |
+| data_updates | 1 | 1 |
+| leaderboard_cache | 1 | 1 |
+| member_profiles | 2 | 2 |
+| practice_sessions | 1 | 1 |
+| scored_sessions | 0 | 0 |
+| style_audit | 30 | 30 |
+| style_catalog_meta | 1 | 1 |
+| style_categories | 9 | 9 |
+| style_guard | 0 | 0 |
+| style_limits | 0 | 0 |
+| style_personal | 6 | 6 |
+| style_revisions | 6 | 6 |
+| style_sound_refs | 33 | 33 |
+| style_stars | 0 | 0 |
+| style_submissions | 1 | 1 |
+| style_versions | 8 | 8 |
+| styles | 4 | 4 |
+
+Đối chiếu trước/sau ngay khi deploy xong cho kết quả bằng nhau trên toàn bộ dữ liệu trả về, gồm 4 bảng R20 ngoài style_versions. Sites cắt style_versions.payload (8 dòng), practice_sessions.details (1) và style_revisions.document_gzip_b64 (6). Không xác nhận từng byte phần bị cắt. Factory có bản đầy đủ qua JSON. Đây không phải bản khôi phục toàn D1. OPS_BACKUP_ENABLED không bật.
+
+- GitHub cb50408, checkpoint tài liệu a8c18e0. Repo riêng Sites staging fast-forward f7a4ed0 → e7288f762ba88499955a2529b5dc4f25f5609db0. Cây client trùng GitHub cb50408. Giữ hosting.json staging, DB và ARRANGER_ASSETS. Không đổi migration hoặc Worker nguồn.
+- pnpm build:sites và pnpm test:sites exit 0 trên staging checkout, 5/5. Lần đóng gói đầu thiếu tiền tố dist/ nên Sites từ chối trước khi lưu phiên bản. Đóng gói đúng dist/server/index.js và manifest, không sửa ứng dụng.
+- Deployment appgdep_6b2ff0e2be6c81918cfb61b9cc2e20d7 succeeded. Metadata xác nhận V30 và SHA khớp. https://thaikeyboard-module5-staging.glassypigeon4.chatgpt.site/arranger-studio
+- Live khách GET /arranger-studio, /admin/styles, /api/styles/personal, /api/styles/submissions đều 401. Với cổng kiểm thử Sites có sẵn, trang Studio trả 200, index-CtP1GJ30.js và ArrangerStudioPage-9NgYUQc7.js trả 200. Có menu-view-simple, personal-edit-switch, edit-as-mine, personal-edit-save, personal-edit-pending.
+- Smoke đăng nhập thật còn thiếu. Phiên tự động bị chặn tại cổng xác thực, không dùng tài khoản thật để chuyển Simple/Studio, sửa, lưu, gửi duyệt hay mở Admin. Chỉ có bằng chứng tương tác cục bộ cho các luồng này. Không ghi dữ liệu thử vào D1 staging.
+- Production V42 qua metadata, GitHub main 8d960db không đổi. Không merge, không thay R2 hoặc phân quyền.
