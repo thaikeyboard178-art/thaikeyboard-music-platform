@@ -5,12 +5,13 @@ import { sectionLabels } from "../style-library/document";
 import { addTrack, copySectionPattern, duplicateTrack, removeTrack, renameTrack, subdivisions, trackKind, type SubdivisionId } from "./edit";
 import type { EditApi, InstrumentOption } from "./edit-context";
 import { drumName } from "./drum-names";
+import { localize, plainWords, type Words } from "./words";
 import { sectionOrderForView } from "./model";
 import type { EditValidation } from "./validate";
 
 export interface EditBarProps {
   readonly api: EditApi;
-  readonly tr?: (text: string) => string;
+  readonly tr?: Words;
   readonly tool: "select" | "draw";
   readonly onTool: (tool: "select" | "draw") => void;
   readonly snap: SubdivisionId | "off";
@@ -37,7 +38,7 @@ export interface EditBarProps {
 
 export function EditBar(props: EditBarProps) {
   const { api } = props;
-  const tr = props.tr ?? ((text: string) => text);
+  const tr = props.tr ?? plainWords;
   const [confirmReset, setConfirmReset] = useState(false);
   const [from, setFrom] = useState(1);
   const [to, setTo] = useState(2);
@@ -63,7 +64,7 @@ export function EditBar(props: EditBarProps) {
       <button type="button" onClick={props.onDuplicate} disabled={none} aria-label={tr("Nhân đôi nốt")}>Duplicate</button>
       <button type="button" onClick={props.onDelete} disabled={none} aria-label={tr("Xóa nốt")}>{tr("Xóa")}</button></div>
     {props.drumChoices && <div className="vse-eg"><label>{tr("Thêm tiếng")} <select aria-label={tr("Thêm tiếng trống vào track")} value={lane} onChange={event => setLane(event.target.value)}>
-      <option value="">{tr("Chọn tiếng…")}</option>{props.drumChoices.map(hit => <option key={hit} value={hit}>{drumName(hit)}</option>)}</select></label>
+      <option value="">{tr("Chọn tiếng…")}</option>{props.drumChoices.map(hit => <option key={hit} value={hit}>{localize(tr, drumName(hit))}</option>)}</select></label>
       <button type="button" disabled={!lane} onClick={() => { props.onAddLane(lane); setLane(""); }}>＋ {tr("Hàng")}</button></div>}
     {props.barCopy && props.barCopy.bars > 1 && <div className="vse-eg" role="group" aria-label={tr("Sao chép nhóm tiết tấu")}>{tr("Ô")} <select aria-label={tr("Ô nguồn")} value={from} onChange={event => setFrom(Number(event.target.value))}>
       {Array.from({ length: props.barCopy.bars }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select> → <select aria-label={tr("Ô đích")} value={to} onChange={event => setTo(Number(event.target.value))}>
@@ -77,10 +78,10 @@ export function EditBar(props: EditBarProps) {
       <span className={`vse-dirty${api.dirty ? " on" : ""}`} data-testid="vse-dirty">{api.dirty ? tr("Đã sửa · chưa lưu") : tr("Chưa sửa")}</span>
     </div>
     {(props.message || props.validation) && <div className="vse-messages" role="status" data-testid="vse-messages">
-      {props.message && <p className="vse-msg">{props.message}</p>}
+      {props.message && <p className="vse-msg">{localize(tr, props.message)}</p>}
       {props.validation && (props.validation.errors.length === 0
-        ? <p className="vse-msg ok" data-testid="vse-valid">Hợp lệ: Style dựng được trên mọi section có nốt.{props.validation.warnings.length ? ` (${props.validation.warnings.join(" ")})` : ""}</p>
-        : <ul className="vse-msg bad" data-testid="vse-invalid">{props.validation.errors.map(item => <li key={item}>{item}</li>)}</ul>)}</div>}
+        ? <p className="vse-msg ok" data-testid="vse-valid">{tr("Hợp lệ: Style dựng được trên mọi section có nốt.")}{props.validation.warnings.length ? ` (${props.validation.warnings.map(item => localize(tr, item)).join(" ")})` : ""}</p>
+        : <ul className="vse-msg bad" data-testid="vse-invalid">{props.validation.errors.map(item => <li key={item}>{localize(tr, item)}</li>)}</ul>)}</div>}
   </div>;
 }
 

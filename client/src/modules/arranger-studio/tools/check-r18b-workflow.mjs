@@ -459,22 +459,22 @@ try {
   // Loop Length 4/8/12/16 never silently deletes data
   const textBefore = await quickValue();
   for (const bars of [4, 12, 16, 8]) {
-    await P.getByTestId(`loop-length-${bars}`).click();
+    await P.getByTestId("loop-length-select").selectOption(String(bars));
     await waitSongBars(P, bars);
   }
   assert.equal(await quickValue(), textBefore, "chords are untouched after 4 → 12 → 16 → 8 bars");
-  await P.getByTestId("loop-length-4").click();
+  await P.getByTestId("loop-length-select").selectOption("4");
   await P.waitForTimeout(300);
   const four = await blockNames();
   await P.getByTestId("add-fill-a").click();
   assert.deepEqual(await blockNames(), four);
   assert(await P.getByLabel(/4 bars is too short/).isVisible());
   assert.equal(String(await songBars(P)), "4");
-  await P.getByTestId("loop-length-16").click();
+  await P.getByTestId("loop-length-select").selectOption("16");
   await P.waitForTimeout(300);
   const sixteen = await blockNames();
   assert(four.length >= 1 && sixteen.length >= four.length, `structure is fitted, not deleted: 4 bars ${four} · 16 bars ${sixteen}`);
-  await P.getByTestId("loop-length-8").click();
+  await P.getByTestId("loop-length-select").selectOption("8");
   await P.waitForTimeout(300);
   check("Loop Length 4 / 8 / 12 / 16: the Timeline follows and the chord loop is unchanged afterwards", `4: ${four.join(",")} · 16: ${sixteen.join(",")}`);
 
@@ -502,7 +502,7 @@ try {
   const barsBox = P.getByTestId("section-bars");
   if (await barsBox.count()) { await barsBox.fill("2"); }
   await P.keyboard.press("Escape");
-  await P.getByTestId("loop-length-8").click();
+  await P.getByTestId("loop-length-select").selectOption("8");
   await blocks().nth(1).click();
   await P.getByTestId("section-duplicate").click().catch(() => undefined);
   await P.keyboard.press("Escape");

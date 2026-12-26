@@ -164,3 +164,14 @@
 .vse-tp-add, .vse-tp-copy { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .vse-trackpanel .hint { color: #8d94a1; font-size: 11px; margin: 6px 0 0; }
 @media (max-width: 800px) { .vse-trackpanel { grid-template-columns: minmax(0, 1fr); } .vse-eg-end { margin-left: 0; } }
+
+/* MT-05V2.R24B · chord-dependent tracks: condition label, "silent for this chord" icon, octave-fold bands, one-time notice. */
+.vse-casm { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 10px; color: var(--mute); }
+.vse-casm-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vse-silent { display: inline-flex; flex: none; opacity: .65; color: var(--mute); }
+.vse-casm.silent .vse-casm-label { opacity: .7; }
+.vse-trackbar .vse-casm { display: inline-flex; margin-left: 4px; }
+.vse-casm-line { margin: 0; padding: 3px 10px; border-bottom: 1px solid var(--line); background: var(--bg2); }
+.vse-casm-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 5px 10px; background: #1f2a33; color: #bfe0f5; border-bottom: 1px solid var(--line); }
+.vse-casm-notice button { flex: none; padding: 0 7px; }
+.vse-fold { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(135deg, rgba(0, 0, 0, .38) 0 6px, rgba(0, 0, 0, .22) 6px 12px); pointer-events: auto; }

@@ -11,7 +11,10 @@ import type { Arrangement } from "../arrangement";
 import type { StudioSectionType } from "../model";
 import type { Playback } from "../style-library/document";
 import { ArrangementView, arrangementLayout } from "./ArrangementView";
-import { WordsContext } from "./words";
+import { WordsContext, localize, plainWords, type Words } from "./words";
+import { CasmContext, CasmBadge, type CasmUi } from "./casm-ui";
+import { foldZones, sectionTrackRules, trackCasm } from "./casm-info";
+import { parseChord, type Chord } from "../chords";
 import { clamp, labelWidth, modeLabel, positionLabel, trackColor, zoomRange, type EditorMode, type Layer } from "./layout";
 import { buildStyleView, laneLabel, playheadIn, sectionOrderForView, selectionScope, type EditScope, type Selection, type StyleView } from "./model";
 import { pitchName } from "./drum-names";
@@ -45,7 +48,7 @@ export interface StyleEditorProps {
   /** R24: the host switches editing on and off (the Studio's Edit switch); without it the editor keeps its own toggle. */
   readonly editMode?: boolean;
   /** R24: translates the editor's own words (the Studio passes its dictionary; the Admin keeps Vietnamese). */
-  readonly tr?: (text: string) => string;
+  readonly tr?: Words;
 }
 
 const layers: readonly { id: Layer; label: string; title: string }[] = [
@@ -54,7 +57,7 @@ const layers: readonly { id: Layer; label: string; title: string }[] = [
   { id: "both", label: "Cả hai", title: "Nguồn (viền) chồng lên thực tế (tô màu)" },
 ];
 
-export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange, section: hostSection, focusTrackId, edit, editMode, tr = text => text }: StyleEditorProps) {
+export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentName, playing, busy, onPlaySection, onStop, onScopeChange, section: hostSection, focusTrackId, edit, editMode, tr = plainWords }: StyleEditorProps) {
   // The view is rebuilt from the Engine when the Style, the instruments, the chords or the tempo change; not on every mixer move or player tick.
   const trackSignature = playback.style.tracks.map(track => `${track.id}:${track.instrumentId}:${track.label ?? ""}`).join("|");
   const view: StyleView = useMemo(() => buildStyleView(playback, { chords, tempoBpm }),
@@ -63,7 +66,7 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
   const firstFilled = sectionOrderForView.find(type => !view.sections[type].empty) ?? "main-a";
   const [mode, setMode] = useState<EditorMode>("pattern");
   const [layer, setLayer] = useState<Layer>("both");
-  const [selection, setSelection] = useState<Selection>({ sectionType: firstFilled });
+  const [selection, setSelection] = useState<Selection>({ sectionType: hostSection ?? firstFilled });
   const [zooms, setZooms] = useState<Record<EditorMode, number>>({ pattern: zoomRange.pattern[2], roll: zoomRange.roll[2], arrangement: zoomRange.arrangement[2] });
   const [rowHeight, setRowHeight] = useState(14);
   const [follow, setFollow] = useState(true);
@@ -107,7 +110,17 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
   const counts = Object.values(section.tracks).reduce((sum, item) => ({ source: sum.source + item.source.filter(note => note.loop === 0).length, real: sum.real + item.real.length }), { source: 0, real: 0 });
   const rollTrack = view.tracks.find(track => track.id === trackId);
 
-  const inspector = useInspector(view, selection);
+  // ---- R24B: chord-dependent tracks. The chord is the one under the playhead (when it is in this Section), else the first chord of the Section. -----------------------
+  const chordSymbol = (head && head.type === type ? section.chords.find(span => head.localTick >= span.startTick && head.localTick < span.endTick)?.symbol : undefined) ?? section.chords[0]?.symbol ?? "";
+  const currentChord: Chord | undefined = useMemo(() => { try { return chordSymbol ? parseChord(chordSymbol) : undefined; } catch { return undefined; } }, [chordSymbol]);
+  const casmStyle = edit?.style ?? playback.style;
+  const casmUi: CasmUi = useMemo(() => ({
+    chordSymbol,
+    of: (id, sectionType) => trackCasm(casmStyle, sectionType, id, currentChord),
+    foldOf: (id, sectionType) => foldZones(sectionTrackRules(casmStyle, sectionType, id)[0]),
+  }), [casmStyle, currentChord, chordSymbol]);
+
+  const inspector = useInspector(view, selection, tr);
 
   // ---- R16F: editing -----------------------------------------------------------------------------------------------------------------------------------------
   const [editingOwn, setEditing] = useState(false);
@@ -130,12 +143,32 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
   const eventsOf = (style: StudioStyle) => style.sections[type].events;
 
   /** Every edit goes through here: one Style in, one Style out, validated; a refusal is shown, never swallowed. */
+  const [casmNotice, setCasmNotice] = useState<{ readonly chord: string; readonly example: string }>();
+  const noticed = useRef(new Set<string>());
+  useEffect(() => { setCasmNotice(undefined); }, [type, trackId, chordSymbol]);
+  /** R24B: a note added or moved on a track that stays silent with the current chord: say so once per track and chord (never blocks, never changes data). */
+  const warnSilent = (before: StudioStyle, next: StudioStyle) => {
+    const was = before.sections[type].events, now = next.sections[type].events;
+    if (now.length < was.length) return;
+    const touched = new Set<string>();
+    now.forEach((event, index) => { if (event.kind === "casm-note" && was[index] !== event) touched.add(event.trackId); });
+    for (const id of touched) {
+      const info = trackCasm(next, type, id, currentChord);
+      const key = `${id}|${chordSymbol}`;
+      if (!info.silent || noticed.current.has(key)) continue;
+      noticed.current.add(key);
+      setCasmNotice({ chord: chordSymbol, example: info.example ?? chordSymbol + "7" });
+      return;
+    }
+  };
+
   const run = (change: (style: StudioStyle) => StudioStyle | { style: StudioStyle; indexes?: number[]; note?: string }, after?: (indexes?: number[]) => void) => {
     if (!edit) return;
     try {
       const result = change(edit.style);
       const next = "style" in result ? result.style : result;
       edit.commit(next);
+      warnSilent(edit.style, next);
       setMessage("style" in result && result.note ? result.note : "");
       setValidation(undefined);
       after?.("style" in result ? result.indexes : undefined);
@@ -186,7 +219,7 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
     else if (key === "escape") setSelected(new Set());
   };
 
-  return <WordsContext.Provider value={tr}><section className="vse" data-testid="style-editor" data-mode={mode} data-layer-shown={shownLayer} data-editing={active ? "on" : "off"} aria-label="Style Editor" tabIndex={-1} onKeyDown={onKeyDown}>
+  return <WordsContext.Provider value={tr}><CasmContext.Provider value={casmUi}><section className="vse" data-testid="style-editor" data-mode={mode} data-layer-shown={shownLayer} data-editing={active ? "on" : "off"} aria-label="Style Editor" tabIndex={-1} onKeyDown={onKeyDown}>
     <header className="vse-bar">
       <div className="vse-title"><strong>Style Editor</strong><span className="vse-badge" data-testid="vse-badge">{edit ? (active ? tr("Đang chỉnh sửa pattern nguồn") : tr("Dữ liệu từ Engine")) : tr("Chỉ xem · dữ liệu từ Engine")}</span>
       {edit && editMode === undefined && <button type="button" className={`vse-edittoggle${active ? " on" : ""}`} aria-pressed={active} data-testid="vse-edit-toggle" onClick={() => setEditing(value => !value)}>✎ Chỉnh sửa</button>}</div>
@@ -223,10 +256,13 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
 
     {mode === "roll" && <div className="vse-trackbar" role="group" aria-label={tr("Chọn track")}>
       {view.tracks.map((track, index) => <button key={track.id} type="button" className={track.id === trackId ? "on" : ""} aria-pressed={track.id === trackId} data-roll-track={track.id}
-        onClick={() => select({ sectionType: type, trackId: track.id })}><b style={{ background: trackColor(index) }} aria-hidden="true" />{track.label}</button>)}
+        onClick={() => select({ sectionType: type, trackId: track.id })}><b style={{ background: trackColor(index) }} aria-hidden="true" />{track.label}<CasmBadge trackId={track.id} type={type} iconOnly /></button>)}
     </div>}
 
-    {section.error && <p className="vse-warn" role="alert">Engine không dựng được nốt thực tế của {section.label} với hợp âm hiện tại: {section.error}. Vẫn hiển thị pattern nguồn.</p>}
+    {mode === "roll" && trackId && casmUi.of(trackId, type).words && <p className="vse-casm-line" data-testid="vse-casm-line"><CasmBadge trackId={trackId} type={type} /></p>}
+    {casmNotice && <p className="vse-casm-notice" role="status" data-testid="vse-casm-notice"><span>{tr("Nốt đã thêm nhưng track này không phát với hợp âm {chord}. Đổi hợp âm (vd {example}) trong Chord Track để nghe.", casmNotice)}</span><button type="button" aria-label={tr("Đóng")} onClick={() => setCasmNotice(undefined)}>×</button></p>}
+
+    {section.error && <p className="vse-warn" role="alert">{tr("Engine không dựng được nốt thực tế của {section} với hợp âm hiện tại: {error}. Vẫn hiển thị pattern nguồn.", { section: section.label, error: section.error })}.</p>}
     {section.empty && mode !== "arrangement" && <p className="vse-warn" role="status">{section.label} {tr("chưa có dữ liệu trong Style này.")}</p>}
 
     <div className="vse-scroll" ref={scroller} tabIndex={0} aria-label={`${tr("Vùng dữ liệu")} ${modeLabel[mode]}`} data-testid="vse-scroll">
@@ -240,10 +276,10 @@ export function StyleEditor({ playback, styleId, chords, tempoBpm, instrumentNam
         {head && head.type !== type && mode !== "arrangement" ? ` · ${tr("đang phát")} ${view.sections[head.type].label}` : ""}</p>
       <div className="vse-inspector" data-testid="vse-inspector" aria-live="polite">{inspector ?? <span>{tr("Chọn một nốt để xem dữ liệu nguồn và nốt thực tế sau hợp âm.")}{mode === "roll" && rollTrack ? ` Track: ${rollTrack.label}.` : ""}</span>}</div>
     </footer>
-  </section></WordsContext.Provider>;
+  </section></CasmContext.Provider></WordsContext.Provider>;
 }
 
-function useInspector(view: StyleView, selection: Selection) {
+function useInspector(view: StyleView, selection: Selection, tr: Words) {
   return useMemo(() => {
     if (!selection.noteKey || !selection.trackId) return undefined;
     const data = view.sections[selection.sectionType].tracks[selection.trackId];
@@ -251,14 +287,14 @@ function useInspector(view: StyleView, selection: Selection) {
     const real = data.real.find(note => note.key === selection.noteKey);
     const source = data.source.find(note => note.key === (real?.sourceKey ?? selection.noteKey));
     if (!real && !source) return undefined;
-    const when = (tick: number) => positionLabel(tick, view.barTicks, view.beatTicks, view.stepTicks);
+    const when = (tick: number) => localize(tr, positionLabel(tick, view.barTicks, view.beatTicks, view.stepTicks));
     const realized = source && !real ? data.real.filter(note => note.sourceKey === source.key) : [];
     return <>
       <dl>
-        {source && <><dt>Nguồn (pattern)</dt><dd>{source.label}{source.sourceMidi === undefined ? " · theo hợp âm" : ` · nốt nguồn ${pitchName(source.sourceMidi)}`} · {when(source.tick)} · dài {source.durationTicks} tick · velocity {source.velocity}{source.loop ? " · bản lặp của pattern ngắn" : ""}</dd></>}
-        {real && <><dt>Thực tế (Engine)</dt><dd>{real.kind === "hit" ? laneLabel(real.lane) : `${pitchName(real.midi!)} (MIDI ${real.midi})`}{real.chord ? ` · hợp âm ${real.chord}` : ""} · {when(real.startTick)} · dài {real.endTick - real.startTick} tick · velocity {real.velocity}{real.articulation ? ` · ${real.articulation}` : ""}</dd></>}
-        {realized.length > 0 && <><dt>Thực tế (Engine)</dt><dd>{realized.map(note => note.kind === "hit" ? laneLabel(note.lane) : pitchName(note.midi!)).join(" · ")}{realized[0].chord ? ` · hợp âm ${realized[0].chord}` : ""}</dd></>}
+        {source && <><dt>{tr("Nguồn (pattern)")}</dt><dd>{localize(tr, source.label)}{source.sourceMidi === undefined ? ` · ${tr("theo hợp âm")}` : ` · ${tr("nốt nguồn")} ${pitchName(source.sourceMidi)}`} · {when(source.tick)} · {tr("dài")} {source.durationTicks} tick · velocity {source.velocity}{source.loop ? ` · ${tr("bản lặp của pattern ngắn")}` : ""}</dd></>}
+        {real && <><dt>{tr("Thực tế (Engine)")}</dt><dd>{real.kind === "hit" ? localize(tr, laneLabel(real.lane)) : `${pitchName(real.midi!)} (MIDI ${real.midi})`}{real.chord ? ` · ${tr("hợp âm")} ${real.chord}` : ""} · {when(real.startTick)} · {tr("dài")} {real.endTick - real.startTick} tick · velocity {real.velocity}{real.articulation ? ` · ${real.articulation}` : ""}</dd></>}
+        {realized.length > 0 && <><dt>{tr("Thực tế (Engine)")}</dt><dd>{realized.map(note => note.kind === "hit" ? localize(tr, laneLabel(note.lane)) : pitchName(note.midi!)).join(" · ")}{realized[0].chord ? ` · ${tr("hợp âm")} ${realized[0].chord}` : ""}</dd></>}
       </dl>
     </>;
-  }, [view, selection]);
+  }, [view, selection, tr]);
 }

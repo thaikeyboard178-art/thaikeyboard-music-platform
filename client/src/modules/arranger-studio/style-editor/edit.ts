@@ -53,9 +53,14 @@ export function trackKind(style: StudioStyle, trackId: string): TrackKind {
   return hits >= others ? "drum" : "pitched";
 }
 
-/** The rule a new pitched note on this track should carry: the one the track already uses, else a plain "adapt to the chord" rule. */
-export function ruleForTrack(style: StudioStyle, trackId: string): CasmRule {
-  for (const type of sectionTypes) for (const event of sectionOf(style, type).events) if (event.trackId === trackId && event.kind === "casm-note") return event.rule;
+/**
+ * The rule a new pitched note on this track should carry. R24B: the Engine applies the rule stored on each event of the SECTION it plays, so a new
+ * note first takes the rule the track already uses in the Section being edited; only a Section where the track has no note yet falls back to the
+ * first rule the track uses elsewhere (in Section order), else a plain "adapt to the chord" rule.
+ */
+export function ruleForTrack(style: StudioStyle, trackId: string, preferred?: StudioSectionType): CasmRule {
+  const order = preferred ? [preferred, ...sectionTypes.filter(type => type !== preferred)] : sectionTypes;
+  for (const type of order) for (const event of sectionOf(style, type).events) if (event.trackId === trackId && event.kind === "casm-note") return event.rule;
   return defaultCasmRule();
 }
 
@@ -132,21 +137,21 @@ export interface NewNote {
   readonly hit?: string;
 }
 
-export function newEvent(style: StudioStyle, note: NewNote): PatternEvent {
+export function newEvent(style: StudioStyle, note: NewNote, type?: StudioSectionType): PatternEvent {
   const base = { trackId: note.trackId, tick: Math.round(note.tick), durationTicks: Math.round(note.durationTicks), velocity: clamp(Math.round(note.velocity), 1, 127) };
   if (trackKind(style, note.trackId) === "drum") {
     if (!note.hit) throw new Error("Chọn tiếng trống cho hit mới.");
     return { ...base, kind: "hit", hit: note.hit };
   }
   if (note.midi === undefined) throw new Error("Chọn cao độ cho nốt mới.");
-  return { ...base, kind: "casm-note", sourceMidi: clamp(Math.round(note.midi), 0, 127), rule: ruleForTrack(style, note.trackId) };
+  return { ...base, kind: "casm-note", sourceMidi: clamp(Math.round(note.midi), 0, 127), rule: ruleForTrack(style, note.trackId, type) };
 }
 
 export function addNote(style: StudioStyle, type: StudioSectionType, note: NewNote): { style: StudioStyle; indexes: number[] } {
   const end = patternTicks(style, type, note.trackId);
   const tick = clamp(Math.round(note.tick), 0, end - 1);
   const durationTicks = clamp(Math.round(note.durationTicks), 1, end - tick);
-  return insertEvents(style, type, [newEvent(style, { ...note, tick, durationTicks })]);
+  return insertEvents(style, type, [newEvent(style, { ...note, tick, durationTicks }, type)]);
 }
 
 /** Moves each selected event to the nearest multiple of `gridTicks`. `strength` 1 = fully on the grid, 0.5 = half way. Lengths follow when asked. */

@@ -38,6 +38,18 @@ export const guide: readonly GuideTopic[] = [
       vi: ["Mở **File ▸ Load Style…**. Bấm Preview để nghe thử, rồi bấm Load Style ở Style bạn muốn.",
         "Đổi Style sau này vẫn giữ hợp âm, Section, mixer và bản thu khi nhịp giống nhau."],
     } },
+  { id: "silent-tracks",
+    title: { en: "Why does a track not play?", vi: "Vì sao có track không phát?" },
+    body: {
+      en: ["Some tracks of a Style follow the chord type. A track marked **Plays on 7th chords only** is silent on C, Cm or F and plays on C7. This is how the Style was written: nothing is lost, and the notes stay saved.",
+        "In the Style Editor such a track shows a short label at its head. When the chord you are looking at (the playing chord, else the first chord of the Section) does not make the track play, a muted-speaker icon appears; point at it to see which chords do.",
+        "If you draw or move a note onto a silent track, a small notice says so once. Change the chord in the Chord Track (for example C to C7) to hear it.",
+        "Some tracks also have a note range. Pitches outside it are shown dimmed in the Piano Roll: when played they are moved by whole octaves into the range. The **Actual** layer shows the notes really played."],
+      vi: ["Một số track của Style chỉ phát theo loại hợp âm. Track ghi **Chỉ phát với hợp âm 7** sẽ im với C, Cm hay F và phát với C7. Đó là cách Style được viết: không mất gì, nốt vẫn được lưu.",
+        "Trong Style Editor, track như vậy có nhãn ngắn ở đầu. Khi hợp âm bạn đang xem (hợp âm đang phát, nếu không thì hợp âm đầu của Section) không làm track phát, biểu tượng loa tắt sẽ hiện; rê chuột vào để biết hợp âm nào thì phát.",
+        "Nếu bạn vẽ hoặc dời nốt vào track đang im, một thông báo nhỏ nói rõ, chỉ một lần. Đổi hợp âm trong Chord Track (ví dụ C thành C7) để nghe.",
+        "Một số track còn có vùng nốt riêng. Cao độ ngoài vùng được tô mờ trong Piano Roll: khi phát, nốt được dịch cả quãng tám vào vùng đó. Lớp **Thực tế** cho thấy đúng những nốt được phát."],
+    } },
   { id: "edit-my-style",
     title: { en: "Edit the notes of My Style", vi: "Sửa nốt trong Style của tôi" },
     body: {

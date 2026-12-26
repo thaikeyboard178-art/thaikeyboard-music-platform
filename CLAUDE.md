@@ -23,7 +23,7 @@ Chỉ làm Module 5 (`client/src/modules/arranger-studio/`, `docs/arranger-studi
 - Xem `docs/arranger-studio/MT-05V2-R20B.md`.
 
 ## Nhánh
-Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Không sửa trực tiếp `main`, không merge `main`, không deploy production khi chưa được yêu cầu.
+Mỗi đợt làm trên nhánh riêng `mt-05v2/<task-id>` tách từ bản mới nhất của `mt-05v2-arranger-studio` (bản đã nghiệm thu). Người viết code chỉ push lên nhánh đợt. Codex kiểm chứng và deploy staging từ nhánh đợt. Chỉ sau khi chủ dự án nghiệm thu, Codex mới gộp nhánh đợt vào `mt-05v2-arranger-studio`. Không sửa trực tiếp repo Sites; Sites luôn build từ GitHub. Không merge `main`, không deploy production khi chưa được yêu cầu.
 
 ## Post-Implementation Audit (bắt buộc sau mỗi nhiệm vụ có thay đổi mã nguồn)
 1. Kiểm thử và kiểm toán toàn bộ phạm vi thay đổi (TypeScript, build, test Arranger, Python, full regression, Sites smoke, Chromium khi liên quan). Ghi riêng lượt đầu và retry.
@@ -37,12 +37,13 @@ Phát triển trên `mt-05v2-arranger-studio` (hoặc worktree của nó). Khôn
 ## Tệp đóng gói
 Bundle, ZIP, log và bản nghe phải được tạo ngoài working tree (ví dụ scratchpad). Trước `git add` luôn xem `git status`; không dùng `git add -A` khi có tệp lạ. Không đưa tệp nhị phân lớn vào Git khi chưa được duyệt.
 
-## Kiểm thử baseline (hiện hành, sau R24)
-- **Vitest:** Module 5 = **777 pass + 3 bỏ qua**; toàn bộ = **2.374 pass + 3 bỏ qua**. Python 12. Sites smoke (`pnpm test:sites`) 5. `tsc --noEmit` sạch.
+## Kiểm thử baseline (hiện hành, sau R24B)
+- **Vitest:** Module 5 = **797 pass + 3 bỏ qua**; toàn bộ = **2.394 pass + 3 bỏ qua**. Python 12. Sites smoke (`pnpm test:sites`) 5. `tsc --noEmit` sạch.
 - **Chromium, thuộc baseline** (số bước PASS; mỗi script là một lượt chạy trọn vẹn):
   - Studio / workspace: `check-r07-studio` 30 · `check-r08-integration` 10 · `check-r13-simple` 17 · `check-r17-ui` 14 · `check-r17b-ux` 14 · `check-r17c-defaults` 9 · `check-r17d-ux` 25 · `check-r18b-workflow` 22.
   - R20M–O: `check-r20m-harmony`, `check-r20m1-long`, `check-r20n-ui`, `check-r20n1-transport`, `check-r20o-toolbar` (8 cặp ngôn ngữ và kích thước), `check-r22b-simple` (EN và VI, 667×375 và 1920×1080). R22C: chạy `check-r22c-layout` bằng Chromium rồi WebKit (R22C_WEBKIT=1), mỗi engine 24 ca EN/VI, Simple/Studio, 667–1920 px.
-  - R24: `check-r24-personal-edit` 22 (Chromium; WebKit do Codex chạy với `R22C_WEBKIT=1`). Các script Style Editor Admin (`check-r16d/e/f`) cần Lab dev server cổng 4186.
+  - R24B: `check-r24b` 14 (track im theo hợp âm, ô Độ dài đoạn nhạc, cỡ chữ Transport, thông báo theo ngôn ngữ, quét lẫn ngôn ngữ; Chromium, WebKit do Codex chạy với `R22C_WEBKIT=1`).
+  - R24: `check-r24-personal-edit` 22 (Chromium; WebKit do Codex chạy với `R22C_WEBKIT=1`). Các script Style Editor Admin (`check-r16d/e/f`) và `check-style-manager`, `check-config-restore`, `check-r06-workflow`, `check-style-server`, `check-style-recovery` cần Lab dev server cổng 4186.
   - Thu âm nhiều track (thiết bị MIDI/micro **giả lập**, chưa thử phần cứng): `check-r18-multitrack` **38**, và bản `ARRANGER_TEST_PERSONAL=1` **39**.
   - Lưu trữ R20B: `check-r20b-storage` 5 · `check-r20b-studio` 7.
   - AI / Style Editor: `check-r16-ai` 10 · `check-r16d-editor` 12 · `check-r16e-lab-editor` 11 · `check-r16f-midi-editor` 29.

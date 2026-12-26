@@ -2,7 +2,7 @@ import { Repeat } from "lucide-react";
 import { SnapButton, ToolbarTail, ZoomGroup } from "./ToolbarControls";
 import type { InputProblem } from "./input-help";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { t, useLang } from "./i18n";
+import { getLang, t, useLang } from "./i18n";
 import { keyLabel } from "./key-store";
 import type { MixLevels } from "../sampler";
 import { LevelMeter } from "../style-manager/LevelMeter";
@@ -108,6 +108,19 @@ export interface TrackAreaProps {
 
 const xOf = (tick: number, props: Pick<TrackAreaProps, "barTicks" | "pxPerBar">) => tick / props.barTicks * props.pxPerBar;
 
+/** R24B (owner 25/12): Simple's quick song lengths as ONE select, "Song length: 12 bars" (the name is dropped below 1024 px; the aria-label keeps it). */
+export function SongLengthSelect({ bars, options, onPick }: { readonly bars: number; readonly options: readonly number[]; readonly onPick: (bars: number) => void }) {
+  useLang();
+  const name = t("Song length");
+  const label = (n: number) => getLang() === "vi" ? `${n} ô` : `${n} bars`;
+  return <label className="as-looplen" data-testid="loop-length" data-tip-body={t("Makes the song {n} bars long by lengthening or shortening the Main sections. No Section or chord is removed.", { n: bars })}>
+    <span className="length-label"><Repeat size={14} aria-hidden="true" /><span className="length-name">{name}:</span></span>
+    <select data-testid="loop-length-select" aria-label={name} value={bars} onChange={event => onPick(Number(event.target.value))}>
+      {options.map(n => <option key={n} value={n} data-testid={`loop-length-${n}`}>{label(n)}</option>)}
+    </select>
+  </label>;
+}
+
 export function TrackArea(props: TrackAreaProps) {
   const { pxPerBar, barTicks } = props;
   const scroller = useRef<HTMLDivElement>(null);
@@ -193,11 +206,7 @@ export function TrackArea(props: TrackAreaProps) {
         <button type="button" data-testid="add-midi-track" aria-label={t("＋ MIDI Track")} data-tip="Add MIDI Track" data-tip-body="Adds a track you record with a MIDI keyboard. Its sound starts as Grand Piano; click the sound name to change it." onClick={() => props.onAddTrack("midi")}><span className="wide-track">{t("＋ MIDI Track")}</span><span className="short-track">+ MIDI</span></button>
         <button type="button" data-testid="add-audio-track" aria-label={t("＋ Audio Track")} data-tip="Add Audio Track" data-tip-body="Adds a track you record with a microphone or audio interface." onClick={() => props.onAddTrack("audio")}><span className="wide-track">{t("＋ Audio Track")}</span><span className="short-track">+ Audio</span></button>
       </div>}
-      {props.simple && props.loopLength && <div className="as-looplen" role="group" aria-label={vi?"Độ dài vòng lặp":"Loop length"} data-testid="loop-length">
-        <span className="length-label" data-tip={t("Loop Length")}><Repeat size={14}/><span>{vi?"Độ dài":"Length"}</span></span>
-        {props.loopLength.options.map(bars => <button key={bars} type="button" className="as-seg" aria-pressed={props.loopLength!.bars === bars} data-testid={`loop-length-${bars}`}
-          data-tip={t("{n} bars", { n: bars })} data-tip-body={t("Makes the song {n} bars long by lengthening or shortening the Main sections. No Section or chord is removed.", { n: bars })} onClick={() => props.loopLength!.onPick(bars)}>{bars}</button>)}
-      </div>}
+      {props.simple && props.loopLength && <SongLengthSelect {...props.loopLength} />}
       </div>
       {props.sections}
       {props.simple && <><span className="as-ta-spacer" /><ZoomGroup zoom={props.zoom}/></>}

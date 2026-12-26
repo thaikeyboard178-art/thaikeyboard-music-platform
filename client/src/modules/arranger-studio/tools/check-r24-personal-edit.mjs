@@ -287,8 +287,8 @@ await runStudioCheck(async (P, out) => {
       return [...found];
     });
     console.log("VI-in-EN", tab, JSON.stringify(leaks));
-    // Drum-sound names (Hi-hat đóng …) are instrument names: not translated on purpose (dictionary policy).
-    assert.deepEqual(leaks.filter(text => !/^Hi-hat/.test(text)), [], "Vietnamese left on the English screen (" + tab + ")");
+    // R24B (owner 25/12): drum-sound names are translated too, so nothing is exempt any more.
+    assert.deepEqual(leaks, [], "Vietnamese left on the English screen (" + tab + ")");
   }
   await P.getByTestId("personal-edit-switch").click();
 

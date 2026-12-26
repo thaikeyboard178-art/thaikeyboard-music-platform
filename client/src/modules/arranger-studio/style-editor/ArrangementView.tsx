@@ -7,7 +7,8 @@ import { memo } from "react";
 import { laneLabel, sectionOrderForView, type SectionTrackView, type SectionView, type Selection, type StyleView } from "./model";
 import { labelWidth, trackColor } from "./layout";
 import { Playhead } from "./parts";
-import { useWords } from "./words";
+import { localize, useWords } from "./words";
+import { CasmBadge } from "./casm-ui";
 import type { StudioSectionType } from "../model";
 
 const gap = 12;
@@ -67,7 +68,7 @@ export function ArrangementView({ view, selection, onSelect, onOpenRoll, zoom, p
       const range = ranges.length ? [Math.min(...ranges.map(r => r[0])), Math.max(...ranges.map(r => r[1]))] as const : undefined;
       return <div key={track.id} className={`vse-track${selection.trackId === track.id ? " active" : ""}`} data-vse-track={track.id} data-testid="vse-track-row">
         <div className="vse-label" onClick={() => onSelect({ sectionType: selection.sectionType, trackId: track.id })}>
-          <b style={{ background: color }} aria-hidden="true" /><span><strong>{track.label}</strong><small>{instrumentName(track.instrumentId)}</small></span></div>
+          <b style={{ background: color }} aria-hidden="true" /><span><strong>{track.label}</strong><small>{instrumentName(track.instrumentId)}</small><CasmBadge trackId={track.id} type={selection.sectionType} /></span></div>
         <div className="vse-lanes vse-arr-row" style={{ width: total, height: rowHeight }}>
           {sectionOrderForView.map(type => {
             const section = view.sections[type];
@@ -82,7 +83,7 @@ export function ArrangementView({ view, selection, onSelect, onOpenRoll, zoom, p
                 <Mini data={data} section={section} ppt={ppt} color={color} laneIndex={laneIndex} range={range} />
                 {loops > 1 && Array.from({ length: loops - 1 }, (_, i) => <i key={i} className="vse-loopmark" style={{ left: (i + 1) * data.patternBars * view.barTicks * ppt }} />)}
                 {loops > 1 && <span className="vse-loop-tag">↻ pattern {data.patternBars} {w0("ô nhịp")} × {loops}</span>}
-                {track.kind === "drum" && <span className="vse-clip-lanes">{data.lanes.slice(0, 3).map(laneLabel).join(" · ")}</span>}
+                {track.kind === "drum" && <span className="vse-clip-lanes">{data.lanes.slice(0, 3).map(lane => localize(w0, laneLabel(lane))).join(" · ")}</span>}
               </>}
             </div>;
           })}

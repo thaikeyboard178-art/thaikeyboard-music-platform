@@ -11,8 +11,9 @@ it("advances only a missing Personal revision of the same Style", () => {
 });
 it("keeps translated length group and accessible pressed states", () => {
   const source = (name:string) => readFileSync(new URL(name,import.meta.url),"utf8");
-  expect(source("TrackArea.tsx")).toMatch(/Độ dài vòng lặp.*Loop length/);
-  expect(source("TrackArea.tsx")).toContain("aria-pressed={props.loopLength");
+  // R24B (owner 25/12): the length buttons became one select "Song length" (was: group "Loop length" with pressed buttons).
+  expect(source("TrackArea.tsx")).toContain('t("Song length")');
+  expect(source("TrackArea.tsx")).toContain('data-testid="loop-length-select"');
   expect(source("workstation.tsx").match(/aria-pressed=/g)?.length).toBeGreaterThanOrEqual(3);
   expect(source("TransportBar.tsx")).toMatch(/Không có hợp âm.*No chord/);
 });

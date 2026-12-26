@@ -208,6 +208,9 @@ export function ArrangerStudio({ catalog, projects: projectStore, who, account, 
   const [solo, setSolo] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string>();
   const [notice, setNotice] = useState<{ kind: "ok" | "error" | "info"; text: string }>();
+  // R24B: a notice is a sentence written in the language of that moment; when the language changes it is closed instead of staying in the wrong one.
+  const noticeLang = useRef<string>(lang);
+  useEffect(() => { if (noticeLang.current !== lang) { noticeLang.current = lang; setNotice(undefined); } }, [lang]);
   const [busy, setBusy] = useState("");
   const [audioFormat, setAudioFormat] = useState<AudioFormat>("wav");
   const [mixerByMode, setMixerByMode] = useState(() => ({ simple: storedMixer("simple"), studio: storedMixer("studio") }));

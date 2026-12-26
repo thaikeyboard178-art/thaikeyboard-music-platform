@@ -14,7 +14,9 @@ import { labelWidth, trackColor, type Layer } from "./layout";
 import { gridVars, metricsFor, Playhead, Ruler, velocityAlpha, type Metrics } from "./parts";
 import type { ViewProps } from "./PatternView";
 import type { EditCtx } from "./edit-context";
-import { useWords } from "./words";
+import { localize, useWords } from "./words";
+import { useCasm } from "./casm-ui";
+import { zoneRange } from "./casm-info";
 import { snapTick, type EventPatch } from "./edit";
 
 export interface RollProps extends ViewProps {
@@ -23,12 +25,12 @@ export interface RollProps extends ViewProps {
   readonly edit?: EditCtx;
 }
 
-const short = (note: SourceNote): string => {
-  if (note.kind === "bass") return note.label.replace("Bass · ", "");
-  if (note.kind === "voicing") return note.label.includes("rộng") ? "rộng" : "gần";
-  if (note.kind === "degree") return note.label.replace("Nốt · bậc ", "bậc ");
+const short = (note: SourceNote, w: (text: string) => string): string => {
+  if (note.kind === "bass") return localize(w, note.label.replace("Bass · ", ""));
+  if (note.kind === "voicing") return w(note.label.includes("rộng") ? "rộng" : "gần");
+  if (note.kind === "degree") return localize(w, note.label.replace("Nốt · bậc ", "bậc "));
   if (note.kind === "strum") return note.label.includes("xuống") ? "↓" : "↑";
-  return note.label;
+  return localize(w, note.label);
 };
 
 interface Drag { readonly mode: "move" | "resize"; readonly indexes: ReadonlySet<number>; readonly dTick: number; readonly dRow: number; readonly dDur: number }
@@ -41,6 +43,7 @@ const Notes = memo(function Notes({ data, rowOf, metrics, layer, color, selected
   data: SectionTrackView; rowOf: Rows["rowOf"]; metrics: Metrics; layer: Layer; color: string; selected: string | undefined;
   onSelect: (key: string) => void; rowHeight: number; drum: boolean; edit?: EditCtx; drag?: Drag; onStart: (event: ReactPointerEvent, note: SourceNote, resizable: boolean) => void;
 }) {
+  const w = useWords();
   const showSource = layer !== "real", showReal = layer !== "source";
   const h = rowHeight - 2;
   return <>
@@ -53,7 +56,7 @@ const Notes = memo(function Notes({ data, rowOf, metrics, layer, color, selected
       const dDur = moving && drag.mode === "resize" ? drag.dDur : 0;
       const isSel = edit ? edit.selected.has(note.eventIndex) && note.loop === 0 : selected === note.key;
       return <i key={note.key} className={`vse-note src${note.loop ? " loop" : ""}${isSel ? " sel" : ""}${moving ? " drag" : ""}`} data-event={note.eventIndex} data-loop={note.loop}
-        data-note-info={`Nguồn: ${note.label}${note.sourceMidi === undefined ? "" : ` · ${pitchName(note.sourceMidi)}`} · velocity ${note.velocity}`}
+        data-note-info={`${w("Nguồn")}: ${localize(w, note.label)}${note.sourceMidi === undefined ? "" : ` · ${pitchName(note.sourceMidi)}`} · velocity ${note.velocity}`}
         style={{ left: (note.tick + dTick) * metrics.ppt, top: (row + dRow) * rowHeight + 1, width: Math.max(5, (note.durationTicks + dDur) * metrics.ppt), height: h, borderColor: color, opacity: note.loop ? 0.5 : 1 }}
         onClick={() => onSelect(note.key)} onPointerDown={edit && note.loop === 0 ? event => onStart(event, note, true) : undefined} />;
     })}
@@ -61,7 +64,7 @@ const Notes = memo(function Notes({ data, rowOf, metrics, layer, color, selected
       const row = rowOf({ lane: note.lane, ...(note.midi === undefined ? {} : { midi: note.midi }) });
       if (row === undefined) return null;
       const width = Math.max(5, (note.endTick - note.startTick) * metrics.ppt);
-      return <i key={note.key} className={`vse-note real${selected === note.key ? " sel" : ""}`} data-note-info={`Thực tế: ${note.kind === "hit" ? laneLabel(note.lane) : pitchName(note.midi!)} · velocity ${note.velocity}${note.chord ? ` · hợp âm ${note.chord}` : ""}`}
+      return <i key={note.key} className={`vse-note real${selected === note.key ? " sel" : ""}`} data-note-info={`${w("Thực tế")}: ${note.kind === "hit" ? localize(w, laneLabel(note.lane)) : pitchName(note.midi!)} · velocity ${note.velocity}${note.chord ? ` · ${w("hợp âm")} ${note.chord}` : ""}`}
         style={{ left: note.startTick * metrics.ppt, top: row * rowHeight + 1, width, height: h, background: color, opacity: velocityAlpha(note.velocity) }} onClick={() => onSelect(note.key)}>
         {!drum && width > 30 && rowHeight >= 12 && <small>{pitchName(note.midi!)}</small>}</i>;
     })}
@@ -70,19 +73,21 @@ const Notes = memo(function Notes({ data, rowOf, metrics, layer, color, selected
 
 const Markers = memo(function Markers({ notes, metrics, color, selected, onSelect, edit, drag, onStart }: { notes: readonly SourceNote[]; metrics: Metrics; color: string; selected: string | undefined; onSelect: (key: string) => void;
   edit?: EditCtx; drag?: Drag; onStart: (event: ReactPointerEvent, note: SourceNote, resizable: boolean) => void }) {
+  const w = useWords();
   return <>{notes.map(note => {
     const moving = !!drag && note.loop === 0 && drag.indexes.has(note.eventIndex);
     const dTick = moving && drag.mode === "move" ? drag.dTick : 0;
     const dDur = moving && drag.mode === "resize" ? drag.dDur : 0;
     const isSel = edit ? edit.selected.has(note.eventIndex) && note.loop === 0 : selected === note.key;
-    return <b key={note.key} className={`vse-marker${isSel ? " sel" : ""}${note.loop ? " loop" : ""}`} data-event={note.eventIndex} data-note-info={`Nguồn: ${note.label} · velocity ${note.velocity}`}
+    return <b key={note.key} className={`vse-marker${isSel ? " sel" : ""}${note.loop ? " loop" : ""}`} data-event={note.eventIndex} data-note-info={`${w("Nguồn")}: ${localize(w, note.label)} · velocity ${note.velocity}`}
       style={{ left: (note.tick + dTick) * metrics.ppt, width: Math.max(18, (note.durationTicks + dDur) * metrics.ppt), borderColor: color, color }} onClick={() => onSelect(note.key)}
-      onPointerDown={edit && note.loop === 0 ? event => onStart(event, note, true) : undefined}>{short(note)}</b>;
+      onPointerDown={edit && note.loop === 0 ? event => onStart(event, note, true) : undefined}>{short(note, w)}</b>;
   })}</>;
 });
 
 export function PianoRollView({ view, section, selection, onSelect, layer, zoom, playheadTick, trackId, rowHeight, edit }: RollProps) {
   const w = useWords();
+  const casm = useCasm();
   const metrics = metricsFor(view, section, zoom);
   const index = view.tracks.findIndex(track => track.id === trackId);
   const track = view.tracks[index];
@@ -96,7 +101,7 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
       const base = data.lanes.length ? data.lanes : track.lanes;
       const lanes = [...base, ...extra.filter(lane => !base.includes(lane))];
       const ordered = lanes.length > base.length ? sortLanes(lanes) : lanes;
-      return { count: ordered.length, labels: ordered.map(lane => ({ text: laneLabel(lane), black: false, octave: false })), lanes: ordered, high: 0,
+      return { count: ordered.length, labels: ordered.map(lane => ({ text: localize(w, laneLabel(lane)), black: false, octave: false })), lanes: ordered, high: 0,
         rowOf: note => { const row = ordered.indexOf(note.lane); return row < 0 ? undefined : row; }, valueAt: row => ({ hit: ordered[Math.max(0, Math.min(ordered.length - 1, row))] }) };
     }
     const [lo, hi] = data.pitchRange ?? [60, 72];
@@ -106,7 +111,7 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
     const labels = Array.from({ length: high - low + 1 }, (_, i) => { const midi = high - i; return { text: pitchName(midi), black: isBlackKey(midi), octave: midi % 12 === 0 }; });
     return { count: labels.length, labels, high, rowOf: note => { const midi = note.midi ?? note.sourceMidi; return midi === undefined || midi < low || midi > high ? undefined : high - midi; },
       valueAt: row => ({ midi: high - Math.max(0, Math.min(labels.length - 1, row)) }) };
-  }, [data, track, drum, edit?.extraLanes, trackId]);
+  }, [data, track, drum, edit?.extraLanes, trackId, w]);
 
   const [drag, setDrag] = useState<Drag>();
   const [velDrag, setVelDrag] = useState<VelDrag>();
@@ -187,9 +192,11 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
     lastDuration.current = duration;
     edit.add({ trackId, tick, durationTicks: duration, ...value });
   };
+  /** The lane itself or a fold band over it (R24B) counts as empty space. */
+  const onEmptyLane = (target: EventTarget) => target === lane.current || (target as HTMLElement).classList?.contains("vse-fold");
   /** Empty space: the Draw tool adds a note; the Select tool starts a rubber band. */
   function laneDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!edit || event.button !== 0 || event.target !== event.currentTarget) return;
+    if (!edit || event.button !== 0 || !onEmptyLane(event.target)) return;
     const { x, y } = laneCoords(event);
     edit.setCursor(Math.round(x / metrics.ppt));
     if (edit.tool === "draw") { addAt(x, y); return; }
@@ -242,10 +249,17 @@ export function PianoRollView({ view, section, selection, onSelect, layer, zoom,
     <div className="vse-roll-body">
       <div className="vse-keys" style={{ width: labelWidth }}>{rows.labels.map((row, i) => <div key={i} className={`vse-key${row.black ? " black" : ""}${row.octave ? " octave" : ""}`} style={{ height: rowHeight }}>{drum || row.octave || rowHeight >= 14 ? row.text : ""}</div>)}</div>
       <div className="vse-lane vse-roll-lane" ref={lane} style={{ width: metrics.width, height: rows.count * rowHeight, ["--vse-row" as string]: `${rowHeight}px` }} data-testid="vse-roll-lane"
-        onPointerDown={laneDown} onDoubleClick={edit ? event => { if (event.target !== event.currentTarget) return; const { x, y } = laneCoords(event); addAt(x, y); } : undefined}>
+        onPointerDown={laneDown} onDoubleClick={edit ? event => { if (!onEmptyLane(event.target)) return; const { x, y } = laneCoords(event); addAt(x, y); } : undefined}>
         {!drum && rows.labels.map((row, i) => row.black ? <span key={i} className="vse-blackrow" style={{ top: i * rowHeight, height: rowHeight }} /> : null)}
+        {!drum && casm && casm.foldOf(trackId, section.type).map(zone => {
+          const low = rows.high - rows.count + 1;
+          const from = Math.max(zone.from, low), to = Math.min(zone.to, rows.high);
+          if (from > to) return null;
+          const tip = w("Nốt ở vùng này sẽ được dịch quãng tám vào khoảng {range} khi phát.", { range: zoneRange(zone) });
+          return <div key={zone.from} className="vse-fold" data-testid="vse-fold-zone" data-tip-off={tip} style={{ top: (rows.high - to) * rowHeight, height: (to - from + 1) * rowHeight }} />;
+        })}
         {nothing && <em className="vse-lane-note">{w("Track này không có nốt trong section")} {section.label}.{edit ? " " + w("Bấm đúp hoặc chọn công cụ Vẽ để thêm nốt.") : ""}</em>}
-        {section.error && <em className="vse-lane-note">Engine chưa dựng được nốt thực tế: {section.error}</em>}
+        {section.error && <em className="vse-lane-note">{w("Engine chưa dựng được nốt thực tế: {error}", { error: section.error })}</em>}
         <Notes data={data} rowOf={rows.rowOf} metrics={metrics} layer={layer} color={color} selected={selection.noteKey} onSelect={select} rowHeight={rowHeight} drum={drum} edit={edit} {...(drag ? { drag } : {})} onStart={start} />
         {box && <div className="vse-box" style={{ left: Math.min(box.x0, box.x1), top: Math.min(box.y0, box.y1), width: Math.abs(box.x1 - box.x0), height: Math.abs(box.y1 - box.y0) }} />}
       </div>

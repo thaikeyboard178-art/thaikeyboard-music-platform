@@ -1313,3 +1313,22 @@
 .arranger-studio .as-personal-edit button { min-height: 32px; white-space: normal; }
 .arranger-studio .as-personal-dirty { padding: 4px 10px; border-radius: 6px; font-size: 12px; background: var(--as-surface); color: var(--as-ink); border: 1px solid var(--as-line); }
 .arranger-studio .as-personal-dirty.on { background: var(--as-brand); border-color: var(--as-brand); color: #fff; font-weight: 700; }
+
+/* R24B · Simple "Song length": one select (R22C select standard: no native arrow, Lucide chevron, same size as the other controls). */
+.arranger-studio .as-ta-tools .as-looplen { gap:2px; padding:0 2px; min-height:24px; max-width:100%; }
+.arranger-studio .as-ta-tools .as-looplen .length-label { padding:0 2px 0 5px; font-size:12px; white-space:nowrap; }
+.arranger-studio .as-ta-tools .as-looplen select {
+  min-width:0; border:0; background-color:transparent; color:var(--as-ink); font:inherit; font-size:12px; font-weight:600; height:22px; line-height:22px; padding-left:2px; cursor:pointer;
+}
+.arranger-studio .as-ta-tools .as-looplen select option { color:#111; }
+.arranger-studio .as-ta-tools .as-looplen select:focus-visible { outline:2px solid var(--as-brand); outline-offset:1px; border-radius:4px; }
+@media(max-width:1023px){ .arranger-studio .as-ta-tools .as-looplen .length-name { display:none; } }
+
+/* R24B · Transport values: the select values (Loop, Count-in), the Metronome On/Off and the Tempo number share ONE size, weight and centre line at every width. */
+.arranger-studio .as-transport { --as-val-fs: 12px; }
+@media(max-width:1279px){ .arranger-studio .as-transport { --as-val-fs: 11px; } }
+@media(max-width:1023px){ .arranger-studio .as-transport { --as-val-fs: 10px; } }
+.arranger-studio .as-transport .as-frame .as-tgroup :is(select, button.as-toggle, .as-tempo input) {
+  font-size: var(--as-val-fs); font-weight: 400; line-height: 1.2; font-family: inherit;
+}
+.arranger-studio .as-transport .as-frame .as-tgroup button.as-toggle { display: inline-flex; align-items: center; justify-content: center; }
