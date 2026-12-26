@@ -45,21 +45,25 @@ const examples = [
   {
     meter: { numerator: 2, denominator: 4 },
     groups: [0, 480],
+    tied: false,
     source: [note("dotted", 4, 1), rest("r", 8)],
   },
   {
     meter: { numerator: 3, denominator: 4 },
     groups: [0, 480, 960],
+    tied: false,
     source: [note("half", 2), rest("r", 4)],
   },
   {
     meter: { numerator: 4, denominator: 4 },
     groups: [0, 960],
+    tied: true,
     source: [note("one", 4), note("beat-two-half", 2), rest("r", 4)],
   },
   {
     meter: { numerator: 2, denominator: 2 },
     groups: [0, 960],
+    tied: true,
     source: [note("one", 4), note("half", 2), rest("r", 4)],
   },
 ] as const;
@@ -80,7 +84,9 @@ describe("Tap-only simple-meter grouping and sustained engraving", () => {
       ).toEqual(
         before.soundingSpans.map(span => [span.startTicks, span.endTicks])
       );
-      expect(
+      // One written note stays one note: a tie appears only where it is needed.
+      if (!example.tied) expect(normalized).toEqual(source);
+      else expect(
         after.segments.every(
           segment =>
             !example.groups.some(
@@ -101,7 +107,7 @@ describe("Tap-only simple-meter grouping and sustained engraving", () => {
         { tapGroups: true }
       );
       expect(result.parity.ok).toBe(true);
-      expect(result.svg.outerHTML).toContain("vf-stavetie");
+      expect(result.svg.outerHTML.includes("vf-stavetie")).toBe(example.tied);
       expect(result.projection.canonicalPattern).toEqual(source);
       expect(
         result.geometry[0].noteAnchors

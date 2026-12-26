@@ -43,13 +43,13 @@ const cases = [
     exam: "rhythm-quiz",
     Page: RhythmQuizScreen,
     levels: 6,
-    field: "Chọn cấp độ Quiz",
+    field: "Level",
   },
   {
     exam: "chord-visual",
     Page: ChordRecognitionPage,
-    entry: /Visual Recognition/,
-    role: "tab",
+    entry: /Chord Visual/,
+    role: "button",
     levels: 6,
     field: "Cách hiển thị",
     choice: "Piano",
@@ -57,8 +57,8 @@ const cases = [
   {
     exam: "chord-ear",
     Page: ChordRecognitionPage,
-    entry: /Ear Training/,
-    role: "tab",
+    entry: /Chord Ear/,
+    role: "button",
     levels: 6,
     field: "Cách phát",
     choice: "Hòa thanh",
@@ -66,16 +66,16 @@ const cases = [
   {
     exam: "pitch-visual",
     Page: PitchIntervalPage,
-    entry: /Visual Training/,
+    entry: /Interval Visual/,
     role: "button",
-    levels: 5,
-    field: "Hiển thị",
+    levels: 6,
+    field: "Cách hiển thị",
     choice: "Piano",
   },
   {
     exam: "pitch-ear",
     Page: PitchIntervalPage,
-    entry: /Ear Training/,
+    entry: /Interval Ear/,
     role: "button",
     levels: 6,
     field: "Dạng bài",
@@ -97,7 +97,7 @@ it.each(cases)(
     if ("entry" in item)
       fireEvent.click(screen.getByRole(item.role, { name: item.entry }));
     const levelGroup = screen.getByRole("group", {
-      name: exam === "rhythm-quiz" ? "Chọn cấp độ Quiz" : "Level",
+      name: "Level",
     });
     const last = within(levelGroup).getByRole("button", {
       name: new RegExp(`^Level ${levels}\\b`),
@@ -128,7 +128,7 @@ it.each(cases)(
     fireEvent.click(within(scoredLevels).getByRole("button",{name:/^Level 2\b/}));
     if ("choice" in item && exam!=="note-reading") expect(screen.queryByRole("group",{name:field})).toBeNull();
     fireEvent.click(within(modeGroup).getByRole("button",{name:"Luyện tập"}));
-    const practiceLevels=screen.getByRole("group",{name:exam==="rhythm-quiz"?"Chọn cấp độ Quiz":"Level"});
+    const practiceLevels=screen.getByRole("group",{name:"Level"});
     expect(within(practiceLevels).getByRole("button",{name:new RegExp("^Level "+levels+"\\b")}).getAttribute("aria-pressed")).toBe("true");
     if("choice" in item)expect(within(screen.getByRole("group",{name:field})).getByRole("button",{name:item.choice}).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(modeGroup).getByRole("button",{name:"Chấm điểm"}));
@@ -189,7 +189,7 @@ it.each(cases.filter(item => item.exam.startsWith("chord-") || item.exam.startsW
         fireEvent.click(screen.getByRole(item.role, {name:item.entry}));
         if (!auto) fireEvent.click(screen.getByRole("switch", {name:"Tự động chuyển câu tiếp theo"}));
         fireEvent.click(screen.getByRole("button", {name:"Bắt đầu luyện"}));
-        const answer = view.container.querySelector<HTMLButtonElement>(".chord-answer-grid button")!;
+        const answer = view.container.querySelector<HTMLButtonElement>(".practice-option")!;
         fireEvent.click(answer);
         const next = () => screen.queryByRole("button", {name:"Câu tiếp theo"});
         expect(next()).toBeTruthy();

@@ -113,6 +113,23 @@ export function getTapFocuses(
     : focuses;
 }
 
+/**
+ * One bar is offered only where it leaves room for different exercises. A 3/8
+ * tie, a Level 1 rest study and a Level 3 bar of 2/4 each fit one or two ways.
+ */
+export function getTapBars(
+  track: RhythmTrack,
+  meter: RhythmMeter,
+  focus: RhythmFocus
+): readonly (1 | 2 | 4)[] {
+  const key = meterKey(meter);
+  const oneBarIsAlwaysTheSame =
+    (key === "3/8" && focus === "ties") ||
+    (track === 1 && focus === "rests") ||
+    (track === 3 && key === "2/4");
+  return oneBarIsAlwaysTheSame ? [2, 4] : [1, 2, 4];
+}
+
 export function pulseDescription(meter: RhythmMeter): string {
   const info = deriveMeter(meter);
   const pulse =
@@ -129,7 +146,7 @@ export function groupingDescription(meter: RhythmMeter): string {
   if (meter.denominator === 8 && info.groups.some(size => size > 1))
     return `Nhóm móc đơn ${info.groups.join(" + ")} · không chạm lại ở nốt nối tiếp`;
   if (meterKey(meter) === "3/8")
-    return "Ba phách móc đơn độc lập · không gộp thành một phách phức";
+    return "Ba phách móc đơn độc lập · khi viết nối thành một nhóm 3";
   if (meterKey(meter) === "2/2")
     return "Nhóm 1 + 1: 1 | 2 · mỗi phách là nốt trắng, khác cách đếm 4/4";
   if (meterKey(meter) === "2/4")

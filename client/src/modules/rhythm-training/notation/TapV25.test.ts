@@ -15,7 +15,7 @@ it.each([2, 3, 4] as const)(
       bars: 4,
       seed: "v25-dots",
     });
-    expect(exercise.pattern.measures[0].segments[0].duration.dots).toBe(1);
+    expect(exercise.pattern.measures.some(bar => bar.segments.some(segment => segment.duration.dots === 1))).toBe(true);
     const host = document.createElement("div");
     const output = renderRhythmNotation(host, exercise.pattern, {
       width: 340,

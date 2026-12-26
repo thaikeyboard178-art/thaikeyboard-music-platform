@@ -19,18 +19,18 @@ export function TrainingModuleFrame({ moduleId, title, description, stage, actio
 }) {
   const [guideOpen, setGuideOpen] = React.useState(false);
   const guide = moduleId === "note-reading" ? [
-    "Chọn khóa Sol hoặc Fa, phạm vi nốt và chế độ luyện, rồi bấm Bắt đầu luyện.",
+    "Chọn level, số câu và cách trả lời, rồi bấm Bắt đầu luyện.",
     "Nhìn vị trí nốt trên khuông. Với trắc nghiệm, chọn tên nốt hoặc nhấn phím 1–7. Với piano ảo, chọn đúng phím và quãng tám.",
     "Sau mỗi câu, xem đáp án rồi tiếp tục. Có thể bật tự động chuyển câu trong thiết lập."
   ] : moduleId === "chord-recognition" ? [
-    "Chọn Visual Recognition để đọc hợp âm trên khuông hoặc piano. Chọn Ear Training để nghe hợp âm rồi trả lời.",
+    "Chọn Chord Visual để đọc hợp âm trên khuông hoặc piano. Chọn Chord Ear để nghe hợp âm rồi trả lời.",
     "Chọn level, số câu và cách luyện, sau đó bấm Bắt đầu luyện.",
-    "Mở Tra cứu hợp âm để xem cấu tạo và nghe thử. Bấm lại Visual hoặc Ear để tiếp tục phiên đang luyện."
+    "Bỏ qua câu không bị trừ điểm. Bấm Kết thúc lượt để xem kết quả sớm. Mở Bảng tra cứu hợp âm để xem cấu tạo và nghe thử."
   ] : moduleId === "pitch-interval" ? [
-    "Visual Training: đọc từ trái sang phải trên khuông hoặc so sánh phím A và B. Bắt đầu từ quãng 2 và quãng 3.",
-    "Ear Training: Giai điệu phát lần lượt hai nốt. Hòa thanh phát hai nốt cùng lúc. Level 1 và bài tìm nốt từ âm tham chiếu dùng giai điệu để bạn nghe được thứ tự hai nốt.",
+    "Interval Visual: đọc từ trái sang phải trên khuông hoặc so sánh phím A và B. Level 1 so sánh nốt cao, thấp hay bằng nhau, từ Level 2 gọi tên quãng.",
+    "Interval Ear: Giai điệu phát lần lượt hai nốt. Hòa thanh phát hai nốt cùng lúc. Level 1 và bài tìm nốt từ âm tham chiếu dùng giai điệu để bạn nghe được thứ tự hai nốt.",
     "Cảm âm tương đối dùng khoảng cách giữa hai nốt. Với bài tìm nốt, ứng dụng cho biết tên âm tham chiếu trước khi bạn nghe.",
-    "Trong Absolute Pitch, chọn Perfect Pitch để đoán một nốt piano, hoặc Relative Pitch để nghe La4 làm mẫu rồi đoán nốt tiếp theo. Chọn đáp án để xem phản hồi, bấm Câu tiếp theo hoặc kết thúc phiên để xem kết quả."
+    "Trong Absolute Pitch, chọn Perfect Pitch để đoán một nốt piano, hoặc Relative Pitch để nghe La4 làm mẫu rồi đoán nốt tiếp theo. Chọn đáp án để xem phản hồi, bấm Câu tiếp theo hoặc Kết thúc lượt để xem kết quả."
   ] : null;
   return (
     <div className={["training-app", "training-module", className].filter(Boolean).join(" ")}>

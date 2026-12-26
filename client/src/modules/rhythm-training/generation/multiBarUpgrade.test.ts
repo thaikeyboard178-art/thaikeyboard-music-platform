@@ -229,21 +229,24 @@ describe("independent multibar Tap Rhythm production pipeline", () => {
   ] as const)(
     "generates eligible four-bar Level $track cross-bar ties without moving the rest of the exercise",
     entry => {
-      const exercise = generateTapRhythmExercise({
-        ...entry,
-        bars: 4,
-      });
+      // Level 4 ties may sit inside a bar or over any barline; find one over a barline.
+      const exercise = Array.from({ length: 40 }, (_, index) =>
+        generateTapRhythmExercise({
+          ...entry,
+          seed: index === 0 ? entry.seed : `${entry.seed}-${index}`,
+          bars: 4,
+        })
+      ).find(candidate => crossBarTiePairs(candidate.pattern).length > 0)!;
       const pairs = crossBarTiePairs(exercise.pattern);
       const metrics = patternMetrics(exercise.pattern);
       expect(exercise.pattern.measures).toHaveLength(4);
       expect(metrics.hasTie).toBe(true);
       if (entry.track === 4) expect(metrics.hasFine).toBe(true);
       expect(pairs).toHaveLength(1);
-      expect(pairs[0]).toMatchObject({ fromMeasure: 0, toMeasure: 1 });
-      expect(exercise.pattern.measures[0].segments.at(-1)?.id).toBe(
-        pairs[0].from
-      );
-      expect(exercise.pattern.measures[1].segments[0].id).toBe(pairs[0].to);
+      const { from, to, fromMeasure, toMeasure } = pairs[0];
+      expect(toMeasure).toBe(fromMeasure + 1);
+      expect(exercise.pattern.measures[fromMeasure].segments.at(-1)?.id).toBe(from);
+      expect(exercise.pattern.measures[toMeasure].segments[0].id).toBe(to);
       expect(() =>
         assertLevelConstraints(exercise.pattern, {
           seed: entry.seed,

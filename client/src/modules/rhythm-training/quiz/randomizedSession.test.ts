@@ -125,7 +125,7 @@ describe("randomized Rhythm Quiz runs and session guards", () => {
     expect(correct.totalScore).toBe(10);
   });
 
-  it("skips only the unanswered current question, advances once, clamps at zero, and reports actual deductions", () => {
+  it("skips only the unanswered current question, advances once and costs no points", () => {
     const deck = createQuizRun(1, "skip-guard", 3);
     const start = createRhythmQuizSession(1, deck, 1, 3000);
     const correct = submitRhythmQuizAnswer(
@@ -141,16 +141,13 @@ describe("randomized Rhythm Quiz runs and session guards", () => {
     expect(skipped.questionsAnswered).toBe(1);
     expect(skipped.correctAnswers).toBe(1);
     expect(skipped.incorrectAnswers).toBe(0);
-    expect(skipped.totalScore).toBe(5);
-    expect(skipped.pointsDeducted).toBe(5);
+    expect(skipped.totalScore).toBe(10);
     expect(skipped.currentExercise.id).toBe(deck[2].id);
     const finalSkip = skipRhythmQuizQuestion(skipped, null, 3030);
-    expect(finalSkip.totalScore).toBe(0);
-    expect(finalSkip.pointsDeducted).toBe(10);
+    expect(finalSkip.totalScore).toBe(10);
     expect(finalSkip.skippedQuestionIds).toEqual([deck[1].id, deck[2].id]);
     expect(finalSkip.completedAt).toBe(3030);
     expect(skipRhythmQuizQuestion(finalSkip, null, 3040)).toBe(finalSkip);
-    expect(skipRhythmQuizQuestion(second, deck[2], 3020).pointsDeducted).toBe(5);
   });
 
   it("completes an all-skip run without learner error records, wrong answers or negative score", () => {
@@ -162,7 +159,6 @@ describe("randomized Rhythm Quiz runs and session guards", () => {
     expect(skipped.incorrectAnswers).toBe(0);
     expect(skipped.skippedQuestionIds).toEqual([question.id]);
     expect(skipped.totalScore).toBe(0);
-    expect(skipped.pointsDeducted).toBe(0);
     expect(toTrainingResult(skipped)?.totalQuestions).toBe(0);
   });
 

@@ -96,56 +96,6 @@
 .rhythm-page .rhythm-setup-heading-copy h2 + p {
   margin-top: 5px;
 }
-.rhythm-page .rhythm-activity-selector {
-  margin: 0 0 17px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.rhythm-page .rhythm-activity-card {
-  min-width: 0;
-  min-height: 82px;
-  padding: 12px 14px;
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  gap: 4px 9px;
-  border: 1px solid #d8d8d2;
-  border-radius: 10px;
-  background: #fff;
-  color: #34464c;
-  text-align: left;
-  cursor: pointer;
-}
-.rhythm-page .rhythm-activity-card > svg {
-  grid-row: span 2;
-  color: #7a675e;
-}
-.rhythm-page .rhythm-activity-card strong {
-  font:
-    800 14px/1.25 "Manrope",
-    sans-serif;
-}
-.rhythm-page .rhythm-activity-card span {
-  color: #59676d;
-  font-size: 11px;
-  line-height: 1.4;
-}
-.rhythm-page .rhythm-activity-card:hover {
-  border-color: #df826e;
-  background: #fff9f6;
-}
-.rhythm-page .rhythm-activity-card.is-selected {
-  border-color: var(--rhythm-coral);
-  background: var(--rhythm-coral-wash);
-  color: #953b2e;
-  box-shadow: inset 0 0 0 1px rgb(232 71 45 / 12%);
-}
-.rhythm-page .rhythm-activity-card.is-selected > svg,
-.rhythm-page .rhythm-activity-card.is-selected span {
-  color: #795147;
-}
 .rhythm-page .rhythm-chooser-screen .rhythm-screen-heading {
   margin-bottom: 12px;
 }
@@ -1099,24 +1049,6 @@
   .rhythm-page .rhythm-practice-zone {
     padding: 9px;
   }
-  .rhythm-page .rhythm-activity-selector {
-    gap: 7px;
-  }
-  .rhythm-page .rhythm-activity-card {
-    min-height: 76px;
-    padding: 9px;
-    grid-template-columns: 20px minmax(0, 1fr);
-    gap: 3px 6px;
-  }
-  .rhythm-page .rhythm-activity-card > svg {
-    width: 17px;
-  }
-  .rhythm-page .rhythm-activity-card strong {
-    font-size: 12px;
-  }
-  .rhythm-page .rhythm-activity-card span {
-    font-size: 10px;
-  }
   .rhythm-page .rhythm-tracks {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
@@ -1194,14 +1126,6 @@
   }
   .rhythm-page .rhythm-screen {
     padding: 12px;
-  }
-  .rhythm-page .rhythm-activity-selector {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rhythm-page .rhythm-activity-card {
-    min-height: 68px;
-    grid-template-columns: 24px minmax(0, 1fr);
-    padding: 11px;
   }
   .rhythm-page .rhythm-controls {
     grid-template-columns: minmax(0, 1fr);
@@ -1404,153 +1328,71 @@
 }
 
 
-/* Restored from the approved pre-UAT Metronome snapshot. */
-.rhythm-page .rhythm-metronome-layout {
-  min-width: 0;
-  display: grid;
-  grid-template-areas: "volume center tempo";
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(132px, 0.62fr);
-  align-items: start;
-  gap: 14px;
+/* Practice metronome: one slim bar that stays in view above the staff and tap area. */
+.rhythm-page .rhythm-metronome-zone {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 8px 12px;
+  box-shadow: 0 6px 14px -10px rgb(41 57 63 / 45%);
 }
-.rhythm-page .rhythm-metronome-tempo {
-  grid-area: tempo;
-  min-width: 0;
+.rhythm-page .rhythm-metronome-zone > .rhythm-zone-title,
+.rhythm-page .rhythm-metronome-zone .rhythm-metronome-position {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.rhythm-page .rhythm-metronome-center {
-  grid-area: center;
-  min-width: 0;
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-volume {
-  grid-area: volume;
-  min-width: 0;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-heading {
-  align-items: flex-start;
-  gap: 8px;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-row {
-  grid-template-columns: 42px minmax(0, 1fr) 42px;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-bpm-input-label {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(74px, 110px);
-  align-items: center;
-  gap: 8px;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-count-in-control {
-  justify-content: center;
-  margin: 0 0 8px;
-  gap: 8px;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-status,
-.rhythm-page .rhythm-metronome-center .rhythm-current-round-status {
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-control {
-  width: 100%;
-  margin: 0;
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 42px;
-  align-items: center;
-  gap: 8px 6px;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-control > span {
-  grid-column: 2;
-  grid-row: 1;
-  min-width: 0;
-  font-size: 12px;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-control > input {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  min-width: 0;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-control > output {
-  grid-column: 3;
-  grid-row: 1;
-}
-
-/* Practice Metronome: three balanced panels with a dominant visual center. */
-.rhythm-page .rhythm-metronome-layout {
-  grid-template-areas: "volume center tempo";
-  grid-template-columns: minmax(185px, 0.75fr) minmax(0, 1.5fr) minmax(185px, 0.75fr);
-  align-items: stretch;
-  gap: 12px;
-}
-.rhythm-page .rhythm-metronome-tempo,
-.rhythm-page .rhythm-metronome-center,
-.rhythm-page .rhythm-metronome-volume {
-  min-width: 0;
-  min-height: 320px;
-  padding: 16px 14px;
-  border: 1px solid #e7ddcf;
-  border-radius: 14px;
-  background: #fffefa;
-}
-.rhythm-page .rhythm-metronome-center {
-  padding: 16px 20px;
-  background: #fffdf9;
-}
-.rhythm-page .rhythm-metronome-tempo {
+.rhythm-page .rhythm-metronome-bar {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-heading {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-heading h4,
-.rhythm-page .rhythm-metronome-volume > h4 {
-  margin: 0;
-  color: #33464c;
-  font: 800 16px/1.3 "Manrope", sans-serif;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-value {
+.rhythm-page .rhythm-metronome-zone .rhythm-metronome {
   min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
 }
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-value strong {
-  color: #a43f2d;
-  font: 800 52px/1 "Manrope", sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-value span {
-  color: #6f554b;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-row {
-  width: 100%;
-  min-height: 152px;
-  margin: 9px 0 7px;
-  display: grid;
-  grid-template-columns: 44px 24px 44px;
-  justify-content: center;
-  align-items: center;
-  gap: 12px;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-row input[type="range"],
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-control > input[type="range"] {
-  width: 24px;
-  height: 146px;
-  min-height: 0;
+.rhythm-page .rhythm-metronome-zone .rhythm-metronome-beats {
+  min-height: 34px;
   margin: 0;
-  padding: 0;
-  writing-mode: vertical-lr;
-  direction: rtl;
-  accent-color: #ff583b;
-  touch-action: pan-y;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+}
+/* The beat number sits inside its dot. */
+.rhythm-page .rhythm-metronome-zone .rhythm-metronome-beat {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  gap: 0;
+  color: #33464c;
+  font: 800 13px/1 "Manrope", sans-serif;
+}
+.rhythm-page .rhythm-metronome-zone .rhythm-metronome-beat > * {
+  grid-area: 1 / 1;
+}
+.rhythm-page .rhythm-metronome-zone .rhythm-metronome-beat strong {
+  z-index: 1;
+}
+.rhythm-page .rhythm-metronome-zone .rhythm-metronome-beat .rhythm-metronome-dot {
+  width: 28px;
+  height: 28px;
+  border-width: 2px;
+}
+.rhythm-page .rhythm-metronome-tempo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .rhythm-page .rhythm-metronome-tempo .rhythm-stepper {
   width: 44px;
@@ -1561,283 +1403,139 @@
   background: #fff8f4;
   color: #b84835;
 }
-.rhythm-page .rhythm-metronome-tempo .rhythm-bpm-input-label {
-  width: min(100%, 150px);
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: #687276;
-  font-size: 11px;
-  text-align: left;
-}
-.rhythm-page .rhythm-metronome-tempo .rhythm-bpm-input-label input {
-  width: 100%;
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid #d8d5cc;
-  border-radius: 9px;
-  background: #fff;
-  color: #29393f;
-  font: 700 15px "Manrope", sans-serif;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-tempo > .rhythm-error {
-  margin: 7px 0 0;
-  font-size: 11px;
-  text-align: left;
-}
-.rhythm-page .rhythm-metronome-center {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 9px;
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-count-in-control {
-  width: max-content;
-  max-width: 100%;
-  min-height: 48px;
-  margin: 0 auto 1px;
-  padding: 7px 12px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-  border: 1px solid #e7ddcf;
-  border-radius: 11px;
-  background: #fffefa;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-count-in-control > span {
-  color: #35484e;
-  font: 800 13px/1.2 "Manrope", sans-serif;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-count-in-control select {
-  min-width: 136px;
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid #d5d0c6;
-  border-radius: 8px;
-  background: #fff;
-  color: #29393f;
-  font: 700 13px "DM Sans", sans-serif;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-status {
-  margin: 0;
-  padding: 6px 9px;
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 1.35;
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-current-round-status {
-  margin: 0;
-  color: #5d696d;
-  font-size: 11px;
-  line-height: 1.35;
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome {
-  margin: 1px 0 0;
-  padding: 9px 0 3px;
+.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-value {
+  min-width: 44px;
+  padding: 0;
   border: 0;
   background: transparent;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
 }
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-heading {
-  justify-content: center;
-  gap: 10px;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-heading .rhythm-eyebrow {
-  display: none;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-heading h3 {
-  margin: 0;
-  color: #33464c;
-  font: 800 18px/1.25 "Manrope", sans-serif;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-position {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #fff2ec;
-  color: #874033;
-  font-size: 11px;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-beats {
-  min-height: 100px;
-  margin: 11px 0 2px;
-  flex-wrap: nowrap;
-  gap: clamp(9px, 2vw, 22px);
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-beat {
-  min-width: 38px;
-  gap: 7px;
-  color: #4f5e63;
-  font-size: 13px;
-  font-weight: 800;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-dot {
-  width: 32px;
-  height: 32px;
-  border-width: 2px;
-  box-shadow: none;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-beat.accent-strong .rhythm-metronome-dot {
-  width: 44px;
-  height: 44px;
-  border-color: #ff583b;
-  background: #ffe8df;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-beat.accent-medium .rhythm-metronome-dot {
-  width: 38px;
-  height: 38px;
-  border-color: #b47c19;
-  background: #fff2cf;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-beat.accent-weak .rhythm-metronome-dot {
-  border-color: #718087;
-  background: #edf0ef;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-metronome-caption {
-  display: none;
-}
-.rhythm-page .rhythm-metronome-preview-button {
-  width: min(100%, 230px);
-  min-height: 48px;
-  margin: 0 auto;
-  padding: 11px 18px;
-  border-radius: 999px;
-  background: #ff583b;
-  font: 800 14px/1.2 "Manrope", sans-serif;
-}
-.rhythm-page .rhythm-metronome-preview-button:hover:not(:disabled) {
-  background: #e6462f;
-}
-.rhythm-page .rhythm-metronome-center .rhythm-preview-error {
-  margin: 0;
-  font-size: 12px;
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-volume {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 9px;
-  text-align: center;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-control {
-  width: 100%;
-  margin: 0;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-summary {
-  min-height: 65px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  color: #536267;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-summary > svg {
-  flex: 0 0 auto;
-  color: #a64a37;
-}
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-summary output {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
+.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-value strong {
   color: #a43f2d;
+  font: 800 22px/1 "Manrope", sans-serif;
   font-variant-numeric: tabular-nums;
 }
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-summary output strong {
-  font: 800 42px/1 "Manrope", sans-serif;
+.rhythm-page .rhythm-metronome-tempo .rhythm-tempo-value span {
+  color: #6f554b;
+  font-size: 11px;
+  font-weight: 700;
 }
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-summary output span {
-  font: 800 17px/1 "Manrope", sans-serif;
+.rhythm-page .rhythm-metronome-preview-button {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 14px;
 }
-.rhythm-page .rhythm-metronome-volume .rhythm-volume-control > input[type="range"] {
-  flex: 1 1 auto;
+.rhythm-page .rhythm-metronome-zone .rhythm-status,
+.rhythm-page .rhythm-metronome-zone .rhythm-current-round-status {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
 }
-@media (max-width: 960px) {
-  .rhythm-page .rhythm-metronome-layout {
-    grid-template-areas: "volume tempo" "center center";
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 10px;
-  }
-  .rhythm-page .rhythm-metronome-tempo,
-  .rhythm-page .rhythm-metronome-volume {
-    min-height: 290px;
-  }
-  .rhythm-page .rhythm-metronome-center {
-    min-height: 0;
-  }
+/* While tapping, the phase and the round share one line. */
+.rhythm-page .rhythm-metronome-bar ~ .rhythm-status:has(+ .rhythm-current-round-status),
+.rhythm-page .rhythm-metronome-zone .rhythm-current-round-status {
+  display: inline;
+  margin-right: 6px;
+}
+.rhythm-page .rhythm-metronome-options {
+  margin-top: 2px;
+}
+.rhythm-page .rhythm-metronome-options > summary {
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 0;
+  color: #536267;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rhythm-page .rhythm-metronome-options > div {
+  padding: 4px 0 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px 24px;
+}
+.rhythm-page .rhythm-metronome-options .rhythm-count-in-control,
+.rhythm-page .rhythm-metronome-options .rhythm-metronome-option {
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+  color: #45575c;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rhythm-page .rhythm-metronome-options input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  accent-color: #ff583b;
+}
+.rhythm-page .rhythm-metronome-options .rhythm-metronome-bpm {
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+}
+.rhythm-page .rhythm-metronome-options .rhythm-bpm-input-label {
+  margin: 0;
+  display: grid;
+  grid-column: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  font-size: 13px;
+}
+.rhythm-page .rhythm-metronome-options .rhythm-bpm-input-label input {
+  width: 100%;
+  min-height: 44px;
 }
 @media (max-width: 620px) {
-  .rhythm-page .rhythm-metronome-layout {
-    grid-template-areas: "volume" "center" "tempo";
+  .rhythm-page .rhythm-metronome-zone {
+    padding: 8px 10px 4px;
+  }
+  .rhythm-page .rhythm-metronome-bar {
+    gap: 8px;
+  }
+  .rhythm-page .rhythm-metronome-zone .rhythm-metronome-beats {
+    gap: 3px;
+  }
+  .rhythm-page .rhythm-metronome-zone .rhythm-metronome-beat .rhythm-metronome-dot {
+    width: 24px;
+    height: 24px;
+  }
+  .rhythm-page .rhythm-metronome-tempo {
+    gap: 2px;
+  }
+  .rhythm-page .rhythm-metronome-tempo .rhythm-stepper {
+    width: 38px;
+    min-width: 38px;
+  }
+  .rhythm-page .rhythm-metronome-tempo .rhythm-tempo-value {
+    min-width: 38px;
+  }
+  /* The headphones are enough here; the button keeps its full accessible name. */
+  .rhythm-page .rhythm-metronome-preview-button {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .rhythm-page .rhythm-metronome-preview-button span {
+    display: none;
+  }
+  .rhythm-page .rhythm-metronome-options > div {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-  .rhythm-page .rhythm-metronome-tempo,
-  .rhythm-page .rhythm-metronome-center,
-  .rhythm-page .rhythm-metronome-volume {
-    min-height: 0;
-    padding: 14px;
-  }
-  .rhythm-page .rhythm-metronome-tempo .rhythm-tempo-row {
-    min-height: 138px;
-  }
-  .rhythm-page .rhythm-metronome-tempo .rhythm-tempo-row input[type="range"],
-  .rhythm-page .rhythm-metronome-volume .rhythm-volume-control > input[type="range"] {
-    height: 128px;
-  }
-  .rhythm-page .rhythm-metronome-center {
-    text-align: center;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-status,
-  .rhythm-page .rhythm-metronome-center .rhythm-current-round-status {
-    text-align: center;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-metronome-beats {
-    gap: clamp(8px, 3vw, 15px);
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-metronome-beat.accent-strong .rhythm-metronome-dot {
-    width: 36px;
-    height: 36px;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-metronome-beat.accent-medium .rhythm-metronome-dot {
-    width: 32px;
-    height: 32px;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-metronome-dot {
-    width: 28px;
-    height: 28px;
   }
 }
-@media (max-width: 360px) {
-  .rhythm-page .rhythm-metronome-tempo,
-  .rhythm-page .rhythm-metronome-center,
-  .rhythm-page .rhythm-metronome-volume {
-    padding: 12px;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-count-in-control {
-    gap: 6px;
-    padding-inline: 8px;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-count-in-control select {
-    min-width: 120px;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-metronome-beats {
-    gap: 6px;
-  }
-  .rhythm-page .rhythm-metronome-center .rhythm-metronome-beat {
-    min-width: 32px;
+@media (max-width: 350px) {
+  .rhythm-page .rhythm-metronome-bar {
+    flex-wrap: wrap;
   }
 }
 

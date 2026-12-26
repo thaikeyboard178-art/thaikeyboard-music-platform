@@ -1,5 +1,6 @@
 import React from "react";
 import { NOTE_LEVEL_DESCRIPTIONS, NOTE_TIMES } from "../curriculum";
+import { MIXED_LEVEL, PracticeCountSelector, type PracticeLevel } from "@/features/training/PracticeView";
 import type { AnswerMethod } from "../types";
 import {
   LevelSelector,
@@ -28,8 +29,8 @@ export function ExerciseSetup({
 }: {
   value: SetupValues;
   onChange: (value: SetupValues) => void;
-  level: number;
-  setLevel: (level: number) => void;
+  level: PracticeLevel;
+  setLevel: (level: PracticeLevel) => void;
   levels: number;
   actions: SetupActions;
 }) {
@@ -38,28 +39,20 @@ export function ExerciseSetup({
   }
   return (
     <SettingsLayout label="Thiết lập đọc nốt">
-      <h2>Chọn cách bạn muốn luyện</h2>
-      <LevelSelector
+      <h2>Note Reading</h2>
+      <LevelSelector<PracticeLevel>
         label="Level"
         value={level}
         onChange={setLevel}
-        options={Array.from({ length: levels }, (_, i) => ({
-          value: i + 1,
-          label: `Level ${i + 1}`,
-        }))}
+        options={[
+          ...Array.from({ length: levels }, (_, i) => ({
+            value: i + 1,
+            label: `Level ${i + 1}`,
+            description: NOTE_LEVEL_DESCRIPTIONS[i],
+          })),
+          { value: MIXED_LEVEL, label: "Hỗn hợp", description: "Trộn đều nốt của các level, tự chọn thời gian" },
+        ]}
       />
-      <p className="settings-hint">{NOTE_LEVEL_DESCRIPTIONS[level - 1]}</p>
-      <QuestionCount scored={actions.scored}>
-        <SettingsButtonGroup
-          label="Số câu"
-          value={value.questionCount}
-          onChange={questionCount => update({ questionCount })}
-          options={[5, 10, 20, 50, 0].map(count => ({
-            value: count,
-            label: count ? `${count} câu` : "Không giới hạn",
-          }))}
-        />
-      </QuestionCount>
       {actions.scored ? (
         <p className="settings-hint">Trắc nghiệm · {level === 6 ? 3 : 10} giây mỗi câu</p>
       ) : <>
@@ -91,6 +84,9 @@ export function ExerciseSetup({
         checked={value.autoAdvance}
         onChange={autoAdvance => update({ autoAdvance })}
       />
+      <QuestionCount scored={actions.scored}>
+        <PracticeCountSelector value={value.questionCount} onChange={questionCount => update({ questionCount })} />
+      </QuestionCount>
       <StartButton actions={actions} />
     </SettingsLayout>
   );

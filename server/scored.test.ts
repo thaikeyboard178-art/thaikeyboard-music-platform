@@ -72,7 +72,7 @@ describe("XP V1", () => {
       ["rhythm-quiz", 6],
       ["chord-visual", 6],
       ["chord-ear", 6],
-      ["pitch-visual", 5],
+      ["pitch-visual", 6],
       ["pitch-ear", 6],
     ] as const) {
       for (let level = 1; level <= max; level++) {
@@ -93,7 +93,7 @@ describe("XP V1", () => {
       }
     }
   });
-  it("allows selecting a supported high Level directly and rejects unsupported Pitch Visual Level 6", async () => {
+  it("allows selecting a supported high Level directly and rejects an unsupported Level 7", async () => {
     const { sqlite, env } = testBindings();
     sqlite.exec(`INSERT INTO member_profiles (id, display_name, role, created_at, updated_at)
       VALUES ('member','Member','student',1,1)`);
@@ -114,14 +114,14 @@ describe("XP V1", () => {
     const high = await request("note-reading", 6);
     expect(high.status).toBe(200);
     expect(await high.json()).toMatchObject({ level: 6 });
-    expect((await request("pitch-visual", 6)).status).toBe(400);
-    const pitchFive = await request("pitch-visual", 5);
-    expect(pitchFive.status).toBe(200);
-    expect(await pitchFive.json()).toMatchObject({ level: 5 });
+    expect((await request("pitch-visual", 7)).status).toBe(400);
+    const pitchSix = await request("pitch-visual", 6);
+    expect(pitchSix.status).toBe(200);
+    expect(await pitchSix.json()).toMatchObject({ level: 6 });
     expect(
       sqlite
         .prepare(
-          "SELECT COUNT(*) AS count FROM scored_sessions WHERE level=6 AND exam='pitch-visual'"
+          "SELECT COUNT(*) AS count FROM scored_sessions WHERE level=7 AND exam='pitch-visual'"
         )
         .get()
     ).toEqual({ count: 0 });

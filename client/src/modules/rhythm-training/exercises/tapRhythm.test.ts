@@ -22,7 +22,7 @@ import {
   type TapRoundResult,
 } from "./tapRoundScoring";
 import { deriveMeter } from "../rhythm/meters";
-import { getTapFocuses, getTapMeters, getTapSections } from "../ui/learnerConfiguration";
+import { getTapBars, getTapFocuses, getTapMeters, getTapSections } from "../ui/learnerConfiguration";
 import { notationSignature } from "../rhythm/signatures";
 import { projectRhythmNotation } from "../notation/projection";
 
@@ -707,7 +707,6 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
 
   it("generates 20 valid, notation-aligned exercises per UI-supported configuration", () => {
     const tracks = [1, 2, 3, 4, 5, 6] as const;
-    const barChoices = [1, 2, 4] as const;
     let configurationsChecked = 0;
     let exercisesChecked = 0;
 
@@ -723,7 +722,7 @@ describe("Tap Rhythm canonical exercise and target projection", () => {
         expect(focuses.length).toBeGreaterThan(0);
 
         for (const focus of focuses) {
-          for (const bars of barChoices) {
+          for (const bars of getTapBars(track, meter, focus)) {
             configurationsChecked += 1;
             const key = `${track}-${meter.numerator}-${meter.denominator}-${focus}-${bars}`;
             const signatures: string[] = [];

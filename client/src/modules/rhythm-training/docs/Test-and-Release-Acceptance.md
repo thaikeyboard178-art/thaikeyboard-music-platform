@@ -51,7 +51,7 @@ Quiz question count/quota, assessment quota changes, readiness/pilot thresholds,
 
 Nguồn: chủ sản phẩm xác nhận lúc03:04:52 +07:00. Ba mục trước đây PROPOSED đã chuyển sang **APPROVED**; quyết định presentation không cấp quyền triển khai runtime.
 
-**Beam notation — APPROVED.** Quy tắc này áp dụng cho grouping **eighth notes**:3/8 mỗi móc đơn hiển thị riêng bằng **flag**, không beam ba móc đơn, thể hiện3 phách đơn độc lập.6/8 beam từng nhóm 3 theo **3+3**, không qua ranh giới hai phách phức.9/8 beam từng nhóm 3 theo **3+3+3**, không qua ranh giới ba phách phức. Sixteenth notes, rests và mixed-duration patterns theo notation rules phù hợp nhưng không được làm mất ranh giới phách/phách phức; không tự suy rộng rule ba móc đơn thành rule ba sounding attacks bỏ qua rest. Những ví dụ secondary-beam/rest/mixed chi tiết chưa quy định được ghi riêng, không hỏi lại grouping eighth đã chốt.
+**Beam notation — APPROVED.** Quy tắc này áp dụng cho grouping **eighth notes**:3/8 beam 3 móc đơn liền nhau thành **một nhóm** theo chuẩn sách giáo khoa; vẫn đếm và nghe rõ 3 phách đơn độc lập (Mạnh – Nhẹ – Nhẹ) *(quyết định chủ sản phẩm 2026-12-24, thay quy tắc flag riêng ngày 2026-11-11)*. 6/8 beam từng nhóm 3 theo **3+3**, không qua ranh giới hai phách phức.9/8 beam từng nhóm 3 theo **3+3+3**, không qua ranh giới ba phách phức. Sixteenth notes, rests và mixed-duration patterns theo notation rules phù hợp nhưng không được làm mất ranh giới phách/phách phức; không tự suy rộng rule ba móc đơn thành rule ba sounding attacks bỏ qua rest. Những ví dụ secondary-beam/rest/mixed chi tiết chưa quy định được ghi riêng, không hỏi lại grouping eighth đã chốt.
 
 **Counting — APPROVED.** Đây là ba phương thức presentation/reference, không phải ba exercise kinds hay shared-session modes mới.
 
@@ -131,7 +131,7 @@ Expected acceptance cho `3/8` phải ghi đồng thời hai lớp thông tin:
 1. **Teaching grouping:** một group gồm `3` eighths, giữ chuỗi hiển thị/trọng âm dạy học `Sww`.
 2. **Relative metrical identity:** `3/8` là simple triple với `3` eighth pulses độc lập, mỗi pulse `240` ticks; không được xoá identity bằng cách gọi group count `1` là một technical pulse `720` ticks.
 
-Nhãn nguồn cũ “3/8 phách chính1” là lịch sử bị thay thế.3/8 có 3 phách đơn;6/8 Mạnh–Vừa và9/8 Mạnh–Vừa–Vừa ở cấp phách phức. Semantics và ba quyết định presentation mới đều APPROVED; acceptance phải áp dụng đúng flag riêng3/8, beam compound boundaries, ba counting methods và hai accent forms, không hỏi lại approval.
+Nhãn nguồn cũ “3/8 phách chính1” là lịch sử bị thay thế.3/8 có 3 phách đơn;6/8 Mạnh–Vừa và9/8 Mạnh–Vừa–Vừa ở cấp phách phức. Semantics và ba quyết định presentation mới đều APPROVED; acceptance phải áp dụng đúng beam một nhóm 3 ở 3/8, beam compound boundaries, ba counting methods và hai accent forms, không hỏi lại approval.
 
 ## 3. Tick, duration, BPM và coordinate acceptance
 
@@ -229,7 +229,7 @@ Owner-confirmed convention:3/8 `Sww`,6/8 `Sww|Mww`,9/8 `Sww|Mww|Mww`; compound-b
 | `AT-DST-003` | Audio equivalence | For Listen & Identify, reject distractors that are audibly indistinguishable under the intended duration-aware route; duration/tie/rest differences must not be erased by click-only audio. |
 | `AT-DST-004` | No cross-meter filler | Choice generation must not use another meter as an equivalent filler solely to reach a choice count. Meter label and canonical signature remain distinct. |
 | `AT-NOT-001` | Derived timeline parity | Notation event positions equal canonical derived starts/ends; strict voice/tick checks are secondary assertions, not the authority over canonical duration arithmetic. |
-| `AT-NOT-002` | 3/8 eighth flags APPROVED | Ba móc đơn liên tục có 3 flag riêng và không có beam nối ba nốt; giữ pulseIndex `[0,1,2]`, pulseTicks240, Sww, tempo và Count the Beat coordinates. Không optional bar-wide beam/teacher reconfirmation. |
+| `AT-NOT-002` | 3/8 eighth beam APPROVED | Ba móc đơn liên tục nối bằng một beam, không còn flag riêng; giữ pulseIndex `[0,1,2]`, pulseTicks240, Sww, tempo và Count the Beat coordinates. |
 | `AT-NOT-003` | Compound eighth beams APPROVED |6/8 nhóm 3+3 không qua boundary720;9/8 nhóm 3+3+3 không qua720/1440; không nối across compound beats. Pulse metadata/canonical durations không đổi. |
 | `AT-NOT-004` | 2/2 notation | `2/2` displays half-pulse semantics; eighth beams may use `4+4` within the two half pulses. It must not be rendered as an unlabeled `4/4` equivalent. |
 | `AT-NOT-005` | Rests, ties và mixed notation | Rests giữduration/khôngonset, tie continuation khôngattack; sixteenth/rest/mixed-duration notation phù hợp và không mất ranh giới phách/phách phức; không tự áp rule group3 cho mọi sounding event. Canonical/notation/audio projection tương lai phải parity. |
@@ -241,7 +241,7 @@ Owner-confirmed convention:3/8 `Sww`,6/8 `Sww|Mww`,9/8 `Sww|Mww|Mww`; compound-b
 
 | Test ID | Phạm vi | Expected / rejection condition |
 |---|---|---|
-| `AT-PRES-BEAM-001` | 3/8 — flag móc đơn riêng | Ba móc đơn liên tục có 3 flag riêng, không beam nối ba nốt. Ba phách đơn 240 ticks tại 0/240/480 giữ nguyên. |
+| `AT-PRES-BEAM-001` | 3/8 — beam một nhóm 3 | Ba móc đơn liên tục nối bằng một beam. Ba phách đơn 240 ticks tại 0/240/480 giữ nguyên. |
 | `AT-PRES-BEAM-002` | 6/8 — compound grouping | Sáu móc đơn liên tục có hai beam groups 3+3; không beam qua ranh giới 720 ticks. Hai phách phức 720 ticks giữ nguyên. |
 | `AT-PRES-BEAM-003` | 9/8 — compound grouping | Chín móc đơn liên tục có ba beam groups 3+3+3; không beam qua ranh giới 720/1440 ticks. Ba phách phức 720 ticks giữ nguyên. |
 | `AT-PRES-BEAM-004` | Sixteenth/rest/mixed patterns | Notation rules phù hợp phải giữ ranh giới phách/phách phức; rest và tie continuation không tạo attack. Không tự chốt secondary-beam cases chưa quy định hoặc biến 3/8 thành compound. |
@@ -305,7 +305,7 @@ Only after Gate D may the normal catalog/static-manifest activation be considere
 
 ## 9. Quyết định đã đóng và chi tiết thực sự còn pending
 
-Beam eighth3/8 riêngflag/compound3+3 và3+3+3;ba counting methods;hai accent forms/optionalcolor đều APPROVED. Không hỏi lại beam eighth, Vietnamese-first voice hoặc mandatory text/symbol/color combination.
+Beam eighth 3/8 một nhóm 3/compound3+3 và3+3+3;ba counting methods;hai accent forms/optionalcolor đều APPROVED. Không hỏi lại beam eighth, Vietnamese-first voice hoặc mandatory text/symbol/color combination.
 
 Còn pending: ví dụ secondary sixteenth/rest/mixed-duration notation cụ thể chưa quy định (giữ boundaries); lựa chọn voice assets/chi tiết đọc subdivision chưa mô tả (English-default và visual tựđếm giữ nguyên); pilot/confidence/matching/readiness parameters, tempo/density/quota; cách hiển thị optional Bonus2/2 và legacy seed/version policy. Các chi tiết này không cấp runtime approval hoặc thay placement, hierarchy, pulse/schema.
 

@@ -33,8 +33,8 @@ const examNames: Record<string, string> = {
   "rhythm-quiz": "Rhythm Quiz",
   "chord-visual": "Chord Visual",
   "chord-ear": "Chord Ear",
-  "pitch-visual": "Pitch Visual",
-  "pitch-ear": "Pitch Ear",
+  "pitch-visual": "Interval Visual",
+  "pitch-ear": "Interval Ear",
 };
 
 function levelDetails(row: LeaderboardRow) {

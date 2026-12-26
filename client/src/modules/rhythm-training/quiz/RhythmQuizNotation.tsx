@@ -11,11 +11,11 @@ import {
 import { renderRhythmNotation } from "../notation/VexFlowRhythm";
 import type { QuizNotation } from "./questionBank";
 
-import { drawQuizPhrase } from "./drawQuizPhrase";
-import { readQuizPhrase } from "./phraseNotation";
+import { drawQuizPhrase, drawQuizRows } from "./drawQuizPhrase";
+import { readQuizPhrase, readQuizRows } from "./phraseNotation";
 
 export function RhythmQuizPrompt({ prompt }: { prompt: string }) {
-  const phrase = readQuizPhrase(prompt);
+  const phrase = readQuizPhrase(prompt) ?? readQuizRows(prompt);
   return phrase ? <>{phrase.question}</> : <>{prompt}</>;
 }
 
@@ -27,7 +27,12 @@ export function RhythmQuizPhraseStaff({
   onRenderError: (message: string) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const phrase = React.useMemo(() => readQuizPhrase(prompt), [prompt]);
+  const phrase = React.useMemo(() => {
+    const single = readQuizPhrase(prompt);
+    if (single) return (host: HTMLDivElement, width: number) => drawQuizPhrase(host, single, width);
+    const rows = readQuizRows(prompt);
+    return rows && ((host: HTMLDivElement, width: number) => drawQuizRows(host, rows, width));
+  }, [prompt]);
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host || !phrase) return;
@@ -41,7 +46,7 @@ export function RhythmQuizPhraseStaff({
       if (width === last) return;
       last = width;
       try {
-        drawQuizPhrase(host, phrase, width);
+        phrase(host, width);
       } catch (error) {
         onRenderError(
           error instanceof Error ? error.message : "Không thể dựng khuông nhạc."
@@ -76,7 +81,8 @@ export function RhythmQuizNotation({
     try {
       if (notation.kind === "canonical") {
         const rendered = renderRhythmNotation(host, notation.pattern, {
-          width: 620,
+          // Draw close to the real width on a phone, so the notes stay readable.
+          width: Math.max(360, Math.min(620, Math.round((host.clientWidth || 620) * 1.2))),
           measuresPerRow: 1,
           displayTimeSignature: notation.showTimeSignature !== false,
           exposeCanonicalMetadata: notation.showTimeSignature !== false,
@@ -135,8 +141,7 @@ export function RhythmQuizNotation({
       <div ref={hostRef} className="rhythm-quiz-notation-canvas" />
       {notation.kind === "illustrative-3-8-partial" && (
         <p className="rhythm-quiz-notation-caption is-illustrative">
-          Minh họa Quiz chưa hoàn chỉnh — không phải mẫu nhịp canonical được
-          chấm điểm.
+          Ô nhịp này còn thiếu, chưa đủ phách.
         </p>
       )}
       {notation.kind === "canonical" && (

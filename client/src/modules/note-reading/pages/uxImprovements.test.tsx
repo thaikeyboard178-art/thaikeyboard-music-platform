@@ -15,6 +15,7 @@ beforeEach(() => { localStorage.clear(); vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); localStorage.clear(); });
 const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 async function wait(ms: number) { await act(async () => { vi.advanceTimersByTime(ms); }); }
+const done = () => screen.getByRole("progressbar").getAttribute("aria-valuenow");
 function currentNote() {
   const host = document.querySelector<HTMLElement>(".notation-host")!;
   return noteAtDiatonicPosition(host.dataset.clef as Clef, Number(host.dataset.position));
@@ -45,28 +46,28 @@ describe("auto-advance flow", () => {
       it(`${method} ON: immediate score/feedback then exactly one transition at 900ms (${correct})`, async () => {
         const learner = await start(method);
         await answer(learner, method, correct);
-        expect(screen.getByRole("status").textContent).toContain(correct ? "+10 điểm" : "Không trừ điểm");
+        expect(screen.getByRole("status").textContent).toContain(correct ? "+10 điểm" : "+0 điểm");
         expect(screen.getByText(`${correct ? 10 : 0} điểm`)).not.toBeNull();
         expect(document.querySelectorAll(".answer-is-correct").length).toBeGreaterThan(0);
-        expect(screen.getByText("Câu 1")).not.toBeNull();
+        expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
         await wait(899);
-        expect(screen.getByText("Câu 1")).not.toBeNull();
+        expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
         await wait(1);
-        expect(screen.getByText("Câu 2")).not.toBeNull();
+        expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
         expect(screen.queryByRole("status")).toBeNull();
-        expect(document.querySelector(".side-stat strong")?.textContent).toBe("1");
+        expect(done()).toBe("1");
         await wait(2000);
-        expect(screen.getByText("Câu 2")).not.toBeNull();
+        expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
       });
     }
     it(`${method} OFF: feedback remains until manual continuation`, async () => {
       const learner = await start(method, false);
       await answer(learner, method);
       await wait(5000);
-      expect(screen.getByText("Câu 1")).not.toBeNull();
+      expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
       expect(screen.getByRole("status")).not.toBeNull();
       await learner.click(screen.getByRole("button", { name: /Câu tiếp theo/ }));
-      expect(screen.getByText("Câu 2")).not.toBeNull();
+      expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
     });
   }
 
@@ -78,8 +79,8 @@ describe("auto-advance flow", () => {
     await learner.pointer([{ keys: "[TouchA>]", target: button }, { keys: "[/TouchA]", target: button }]);
     expect(screen.getByRole("status").textContent).toContain("+10 điểm");
     await wait(900);
-    expect(screen.getByText("Câu 2")).not.toBeNull();
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("1");
+    expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
+    expect(done()).toBe("1");
   });
 
   it("manual next cancels the old timer and does not move a newly answered question early", async () => {
@@ -89,11 +90,11 @@ describe("auto-advance flow", () => {
     await learner.click(screen.getByRole("button", { name: /Câu tiếp theo/ }));
     await answer(learner, "multiple-choice");
     await wait(400);
-    expect(screen.getByText("Câu 2")).not.toBeNull();
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("2");
+    expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
+    expect(done()).toBe("2");
     expect(screen.getByText("20 điểm")).not.toBeNull();
     await wait(500);
-    expect(screen.getByText("Câu 3")).not.toBeNull();
+    expect(screen.getByText("Câu 3 / 10")).not.toBeNull();
   });
 
   it("blocks keyboard duplicate submissions and duplicate manual transitions", async () => {
@@ -101,41 +102,27 @@ describe("auto-advance flow", () => {
     await answer(learner, "multiple-choice");
     await learner.keyboard("1234567");
     expect(screen.getByText("10 điểm")).not.toBeNull();
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("1");
+    expect(done()).toBe("1");
     const next = screen.getByRole("button", { name: /Câu tiếp theo/ });
     act(() => { next.click(); next.click(); });
-    expect(screen.getByText("Câu 2")).not.toBeNull();
+    expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
     await wait(2000);
-    expect(screen.getByText("Câu 2")).not.toBeNull();
+    expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
   });
 
   it("never advances unanswered questions and blocks same-render answer duplicates", async () => {
     const learner = await start();
     await wait(3000);
-    expect(screen.getByText("Câu 1")).not.toBeNull();
+    expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
     expect(screen.getByText("0 điểm")).not.toBeNull();
     const note = currentNote();
     const button = screen.getByRole("button", { name: `${NOTE_SOLFEGE[note.letter]} (${note.letter})` });
     act(() => { button.click(); button.click(); });
     expect(screen.getByText("10 điểm")).not.toBeNull();
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("1");
+    expect(done()).toBe("1");
     await wait(900);
-    expect(screen.getByText("Câu 2")).not.toBeNull();
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("1");
-  });
-
-  it("turning OFF cancels pending feedback advance; turning ON starts a fresh 900ms", async () => {
-    const learner = await start();
-    await answer(learner, "multiple-choice");
-    await wait(500);
-    await learner.click(screen.getByRole("switch"));
-    await wait(5000);
-    expect(screen.getByText("Câu 1")).not.toBeNull();
-    await learner.click(screen.getByRole("switch"));
-    await wait(899);
-    expect(screen.getByText("Câu 1")).not.toBeNull();
-    await wait(1);
-    expect(screen.getByText("Câu 2")).not.toBeNull();
+    expect(screen.getByText("Câu 2 / 10")).not.toBeNull();
+    expect(done()).toBe("1");
   });
 
   it("reset with pending timer cannot advance the fresh session", async () => {
@@ -145,9 +132,9 @@ describe("auto-advance flow", () => {
     await learner.click(screen.getByRole("button", { name: "Về thiết lập" }));
     await learner.click(screen.getByRole("button", { name: /Bắt đầu luyện/ }));
     await wait(1000);
-    expect(screen.getByText("Câu 1")).not.toBeNull();
+    expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
     expect(screen.getByText("0 điểm")).not.toBeNull();
-    expect(document.querySelector(".side-stat strong")?.textContent).toBe("0");
+    expect(done()).toBe("0");
   });
 
   it("unmount while feedback is pending removes its timer", async () => {
@@ -157,7 +144,7 @@ describe("auto-advance flow", () => {
     cleanup();
     expect(vi.getTimerCount()).toBe(0);
     await wait(2000);
-    expect(document.querySelector(".exercise-workspace")).toBeNull();
+    expect(document.querySelector(".practice-panel")).toBeNull();
   });
 
   it("ending a free session cancels a pending auto timer", async () => {
@@ -166,10 +153,10 @@ describe("auto-advance flow", () => {
     await learner.click(screen.getByRole("button", { name: /Kết thúc lượt/ }));
     expect(screen.getByRole("heading", { name: "Kết quả luyện tập" })).not.toBeNull();
     await wait(2000);
-    expect(document.querySelector(".result-view")).not.toBeNull();
+    expect(document.querySelector(".practice-results")).not.toBeNull();
     await learner.click(screen.getByRole("button", { name: /Luyện lại/ }));
     await wait(1000);
-    expect(screen.getByText("Câu 1")).not.toBeNull();
+    expect(screen.getByText("Câu 1 / 10")).not.toBeNull();
   });
 
   for (const method of ["multiple-choice", "piano"] as const) {
@@ -183,18 +170,18 @@ describe("auto-advance flow", () => {
         expect(screen.getByText("Câu 10 / 10")).not.toBeNull();
         expect(screen.getByRole("status").textContent).toContain("+10 điểm");
         expect(screen.getByText("100 điểm")).not.toBeNull();
-        expect(document.querySelector(".result-view")).toBeNull();
+        expect(document.querySelector(".practice-results")).toBeNull();
         if (enabled) {
           await wait(899);
-          expect(document.querySelector(".result-view")).toBeNull();
+          expect(document.querySelector(".practice-results")).toBeNull();
           await wait(1);
         } else {
           await wait(5000);
-          expect(document.querySelector(".result-view")).toBeNull();
+          expect(document.querySelector(".practice-results")).toBeNull();
           await learner.click(screen.getByRole("button", { name: /Xem kết quả/ }));
         }
         expect(screen.getByRole("heading", { name: "Kết quả luyện tập" })).not.toBeNull();
-        expect(document.querySelector(".result-score strong")?.textContent).toBe("100%");
+        expect(document.querySelector("[data-result=accuracy] strong")?.textContent).toBe("100%");
       });
     }
   }

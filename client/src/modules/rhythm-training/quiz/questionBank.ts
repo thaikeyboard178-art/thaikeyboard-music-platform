@@ -187,15 +187,15 @@ function meterIdentityQuestions(
     track,
     `${label}-identify-meter`,
     "meter-identification",
-    "Dựa vào trường độ và cách phân nhóm trong ô nhịp hoàn chỉnh, số chỉ nhịp nào phù hợp?",
+    "Ô nhịp trong hình thuộc nhịp nào?",
     meterOptions,
     `meter-${signature}`,
-    "Đếm trường độ trong ô nhịp và đối chiếu cách phân nhóm với các phương án.",
+    "Số nốt trong ô là số trên của số chỉ nhịp; loại nốt cho biết số dưới (nốt đen là 4, móc đơn là 8).",
     {
       kind: "canonical",
       pattern: meterPattern(meter, `${label}-canonical-staff`),
       caption:
-        "Ô nhịp hoàn chỉnh — hãy suy ra số chỉ nhịp từ trường độ và nhóm phách.",
+        "Gợi ý: ô nhịp này đã đủ nốt. Hãy đếm xem có mấy nốt và đó là nốt gì.",
       showTimeSignature: false,
     }
   );
@@ -263,33 +263,33 @@ const l1: QuizQuestion[] = [
     1,
     "l1-four-four-quarter-beats",
     "4-4-scaffold",
-    "Trong khung 4/4, một ô nhịp có bao nhiêu phách nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → đen → đen → đen. Ô nhịp này có mấy phách?",
     [
-      option("quarter-beats-2", "2 phách nốt đen"),
-      option("quarter-beats-3", "3 phách nốt đen"),
-      option("quarter-beats-4", "4 phách nốt đen"),
+      option("quarter-beats-2", "2 phách"),
+      option("quarter-beats-3", "3 phách"),
+      option("quarter-beats-4", "4 phách"),
     ],
     "quarter-beats-4",
-    "Khung 4/4 có bốn phách; ở đây mỗi phách là một nốt đen."
+    "Nhịp 4/4 có bốn phách, mỗi phách là một nốt đen."
   ),
   makeQuestion(
     1,
     "l1-quarter-value",
     "quarter-note",
-    "Một nốt đen có giá trị bao nhiêu phách trong khung này?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng → đen (màu cam) → lặng đen. Nốt đen (màu cam) dài mấy phách?",
     [
       option("quarter-value-half", "Nửa phách"),
       option("quarter-value-one", "1 phách"),
       option("quarter-value-two", "2 phách"),
     ],
     "quarter-value-one",
-    "Một nốt đen là một phách trong khung 4/4."
+    "Trong nhịp 4/4, mỗi phách là một nốt đen."
   ),
   makeQuestion(
     1,
     "l1-half-value",
     "half-note",
-    "Một nốt trắng bằng bao nhiêu nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng (màu cam) → đen → đen. Nốt trắng (màu cam) dài bằng mấy nốt đen?",
     [
       option("half-as-one-quarter", "1 nốt đen"),
       option("half-as-two-quarters", "2 nốt đen"),
@@ -302,7 +302,7 @@ const l1: QuizQuestion[] = [
     1,
     "l1-whole-value",
     "whole-note",
-    "Một nốt tròn bằng bao nhiêu nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: tròn (màu cam). Nốt tròn (màu cam) dài bằng mấy nốt đen?",
     [
       option("whole-as-two-quarters", "2 nốt đen"),
       option("whole-as-three-quarters", "3 nốt đen"),
@@ -315,20 +315,20 @@ const l1: QuizQuestion[] = [
     1,
     "l1-quarter-rest-value",
     "quarter-rest",
-    "Dấu lặng đen chiếm bao nhiêu phách?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → đen → lặng đen (màu cam) → đen. Gặp dấu lặng màu cam, ta im lặng mấy phách?",
     [
       option("quarter-rest-half", "Nửa phách"),
       option("quarter-rest-one", "1 phách"),
       option("quarter-rest-two", "2 phách"),
     ],
     "quarter-rest-one",
-    "Dấu lặng đen im lặng trong đúng một phách nốt đen."
+    "Nhịp 4/4 có mỗi phách là một nốt đen, nên dấu lặng đen dài đúng 1 phách."
   ),
   makeQuestion(
     1,
     "l1-two-half-notes",
     "half-note",
-    "Hai nốt trắng chiếm tổng cộng bao nhiêu phách nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng → trắng. Hai nốt trắng này dài tổng cộng mấy phách?",
     [
       option("two-halves-two", "2 phách"),
       option("two-halves-four", "4 phách"),
@@ -341,50 +341,51 @@ const l1: QuizQuestion[] = [
     1,
     "l1-one-whole-fills",
     "whole-note",
-    "Trong khung 4/4, nốt nào một mình có thể lấp đầy ô nhịp?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: (ô nhịp trống). Ô nhịp này còn trống. Điền một nốt nào vào dấu “?” cho đủ?",
     [
       option("fills-with-quarter", "Nốt đen"),
       option("fills-with-half", "Nốt trắng"),
       option("fills-with-whole", "Nốt tròn"),
     ],
     "fills-with-whole",
-    "Nốt tròn dài bốn phách nốt đen, bằng dung lượng một ô 4/4."
+    "Ô 4/4 có 4 phách. Nốt tròn dài đúng 4 phách nên một nốt là đủ ô."
   ),
   makeQuestion(
     1,
     "l1-two-beat-note",
     "half-note",
-    "Nốt nào kéo dài hai phách nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → đen. Ô nhịp này còn thiếu một nốt. Điền nốt nào vào dấu “?” cho đủ?",
     [
       option("two-beats-quarter", "Nốt đen"),
       option("two-beats-half", "Nốt trắng"),
       option("two-beats-whole", "Nốt tròn"),
     ],
     "two-beats-half",
-    "Nốt trắng có trường độ hai nốt đen."
+    "Hai nốt đen đã chiếm 2 phách. Ô 4/4 còn thiếu 2 phách, đúng bằng một nốt trắng."
   ),
   makeQuestion(
     1,
-    "l1-quarter-rest-name",
+    "l1-half-and-rest-missing",
     "quarter-rest",
-    "Dấu lặng đen tạo ra điều gì trong một phách?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng → lặng đen. Ô nhịp này còn thiếu mấy nốt đen?",
     [
-      option("rest-l1-silence-one", "Một phách im lặng"),
-      option("rest-l1-silence-two", "Hai phách im lặng"),
-      option("rest-l1-no-duration", "Không chiếm trường độ"),
+      option("missing-1", "1 nốt đen"),
+      option("missing-2", "2 nốt đen"),
+      option("missing-3", "3 nốt đen"),
+      option("missing-4", "4 nốt đen"),
     ],
-    "rest-l1-silence-one",
-    "Dấu lặng đen im lặng trong đúng một phách nốt đen."
+    "missing-1",
+    "Nốt trắng dài 2 phách, dấu lặng đen chiếm 1 phách. Ô 4/4 có 4 phách nên còn thiếu 1 nốt đen."
   ),
   makeQuestion(
     1,
     "l1-whole-note-staff",
     "whole-note",
-    "Nốt tròn trên khuông nhạc hoàn chỉnh này chiếm bao nhiêu phách?",
+    "Nốt tròn trong hình dài mấy phách?",
     [
-      option("staff-whole-2", "2 phách nốt đen"),
-      option("staff-whole-3", "3 phách nốt đen"),
-      option("staff-whole-4", "4 phách nốt đen"),
+      option("staff-whole-2", "2 phách"),
+      option("staff-whole-3", "3 phách"),
+      option("staff-whole-4", "4 phách"),
     ],
     "staff-whole-4",
     "Nốt tròn có trường độ bốn nốt đen và lấp đầy ô 4/4.",
@@ -403,24 +404,24 @@ const l2: QuizQuestion[] = [
     2,
     "l2-quarter-two-eighths",
     "quarter-eighth-equivalence",
-    "Một nốt đen bằng bao nhiêu nốt móc đơn?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen (màu cam) → đen → trắng. Nốt đen (màu cam) dài bằng mấy nốt móc đơn?",
     [
       option("quarter-to-one-eighth", "1 nốt móc đơn"),
       option("quarter-to-two-eighths", "2 nốt móc đơn"),
       option("quarter-to-four-eighths", "4 nốt móc đơn"),
     ],
     "quarter-to-two-eighths",
-    "Một nốt đen chia nhị phân thành hai nốt móc đơn bằng nhau."
+    "Một nốt đen chia đôi thành hai nốt móc đơn bằng nhau."
   ),
   makeQuestion(
     2,
     "l2-eighth-rest",
     "eighth-rest",
-    "Dấu lặng móc đơn chiếm bao nhiêu thời gian?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → đen → móc đơn → lặng móc đơn (màu cam) → đen. Gặp dấu lặng màu cam, ta im lặng bao lâu?",
     [
-      option("eighth-rest-quarter", "1 phách nốt đen"),
-      option("eighth-rest-half-quarter", "Nửa phách nốt đen"),
-      option("eighth-rest-two", "2 phách nốt đen"),
+      option("eighth-rest-quarter", "1 phách"),
+      option("eighth-rest-half-quarter", "Nửa phách"),
+      option("eighth-rest-two", "2 phách"),
     ],
     "eighth-rest-half-quarter",
     "Dấu lặng móc đơn im lặng trong thời gian của một nốt móc đơn, bằng nửa nốt đen."
@@ -429,20 +430,20 @@ const l2: QuizQuestion[] = [
     2,
     "l2-binary-subdivision",
     "binary-subdivision",
-    "Trong chia phách nhị phân, một phách nốt đen được chia đều thành bao nhiêu phần?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn. Ta đếm ô nhịp này là “1 và 2 và 3 và 4 và”. Mỗi phách được chia đều thành mấy phần?",
     [
       option("binary-two", "2 phần bằng nhau"),
       option("binary-three", "3 phần bằng nhau"),
       option("binary-four", "4 phần bằng nhau"),
     ],
     "binary-two",
-    "Chia phách nhị phân nghĩa là chia một phách thành hai phần bằng nhau."
+    "Mỗi phách có hai phần bằng nhau: số đếm và chữ “và”."
   ),
   makeQuestion(
     2,
     "l2-eighth-is-half-quarter",
     "quarter-eighth-equivalence",
-    "Một nốt móc đơn bằng phần nào của một nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: móc đơn (màu cam) → móc đơn → đen → trắng. Nốt móc đơn (màu cam) dài bằng bao nhiêu phần nốt đen?",
     [
       option("l2-eighth-quarter-one-fourth", "Một phần tư"),
       option("l2-eighth-quarter-half", "Một nửa"),
@@ -455,72 +456,74 @@ const l2: QuizQuestion[] = [
     2,
     "l2-two-eighths-one-beat",
     "quarter-eighth-equivalence",
-    "Hai nốt móc đơn bằng trường độ của nốt nào?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng → móc đơn → móc đơn → đen. Hai móc đơn trong ô nhịp này cộng lại dài bằng nốt nào?",
     [
       option("two-eighth-quarter", "Nốt đen"),
       option("two-eighth-half", "Nốt trắng"),
       option("two-eighth-whole", "Nốt tròn"),
     ],
     "two-eighth-quarter",
-    "Hai móc đơn bằng một nốt đen."
+    "Mỗi móc đơn dài nửa phách, nên hai móc đơn dài 1 phách, bằng một nốt đen."
   ),
   makeQuestion(
     2,
     "l2-eighth-rest-silence",
     "eighth-rest",
-    "Một dấu lặng móc đơn có làm mất trường độ trong ô nhịp không?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → móc đơn → lặng móc đơn (màu cam) → trắng. Đang chơi mà gặp dấu lặng màu cam thì làm thế nào?",
     [
-      option("rest-does-not-occupy", "Có; thời gian đó biến mất"),
-      option("rest-occupies-duration", "Không; dấu lặng vẫn chiếm trường độ"),
-      option("rest-adds-duration", "Không; dấu lặng cộng thêm một phách"),
+      option("rest-does-not-occupy", "Bỏ qua, chơi ngay nốt tiếp theo"),
+      option("rest-occupies-duration", "Im lặng nửa phách rồi chơi tiếp"),
+      option("rest-adds-duration", "Im lặng một phách rồi chơi tiếp"),
     ],
     "rest-occupies-duration",
-    "Dấu lặng tạo im lặng nhưng vẫn chiếm đúng trường độ được viết."
+    "Dấu lặng móc đơn dài nửa phách. Ta không đánh nhưng vẫn phải đếm đủ thời gian đó."
   ),
   makeQuestion(
     2,
-    "l2-half-quarter-beat",
+    "l2-eighths-missing",
     "binary-subdivision",
-    "Một móc đơn có trường độ bằng phần nào của một phách nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → móc đơn → móc đơn. Ô nhịp này còn thiếu mấy nốt móc đơn?",
     [
-      option("eighth-quarter-whole", "Cả phách"),
-      option("eighth-quarter-half", "Nửa phách"),
-      option("eighth-quarter-two", "Hai phách"),
+      option("missing-2", "2 nốt móc đơn"),
+      option("missing-3", "3 nốt móc đơn"),
+      option("missing-4", "4 nốt móc đơn"),
+      option("missing-6", "6 nốt móc đơn"),
     ],
-    "eighth-quarter-half",
-    "Một móc đơn bằng nửa nốt đen."
+    "missing-4",
+    "Nốt đen và hai móc đơn đã chiếm 2 phách. Còn 2 phách, mỗi phách bằng 2 móc đơn: 2 × 2 = 4."
   ),
   makeQuestion(
     2,
     "l2-pair-completes-quarter",
     "quarter-eighth-equivalence",
-    "Cặp nào có tổng trường độ đúng bằng một nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng → đen. Ô nhịp này còn thiếu 1 phách. Thêm gì vào thì vừa đủ ô?",
     [
       option("pair-one-eighth", "Một móc đơn"),
       option("pair-two-eighths", "Hai móc đơn"),
       option("pair-two-quarters", "Hai nốt đen"),
     ],
     "pair-two-eighths",
-    "Hai móc đơn bằng một nốt đen."
+    "Mỗi móc đơn dài nửa phách, nên hai móc đơn dài 1 phách, bằng một nốt đen."
   ),
   makeQuestion(
     2,
-    "l2-eighth-rest-value",
+    "l2-eighth-and-rest-total",
     "eighth-rest",
-    "Dấu lặng móc đơn có trường độ bằng nốt nào?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → móc đơn → lặng móc đơn → trắng. Móc đơn và dấu lặng móc đơn trong ô nhịp này cộng lại dài bằng nốt nào?",
     [
-      option("rest-value-quarter", "Nốt đen"),
-      option("rest-value-eighth", "Nốt móc đơn"),
-      option("rest-value-half", "Nốt trắng"),
+      option("l2-eighth-and-rest-total-eighth", "Nốt móc đơn"),
+      option("l2-eighth-and-rest-total-quarter", "Nốt đen"),
+      option("l2-eighth-and-rest-total-half", "Nốt trắng"),
+      option("l2-eighth-and-rest-total-whole", "Nốt tròn"),
     ],
-    "rest-value-eighth",
-    "Dấu lặng móc đơn có trường độ của nốt móc đơn."
+    "l2-eighth-and-rest-total-quarter",
+    "Mỗi hình dài nửa phách, cộng lại được 1 phách, bằng một nốt đen."
   ),
   makeQuestion(
     2,
     "l2-eighth-split-staff",
     "binary-subdivision",
-    "Hai móc đơn nhìn thấy trong ô 4/4 này tạo thành bao nhiêu phách nốt đen?",
+    "Hai móc đơn trong hình dài tổng cộng mấy phách?",
     [
       option("staff-eighths-half", "Nửa phách"),
       option("staff-eighths-one", "1 phách"),
@@ -550,7 +553,7 @@ const l3: QuizQuestion[] = [
       3,
       `l3-${meter.numerator}-4-pulse-count`,
       "simple-meter-pulses",
-      `Nhịp ${meter.numerator}/4 có bao nhiêu phách nốt đen trong một ô?`,
+      `Nhịp ${meter.numerator}/4, đọc từ đầu ô nhịp: ${{ 2: "đen → đen", 3: "trắng → đen", 4: "trắng → trắng" }[meter.numerator as 2 | 3 | 4]}. Ô nhịp này có mấy phách?`,
       [
         option("simple-pulses-2", "2 phách"),
         option("simple-pulses-3", "3 phách"),
@@ -558,7 +561,7 @@ const l3: QuizQuestion[] = [
         option("simple-pulses-5", "5 phách"),
       ],
       `simple-pulses-${derived.pulseCount}`,
-      `deriveMeter xác định ${meter.numerator}/4 có ${derived.pulseCount} phách; mỗi phách là nốt đen.`
+      `Số trên cho biết ô nhịp có ${derived.pulseCount} phách; số 4 bên dưới cho biết mỗi phách là một nốt đen.`
     );
   }),
   ...l3Meters.map(meter =>
@@ -568,7 +571,7 @@ const l3: QuizQuestion[] = [
     3,
     "l3-three-four-meter",
     "simple-meter-pulses",
-    "Một ô có ba phách nốt đen thuộc nhịp nào trong các lựa chọn?",
+    "Nhịp nào có đúng ba phách nốt đen mỗi ô?",
     [
       option("meter-2-4", "2/4"),
       option("meter-3-4", "3/4"),
@@ -607,14 +610,14 @@ const l3: QuizQuestion[] = [
     3,
     "l3-pulse-unit",
     "simple-meter-pulses",
-    "Trong các nhịp 2/4, 3/4 và 4/4, đơn vị phách là gì?",
+    "Trong các nhịp 2/4, 3/4 và 4/4, mỗi phách là nốt gì?",
     [
       option("l3-unit-eighth", "Nốt móc đơn"),
       option("l3-unit-quarter", "Nốt đen"),
       option("l3-unit-half", "Nốt trắng"),
     ],
     "l3-unit-quarter",
-    "Các nhịp X/4 này dùng nốt đen làm đơn vị phách."
+    "Số 4 ở dưới cho biết mỗi phách là một nốt đen."
   ),
 ];
 
@@ -628,29 +631,31 @@ const dottedQuarterAndEighth = canonicalPattern(
   ]
 );
 const tiedQuarterPair = canonicalPattern("l4-tied-quarter-pair", fourFour, [
+  { id: "l4-first-quarter", denominator: 4 },
   { id: "l4-tie-start", denominator: 4, tieGroupId: "l4-tie" },
   { id: "l4-tie-continuation", denominator: 4, tieGroupId: "l4-tie" },
-  { id: "l4-final-half", denominator: 2 },
+  { id: "l4-final-quarter", denominator: 4 },
 ]);
 const l3DottedAndTies: QuizQuestion[] = [
   makeQuestion(
     3,
-    "l4-dotted-quarter",
+    "l4-dotted-quarter-missing",
     "dot-arithmetic",
-    "Nốt đen chấm dôi kéo dài bao nhiêu phách nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen chấm dôi → móc đơn. Ô nhịp này còn thiếu mấy nốt đen?",
     [
-      option("dotted-quarter-one", "1 phách"),
-      option("dotted-quarter-one-half", "1½ phách"),
-      option("dotted-quarter-two", "2 phách"),
+      option("l4-dotted-quarter-missing-0", "1 nốt đen"),
+      option("l4-dotted-quarter-missing-1", "2 nốt đen"),
+      option("l4-dotted-quarter-missing-2", "3 nốt đen"),
+      option("l4-dotted-quarter-missing-3", "4 nốt đen"),
     ],
-    "dotted-quarter-one-half",
-    "Dấu chấm cộng thêm một nửa giá trị gốc: 1 + ½ = 1½ phách."
+    "l4-dotted-quarter-missing-1",
+    "Nốt đen chấm dôi dài 1½ phách, móc đơn dài ½ phách, cộng lại là 2 phách. Còn thiếu 2 phách."
   ),
   makeQuestion(
     3,
     "l4-dotted-half",
     "dot-arithmetic",
-    "Nốt trắng chấm dôi bằng bao nhiêu nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng chấm dôi (màu cam) → đen. Nốt trắng chấm dôi (màu cam) dài bằng mấy nốt đen?",
     [
       option("dotted-half-two", "2 nốt đen"),
       option("dotted-half-three", "3 nốt đen"),
@@ -663,11 +668,11 @@ const l3DottedAndTies: QuizQuestion[] = [
     3,
     "l4-dot-extension",
     "dot-arithmetic",
-    "Dấu chấm sau nốt cộng thêm bao nhiêu so với trường độ gốc?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen chấm dôi (màu cam) → móc đơn → trắng. Dấu chấm đứng sau nốt màu cam làm nốt đó dài thêm bao nhiêu?",
     [
-      option("dot-add-third", "Một phần ba giá trị gốc"),
-      option("dot-add-half", "Một nửa giá trị gốc"),
-      option("dot-add-double", "Gấp đôi giá trị gốc"),
+      option("dot-add-third", "Một phần ba nốt gốc"),
+      option("dot-add-half", "Một nửa nốt gốc"),
+      option("dot-add-double", "Gấp đôi nốt gốc"),
     ],
     "dot-add-half",
     "Một dấu chấm làm tăng trường độ thêm một nửa giá trị của nốt không chấm."
@@ -676,7 +681,7 @@ const l3DottedAndTies: QuizQuestion[] = [
     3,
     "l4-dotted-quarter-eighth",
     "dot-arithmetic",
-    "Một nốt đen chấm dôi cộng một móc đơn bằng bao nhiêu nốt đen?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng → đen chấm dôi → móc đơn. Nốt đen chấm dôi và móc đơn trong ô nhịp này cộng lại dài bằng mấy nốt đen?",
     [
       option("dotted-plus-eighth-one", "1 nốt đen"),
       option("dotted-plus-eighth-two", "2 nốt đen"),
@@ -689,7 +694,7 @@ const l3DottedAndTies: QuizQuestion[] = [
     3,
     "l4-dotted-quarter-eighths",
     "dot-arithmetic",
-    "Một nốt đen chấm dôi có trường độ bằng bao nhiêu móc đơn?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen chấm dôi (màu cam) → móc đơn → đen → đen. Nốt đen chấm dôi (màu cam) dài bằng mấy móc đơn?",
     [
       option("dotted-quarter-two-eighths", "2 móc đơn"),
       option("dotted-quarter-three-eighths", "3 móc đơn"),
@@ -702,52 +707,52 @@ const l3DottedAndTies: QuizQuestion[] = [
     3,
     "l4-tie-no-new-onset",
     "tie-continuation",
-    "Khi hai nốt cùng cao độ được nối bằng dấu nối trường độ, nốt thứ hai làm gì?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → (đen nối sang đen) (màu cam) → đen. Hai nốt nối (màu cam) chơi thế nào?",
     [
-      option("tie-new-onset", "Tạo một tiếng mới"),
-      option("tie-no-onset", "Tiếp tục giữ tiếng trước, không tạo onset mới"),
-      option("tie-rest", "Biến thành một dấu lặng"),
+      option("l4-tie-no-new-onset-0", "Đánh tách rời cả hai nốt"),
+      option("l4-tie-no-new-onset-1", "Đánh nốt đầu rồi giữ, không đánh lại"),
+      option("l4-tie-no-new-onset-2", "Đánh nốt đầu, nghỉ ở nốt sau"),
+      option("l4-tie-no-new-onset-3", "Chỉ đánh nốt sau"),
     ],
-    "tie-no-onset",
-    "Dấu nối trường độ gộp hai nốt liên tiếp cùng cao độ thành một tiếng kéo dài; nốt sau không có onset mới."
+    "l4-tie-no-new-onset-1",
+    "Dấu nối gộp hai nốt thành một tiếng ngân dài: đánh nốt đầu và giữ cho hết nốt sau."
   ),
   makeQuestion(
     3,
     "l4-tied-quarter-total",
     "tie-continuation",
-    "Hai nốt đen cùng cao độ được nối với nhau kéo dài tổng cộng bao lâu?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → (đen nối sang đen) (màu cam) → đen. Hai nốt nối (màu cam) ngân tổng cộng mấy phách?",
     [
       option("tie-total-one", "1 phách"),
       option("tie-total-two", "2 phách"),
       option("tie-total-four", "4 phách"),
     ],
     "tie-total-two",
-    "Hai trường độ nốt đen nối nhau tạo tiếng kéo dài hai phách nhưng chỉ có onset ở nốt đầu."
+    "Hai trường độ nốt đen nối nhau tạo tiếng kéo dài hai phách nhưng chỉ đánh một lần ở nốt đầu."
   ),
   makeQuestion(
     3,
     "l4-tie-notation",
     "tie-continuation",
-    "Nốt ở vị trí thứ hai trong ví dụ được nối có phải là onset mới không?",
+    "Hai nốt đen trong hình có dấu nối. Đến nốt thứ hai có đánh lại không?",
     [
-      option("tie-example-yes", "Có, luôn phát lại nốt"),
-      option("tie-example-no", "Không; đó là phần tiếp tục của tiếng trước"),
-      option("tie-example-rest", "Không; đó là dấu lặng"),
+      option("tie-example-yes", "Có, đánh lại như nốt đầu"),
+      option("tie-example-no", "Không, chỉ ngân tiếp nốt trước"),
+      option("tie-example-rest", "Không, vì đó là dấu lặng"),
     ],
     "tie-example-no",
     "Dấu nối làm nốt thứ hai tiếp tục trường độ, không khởi phát tiếng mới.",
     {
       kind: "canonical",
       pattern: tiedQuarterPair,
-      caption:
-        "Hai nốt đen nối trường độ, tiếp theo là nốt trắng; onset chỉ ở nốt đầu của cặp.",
+      caption: "Ô nhịp 4/4: nốt đen ở phách 2 nối sang nốt đen ở phách 3.",
     }
   ),
   makeQuestion(
     3,
     "l4-dotted-notation",
     "dot-arithmetic",
-    "Nốt đen chấm dôi trong ví dụ kéo dài bao nhiêu phách?",
+    "Nốt đen chấm dôi trong hình dài mấy phách?",
     [
       option("dotted-staff-one", "1 phách"),
       option("dotted-staff-one-half", "1½ phách"),
@@ -763,16 +768,17 @@ const l3DottedAndTies: QuizQuestion[] = [
   ),
   makeQuestion(
     3,
-    "l4-dot-equals-half",
+    "l4-dotted-half-missing",
     "dot-arithmetic",
-    "Một nốt trắng chấm dôi bằng nốt nào trong trường độ?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: trắng chấm dôi. Ô nhịp này còn thiếu mấy nốt móc đơn?",
     [
-      option("dotted-half-two-quarters", "2 nốt đen"),
-      option("dotted-half-three-quarters", "3 nốt đen"),
-      option("dotted-half-four-quarters", "4 nốt đen"),
+      option("missing-1", "1 nốt móc đơn"),
+      option("missing-2", "2 nốt móc đơn"),
+      option("missing-3", "3 nốt móc đơn"),
+      option("missing-4", "4 nốt móc đơn"),
     ],
-    "dotted-half-three-quarters",
-    "Nốt trắng chấm dôi có giá trị 2 + 1 = 3 nốt đen."
+    "missing-2",
+    "Nốt trắng chấm dôi dài 3 phách. Còn thiếu 1 phách, bằng 2 móc đơn."
   ),
 ];
 
@@ -818,7 +824,7 @@ const l4: QuizQuestion[] = [
     4,
     "l5-sixteenth-rest",
     "sixteenth-rest",
-    "Dấu lặng móc kép chiếm trường độ nào?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → lặng móc kép (màu cam) → móc kép → móc kép → móc kép → trắng. Dấu lặng màu cam dài bằng nốt nào?",
     [
       option("sixteenth-rest-quarter", "Một nốt đen"),
       option("sixteenth-rest-eighth", "Một nốt móc đơn"),
@@ -831,48 +837,49 @@ const l4: QuizQuestion[] = [
     4,
     "l5-rest-duration",
     "sixteenth-rest",
-    "Dấu lặng móc kép có chiếm thời gian dù không phát ra âm không?",
+    "Nhịp 4/4, đọc từ đầu ô nhịp: đen → móc đơn → móc kép → lặng móc kép (màu cam) → trắng. Đang chơi mà gặp dấu lặng màu cam thì làm thế nào?",
     [
-      option("sixteenth-rest-no-time", "Không, thời gian biến mất"),
-      option("sixteenth-rest-time", "Có, nó vẫn chiếm một móc kép"),
-      option("sixteenth-rest-beat", "Có, nó chiếm một nốt đen"),
+      option("l5-rest-duration-0", "Bỏ qua, chơi ngay nốt tiếp theo"),
+      option("l5-rest-duration-1", "Im lặng ¼ phách rồi chơi tiếp"),
+      option("l5-rest-duration-2", "Im lặng ½ phách rồi chơi tiếp"),
+      option("l5-rest-duration-3", "Im lặng 1 phách rồi chơi tiếp"),
     ],
-    "sixteenth-rest-time",
-    "Dấu lặng giữ nguyên trường độ viết; chỉ có âm thanh là im lặng."
+    "l5-rest-duration-1",
+    "Đây là dấu lặng móc kép, dài ¼ phách. Ta không đánh nhưng vẫn phải đếm đủ thời gian đó."
   ),
   levelFourMotif("l4-snap-second-entry", "snap", 1,
-    "Tính từ đầu phách 1, sau bao nhiêu đơn vị móc kép thì gõ nốt thứ hai của cụm móc giật?",
-    ["3", "1", "2", "4"],
-    "Móc đơn chấm dôi dài 3 móc kép. Nốt móc kép tiếp theo bắt đầu ngay sau 3 đơn vị."),
+    "Đếm phách 1 thành 4 móc kép: 1 – 2 – 3 – 4. Nốt thứ hai của cụm móc giật rơi vào số mấy?",
+    ["Số 4", "Số 1", "Số 2", "Số 3"],
+    "Nốt đầu là móc đơn chấm dôi, chiếm số 1, 2 và 3. Nốt thứ hai rơi vào số 4."),
   levelFourMotif("l4-snap-first-length", "snap", 2,
-    "Nốt đầu của cụm móc giật ở phách 2 chiếm bao nhiêu phần của phách đen?",
-    ["3/4", "1/4", "1/2", "1"],
+    "Nốt đầu của cụm móc giật ở phách 2 dài bao nhiêu phách?",
+    ["3/4 phách", "1/4 phách", "1/2 phách", "1 phách"],
     "Móc đơn dài nửa phách. Dấu chấm dôi thêm một nửa trường độ đó, tức 1/4 phách."),
   levelFourMotif("l4-snap-remove-dot", "snap", 3,
-    "Nếu bỏ dấu chấm dôi ở phách 3 nhưng giữ nguyên nốt móc kép, phải bù thêm bao nhiêu để lấp đầy phách?",
-    ["Một móc kép", "Một móc đơn", "Một nốt đen", "Không cần bù"],
+    "Nếu bỏ dấu chấm dôi ở phách 3 thì phách đó còn thiếu bao nhiêu?",
+    ["Một móc kép", "Một móc đơn", "Một nốt đen", "Không thiếu"],
     "Bỏ chấm dôi làm mất nửa giá trị móc đơn, bằng đúng một móc kép."),
   levelFourMotif("l4-snap-length-ratio", "snap", 4,
-    "Trong cụm ở phách 4, trường độ nốt đầu gấp mấy lần nốt móc kép cuối?",
+    "Ở phách 4, nốt đầu dài gấp mấy lần nốt móc kép đứng sau?",
     ["3 lần", "2 lần", "4 lần", "1 lần"],
-    "Hai nốt dài lần lượt 3 và 1 đơn vị móc kép, nên tỉ lệ là 3:1."),
+    "Nốt đầu dài bằng 3 móc kép, nốt sau dài 1 móc kép, nên gấp 3 lần."),
   levelFourMotif("l4-sandwich-attack-grid", "sandwich", 1,
-    "Chia phách 1 thành bốn ô móc kép và đánh số 1–4. Cụm đòn gánh bắt đầu âm ở những ô nào?",
+    "Đếm phách 1 thành 4 móc kép: 1 – 2 – 3 – 4. Ba nốt của cụm đòn gánh rơi vào những số nào?",
     ["1, 2 và 4", "1, 2 và 3", "1, 3 và 4", "2, 3 và 4"],
-    "Móc kép đầu chiếm ô 1. Móc đơn chiếm ô 2 và 3. Móc kép cuối bắt đầu ở ô 4."),
+    "Móc kép đầu ở số 1. Móc đơn ở số 2 và ngân qua số 3. Móc kép cuối ở số 4."),
   levelFourMotif("l4-sandwich-edge-total", "sandwich", 2,
-    "Ở phách 2, tổng trường độ của hai nốt ngoài trong cụm đòn gánh bằng hình nốt nào?",
+    "Cụm đòn gánh ở phách 2: nốt đầu và nốt cuối cộng lại dài bằng nốt nào?",
     ["Một móc đơn", "Một móc kép", "Một móc đơn chấm dôi", "Một nốt đen"],
-    "Hai nốt ngoài đều là móc kép. Cộng lại được hai đơn vị móc kép, bằng một móc đơn."),
+    "Nốt đầu và nốt cuối đều là móc kép. Hai móc kép dài bằng một móc đơn."),
   levelFourMotif("l4-sandwich-middle-split", "sandwich", 3,
-    "Tách nốt giữa của cụm đòn gánh ở phách 3 thành hai móc kép đánh rời. Kết quả thay đổi thế nào?",
-    ["Thêm một lần gõ, tổng trường độ giữ nguyên", "Giữ số lần gõ, tổng trường độ tăng",
-     "Thêm hai lần gõ, tổng trường độ giữ nguyên", "Bớt một lần gõ, tổng trường độ giảm"],
-    "Một onset của móc đơn trở thành hai onset. Hai móc kép vẫn dài bằng đúng một móc đơn."),
+    "Cụm đòn gánh ở phách 3: nếu tách nốt giữa thành hai móc kép thì điều gì thay đổi?",
+    ["Thêm một nốt, độ dài không đổi", "Số nốt không đổi, độ dài tăng",
+     "Thêm hai nốt, độ dài không đổi", "Bớt một nốt, độ dài giảm"],
+    "Một nốt móc đơn trở thành hai nốt móc kép. Hai móc kép vẫn dài bằng đúng một móc đơn."),
   levelFourMotif("l4-sandwich-gap-pair", "sandwich", 4,
-    "Trong cụm đòn gánh ở phách 4, hai khoảng giữa ba lần bắt đầu âm dài lần lượt bao nhiêu đơn vị móc kép?",
+    "Cụm đòn gánh ở phách 4: nốt đầu rồi nốt giữa dài lần lượt bằng mấy móc kép?",
     ["1 rồi 2", "2 rồi 1", "1 rồi 1", "2 rồi 2"],
-    "Khoảng từ nốt đầu đến nốt giữa bằng trường độ móc kép đầu. Khoảng tiếp theo bằng trường độ móc đơn giữa."),
+    "Nốt đầu là một móc kép. Nốt giữa là móc đơn, dài bằng 2 móc kép."),
 ];
 
 const l5ComboPatterns = {
@@ -911,6 +918,7 @@ const l5ComboPatterns = {
     "l5-combo-tied-pair-sixteenths",
     fourFour,
     [
+      { id: "l5-combo-final-quarter", denominator: 4 },
       { id: "l5-combo-tie-start", denominator: 4, tieGroupId: "l5-combo-tie" },
       {
         id: "l5-combo-tie-continuation",
@@ -921,7 +929,6 @@ const l5ComboPatterns = {
         id: `l5-combo-tie-sixteenth-${index + 1}`,
         denominator: 16 as const,
       })),
-      { id: "l5-combo-final-quarter", denominator: 4 },
     ]
   ),
   restDottedAndSixteenths: canonicalPattern(
@@ -953,7 +960,7 @@ const complexCombinations: QuizQuestion[] = [
     6,
     "l5-combo-dotted-eighth-half",
     "complex-rhythm-combinations",
-    "Trong ví dụ 4/4, nốt đen chấm dôi, móc đơn và nốt trắng lấp tổng cộng bao nhiêu phách?",
+    "Nốt đen chấm dôi, móc đơn và nốt trắng trong hình dài tổng cộng mấy phách?",
     [
       option("l5-combo-total-3", "3 phách"),
       option("l5-combo-total-4", "4 phách"),
@@ -972,7 +979,7 @@ const complexCombinations: QuizQuestion[] = [
     6,
     "l5-combo-sixteenths-dotted-eighth-quarter",
     "complex-rhythm-combinations",
-    "Trong ví dụ, bốn móc kép, nốt đen nối với móc đơn và móc đơn kế tiếp chiếm tổng cộng bao nhiêu phách?",
+    "Phần đứng trước nốt đen cuối cùng trong hình dài mấy phách?",
     [
       option("l5-combo-part-2", "2 phách"),
       option("l5-combo-part-2-half", "2½ phách"),
@@ -980,7 +987,7 @@ const complexCombinations: QuizQuestion[] = [
       option("l5-combo-part-4", "4 phách"),
     ],
     "l5-combo-part-3",
-    "Bốn móc kép bằng 1 phách; nốt đen nối móc đơn giữ tiếng trong 1½ phách, không tạo onset ở phần nối; móc đơn kế tiếp là ½. Tổng cộng 3 phách.",
+    "Bốn móc kép bằng 1 phách; nốt đen nối móc đơn giữ tiếng trong 1½ phách, không đánh lại ở phần nối; móc đơn kế tiếp là ½. Tổng cộng 3 phách.",
     {
       kind: "canonical",
       pattern: l5ComboPatterns.sixteenthsDottedEighthQuarter,
@@ -992,7 +999,7 @@ const complexCombinations: QuizQuestion[] = [
     6,
     "l5-combo-tied-pair-sixteenths",
     "complex-rhythm-combinations",
-    "Trong ví dụ, cặp nốt đen nối trường độ cùng bốn móc kép chiếm bao nhiêu phách?",
+    "Hai nốt đen có dấu nối và bốn móc kép trong hình dài tổng cộng mấy phách?",
     [
       option("l5-combo-tie-sixteenths-2", "2 phách"),
       option("l5-combo-tie-sixteenths-3", "3 phách"),
@@ -1004,14 +1011,14 @@ const complexCombinations: QuizQuestion[] = [
     {
       kind: "canonical",
       pattern: l5ComboPatterns.tiedPairAndSixteenths,
-      caption: "Cặp nốt đen nối trường độ, bốn móc kép và một nốt đen.",
+      caption: "Một nốt đen, hai nốt đen có dấu nối và bốn móc kép.",
     }
   ),
   makeQuestion(
     6,
     "l5-combo-rest-dotted-sixteenths",
     "complex-rhythm-combinations",
-    "Sau dấu lặng đen, nốt đen nối móc đơn, móc đơn kế tiếp và bốn móc kép chiếm thêm bao nhiêu phách?",
+    "Phần đứng sau dấu lặng đen trong hình dài mấy phách?",
     [
       option("l5-combo-after-rest-2", "2 phách"),
       option("l5-combo-after-rest-3", "3 phách"),
@@ -1031,9 +1038,9 @@ const complexCombinations: QuizQuestion[] = [
 function eighthCount(meter: RhythmPattern["meter"]): number {
   return deriveMeterStructure(meter, PPQ / 2).subdivisionStarts.length;
 }
+/** How textbooks beam the eighths of each meter; 3/8 is one group of three. */
 function groupingText(meter: RhythmPattern["meter"]): string {
-  const info = deriveMeter(meter);
-  return info.groups.join("+");
+  return Array.from({ length: meter.numerator / 3 }, () => 3).join("+");
 }
 function mediumEighthBeats(meter: RhythmPattern["meter"]): number[] {
   const structure = deriveMeterStructure(meter, PPQ / 2);
@@ -1049,15 +1056,15 @@ const groupingInThrees: QuizQuestion[] = [
       5,
       `l6-${meter.numerator}-8-eighth-beats`,
       "eighth-metronome-count",
-      `Trong nhịp ${meter.numerator}/8, một ô có bao nhiêu tiếng metronome theo móc đơn?`,
+      `Nhịp ${meter.numerator}/8, đọc từ đầu ô nhịp: ${{ 3: "đen → móc đơn", 6: "đen chấm dôi → đen → móc đơn", 9: "đen chấm dôi → đen → móc đơn → đen chấm dôi" }[meter.numerator as 3 | 6 | 9]}. Ô nhịp này dài bằng mấy móc đơn?`,
       [
-        option(`eighth-count-${count - 1}`, `${count - 1} tiếng móc đơn`),
-        option(`eighth-count-${count}`, `${count} tiếng móc đơn`),
-        option(`eighth-count-${count + 1}`, `${count + 1} tiếng móc đơn`),
-        option(`eighth-count-${count + 2}`, `${count + 2} tiếng móc đơn`),
+        option(`eighth-count-${count - 1}`, `${count - 1} móc đơn`),
+        option(`eighth-count-${count}`, `${count} móc đơn`),
+        option(`eighth-count-${count + 1}`, `${count + 1} móc đơn`),
+        option(`eighth-count-${count + 2}`, `${count + 2} móc đơn`),
       ],
       `eighth-count-${count}`,
-      `deriveMeterStructure xác định có ${count} vị trí móc đơn trong một ô ${meter.numerator}/8.`
+      `Số trên của nhịp ${meter.numerator}/8 cho biết một ô có ${count} móc đơn.`
     );
   }),
   ...([threeEight, sixEight, nineEight] as const).map(meter => {
@@ -1066,66 +1073,65 @@ const groupingInThrees: QuizQuestion[] = [
       5,
       `l6-${meter.numerator}-8-grouping`,
       "grouping-in-threes",
-      `Các móc đơn trong nhịp ${meter.numerator}/8 được nhóm như thế nào theo dữ liệu nhịp?`,
+      `Nhịp ${meter.numerator}/8, đọc từ đầu ô nhịp: ${Array.from({ length: meter.numerator }, () => "móc đơn").join(" → ")}. Các móc đơn trong ô nhịp này được nối thành mấy nhóm?`,
       [
-        option("groups-1-1-1", "1 + 1 + 1 · ba phách móc đơn riêng biệt"),
-        option("groups-3-3", "3 + 3"),
-        option("groups-3-3-3", "3 + 3 + 3"),
-        option("groups-2-2-2", "2 + 2 + 2"),
+        option("groups-3", "Một nhóm 3 móc đơn"),
+        option("groups-3-3", "Hai nhóm 3 móc đơn"),
+        option("groups-3-3-3", "Ba nhóm 3 móc đơn"),
+        option("groups-2-2-2", "Ba nhóm 2 móc đơn"),
       ],
       `groups-${groups.replaceAll("+", "-")}`,
-      `deriveMeter cung cấp cấu trúc nhóm ${groups}.`
+      meter.numerator === 3
+        ? "Nhịp 3/8 có 3 phách, mỗi phách một móc đơn. Khi viết, 3 móc đơn được nối thành một nhóm."
+        : `Nhịp ${meter.numerator}/8 có ${meter.numerator / 3} phách, mỗi phách bằng một nốt đen chấm dôi. Vì vậy các móc đơn được nối theo nhóm ${groups.replaceAll("+", " + ")}.`
     );
   }),
   makeQuestion(
     5,
     "l6-six-eight-medium",
     "compound-group-accent",
-    "Trong nhịp 6/8, phách móc đơn nào bắt đầu nhóm thứ hai và mang accent vừa?",
+    "Nhịp 6/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn. Sáu nốt được nối thành hai nhóm móc đơn. Nhóm móc đơn thứ hai bắt đầu từ nốt số mấy?",
     [
-      option("medium-eighth-3", "Móc đơn thứ 3"),
-      option("medium-eighth-4", "Móc đơn thứ 4"),
-      option("medium-eighth-6", "Móc đơn thứ 6"),
+      option("medium-eighth-3", "Nốt số 3"),
+      option("medium-eighth-4", "Nốt số 4"),
+      option("medium-eighth-6", "Nốt số 6"),
     ],
     `medium-eighth-${mediumEighthBeats(sixEight)[0]}`,
-    "Vị trí medium được derive từ accent metadata: tiếng móc đơn thứ tư bắt đầu nhóm 3+3 thứ hai."
+    "Ô 6/8 nối móc thành 3 + 3. Nhóm đầu gồm nốt 1, 2, 3 nên nhóm thứ hai bắt đầu từ nốt số 4."
   ),
   makeQuestion(
     5,
     "l6-nine-eight-medium",
     "compound-group-accent",
-    "Trong nhịp 9/8, các móc đơn nào bắt đầu nhóm thứ hai và thứ ba với accent vừa?",
+    "Nhịp 9/8, đọc từ đầu ô nhịp: móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn → móc đơn. Chín nốt được nối thành ba nhóm móc đơn. Nhóm móc đơn cuối cùng bắt đầu từ nốt số mấy?",
     [
-      option("medium-eighths-3-6", "Móc đơn thứ 3 và 6"),
-      option("medium-eighths-4-7", "Móc đơn thứ 4 và 7"),
-      option("medium-eighths-5-8", "Móc đơn thứ 5 và 8"),
+      option("medium-eighths-6", "Nốt số 6"),
+      option("medium-eighths-7", "Nốt số 7"),
+      option("medium-eighths-8", "Nốt số 8"),
     ],
-    `medium-eighths-${mediumEighthBeats(nineEight).join("-")}`,
-    "deriveMeterStructure đặt accent vừa ở đầu nhóm hai và ba: móc đơn thứ tư và thứ bảy."
+    `medium-eighths-${mediumEighthBeats(nineEight)[1]}`,
+    "Ô 9/8 nối móc thành 3 + 3 + 3. Hai nhóm đầu hết 6 nốt nên nhóm cuối bắt đầu từ nốt số 7."
   ),
   meterIdentityQuestions(5, threeEight, "l6-3-8"),
   makeQuestion(
     5,
     "l6-3-8-incomplete-fill",
     "incomplete-bar-fill",
-    "Ô nhịp minh họa 3/8 có một nốt đen. Cần thêm trường độ nào để đủ ô?",
+    "Nhịp 3/8, đọc từ đầu ô nhịp: đen. Ô nhịp này còn thiếu mấy nốt móc đơn?",
     [
-      option("partial-add-eighth", "Một móc đơn"),
-      option("partial-add-quarter", "Một nốt đen"),
-      option("partial-add-half", "Một nốt trắng"),
+      option("missing-1", "1 nốt móc đơn"),
+      option("missing-2", "2 nốt móc đơn"),
+      option("missing-3", "3 nốt móc đơn"),
+      option("missing-4", "4 nốt móc đơn"),
     ],
-    "partial-add-eighth",
-    "Ô 3/8 chứa ba móc đơn; nốt đen chiếm hai móc đơn, nên còn thiếu một móc đơn.",
-    {
-      kind: "illustrative-3-8-partial",
-      caption: "Minh họa một nốt đen trong ô nhịp 3/8 chưa hoàn chỉnh.",
-    }
+    "missing-1",
+    "Ô 3/8 chứa 3 móc đơn. Nốt đen bằng 2 móc đơn, nên còn thiếu 1."
   ),
 ];
 
 const FOURTH_OPTION_BY_ID: Readonly<Record<string, QuizOption>> = Object.freeze(
   {
-    "l1-four-four-quarter-beats": option("quarter-beats-5", "5 phách nốt đen"),
+    "l1-four-four-quarter-beats": option("quarter-beats-5", "5 phách"),
     "l1-quarter-value": option("quarter-value-three", "3 phách"),
     "l1-half-value": option("half-as-three-quarters", "3 nốt đen"),
     "l1-whole-value": option("whole-as-one-quarter", "1 nốt đen"),
@@ -1136,16 +1142,12 @@ const FOURTH_OPTION_BY_ID: Readonly<Record<string, QuizOption>> = Object.freeze(
       "Nốt đen chấm dôi"
     ),
     "l1-two-beat-note": option("two-beats-dotted-half", "Nốt trắng chấm dôi"),
-    "l1-quarter-rest-name": option(
-      "rest-l1-sounds-one",
-      "Một phách có âm thanh"
-    ),
-    "l1-whole-note-staff": option("staff-whole-5", "5 phách nốt đen"),
+    "l1-whole-note-staff": option("staff-whole-5", "5 phách"),
     "l2-quarter-two-eighths": option(
       "quarter-to-three-eighths",
       "3 nốt móc đơn"
     ),
-    "l2-eighth-rest": option("eighth-rest-quarter-quarter", "¼ phách nốt đen"),
+    "l2-eighth-rest": option("eighth-rest-quarter-quarter", "¼ phách"),
     "l2-binary-subdivision": option("binary-five", "5 phần bằng nhau"),
     "l2-eighth-is-half-quarter": option(
       "l2-eighth-quarter-third",
@@ -1157,66 +1159,30 @@ const FOURTH_OPTION_BY_ID: Readonly<Record<string, QuizOption>> = Object.freeze(
     ),
     "l2-eighth-rest-silence": option(
       "rest-shortens-next-beat",
-      "Có; phách tiếp theo bị rút ngắn"
-    ),
-    "l2-half-quarter-beat": option(
-      "eighth-quarter-quarter",
-      "Một phần tư phách"
+      "Ngân nốt trước thêm nửa phách"
     ),
     "l2-pair-completes-quarter": option("pair-half-note", "Một nốt trắng"),
-    "l2-eighth-rest-value": option("rest-value-sixteenth", "Nốt móc kép"),
     "l2-eighth-split-staff": option("staff-eighths-three", "3 phách"),
     "l3-three-four-meter": option("meter-5-4", "5/4"),
     "l3-two-four-meter": option("meter-5-4", "5/4"),
     "l3-four-four-meter": option("meter-5-4", "5/4"),
     "l3-pulse-unit": option("l3-unit-whole", "Nốt tròn"),
-    "l4-dotted-quarter": option("dotted-quarter-two-half", "2½ phách"),
     "l4-dotted-half": option("dotted-half-five", "5 nốt đen"),
-    "l4-dot-extension": option("dot-add-quarter", "Một phần tư giá trị gốc"),
+    "l4-dot-extension": option("dot-add-quarter", "Một phần tư nốt gốc"),
     "l4-dotted-quarter-eighth": option("dotted-plus-eighth-four", "4 nốt đen"),
     "l4-dotted-quarter-eighths": option(
       "dotted-quarter-five-eighths",
       "5 móc đơn"
     ),
-    "l4-tie-no-new-onset": option(
-      "tie-restart-first",
-      "Nốt sau phát lại tiếng từ đầu"
-    ),
     "l4-tied-quarter-total": option("tie-total-three", "3 phách"),
     "l4-tie-notation": option(
       "tie-example-new-onset",
-      "Có; nốt thứ hai tạo onset mới"
+      "Có, nhưng đánh nhẹ hơn nốt đầu"
     ),
     "l4-dotted-notation": option("dotted-staff-two-half", "2½ phách"),
-    "l4-dot-equals-half": option("dotted-half-five-quarters", "5 nốt đen"),
-    "l5-four-sixteenths-quarter": option(
-      "four-sixteenths-dotted-quarter",
-      "Nốt đen chấm dôi"
-    ),
-    "l5-one-sixteenth-quarter": option(
-      "one-sixteenth-quarter-sixteenth",
-      "1/16"
-    ),
     "l5-sixteenth-rest": option("sixteenth-rest-half-quarter", "Nửa nốt đen"),
-    "l5-half-eight-sixteenths": option("half-sixteenths-twelve", "12 móc kép"),
-    "l5-two-eighths-sixteenths": option(
-      "two-eighths-six-sixteenths",
-      "6 móc kép"
-    ),
-    "l5-sixteenth-quarter-fill": option("sixteenth-fill-one-half", "1½ phách"),
-    "l5-rest-duration": option(
-      "sixteenth-rest-eighth",
-      "Có, nó chiếm một móc đơn"
-    ),
-    "l5-whole-sixteenths": option("whole-sixteenths-twenty-four", "24 móc kép"),
-    "l5-sixteenth-staff": option(
-      "staff-sixteenths-dotted-quarter",
-      "Nốt đen chấm dôi"
-    ),
-    "l5-quarter-approved-value": option("quarter-sixteenths-six", "6 móc kép"),
-    "l6-six-eight-medium": option("medium-eighth-5", "Móc đơn thứ 5"),
-    "l6-nine-eight-medium": option("medium-eighths-3-8", "Móc đơn thứ 3 và 8"),
-    "l6-3-8-incomplete-fill": option("partial-add-three-eighths", "Ba móc đơn"),
+    "l6-six-eight-medium": option("medium-eighth-5", "Nốt số 5"),
+    "l6-nine-eight-medium": option("medium-eighths-5", "Nốt số 5"),
   }
 );
 
@@ -1261,7 +1227,7 @@ function validateAndFreezeBank(): Readonly<
   const questionIds = new Set<string>();
   const result: Record<string, readonly QuizQuestion[]> = {};
   for (const [track, source] of Object.entries(RAW_QUESTION_BANK)) {
-    const bank = [...source, ...phraseQuestions(Number(track) as RhythmTrack)].map(addFourthOption);
+    const bank = [...source, ...phraseQuestions(Number(track) as RhythmTrack, new Set(source.map(q => q.prompt)))].map(addFourthOption);
     for (const question of bank) {
       if (questionIds.has(question.id))
         throw new Error(`Duplicate Rhythm Quiz question ID: ${question.id}`);
@@ -1309,8 +1275,8 @@ export const QUIZ_TRACKS: readonly Readonly<{
   { id: 6, title: "Level 6", description: "Tổ hợp trường độ phức tạp" },
   {
     id: "mixed",
-    title: "Hỗn hợp — All Levels",
-    description: "Câu hỏi ngẫu nhiên từ Level 1–6",
+    title: "Hỗn hợp",
+    description: "Trộn đều câu hỏi của cả 6 level",
   },
 ]);
 
@@ -1390,6 +1356,22 @@ function questionPool(
   );
 }
 
+/** The form of a question: its generated type, or one shared form for hand-written ones. */
+export function quizForm(question: QuizQuestion): string {
+  return /^rq-\d-(\d+)-/.exec(question.id)?.[1] ?? "written";
+}
+
+/** Take the next question whose form has come up least in this run. */
+function takeVaried(deck: QuizQuestion[], used: Map<string, number>): QuizQuestion | undefined {
+  let best = 0;
+  const count = (index: number) => used.get(quizForm(deck[index])) ?? 0;
+  for (let index = 1; index < deck.length && count(best) > 0; index += 1)
+    if (count(index) < count(best)) best = index;
+  const [question] = deck.splice(best, 1);
+  if (question) used.set(quizForm(question), (used.get(quizForm(question)) ?? 0) + 1);
+  return question;
+}
+
 function selectMixedQuestions(
   seed: string,
   questionCount: number,
@@ -1404,6 +1386,7 @@ function selectMixedQuestions(
     );
   }
   const selected: QuizQuestion[] = [];
+  const used = new Map<string, number>();
   let round = 0;
   while (selected.length < questionCount) {
     const levelOrder = shuffle(
@@ -1412,7 +1395,7 @@ function selectMixedQuestions(
     );
     let addedThisRound = false;
     for (const sourceTrack of levelOrder) {
-      const question = decks.get(sourceTrack)?.shift();
+      const question = takeVaried(decks.get(sourceTrack) ?? [], used);
       if (question) {
         selected.push(question);
         addedThisRound = true;
@@ -1429,10 +1412,6 @@ function selectMixedQuestions(
 }
 
 const LEVEL_FOUR_COVERAGE: Readonly<Partial<Record<string, LevelFourSkill>>> = {
-  "rq-4-7-4-ezz": "sixteenth",
-  "rq-4-7-4-szzsq": "sixteenth",
-  "rq-4-7-4-zeeq": "sixteenth",
-  "rq-4-7-4-rrsze": "sixteenth",
   "l5-sixteenth-rest": "sixteenth-rest",
   "l5-rest-duration": "sixteenth-rest",
   "l4-snap-second-entry": "snap",
@@ -1446,7 +1425,10 @@ const LEVEL_FOUR_COVERAGE: Readonly<Partial<Record<string, LevelFourSkill>>> = {
 };
 
 export function levelFourCoverage(question: QuizQuestion): LevelFourSkill | undefined {
-  return question.track === 4 ? LEVEL_FOUR_COVERAGE[question.id] : undefined;
+  if (question.track !== 4) return undefined;
+  // Finding a place or a missing value in the bar requires reading its sixteenths.
+  if (/^rq-4-[34]-4-\w*s/.test(question.id)) return "sixteenth";
+  return LEVEL_FOUR_COVERAGE[question.id];
 }
 
 const scoredQuizGroups = {
@@ -1473,12 +1455,12 @@ export function scoredQuizCoverage(question: QuizQuestion): string | undefined {
     }
   if (question.track === 6) {
     // Generated IDs preserve both the operation and the written rhythmic cells.
-    const authored = /^rq-6-(\d)-4-([a-zA-Z]+)$/.exec(question.id);
+    const authored = /^rq-6-(\d)-4-([a-zA-Z]+)(?:-(\d+))?$/.exec(question.id);
     if (!authored) return undefined;
     const [, task, cells] = authored;
-    if ((task === "0" || task === "4") && /[ab]/.test(cells)) return "triplet-duration";
-    if (task === "3" || task === "6") return "onset";
-    if ((task === "2" || task === "5") && /[zr]/.test(cells)) return "rest-or-tie";
+    if (/[345]/.test(task) && /[ab]/.test(cells)) return "triplet-duration";
+    if (task === "1") return "onset";
+    if (task === "2") return "rest-or-tie";
     return undefined;
   }
   return question.concept;
@@ -1496,6 +1478,18 @@ export function createQuizRun(
   banks: QuizBank = QUIZ_QUESTION_BANK
 ): readonly QuizQuestion[] {
   return makeQuizRun(track, seed, questionCount, banks, false);
+}
+
+function varied(
+  questions: readonly QuizQuestion[],
+  count: number,
+  already: readonly QuizQuestion[] = []
+): QuizQuestion[] {
+  const deck = [...questions];
+  const used = new Map<string, number>();
+  for (const question of already)
+    used.set(quizForm(question), (used.get(quizForm(question)) ?? 0) + 1);
+  return Array.from({ length: count }, () => takeVaried(deck, used)!);
 }
 
 function makeQuizRun(
@@ -1530,7 +1524,7 @@ function makeQuizRun(
   let selected =
     track === "mixed"
       ? selectMixedQuestions(runSeed, questionCount, banks)
-      : shuffled.slice(0, questionCount);
+      : varied(shuffled, questionCount);
   if (scored && track !== "mixed") {
     const required = scoredQuizGroups[track]
       .map(skill => shuffled.find(question => scoredQuizCoverage(question) === skill));
@@ -1538,7 +1532,7 @@ function makeQuizRun(
       throw new Error(`Rhythm Quiz Level ${track} Scored coverage is incomplete.`);
     const mandatory = required;
     const remaining = shuffled.filter(question => !mandatory.includes(question));
-    selected = shuffle([...mandatory, ...remaining.slice(0, questionCount - mandatory.length)], random);
+    selected = shuffle([...mandatory, ...varied(remaining, questionCount - mandatory.length, mandatory)], random);
   }
   if (new Set(selected.map(question => question.id)).size !== selected.length)
     throw new Error("A Rhythm Quiz run cannot contain duplicate question IDs.");
@@ -1547,10 +1541,13 @@ function makeQuizRun(
       Object.freeze({
         ...question,
         options: Object.freeze(
-          shuffle(
-            question.options,
-            seededRandom(`${runSeed}:${question.id}:options`)
-          )
+          // Bars numbered on the staff keep their order; the right one is already random.
+          question.options.every(option => /^Ô \d$/.test(option.label))
+            ? question.options
+            : shuffle(
+                question.options,
+                seededRandom(`${runSeed}:${question.id}:options`)
+              )
         ),
       })
     )

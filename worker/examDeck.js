@@ -44,10 +44,9 @@ export function defaultExamConfiguration(exam, level) {
       level,
       questionCount: EXAM_LENGTH,
     };
-  const mode = exams[exam].mode;
   return {
     ...defaults,
-    level: mode === "visual" ? level + 1 : level,
+    level,
     count: EXAM_LENGTH,
   };
 }
@@ -118,11 +117,9 @@ export function validateExamConfiguration(exam, level, value) {
     return { ...c, playback: { ...c.playback } };
   }
   const p = value;
-  const expectedLevel = exams[exam].mode === "visual" ? level + 1 : level;
-
   if (
     !exact(p, configKeys) ||
-    p.level !== expectedLevel ||
+    p.level !== level ||
     p.count !== EXAM_LENGTH ||
     !oneOf(p.register, ["low", "middle", "high", "random"]) ||
     !oneOf(p.direction, ["up", "down", "random"]) ||
@@ -189,7 +186,7 @@ function pitchPlan(exam, config, comparisonExtra) {
   const { level } = config;
   const ear = exam === "pitch-ear";
   let intervals;
-  if (ear && level === 1) {
+  if (level === 1) {
     const nonUnison = pools[1].filter(i => i !== 0);
     const extra = comparisonExtra ?? Math.floor(Math.random()*3);
     const up = shuffle(nonUnison).slice(0, 3+Number(extra===0)).map(interval => ({interval, sign: 1}));

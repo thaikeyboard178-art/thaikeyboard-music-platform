@@ -57,7 +57,7 @@ it("computes weighted Level scores, equal-weight module means and overall scores
   expect(result.tabs.overall.some((row: any) => row.name === "Không đồng ý")).toBe(false);
   expect(result.tabs.note.find((row: any) => row.name === "Học viên A").detail["note-reading"].masteredLevels).toEqual([1, 2]);
   expect(result.leaderboardVersion).toBe(2);
-  expect(sqlite.prepare("SELECT payload FROM leaderboard_cache WHERE cache_key='public-v2-note-curriculum-2'").get()).toBeTruthy();
+  expect(sqlite.prepare("SELECT payload FROM leaderboard_cache WHERE cache_key='public-v2-note-curriculum-2-pitch-levels-6'").get()).toBeTruthy();
 });
 
 it("requires every exam for module and all modules for overall; caps to ten and assigns tied ranks", async () => {
@@ -91,7 +91,7 @@ it("admits a learner with a mastered Level 2 even when Level 1 is unmastered", a
   expect(result.tabs.note[0]).toMatchObject({ name: "Chỉ có Level 2", score: 200 / 21 });
 });
 
-it("uses mastered gaps independently and the actual five-Level Pitch Visual denominator", async () => {
+it("uses mastered gaps independently and the shared six-Level denominator", async () => {
   learner("gaps", "Có khoảng trống");
   const values = [90, 92, 70, 88, null, 95];
   for (let level = 1; level <= 6; level++) {
@@ -103,19 +103,19 @@ it("uses mastered gaps independently and the actual five-Level Pitch Visual deno
   learner("level-six-only", "Bắt đầu Level 6");
   for (let n = 0; n < 5; n++) session("level-six-only", "tap-rhythm", 6, 95, `l6-${n}`);
   for (let n = 0; n < 5; n++) session("level-six-only", "rhythm-quiz", 1, 100, `l6-quiz-${n}`);
-  learner("pitch-five", "Đủ năm Level Pitch Visual");
-  for (let level = 1; level <= 5; level++) for (let n = 0; n < 5; n++) session("pitch-five", "pitch-visual", level, 90, `pitch-${level}-${n}`);
-  for (let n = 0; n < 5; n++) session("pitch-five", "pitch-ear", 1, 100, `ear-${n}`);
+  learner("pitch-six", "Đủ sáu Level Pitch Visual");
+  for (let level = 1; level <= 6; level++) for (let n = 0; n < 5; n++) session("pitch-six", "pitch-visual", level, 90, `pitch-${level}-${n}`);
+  for (let n = 0; n < 5; n++) session("pitch-six", "pitch-ear", 1, 100, `ear-${n}`);
 
   const result = await boards();
   const gaps = result.tabs.rhythm.find((row: any) => row.name === "Có khoảng trống");
   expect(gaps.detail["tap-rhythm"]).toMatchObject({ score: 1196 / 21, masteredLevels: [1, 2, 4, 6] });
   const levelSix = result.tabs.rhythm.find((row: any) => row.name === "Bắt đầu Level 6");
   expect(levelSix.detail["tap-rhythm"]).toMatchObject({ score: 570 / 21, masteredLevels: [6] });
-  const pitch = result.tabs.pitch.find((row: any) => row.name === "Đủ năm Level Pitch Visual");
-  expect(pitch.detail["pitch-visual"]).toMatchObject({ score: 90, masteredLevels: [1, 2, 3, 4, 5] });
-  expect(pitch.detail["pitch-visual"].levelScores).toHaveLength(5);
-  expect(JSON.stringify(result)).not.toContain("pitch-five");
+  const pitch = result.tabs.pitch.find((row: any) => row.name === "Đủ sáu Level Pitch Visual");
+  expect(pitch.detail["pitch-visual"]).toMatchObject({ score: 90, masteredLevels: [1, 2, 3, 4, 5, 6] });
+  expect(pitch.detail["pitch-visual"].levelScores).toHaveLength(6);
+  expect(JSON.stringify(result)).not.toContain("pitch-six");
 });
 
 it("defaults to private, requires explicit consent, rejects contact details, and invalidates cached boards on opt-out", async () => {

@@ -3,7 +3,7 @@ export const EXAM_LENGTH = 10;
 export const exams = {
   "note-reading": {
     module: "note-reading",
-    label: "Đọc nốt nhạc",
+    label: "Note Reading",
     mode: "challenge",
     levels: 6,
   },
@@ -27,13 +27,13 @@ export const exams = {
   },
   "pitch-visual": {
     module: "pitch-interval",
-    label: "Pitch & Interval Visual",
+    label: "Interval Visual",
     mode: "visual",
-    levels: 5,
+    levels: 6,
   },
   "pitch-ear": {
     module: "pitch-interval",
-    label: "Pitch & Interval Ear",
+    label: "Interval Ear",
     mode: "ear",
     levels: 6,
   },

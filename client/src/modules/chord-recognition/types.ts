@@ -1,4 +1,6 @@
 export type ChordLevel = 1 | 2 | 3 | 4 | 5 | 6;
+/** "mixed" draws from every Level and exists only in Practice. */
+export type ChordLevelChoice = ChordLevel | "mixed";
 export type ChordMethod = "visual" | "ear";
 export type QualityId = "major" | "minor" | "diminished" | "augmented" | "sus2" | "sus4" | "dominant7" | "major7" | "minor7" | "halfDiminished7" | "diminished7" | "minorMajor7" | "dominant9" | "major9" | "minor9" | "dominant11" | "major11" | "minor11" | "dominant13" | "major13" | "minor13";
 export type SpelledNote = Readonly<{ letter: "C" | "D" | "E" | "F" | "G" | "A" | "B"; accidental: number; name: string; pitchClass: number }>;
@@ -14,7 +16,7 @@ export type CanonicalChord = Readonly<{
 export type PlaybackConfiguration = Readonly<{ mode: "melody" | "harmony" | "both"; direction: "ascending" | "descending" | "random"; spacingMs: number }>;
 export type ChordConfiguration = Readonly<{
   autoAdvance?: boolean;
-  method: ChordMethod; level: ChordLevel; questionCount: 10 | 20 | 30 | null;
+  method: ChordMethod; level: ChordLevelChoice; questionCount: number;
   answerMode: "quality" | "full"; inversions: boolean;
   display: "staff" | "piano" | "both"; register: 3 | 4 | 5;
   playback: PlaybackConfiguration; replayLimit: 1 | 3 | null;
@@ -33,7 +35,7 @@ export type ChordSession = Readonly<{
   status: "active" | "completed" | "stopped"; startedAt: number; completedAt: number | null;
 }>;
 export type ChordResult = Readonly<{
-  sessionId: string; method: ChordMethod; level: ChordLevel; status: "completed" | "stopped";
+  sessionId: string; method: ChordMethod; level: ChordLevelChoice; total?: number; status: "completed" | "stopped";
   presented: number; answered: number; correct: number; incorrect: number; skipped: number;
   accuracy: number | null; details: readonly ChordQuestionRecord[]; completedAt: number;
 }>;

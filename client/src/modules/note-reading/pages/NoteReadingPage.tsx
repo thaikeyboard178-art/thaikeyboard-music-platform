@@ -1,4 +1,4 @@
-import { QuestionDetails } from "@/features/training/ResultDetails";
+import { DEFAULT_PRACTICE_QUESTION_COUNT, isPracticeQuestionCount, MIXED_LEVEL, PracticeActions, PracticeFeedback, PracticeProgress, PracticeResults, type PracticeLevel } from "@/features/training/PracticeView";
 import { exams } from "@shared/scoring/v1.js";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
@@ -6,18 +6,16 @@ import { accountState } from "@/features/member/account";
 import { takeResume } from "@/features/member/resume";
 import { useCallback, useEffect, useRef, useState } from "react";
 import React from "react";
-import { ArrowRight, Check, Clock3, RotateCcw, Sparkles, Trophy, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { TrainingModuleFrame } from "@/app/TrainingModuleFrame";
-import { ResultSummary } from "@/features/training/ResultSummary";
 import { recordCompletedResult } from "@/features/training/progress";
-import { advanceSession, createTrainingSession, finishSession, submitSessionAnswer, toTrainingResult } from "@/features/training/session";
+import { advanceSession, advanceSessionWithoutAnswer, createTrainingSession, submitSessionAnswer, toTrainingResult } from "@/features/training/session";
 import type { TrainingSession } from "@/features/training/session";
 import { ExerciseSetup, type SetupValues } from "../components/ExerciseSetup";
 import { VirtualPiano } from "../components/VirtualPiano";
-import { AutoAdvanceSwitch } from "../components/AutoAdvanceSwitch";
 import { midiPitch, NOTE_LETTERS, NOTE_SOLFEGE } from "../notation/musicTheory";
 import { VexFlowStaff } from "../notation/VexFlowStaff";
-import { levelExercise, NOTE_CURRICULUM_VERSION, NOTE_LEVEL_DESCRIPTIONS, NOTE_TIMES } from "../curriculum";
+import { describePosition, levelExercise, levelOfNote, mixedExercise, NOTE_CURRICULUM_VERSION, NOTE_TIMES } from "../curriculum";
 import { readPracticePreferences, savePracticePreferences } from "../services/preferences";
 import { useAutoAdvance } from "@/features/training/useAutoAdvance";
 import { noteReadingModule } from "../module";
@@ -25,30 +23,12 @@ import type { NoteAnswer, NoteExercise } from "../types";
 
 const DEFAULT_SETUP: SetupValues = {
   answerMethod: "multiple-choice",
-  questionCount: 0,
+  questionCount: DEFAULT_PRACTICE_QUESTION_COUNT,
   speedLimitSeconds: null,
   autoAdvance: true,
 };
 
-type NoteReview = { index: number; note: string; answer: string | null; correct: boolean };
-function ExerciseResult({ session, answers, onRetry, onSetup }: { answers: NoteReview[]; session: TrainingSession<NoteExercise>; onRetry: () => void; onSetup: () => void }) {
-  const result = toTrainingResult(session);
-  if (!result) return null;
-  return (
-    <section className="result-view" aria-labelledby="result-title">
-      <div className="result-badge"><Trophy size={28} /></div>
-      <p className="panel-eyebrow">LƯỢT LUYỆN ĐÃ HOÀN THÀNH</p>
-      <h2 id="result-title" tabIndex={-1}>Kết quả luyện tập</h2>
-      <p className="result-subtitle">Mỗi nốt bạn đọc hôm nay giúp lần sau tự tin hơn.</p>
-      <ResultSummary result={result} />
-      <QuestionDetails rows={answers.map(r => ({number:r.index, answer:r.note, choice:r.answer ?? "Hết giờ", status:r.correct ? "correct" : "incorrect"}))} />
-      <div className="result-actions">
-        <button type="button" className="start-session-button" onClick={onRetry}><RotateCcw size={17} /> Luyện lại</button>
-        <button type="button" className="secondary-action" onClick={onSetup}>Về thiết lập</button>
-      </div>
-    </section>
-  );
-}
+type NoteReview = { index: number; note: string; answer: string | null; correct: boolean; skipped?: boolean; explanation: string };
 
 export default function NoteReadingPage() {
   const [setup, setSetup] = useState<SetupValues>(() => {
@@ -64,11 +44,11 @@ export default function NoteReadingPage() {
   const sessionStartRef = useRef(0);
   const memberOwner = useRef<Promise<string | null>>(Promise.resolve(null));
   const recentAnswers = useRef<NoteReview[]>([]);
-  function rememberAnswer(exercise: NoteExercise, answer: NoteAnswer | null, correct: boolean) {
+  function rememberAnswer(exercise: NoteExercise, answer: NoteAnswer | null, correct: boolean, skipped = false) {
     const name = (note: NoteExercise["note"] | NoteAnswer) => note.letter + (note.accidental === "sharp" ? "♯" : note.accidental === "flat" ? "♭" : "") + note.octave;
-    recentAnswers.current.push({ index: exercise.index, note: name(exercise.note), answer: answer && name(answer), correct });
+    recentAnswers.current.push({ index: exercise.index, note: name(exercise.note), answer: answer && name(answer), correct, ...(skipped && { skipped }), explanation: describePosition(exercise.note) + "." });
   }
-  const [examLevel, setExamLevel] = useState(1);
+  const [examLevel, setExamLevel] = useState<PracticeLevel>(1);
   const [scoredResume, setScoredResume] = useState<{exam: unknown; level: number}>();
   useEffect(() => {
     const saved = takeResume("note-reading");
@@ -77,7 +57,8 @@ export default function NoteReadingPage() {
     if(saved.configuration.learningMode==="scored"){
       setScoredResume({exam:saved.configuration.exam,level});return;
     }
-    if (Number.isInteger(level) && level >= 1 && level <= 6) setExamLevel(level);
+    if (saved.level === MIXED_LEVEL) setExamLevel(MIXED_LEVEL);
+    else if (Number.isInteger(level) && level >= 1 && level <= 6) setExamLevel(level);
     const settings=saved.configuration;
     if (settings) {
       const { answerMethod, speedLimitSeconds, autoAdvance, questionCount } = settings;
@@ -86,8 +67,7 @@ export default function NoteReadingPage() {
         answerMethod: answerMethod === "piano" ? "piano" : "multiple-choice",
         speedLimitSeconds: NOTE_TIMES.find(seconds => seconds === speedLimitSeconds) ?? null,
         autoAdvance: typeof autoAdvance === "boolean" ? autoAdvance : previous.autoAdvance,
-        questionCount: typeof questionCount === "number" && [0, 5, 10, 20, 50].includes(questionCount)
-          ? questionCount : previous.questionCount,
+        questionCount: isPracticeQuestionCount(questionCount) ? questionCount : previous.questionCount,
       }));
     }
 
@@ -100,12 +80,15 @@ export default function NoteReadingPage() {
   const currentExercise = session?.currentExercise;
   const currentNote = currentExercise?.note;
   const complete = Boolean(session && session.completedAt !== null && resultVisible);
-  const progress = session?.plannedQuestions ? Math.min((session.questionsAnswered / session.plannedQuestions) * 100, 100) : 0;
-  const responseTime = elapsedMs;
+  const total = setup.questionCount;
+  const last = currentExercise?.index === total;
+  const skipped = recentAnswers.current.filter(row => row.skipped).length;
   const remainingMs = timeLimit === null ? null : Math.max(0, timeLimit * 1000 - elapsedMs);
   const resultLabel = session?.hasAnsweredCurrent ? (session.lastAnswerCorrect ? "correct" : "incorrect") : null;
-  const description = NOTE_LEVEL_DESCRIPTIONS[examLevel - 1];
   const timedOut = Boolean(session?.hasAnsweredCurrent) && recentAnswers.current.at(-1)?.answer === null;
+  const makeExercise = useCallback((index: number, previous?: NoteExercise["note"]) => examLevel === MIXED_LEVEL
+    ? mixedExercise(index, seedRef.current, previous)
+    : levelExercise(examLevel, index, seedRef.current, previous), [examLevel]);
 
   const updateSession = useCallback((next: TrainingSession<NoteExercise> | null) => {
     // Synchronous identity/answer guards also cover multiple events in one render.
@@ -113,15 +96,14 @@ export default function NoteReadingPage() {
     setSession(next);
   }, []);
 
-  function startSession() {
-    const plannedQuestions = setup.questionCount || null;
-    const mode = timeLimit !== null ? "speed" : plannedQuestions ? "challenge" : "free";
-    seedRef.current = Math.floor(Math.random() * 2 ** 32);
-    const firstExercise = levelExercise(examLevel, 1, seedRef.current);
+  function startSession(replay = false) {
+    if (!replay) seedRef.current = Math.floor(Math.random() * 2 ** 32);
+    const firstExercise = makeExercise(1);
     const created = createTrainingSession({
       moduleId: noteReadingModule.id,
-      mode,
-      plannedQuestions,
+      mode: timeLimit !== null ? "speed" : "challenge",
+      // Skipped questions count towards the run, so the page decides when it ends.
+      plannedQuestions: null,
       sessionId: `note-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`,
       startedAt: Date.now(),
     }, firstExercise);
@@ -137,6 +119,28 @@ export default function NoteReadingPage() {
     savedSessionRef.current = null;
   }
 
+  function record(answered: TrainingSession<NoteExercise>) {
+    updateSession(answered.currentExercise.index === total ? { ...answered, completedAt: Date.now() } : answered);
+  }
+
+  function showResult(finished: TrainingSession<NoteExercise>) {
+    cancelAutoAdvance();
+    updateSession(finished);
+    resultVisibleRef.current = true;
+    setResultVisible(true);
+  }
+
+  function skipQuestion() {
+    const current = sessionRef.current;
+    if (!current || current.hasAnsweredCurrent || current.completedAt !== null) return;
+    rememberAnswer(current.currentExercise, null, false, true);
+    if (current.currentExercise.index === total) return showResult({ ...current, completedAt: Date.now() });
+    updateSession(advanceSessionWithoutAnswer(current, makeExercise(current.currentExercise.index + 1, current.currentExercise.note)));
+    setSubmittedAnswer(null);
+    sessionStartRef.current = performance.now();
+    setElapsedMs(0);
+  }
+
   function submitAnswer(answer: NoteAnswer) {
     const current = sessionRef.current;
     if (!current || current.hasAnsweredCurrent || current.completedAt !== null || resultVisibleRef.current) return;
@@ -146,7 +150,7 @@ export default function NoteReadingPage() {
     if (timeLimit !== null && spent >= timeLimit * 1000) return;
     rememberAnswer(current.currentExercise, answer, isCorrect);
     setSubmittedAnswer(answer);
-    updateSession(submitSessionAnswer(current, isCorrect, spent, 10, Date.now()));
+    record(submitSessionAnswer(current, isCorrect, spent, 10, Date.now()));
     setElapsedMs(spent);
   }
 
@@ -166,13 +170,12 @@ export default function NoteReadingPage() {
       setResultVisible(true);
       return;
     }
-    const nextIndex = current.questionsAnswered + 1;
-    const next = levelExercise(examLevel, nextIndex, seedRef.current, current.currentExercise.note);
+    const next = makeExercise(current.currentExercise.index + 1, current.currentExercise.note);
     updateSession(advanceSession(current, next));
     setSubmittedAnswer(null);
     sessionStartRef.current = performance.now();
     setElapsedMs(0);
-  }, [examLevel, updateSession]);
+  }, [makeExercise, updateSession]);
 
   const cancelAutoAdvance = useAutoAdvance({
     sessionId: session?.sessionId,
@@ -183,25 +186,9 @@ export default function NoteReadingPage() {
     onAdvance: nextExercise,
   });
 
-  function changeAutoAdvance(autoAdvance: boolean) {
-    cancelAutoAdvance();
-    setSetup((current) => ({ ...current, autoAdvance }));
-  }
-
   function stopSession() {
-    cancelAutoAdvance();
     const current = sessionRef.current;
-    if (!current) return;
-    const finished = finishSession(current);
-    updateSession(finished);
-    if (finished.completedAt !== null) {
-      resultVisibleRef.current = true;
-      setResultVisible(true);
-    }
-  }
-
-  function retrySession() {
-    startSession();
+    if (current) showResult({ ...current, completedAt: current.completedAt ?? Date.now() });
   }
 
   function returnToSetup() {
@@ -227,7 +214,7 @@ export default function NoteReadingPage() {
       setElapsedMs(elapsed);
       if (timeLimit !== null && elapsed >= timeLimit * 1000) {
         rememberAnswer(current.currentExercise, null, false);
-        updateSession(submitSessionAnswer(current, false, timeLimit * 1000, 10, Date.now()));
+        record(submitSessionAnswer(current, false, timeLimit * 1000, 10, Date.now()));
       }
     };
     tick();
@@ -240,6 +227,8 @@ export default function NoteReadingPage() {
     const result = toTrainingResult(session);
     if (!result) return;
     savedSessionRef.current = session.sessionId;
+    const done = recentAnswers.current.length;
+    if (!done) return;
     void memberOwner.current.then(owner => {
       const current = accountState();
       if (!owner && current.status === "ready" && !current.user) recordCompletedResult(result);
@@ -247,9 +236,9 @@ export default function NoteReadingPage() {
     void savePractice({
       id: result.sessionId, module: "note-reading", mode: result.mode, level: String(examLevel),
       startedAt: result.startedAt, completedAt: result.completedAt,
-      status: session.plannedQuestions !== null && result.totalQuestions < session.plannedQuestions ? "ended-early" : "completed",
-      total: session.plannedQuestions ?? result.totalQuestions, answered: result.totalQuestions,
-      correct: result.correctAnswers, skipped: 0, score: result.totalQuestions ? result.accuracy : null,
+      status: done < total ? "ended-early" : "completed",
+      total, answered: result.totalQuestions,
+      correct: result.correctAnswers, skipped: done - result.totalQuestions, score: result.totalQuestions ? result.accuracy : null,
       scoringVersion: "note-accuracy-v1", configuration: { ...setup, learningMode: "practice", curriculumVersion: NOTE_CURRICULUM_VERSION, speedLimitSeconds: timeLimit },
       details: { points: result.totalScore, averageResponseTimeMs: result.averageResponseTimeMs, recentAnswers: recentAnswers.current.slice(-100) },
     }, memberOwner.current);
@@ -269,77 +258,65 @@ export default function NoteReadingPage() {
   }, [session?.sessionId, session?.currentExercise.id, session?.hasAnsweredCurrent, complete, setup.answerMethod, currentNote]);
 
   useEffect(() => {
-    const selector = !session ? "h1" : complete ? "#result-title" : session.hasAnsweredCurrent ? ".continue-button" : setup.answerMethod === "piano" ? ".piano-scroll" : ".note-answer";
+    const selector = !session ? "h1" : complete ? "#practice-result-title" : session.hasAnsweredCurrent ? "[data-practice-next]" : setup.answerMethod === "piano" ? ".piano-scroll" : ".note-answer";
     mainRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
   }, [session?.sessionId, session?.currentExercise.id, session?.hasAnsweredCurrent, complete, setup.answerMethod]);
-
-  const isSpeed = timeLimit !== null;
-  const clockValue = isSpeed && remainingMs !== null ? `${Math.ceil(remainingMs / 1000)}s` : `${(responseTime / 1000).toFixed(1)}s`;
 
   return (
     <TrainingModuleFrame
       moduleId={noteReadingModule.id}
       title="Đọc nốt nhạc"
-      description={session && !complete ? description : "Nhận diện nốt trên khuông nhạc với khóa Sol và khóa Fa."}
+      description="Nhận diện nốt trên khuông nhạc với khóa Sol và khóa Fa."
       stage={!session ? "setup" : complete ? "result" : "practice"}
       mainRef={mainRef}
       actions={session && !complete && (
         <div className="training-heading-actions">
           <button type="button" className="training-secondary" onClick={returnToSetup}>Về thiết lập</button>
-          {(
-            <button type="button" className="training-secondary" onClick={stopSession} disabled={session.questionsAnswered === 0}>
-              <X size={15} /> Kết thúc lượt
-            </button>
-          )}
         </div>
       )}
     >
         {!session ? (
           <>
-            <LearningSetup resume={scoredResume} exam="note-reading" onPracticeStart={startSession}
-              settings={{ level: examLevel, configuration: { answerMethod: setup.answerMethod, speedLimitSeconds: timeLimit, autoAdvance: setup.autoAdvance } }}>
+            <LearningSetup resume={scoredResume} exam="note-reading" onPracticeStart={() => startSession()}
+              settings={{ level: examLevel === MIXED_LEVEL ? 1 : examLevel, configuration: { answerMethod: setup.answerMethod, speedLimitSeconds: timeLimit, autoAdvance: setup.autoAdvance } }}>
               {actions => <ExerciseSetup value={setup} onChange={setSetup} level={examLevel} setLevel={setExamLevel} levels={exams["note-reading"].levels} actions={actions} />}
             </LearningSetup>
           </>
         ) : complete ? (
           <>
             <XPResultView />
-            <ExerciseResult answers={recentAnswers.current} session={session} onRetry={retrySession} onSetup={returnToSetup} />
+            <PracticeResults name="Note Reading" level={examLevel} total={total} correct={session.correctAnswers}
+              incorrect={session.incorrectAnswers} skipped={skipped}
+              rows={recentAnswers.current.map(r => ({
+                number: r.index, answer: r.note, choice: r.answer ?? (r.skipped ? null : "Hết giờ"),
+                status: r.skipped ? "skipped" : r.correct ? "correct" : "incorrect", explanation: r.explanation,
+              }))}
+              onReplay={() => startSession(true)} onNew={() => startSession()} onSetup={returnToSetup} />
           </>
         ) : currentExercise && currentNote ? (
           <>
             <ModeStatus mode="practice" />
-            <section className="exercise-workspace" aria-label="Bài luyện đọc nốt">
-              <div className="exercise-main">
-                <div className="exercise-toolbar"><div className="exercise-context"><span className="context-mark">01</span><span><strong>{`Level ${examLevel}`}</strong><small>{description}</small></span></div><div className="exercise-toolbar-right"><span className="answer-help">{setup.answerMethod === "multiple-choice" ? "PHÍM 1—7 ĐỂ TRẢ LỜI" : "CHỌN ĐÚNG NỐT & QUÃNG TÁM"}</span></div></div>
-                <div className="practice-options"><AutoAdvanceSwitch compact enabled={setup.autoAdvance} onChange={changeAutoAdvance} /></div>
-                <div className="exercise-progress"><div className="progress-copy"><span>{session.plannedQuestions === null ? `Câu ${currentExercise.index}` : `Câu ${currentExercise.index} / ${session.plannedQuestions}`}</span><span>{session.totalScore} điểm</span></div><div className="progress-track"><span style={{ width: session.plannedQuestions === null ? `${Math.min((session.questionsAnswered % 10) * 10 + 4, 100)}%` : `${progress}%` }} /></div></div>
-                <div className={`notation-stage ${resultLabel ? `is-${resultLabel}` : ""}`}>
-                  <div className="notation-stage-top"><span className="clef-label"><span className="clef-symbol">{currentNote.clef === "treble" ? "𝄞" : "𝄢"}</span> KHÓA {currentNote.clef === "treble" ? "SOL" : "FA"}</span><span className="notation-instruction">Hãy đọc tên nốt đang được hiển thị</span></div>
-                  <VexFlowStaff note={currentNote} revealAnswer={Boolean(resultLabel)} feedback={resultLabel === "correct" ? "correct" : resultLabel === "incorrect" ? "incorrect" : null} />
-                  <p className="note-prompt">Nốt nào đang ở trên khuông nhạc?</p>
-                </div>
-                <div className="answer-section">
-                  <div className="answer-section-heading"><strong>{setup.answerMethod === "multiple-choice" ? "Chọn tên nốt" : "Chọn phím đàn"}</strong>{setup.answerMethod === "multiple-choice" && <span>Đô · Rê · Mi · Fa · Sol · La · Si</span>}</div>
-                  {setup.answerMethod === "multiple-choice" ? (
-                    <div className="note-answer-grid" role="group" aria-label="Chọn một trong bảy nốt tự nhiên">
-                      {NOTE_LETTERS.map((letter, index) => <button key={letter} type="button" className={`note-answer ${session.hasAnsweredCurrent && letter === currentNote.letter ? "answer-is-correct" : ""} ${session.hasAnsweredCurrent && session.lastAnswerCorrect === false && submittedAnswer?.letter === letter ? "answer-selected-wrong" : ""}`} onClick={() => chooseMultipleChoice(letter)} disabled={session.hasAnsweredCurrent} aria-label={`${NOTE_SOLFEGE[letter]} (${letter})`}><span className="answer-number">{index + 1}</span><strong>{NOTE_SOLFEGE[letter]}</strong>{session.hasAnsweredCurrent && letter === currentNote.letter && <Check size={17} />}</button>)}
-                    </div>
-                  ) : <VirtualPiano target={currentNote} disabled={session.hasAnsweredCurrent} lastAnswer={submittedAnswer} lastAnswerCorrect={session.lastAnswerCorrect} onAnswer={submitAnswer} />}
-                </div>
-                {session.hasAnsweredCurrent ? (
-                  <div className={`answer-feedback ${session.lastAnswerCorrect ? "feedback-correct" : "feedback-incorrect"}`} role="status" aria-live="polite">
-                    <span className="feedback-icon">{session.lastAnswerCorrect ? <Check size={17} /> : <X size={17} />}</span><span><strong>{session.lastAnswerCorrect ? "Chính xác!" : timedOut ? "Hết giờ" : "Chưa đúng, mình thử lại nhé."}</strong><small>Đáp án là {NOTE_SOLFEGE[currentNote.letter]} ({currentNote.letter}{currentNote.octave}). {session.lastAnswerCorrect ? "+10 điểm" : "Không trừ điểm."}</small></span>
-                    <button type="button" className="continue-button" onClick={() => nextExercise()}>{session.completedAt !== null ? "Xem kết quả" : "Câu tiếp theo"} <ArrowRight size={16} /></button>
-                  </div>
-                ) : (
-                  <div className="exercise-bottom-note"><span className="note-dot" />{setup.answerMethod === "piano" ? "Nghe nốt khi bấm phím; chọn đúng cả tên nốt lẫn quãng tám." : "Đọc vị trí nốt trước khi chọn — phím số 1 đến 7 cũng dùng được."}</div>
-                )}
-                {session.hasAnsweredCurrent && <p className="feedback-auto-note">{(setup.autoAdvance || timedOut) ? (session.completedAt !== null ? "Tự động xem kết quả sau 0,9 giây." : "Tự động chuyển câu sau 0,9 giây.") : "Phản hồi được giữ lại đến khi bạn tiếp tục."}</p>}
+            <section className="practice-panel note-practice" aria-label="Bài luyện đọc nốt">
+              <PracticeProgress name="Note Reading" level={examLevel} sourceLevel={levelOfNote(currentNote)}
+                number={currentExercise.index} total={total} done={recentAnswers.current.length} correct={session.correctAnswers}
+                aside={remainingMs !== null && <span className="practice-timer">{`Còn ${Math.ceil(remainingMs / 1000)} giây`}</span>} />
+              <h2 className="practice-question">Nốt nào đang ở trên khuông nhạc?</h2>
+              <div className="practice-stage">
+                <VexFlowStaff note={currentNote} revealAnswer={Boolean(resultLabel)} feedback={resultLabel} />
               </div>
-              <aside className="exercise-side-rail" aria-label="Thống kê lượt luyện">
-                <span className="rail-eyebrow">TIẾN TRÌNH</span><div className="side-stat"><span>Đã trả lời</span><strong>{session.questionsAnswered}{session.plannedQuestions ? <small> / {session.plannedQuestions}</small> : ""}</strong></div><div className="side-stat"><span>Đúng</span><strong className="stat-positive">{session.correctAnswers}</strong></div><div className="side-stat"><span>Độ chính xác</span><strong>{session.accuracy}%</strong></div><div className="side-stat"><span>Điểm</span><strong>{session.totalScore}</strong></div><div className="side-divider" /><div className={`timer-card ${isSpeed ? "timer-active" : ""}`}><Clock3 size={17} /><span>{isSpeed && remainingMs !== null ? "Còn lại" : "Thời gian câu"}<strong>{clockValue}</strong></span></div><p className="rail-tip"><Sparkles size={14} />Sai không bị trừ điểm. Cứ tập trung ghi nhớ từng nốt.</p>
-              </aside>
+              {setup.answerMethod === "multiple-choice" ? (
+                <div className="note-answer-grid" role="group" aria-label="Chọn một trong bảy nốt tự nhiên">
+                  {NOTE_LETTERS.map((letter, index) => <button key={letter} type="button" className={`note-answer ${session.hasAnsweredCurrent && letter === currentNote.letter ? "answer-is-correct" : ""} ${session.hasAnsweredCurrent && session.lastAnswerCorrect === false && submittedAnswer?.letter === letter ? "answer-selected-wrong" : ""}`} onClick={() => chooseMultipleChoice(letter)} disabled={session.hasAnsweredCurrent} aria-label={`${NOTE_SOLFEGE[letter]} (${letter})`}><span className="answer-number">{index + 1}</span><strong>{NOTE_SOLFEGE[letter]}</strong>{session.hasAnsweredCurrent && letter === currentNote.letter && <Check size={17} />}</button>)}
+                </div>
+              ) : <VirtualPiano target={currentNote} disabled={session.hasAnsweredCurrent} lastAnswer={submittedAnswer} lastAnswerCorrect={session.lastAnswerCorrect} onAnswer={submitAnswer} />}
+              {session.hasAnsweredCurrent && (
+                <PracticeFeedback correct={!!session.lastAnswerCorrect} title={timedOut ? "Hết giờ" : undefined}
+                  answer={`${NOTE_SOLFEGE[currentNote.letter]} (${currentNote.letter}${currentNote.octave})`}
+                  explanation={`${describePosition(currentNote)}: ${NOTE_SOLFEGE[currentNote.letter]} (${currentNote.letter}${currentNote.octave}).`}
+                  auto={setup.autoAdvance || timedOut} last={last} />
+              )}
+              <PracticeActions answered={session.hasAnsweredCurrent} last={last}
+                onNext={() => nextExercise()} onSkip={skipQuestion} onFinish={stopSession} />
             </section>
           </>
         ) : null}

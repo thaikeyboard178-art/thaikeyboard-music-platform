@@ -134,10 +134,19 @@ function freezeProjectionSegment(
   });
 }
 
+/**
+ * Textbook beaming. 3/8 still counts three separate eighth beats everywhere
+ * else (metronome, accents, scoring); only its eighths are joined as one group.
+ */
+function beamGroupStarts(timeline: RhythmTimeline): readonly number[] {
+  const { meter, groupStarts } = timeline.meter;
+  return meter.numerator === 3 && meter.denominator === 8 ? [0] : groupStarts;
+}
+
 function deriveBeamGroups(
   timeline: RhythmTimeline,
   segments: readonly NotationSegmentProjection[],
-  notationGroupStarts: readonly number[] = timeline.meter.groupStarts
+  notationGroupStarts: readonly number[] = beamGroupStarts(timeline)
 ): readonly NotationBeamGroup[] {
   const groups: NotationBeamGroup[] = [];
   let pending: NotationSegmentProjection[] = [];

@@ -89,7 +89,7 @@ const modules = defineModuleCatalog([
     navLabel: "Tiết tấu",
     description:
       "Gõ tiết tấu theo máy đếm nhịp hoặc làm trắc nghiệm về nhịp điệu.",
-    tags: ["Tap Rhythm", "Level 1–6", "Rhythm Quiz"],
+    tags: ["Tap Rhythm", "Rhythm Quiz", "Level 1–6"],
     Icon: Waves,
     status: "active",
     path: "/rhythm-training",
@@ -104,7 +104,7 @@ const modules = defineModuleCatalog([
     navLabel: "Hợp âm",
     description:
       "Nhìn hoặc nghe để gọi tên hợp âm. Tra cứu các nốt tạo thành hợp âm.",
-    tags: ["Visual Recognition", "Ear Training", "Level 1–6", "Chord Reference"],
+    tags: ["Chord Visual", "Chord Ear", "Level 1–6", "Bảng tra cứu"],
     Icon: Layers3,
     status: "active",
     path: "/chord-recognition",
@@ -113,7 +113,7 @@ const modules = defineModuleCatalog([
   {
     id: "pitch-interval", name: "Luyện cao độ và quãng nhạc", englishName: "Pitch & Interval Training",
     navLabel: "Cao độ", description: "Nhìn hoặc nghe để gọi tên quãng. Luyện đoán nốt piano có hoặc không có nốt mẫu.",
-    tags: ["Visual Training", "Ear Training", "6 Level"], Icon: Music2, status: "active", path: "/pitch-interval",
+    tags: ["Interval Visual", "Interval Ear", "Level 1–6"], Icon: Music2, status: "active", path: "/pitch-interval",
     Page: lazy(() => import("@/modules/pitch-interval/PitchIntervalPage")),
   },
 ]);

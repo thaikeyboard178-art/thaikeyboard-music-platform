@@ -3,6 +3,7 @@ import { adminPageStatus, handleAdmin } from "./admin.js";
 import { handleMember } from "./member.js";
 import { handleLeaderboard } from "./leaderboard.js";
 import { migrateRhythmLevelOrder } from "./rhythmLevelMigration.js";
+import { migratePitchVisualLevels } from "./pitchLevelMigration.js";
 import assets from "sites:client-assets";
 
 const notFound = () => new Response("Không tìm thấy trang.", { status: 404 });
@@ -26,6 +27,7 @@ export default {
       /^\/api\/(scored|member|admin)(\/|$)/.test(pathname)
     )) {
       await migrateRhythmLevelOrder(env.DB);
+      await migratePitchVisualLevels(env.DB);
       rhythmLevelsMigrated = true;
     }
     if (pathname === "/api/leaderboard") return handleLeaderboard(request, env);

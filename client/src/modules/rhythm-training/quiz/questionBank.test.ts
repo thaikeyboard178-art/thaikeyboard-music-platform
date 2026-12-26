@@ -6,11 +6,13 @@ import {
   DEFAULT_RHYTHM_QUIZ_QUESTION_COUNT,
   getAvailableQuizQuestionCount,
   QUIZ_QUESTION_BANK,
+  quizForm,
   RHYTHM_QUIZ_QUESTION_COUNTS,
   type QuizTrack,
 } from "./questionBank";
 import { requireValidRhythmPattern } from "../rhythm/validate";
-import { cells, readQuizPhrase } from "./phraseNotation";
+import { hasPointlessTie } from "../rhythm/tiePurpose";
+import { cells, isWritablePhrase, readQuizPhrase, readQuizRows, writtenTicks } from "./phraseNotation";
 import { deriveRhythmTimeline } from "../rhythm/deriveTimeline";
 
 const tracks: readonly Exclude<QuizTrack, "mixed">[] = [1, 2, 3, 4, 5, 6];
@@ -53,10 +55,10 @@ describe("Rhythm Quiz question bank", () => {
     }
   });
 
-  it("keeps 100 distinct Level 4 prompts and four valid questions for each new motif", () => {
+  it("keeps distinct Level 4 prompts and four valid questions for each new motif", () => {
     const bank = bankFor(4);
-    expect(bank).toHaveLength(100);
-    expect(new Set(bank.map(q => q.prompt.trim().toLowerCase())).size).toBe(100);
+    expect(bank.length).toBeGreaterThanOrEqual(100);
+    expect(new Set(bank.map(q => q.prompt.trim().toLowerCase())).size).toBe(bank.length);
     for (const [skill, lengths] of [["snap", [360, 120]], ["sandwich", [120, 240, 120]]] as const) {
       const questions = bank.filter(q => levelFourCoverage(q) === skill);
       expect(questions).toHaveLength(4);
@@ -72,39 +74,164 @@ describe("Rhythm Quiz question bank", () => {
     }
   });
 
-  it("checks the math and uniqueness of all 90 generated Level 4 items", () => {
-    const signatures = new Set<string>();
-    const generated = bankFor(4).filter(q => q.id.startsWith("rq-"));
-    expect(generated).toHaveLength(90);
-    for (const question of generated) {
-      const phrase = readQuizPhrase(question.prompt)!;
-      const figures = phrase.codes.map(code => cells[code]);
-      const lengths = figures.map(figure => figure.lengths.reduce((a, b) => a + b, 0));
-      const total = lengths.reduce((a, b) => a + b, 0);
-      const rest = lengths.reduce((all, duration, i) => all + (figures[i].silent ? duration : 0), 0);
-      let beat = 0;
-      let pulseAttacks = 0;
-      for (const [i, duration] of lengths.entries()) {
-        if (!figures[i].silent && beat % 12 === 0) pulseAttacks++;
-        beat += duration;
+  it("answers every generated question correctly, recomputed from the written bar", () => {
+    const value: Record<string, number> = { "¼": 3, "½": 6, "¾": 9, "1½": 18 };
+    for (const track of tracks) {
+      for (const question of bankFor(track).filter(q => q.id.startsWith("rq-"))) {
+        if (question.concept === "meter-identification") continue; // checked against its staff below
+        const compared = readQuizRows(question.prompt);
+        if (compared) {
+          const [top, bottom] = compared.meter.split("/").map(Number);
+          const beat = bottom === 8 ? 18 : 12;
+          const answer = Number(question.correctOptionId.slice(1)) - 1;
+          expect(compared.rows).toHaveLength(4);
+          const right = compared.rows.map(({ codes, joins }) => {
+            const length = codes.map(code => cells[code].lengths.reduce((a, b) => a + b, 0));
+            const start = length.map((_, i) => length.slice(0, i).reduce((a, b) => a + b, 0));
+            if (!compared.beamed) return start.at(-1)! + length.at(-1)! === (top * 48) / bottom;
+            // Every flagged neighbour inside a beat is joined, and none across beats.
+            return codes.every((code, i) => {
+              const flagged = (k: number) => k < codes.length && !cells[codes[k]].silent && cells[codes[k]].lengths.length === 1 && length[k] < 12;
+              const together = flagged(i) && flagged(i + 1) && Math.floor(start[i] / beat) === Math.floor(start[i + 1] / beat);
+              return !!joins[i] === together;
+            });
+          });
+          expect(right, question.id).toEqual(right.map((_, i) => i === answer));
+          continue;
+        }
+        const phrase = readQuizPhrase(question.prompt)!;
+        const [top, bottom] = phrase.meter.split("/").map(Number);
+        const bar = (top * 48) / bottom;
+        const lengths = phrase.codes.map(code => cells[code].lengths.reduce((a, b) => a + b, 0));
+        const starts = lengths.map((_, i) => lengths.slice(0, i).reduce((a, b) => a + b, 0));
+        const total = lengths.reduce((a, b) => a + b, 0);
+        const loud = phrase.codes.map(code => !cells[code].silent);
+        const answer = question.options.find(o => o.id === question.correctOptionId)!.label;
+        const number = Number(/\d+/.exec(answer)?.[0]);
+        const ticks = (label: string) => {
+          const amount = label.split(" ")[0];
+          return label.endsWith("móc đơn") ? Number(amount) * 6 : (value[amount] ?? Number(amount) * 12);
+        };
+        const ask = phrase.question;
+        const check = (actual: unknown, expected: unknown) => expect(actual, `${question.id}: ${ask}`).toBe(expected);
+        const written = phrase.codes.flatMap(code => cells[code].lengths.length === 3 ? cells[code].lengths : writtenTicks(code));
+        if (/Vạch nhịp nằm/.test(ask)) {
+          check(total, 2 * bar);
+          check(written.slice(0, number).reduce((a, b) => a + b, 0), bar);
+          continue;
+        }
+        if (/bị thừa/.test(ask)) {
+          check(written[number - 1], total - bar);
+          check(written.filter(length => length === total - bar).length, 1);
+          continue;
+        }
+        if (/đã đủ/.test(ask)) {
+          const off = (total - bar) / (bottom === 8 ? 6 : 12);
+          check(answer.replace(/ (phách|móc đơn)$/, ""), off === 0 ? "Vừa đủ" : off > 0 ? `Thừa ${off}` : `Thiếu ${-off}`);
+          continue;
+        }
+        const named: Record<string, number> = { "Nốt móc kép": 3, "Nốt móc đơn": 6, "Nốt móc đơn chấm dôi": 9, "Nốt đen": 12, "Nốt đen chấm dôi": 18, "Nốt trắng": 24, "Nốt trắng chấm dôi": 36, "Nốt tròn": 48, "Dấu lặng móc kép": 3, "Dấu lặng móc đơn": 6, "Dấu lặng đen": 12, "Dấu lặng đen chấm dôi": 18, "Dấu lặng trắng": 24 };
+        if (/Điền (nốt|dấu lặng) nào/.test(ask)) {
+          check(named[answer], bar - total);
+          continue;
+        }
+        if (/còn thiếu/.test(ask)) {
+          const unit = /móc kép/.test(ask) ? 3 : /móc đơn/.test(ask) ? 6 : 12;
+          check(number * unit, bar - total);
+          continue;
+        }
+        check(total, bar);
+        if (/^Nhóm nốt màu cam là gì/.test(ask)) check(answer, phrase.codes[phrase.marked] === "a" ? "Liên ba móc đơn" : "Liên ba nốt đen");
+        else if (/là (nốt|dấu) gì/.test(ask)) check(named[answer], lengths[phrase.marked]);
+        else if (/[Dd]ấu lặng trong ô/.test(ask)) check(ticks(answer), lengths.reduce((all, n, i) => all + (loud[i] ? 0 : n), 0));
+        else if (/dài bằng một nốt nào/.test(ask)) check(named[answer], lengths[phrase.marked]);
+        else if (/màu cam dài/.test(ask)) check(ticks(answer), lengths[phrase.marked]);
+        else if (/(rơi vào|bắt đầu ở) đâu/.test(ask)) check((number - 1) * 12 + (/và/.test(answer) ? 6 : 0), starts[phrase.marked]);
+        else if (/phách thứ mấy|Đếm theo móc đơn/.test(ask)) check((number - 1) * (bottom === 8 ? 6 : 12), starts[phrase.marked]);
+        else throw Error(`Unknown question: ${ask}`);
       }
-      const task = Number(question.id.split("-")[2]);
-      const amount = [
-        total / 3,
-        figures.filter(f => !f.silent).length,
-        rest / 3,
-        (total - lengths.at(-1)!) / 3,
-        (48 - total % 48) / 3,
-        (total - rest) / 3,
-        pulseAttacks,
-        (total - rest) / 3,
-      ][task];
-      const correct = question.options.find(option => option.id === question.correctOptionId);
-      expect(Number(correct!.label.split(" ")[0].replace(",", ".")), question.id).toBe(amount);
-      const signature = [task, (task === 3 || task === 6 ? phrase.codes : [...phrase.codes].sort()).join("")].join(":");
-      expect(signatures.has(signature), question.id).toBe(false);
-      signatures.add(signature);
     }
+  });
+
+  it("keeps each generated question to one bar that is mostly notes", () => {
+    for (const question of tracks.flatMap(track => bankFor(track)).filter(q => q.id.startsWith("rq-"))) {
+      const phrase = readQuizPhrase(question.prompt);
+      if (!phrase || /Vạch nhịp nằm|bị thừa/.test(phrase.question)) continue;
+      const { codes, meter, unchecked } = phrase;
+      const [top, bottom] = meter.split("/").map(Number);
+      const length = (code: string) => cells[code].lengths.reduce((a, b) => a + b, 0);
+      const bar = (top * 48) / bottom;
+      expect(codes.reduce((all, code) => all + length(code), 0)).toBeLessThanOrEqual(unchecked ? bar + 12 : bar);
+      expect(codes.some((code, i) => cells[code].silent && codes[i + 1] && cells[codes[i + 1]].silent), question.id).toBe(false);
+    }
+  });
+
+  it("writes every phrase without a note, rest or triplet running over a barline", () => {
+    for (const question of tracks.flatMap(track => bankFor(track))) {
+      const phrase = readQuizPhrase(question.prompt);
+      if (!phrase || phrase.unchecked) continue;
+      const [top, bottom] = phrase.meter.split("/").map(Number);
+      expect(isWritablePhrase(phrase.codes, (top * 48) / bottom), question.id).toBe(true);
+    }
+    expect(isWritablePhrase(["q", "w"], 48)).toBe(false);
+    expect(isWritablePhrase(["e", "a"], 48)).toBe(false);
+    expect(isWritablePhrase(["h", "q", "T"], 48)).toBe(true);
+  });
+
+  it("teaches textbook eighth grouping in 3/8, 6/8 and 9/8", () => {
+    for (const [meter, label] of [[3, "Một nhóm 3 móc đơn"], [6, "Hai nhóm 3 móc đơn"], [9, "Ba nhóm 3 móc đơn"]] as const) {
+      const question = bankFor(5).find(q => q.id === `l6-${meter}-8-grouping`)!;
+      expect(question.options.find(o => o.id === question.correctOptionId)?.label).toBe(label);
+    }
+  });
+
+  it("explains answers in learner language, without code terms", () => {
+    for (const question of tracks.flatMap(track => bankFor(track))) {
+      const text = [question.prompt, question.explanation, question.notation?.caption, ...question.options.map(o => o.label)].join(" ");
+      expect(text, question.id).not.toMatch(/derive|metadata|canonical|onset|accent|medium|bắt đầu âm|click|Cả mẫu|đơn vị|gõ/i);
+    }
+  });
+
+  it("shows a bar with its meter for every question, except those that ask which meter it is", () => {
+    // These name the meters in the question or the answers, so there is nothing to draw.
+    const wordsOnly = ["l3-two-four-meter", "l3-three-four-meter", "l3-four-four-meter", "l3-pulse-unit"];
+    for (const question of tracks.flatMap(track => bankFor(track))) {
+      if (wordsOnly.includes(question.id)) continue;
+      const phrase = readQuizPhrase(question.prompt);
+      expect(phrase || readQuizRows(question.prompt) || question.notation, question.id).toBeTruthy();
+      if (question.notation?.kind === "canonical" && question.notation.showTimeSignature === false)
+        expect(question.concept).toBe("meter-identification");
+      // "màu cam" in the question must match an orange figure on the staff.
+      if (phrase) expect(phrase.marked >= 0, question.id).toBe(/màu cam/.test(phrase.question));
+    }
+  });
+
+  it("shows a tie only where the notation needs it, and only in questions about it", () => {
+    for (const question of tracks.flatMap(track => bankFor(track))) {
+      if (question.notation?.kind === "canonical")
+        expect(hasPointlessTie(question.notation.pattern), question.id).toBe(false);
+      const phrase = readQuizPhrase(question.prompt);
+      const codes = phrase?.codes ?? [];
+      codes.forEach((code, i) => {
+        if (code !== "t" && code !== "T") return;
+        const start = codes.slice(0, i).reduce((all, c) => all + cells[c].lengths.reduce((a, b) => a + b, 0), 0);
+        expect(start, question.id).toBe(12); // beat 2 into beat 3 of 4/4
+        expect(phrase!.marked, question.id).toBe(i);
+      });
+    }
+  });
+
+  it("does not repeat a question form in a ten-question run", () => {
+    for (const track of [...tracks, "mixed"] as const)
+      for (let seed = 0; seed < 20; seed++) {
+        const forms = createQuizRun(track, `forms-${seed}`, 10).map(quizForm);
+        expect(new Set(forms).size, `${track} ${seed}`).toBe(10);
+      }
+  });
+
+  it("does not reveal the tie answer in its caption", () => {
+    const question = bankFor(3).find(q => q.id === "l4-tie-notation")!;
+    expect(question.notation?.caption).not.toMatch(/onset|nốt đầu/i);
   });
 
   it("fills all Level 4 Scored coverage slots before randomizing the 10-question deck", () => {
@@ -138,7 +265,7 @@ describe("Rhythm Quiz question bank", () => {
     expect(level3.some(question => question.id === "l3-2-4-pulse-count")).toBe(
       true
     );
-    expect(level3.some(question => question.id === "l4-dotted-quarter")).toBe(
+    expect(level3.some(question => question.id === "l4-dotted-quarter-missing")).toBe(
       true
     );
     expect(level3.some(question => question.id === "l4-tie-no-new-onset")).toBe(

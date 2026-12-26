@@ -113,7 +113,7 @@ export const SEVEN_METER_RUNTIME_FIXTURES: readonly SevenMeterRuntimeFixture[] =
       pulseIndices: [0, 1, 2],
       subdivisionIndices: [0, 0, 0],
       accents: ["strong", "weak", "weak"],
-      beams: [],
+      beams: [["n0", "n1", "n2"]],
     },
     {
       name: "6/8",

@@ -150,7 +150,7 @@ Ba ID P-01/P-02/P-03 được giữ để truy vết lịch sử, nhưng trạng
 
 | Phạm vi | Quyết định đã chốt |
 |---|---|
-| `3/8` | Mỗi móc đơn/eighth là một nốt **riêng có flag**, không beam ba nốt với nhau; giữ rõ 3 phách đơn độc lập. Không còn bar-wide beam hoặc optional beam proposal active. |
+| `3/8` | 3/8 beam 3 móc đơn liền nhau thành **một nhóm** theo chuẩn sách giáo khoa; vẫn đếm và nghe rõ 3 phách đơn độc lập (Mạnh – Nhẹ – Nhẹ) *(quyết định chủ sản phẩm 2026-12-24, thay quy tắc flag riêng ngày 2026-11-11)*. |
 | `6/8` | Beam theo group `3+3`, không beam xuyên ranh giới phách phức. |
 | `9/8` | Beam theo group `3+3+3`, không beam xuyên ranh giới các phách phức. |
 | Sixteenths/rests/mixed-duration | Theo notation rules phù hợp, giữ ranh giới phách/phách phức. Các secondary-beam case chưa quy định là pending kỹ thuật, không reopen approved eighth rule. |
@@ -182,7 +182,7 @@ Các mục dưới đây **không làm thay đổi thứ tự, placement hoặc 
 
 | Hạng mục pending | Câu hỏi cần xác nhận | Ranh giới tạm thời trong tài liệu này |
 |---|---|---|
-| Secondary-beam cases | Sixteenths và các tổ hợp mixed-duration cần secondary beam chi tiết ra sao trong từng meter? | Giữ nguyên eighth rule đã APPROVED: 3/8 từng nốt flag riêng, 6/8 là 3+3, 9/8 là 3+3+3; không beam xuyên ranh giới phách phức. |
+| Secondary-beam cases | Sixteenths và các tổ hợp mixed-duration cần secondary beam chi tiết ra sao trong từng meter? | Giữ nguyên eighth rule đã APPROVED: 3/8 một nhóm 3, 6/8 là 3+3, 9/8 là 3+3+3; không beam xuyên ranh giới phách phức. |
 | Rest/mixed-duration notation detail | Các tổ hợp rests, dots, ties và mixed duration cụ thể được đặt trong group/pulse thế nào? | Giữ duration, onset, rest silence, tie và ranh giới phách/phách phức; chưa tự mở rộng case chưa review. |
 | Tempo ranges và pilot | Khoảng BPM nào phù hợp từng pulse unit và learner cohort? | Chỉ dùng meter-labeled tempo hypotheses trong content review; chưa coi là validated standard hoặc hard gate. |
 | Lesson/Practice/Assessment quotas và density | Mỗi level/Bonus cần bao nhiêu bài, pattern diversity, mật độ và mức interaction? | Mỗi mục phải có đủ ba cấu phần; quotas/density/thresholds chờ pilot và content confirmation. |
@@ -238,4 +238,4 @@ Release gate tương lai phải kiểm tra đủ **7 V1-supported meters** theo 
 
 Bản scope này thay thế cách diễn đạt cũ về tám level và phạm vi meter cũ bằng curriculum đã duyệt: Level 1 quarter rest only trong vocabulary cơ bản; Level 2 eighth/binary subdivision; Level 3 simple meters 2/4–3/4–4/4; Level 4 dots/ties với dotted eighth deferred; Level 5 sixteenths và advanced combinations có consolidation kiểm soát; Level 6 là một learning group Grouping in Threes gồm 3/8, 6/8, 9/8; Bonus 2/2 optional nhưng V1-supported.
 
-P-01 beam, P-02 counting và P-03 accent presentation đều đã **APPROVED OWNER DECISION**: 3/8 từng móc đơn flag riêng; 6/8 là 3+3; 9/8 là 3+3+3; counting gồm App Voice Counting, Visual Counting và Metronome TICK; accent có text-based hoặc symbol-based presentation với điều kiện màu phải accessible nếu dùng. Không có quyết định nào trong ba mục này cấp runtime approval. D-07 cũng là **APPROVED OWNER DECISION**: Level 1/2 Multiple Choice + Listen & Identify; Level 3 là điểm bắt đầu Tap thực hành; Level 4 Tap + Multiple Choice; Level 5 Advanced Tap; Level 6 là một unit Tap cho 3/8, 6/8, 9/8 với simple/compound pulse structures; Bonus 2/2 optional Tap. Timing Accuracy formula/windows/grades, metronome continuity hoặc bỏ guidance ở advanced, count-in/replay limits, separate reference performance, latency compensation/calibration vẫn **PENDING TECHNICAL DETAIL** và không chặn placement. Không có thay đổi code, test, UI, catalog, audio, metronome, MIDI, microphone, database hoặc shared architecture được thực hiện.
+P-01 beam, P-02 counting và P-03 accent presentation đều đã **APPROVED OWNER DECISION**: 3/8 một nhóm 3; 6/8 là 3+3; 9/8 là 3+3+3; counting gồm App Voice Counting, Visual Counting và Metronome TICK; accent có text-based hoặc symbol-based presentation với điều kiện màu phải accessible nếu dùng. Không có quyết định nào trong ba mục này cấp runtime approval. D-07 cũng là **APPROVED OWNER DECISION**: Level 1/2 Multiple Choice + Listen & Identify; Level 3 là điểm bắt đầu Tap thực hành; Level 4 Tap + Multiple Choice; Level 5 Advanced Tap; Level 6 là một unit Tap cho 3/8, 6/8, 9/8 với simple/compound pulse structures; Bonus 2/2 optional Tap. Timing Accuracy formula/windows/grades, metronome continuity hoặc bỏ guidance ở advanced, count-in/replay limits, separate reference performance, latency compensation/calibration vẫn **PENDING TECHNICAL DETAIL** và không chặn placement. Không có thay đổi code, test, UI, catalog, audio, metronome, MIDI, microphone, database hoặc shared architecture được thực hiện.

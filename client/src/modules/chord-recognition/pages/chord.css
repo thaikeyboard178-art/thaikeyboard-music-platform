@@ -11,12 +11,6 @@
 .chord-primary:hover:not(:disabled) { background: var(--coral-deep); }
 .chord-secondary { color: #4c5e66; border-color: #dddcd4; background: #fffefa; }
 .chord-secondary:hover:not(:disabled) { border-color: #ef9b85; color: #bf442e; }
-.chord-method-tabs { display: flex; gap: 12px; margin: 24px 0; }
-.chord-method-tabs button { flex: 1; min-width: 0; display: flex; gap: 13px; align-items: center; padding: 18px 22px; border: 1px solid var(--line); border-radius: 10px; color: #5f6d75; background: var(--paper); text-align: left; }
-.chord-method-tabs button.selected { border-color: #f08b72; background: #fff1eb; color: #c3432c; box-shadow: inset 0 0 0 1px #ffd8cc; }
-.chord-method-tabs span { display: flex; flex-direction: column; gap: 4px; }
-.chord-method-tabs strong { font-size: 14px; }
-.chord-method-tabs small { font-size: 11px; }
 .chord-setup-layout { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(240px,.8fr); gap: 22px; align-items: start; }
 .chord-field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 22px 0 16px; }
 .chord-main label { min-width: 0; display: flex; flex-direction: column; gap: 9px; font-size: 12px; font-weight: 700; color: #4c5c65; }
@@ -42,6 +36,7 @@
 .chord-visual-stage { padding: 8px 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: #faf8f2; }
 .chord-staff { width: 100%; min-width: 0; overflow: hidden; }
 .chord-staff svg { display: block; max-width: 100%; height: auto; }
+.chord-staff-labels { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .chord-piano { min-width: 0; margin: 18px 0; }
 .chord-piano-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 8px; }
 .chord-keybed { position: relative; height: 135px; border: 1px solid #c4ccc9; border-radius: 6px; background: #36434a; overflow: hidden; }
@@ -109,11 +104,6 @@
   .chord-main .module-heading-row { align-items: flex-start; flex-direction: column; }
   .chord-main .module-heading-row h1 { font-size: 27px; }
   .chord-panel { padding: 18px 15px; }
-  .chord-method-tabs { gap: 8px; }
-  .chord-method-tabs button { padding: 13px 10px; gap: 7px; align-items: flex-start; }
-  .chord-method-tabs svg { flex-shrink: 0; width: 16px; }
-  .chord-method-tabs strong { font-size: 11px; }
-  .chord-method-tabs small { font-size: 10px; }
   .chord-field-grid, .chord-reference-selectors { grid-template-columns: minmax(0,1fr); gap: 15px; }
   .chord-scoreboard { grid-template-columns: minmax(0,1fr); }
   .chord-accuracy { border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 20px; }

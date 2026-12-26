@@ -29,7 +29,7 @@ Tempo is globally **30–300 BPM**, measured in the stated technical pulse unit.
 
 Nguồn: chủ sản phẩm xác nhận lúc03:04:52 +07:00. Ba mục trước đây PROPOSED đã chuyển sang **APPROVED**; quyết định presentation không cấp quyền triển khai runtime.
 
-**Beam notation — APPROVED.** Quy tắc này áp dụng cho grouping **eighth notes**:3/8 mỗi móc đơn hiển thị riêng bằng **flag**, không beam ba móc đơn, thể hiện3 phách đơn độc lập.6/8 beam từng nhóm 3 theo **3+3**, không qua ranh giới hai phách phức.9/8 beam từng nhóm 3 theo **3+3+3**, không qua ranh giới ba phách phức. Sixteenth notes, rests và mixed-duration patterns theo notation rules phù hợp nhưng không được làm mất ranh giới phách/phách phức; không tự suy rộng rule ba móc đơn thành rule ba sounding attacks bỏ qua rest. Những ví dụ secondary-beam/rest/mixed chi tiết chưa quy định được ghi riêng, không hỏi lại grouping eighth đã chốt.
+**Beam notation — APPROVED.** Quy tắc này áp dụng cho grouping **eighth notes**:3/8 beam 3 móc đơn liền nhau thành **một nhóm** theo chuẩn sách giáo khoa; vẫn đếm và nghe rõ 3 phách đơn độc lập (Mạnh – Nhẹ – Nhẹ) *(quyết định chủ sản phẩm 2026-12-24, thay quy tắc flag riêng ngày 2026-11-11)*. 6/8 beam từng nhóm 3 theo **3+3**, không qua ranh giới hai phách phức.9/8 beam từng nhóm 3 theo **3+3+3**, không qua ranh giới ba phách phức. Sixteenth notes, rests và mixed-duration patterns theo notation rules phù hợp nhưng không được làm mất ranh giới phách/phách phức; không tự suy rộng rule ba móc đơn thành rule ba sounding attacks bỏ qua rest. Những ví dụ secondary-beam/rest/mixed chi tiết chưa quy định được ghi riêng, không hỏi lại grouping eighth đã chốt.
 
 **Counting — APPROVED.** Đây là ba phương thức presentation/reference, không phải ba exercise kinds hay shared-session modes mới.
 
@@ -124,7 +124,7 @@ Beam plan là presentation metadata, không ghi đè pulseIndex/pulseTicks/pulse
 
 | Meter / nội dung | Eighth-note plan APPROVED | Sixteenth/rest/mixed-duration guardrail |
 |---|---|---|
-| 3/8 eighths | Mỗi móc đơn riêng bằng flag; không beam ba móc đơn;3 simple beats độc lập | Áp dụng notation rules phù hợp, không làm mất ranh giới từng phách đơn240; không tự suy ra blanket all-sixteenths-unbeamed |
+| 3/8 eighths | Beam 3 móc đơn thành một nhóm; vẫn là 3 simple beats độc lập | Áp dụng notation rules phù hợp, không làm mất ranh giới từng phách đơn240; không tự suy ra blanket all-sixteenths-unbeamed |
 | 6/8 eighths | Hai nhóm 3+3; không beam qua ranh giới hai phách phức | Không qua compound boundaries720; chi tiết secondary beam/rest/mixed examples chưa quy định cần notation review riêng |
 | 9/8 eighths | Ba nhóm 3+3+3; không beam qua ranh giới ba phách phức | Không qua compound boundaries720/1440; chi tiết secondary beam/rest/mixed examples chưa quy định cần notation review riêng |
 | 2/2 eighths | Contract trước đây giữ nguyên4+4 theo hai half pulses | Contract trước đây16 sixteenths: primary8+8, secondary4+4 \| 4+4; không thay Bonus placement |
@@ -172,7 +172,7 @@ Nếu renderer thể hiện note ở vị trí khác canonical tick, tạo thêm
 
 ## 8. Đã APPROVED và các chi tiết còn pending
 
-Beam eighth3/8 flag riêng, compound3+3/3+3+3; ba phương thức counting (voice tiếng Anh mặc định/visual số tự đếm ngôn ngữ tùy ý/tick); hai hình thức accent và optional color đã APPROVED. Không hỏi lại các quyết định này.
+Beam eighth 3/8 một nhóm 3, compound3+3/3+3+3; ba phương thức counting (voice tiếng Anh mặc định/visual số tự đếm ngôn ngữ tùy ý/tick); hai hình thức accent và optional color đã APPROVED. Không hỏi lại các quyết định này.
 
 Còn pending: các ví dụ secondary sixteenth beams, rests và mixed-duration notation chưa được quy định chi tiết, luôn giữ ranh giới phách/phách phức; lựa chọn chi tiết voice assets và cách đọc các vị trí subdivision chưa được mô tả, không đổi English-default hoặc canonical coordinates; các strict-voice parity fixtures/release evidence tương lai và pilot không liên quan. Chưa cấp quyền sửa renderer/audio/UI hoặc triển khai runtime. Numerical gain/velocity không tự chốt từ màu hay hierarchy.
 

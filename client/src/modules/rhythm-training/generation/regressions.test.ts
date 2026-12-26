@@ -1,3 +1,4 @@
+import { hasPointlessTie } from "../rhythm/tiePurpose";
 import { describe, expect, it } from "vitest";
 import type { RhythmPattern } from "../types";
 import {
@@ -83,40 +84,19 @@ describe("Phase2 generator integration regressions", () => {
       ).not.toThrow();
     }
   });
-  it("combines adjacent sixteenth notes with ties in the Level 6 advanced vocabulary", () => {
-    let pattern: RhythmPattern | undefined;
-    for (let seed = 0; seed < 100 && !pattern; seed += 1) {
+  it("combines sixteenths with a tie that the notation needs in the Level 6 advanced vocabulary", () => {
+    let found = 0;
+    for (let seed = 0; seed < 100; seed += 1) {
       const candidate = generateRhythmPattern({
         seed: `level5-integrated-tie-${seed}`,
         level: 6,
         meter: { numerator: 4, denominator: 4 },
       });
+      expect(hasPointlessTie(candidate), JSON.stringify(candidate.measures)).toBe(false);
       const metrics = patternMetrics(candidate);
-      const tied = candidate.measures
-        .flatMap(measure => measure.segments)
-        .filter(segment => segment.tieGroupId !== undefined);
-      if (
-        metrics.hasFine &&
-        metrics.hasTie &&
-        !metrics.hasDot &&
-        tied.length === 2 &&
-        tied.every(segment => segment.duration.denominator === 16)
-      )
-        pattern = candidate;
+      if (metrics.hasFine && metrics.hasTie) found += 1;
     }
-    expect(pattern).toBeDefined();
-    expect(patternMetrics(pattern!)).toMatchObject({
-      hasFine: true,
-      hasTie: true,
-      sourceCount: 2,
-    });
-    const tied = pattern!.measures
-      .flatMap(measure => measure.segments)
-      .filter(segment => segment.tieGroupId !== undefined);
-    expect(tied).toHaveLength(2);
-    expect(tied.every(segment => segment.duration.denominator === 16)).toBe(
-      true
-    );
+    expect(found).toBeGreaterThan(0);
   });
   it("rejects three interacting difficulty sources in the Level 6 integrated budget", () => {
     const input: RhythmPattern = {

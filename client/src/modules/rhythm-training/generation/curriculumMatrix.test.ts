@@ -82,6 +82,10 @@ describe("complete curriculum generator matrix", () => {
                 );
                 continue;
               }
+              if (meter.denominator === 8 && meter.numerator === 3 && focus === "ties" && bars === 1) {
+                expect(() => generateRhythmPattern(input)).toThrow(/no use for a tie/i);
+                continue;
+              }
               let pattern;
               try {
                 pattern = generateRhythmPattern(input);

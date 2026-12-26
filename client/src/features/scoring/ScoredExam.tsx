@@ -459,7 +459,7 @@ export default function ScoredExam({
               )}
               {notationError && (
                 <p role="alert">
-                  Chưa hiện được ký âm câu này. Bạn có thể kết thúc phiên.
+                  Chưa hiện được ký âm câu này. Bạn có thể kết thúc lượt.
                 </p>
               )}
               {audioError && <p role="alert">{audioError}</p>}
@@ -515,14 +515,14 @@ export default function ScoredExam({
                       disabled={disabled || !!notationError}
                       onClick={() => setConfirm("skip")}
                     >
-                      Bỏ qua
+                      Bỏ qua câu
                     </button>
                     <button
                       type="button"
                       disabled={disabled}
                       onClick={() => setConfirm("finish")}
                     >
-                      Kết thúc phiên
+                      Kết thúc lượt
                     </button>
                   </>
                 )}
