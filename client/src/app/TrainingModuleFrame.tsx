@@ -25,7 +25,7 @@ export function TrainingModuleFrame({ moduleId, title, description, stage, actio
   ] : moduleId === "chord-recognition" ? [
     "Chọn Chord Visual để đọc hợp âm trên khuông hoặc piano. Chọn Chord Ear để nghe hợp âm rồi trả lời.",
     "Chọn level, số câu và cách luyện, sau đó bấm Bắt đầu luyện.",
-    "Bỏ qua câu không bị trừ điểm. Bấm Kết thúc lượt để xem kết quả sớm. Mở Chord Reference để xem cấu tạo và nghe thử."
+    "Bỏ qua câu không bị trừ điểm. Bấm Kết thúc lượt để xem kết quả sớm. Mở Bảng tra cứu hợp âm để xem cấu tạo và nghe thử."
   ] : moduleId === "pitch-interval" ? [
     "Interval Visual: đọc từ trái sang phải trên khuông hoặc so sánh phím A và B. Level 1 so sánh nốt cao, thấp hay bằng nhau, từ Level 2 gọi tên quãng.",
     "Interval Ear: Giai điệu phát lần lượt hai nốt. Hòa thanh phát hai nốt cùng lúc. Level 1 và bài tìm nốt từ âm tham chiếu dùng giai điệu để bạn nghe được thứ tự hai nốt.",

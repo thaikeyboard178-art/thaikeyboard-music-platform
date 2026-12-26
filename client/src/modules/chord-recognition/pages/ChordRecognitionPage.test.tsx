@@ -31,19 +31,23 @@ describe("real Chord learner workflow", () => {
     // As in every module, other exercises stay out of the way during a run.
     expect(screen.queryByRole("button", { name: /^Chord Ear/ })).toBeNull();
   });
-  it("keeps the reference selections while switching tabs", async () => {
+  it("opens the lookup table from the heading, apart from the exercises, and keeps its selections", async () => {
     const user = userEvent.setup(); render(<ChordRecognitionPage />);
+    HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event("close")); };
+    const exercises = screen.getByRole("group", { name: "Bài luyện hợp âm" });
+    expect(within(exercises).getAllByRole("button")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: /^Chord Visual/ }));
-    await user.click(screen.getByRole("button", { name: /Chord Reference/ }));
+    await user.click(screen.getByRole("button", { name: "Bảng tra cứu hợp âm" }));
     await user.selectOptions(screen.getByLabelText("Loại hợp âm tra cứu"), "minor9");
     await user.selectOptions(screen.getByLabelText("Nốt bass tra cứu"), "G");
     const ref = screen.getByRole("region", { name: "Bảng tra cứu hợp âm" });
     expect(within(ref).getByText("Cm9/G")).not.toBeNull();
     expect(within(ref).getByText("Cách chơi gợi ý trên Piano")).not.toBeNull();
     expect(within(ref).getByText("C4 – E♭4 – B♭4 – D5")).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: /^Chord Visual/ }));
+    await user.click(screen.getByRole("button", { name: "Đóng" }));
     expect(screen.getByRole("button", { name: "Bắt đầu luyện" })).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: /Chord Reference/ }));
+    await user.click(screen.getByRole("button", { name: "Bảng tra cứu hợp âm" }));
     expect((screen.getByLabelText("Nốt bass tra cứu") as HTMLSelectElement).value).toBe("G");
   });
   it.each(["staff", "piano", "both"])("implements Visual display %s and hides note names before answer", async display => {

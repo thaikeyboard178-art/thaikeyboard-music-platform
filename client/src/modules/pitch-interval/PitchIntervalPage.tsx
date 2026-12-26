@@ -1,7 +1,7 @@
 import { useAutoAdvance } from "@/features/training/useAutoAdvance";
 import { answerStatus } from "@/features/training/ResultDetails";
-import { AudioLines, BookOpen, Eye, Headphones } from "lucide-react";
-import { ActivityTabs, DEFAULT_PRACTICE_QUESTION_COUNT, isPracticeQuestionCount, levelName, MIXED_LEVEL, PracticeActions, PracticeCountSelector, PracticeFeedback, PracticeOptions, PracticeProgress, PracticeResults, type PracticeLevel } from "@/features/training/PracticeView";
+import { AudioLines, Eye, Headphones } from "lucide-react";
+import { ActivityTabs, ReferenceTable, DEFAULT_PRACTICE_QUESTION_COUNT, isPracticeQuestionCount, levelName, MIXED_LEVEL, PracticeActions, PracticeCountSelector, PracticeFeedback, PracticeOptions, PracticeProgress, PracticeResults, type PracticeLevel } from "@/features/training/PracticeView";
 import { LevelSelector, QuestionCount, SettingsChoice, SettingsLayout, SettingsSlider, SettingsToggle, StartButton, type SetupActions } from "@/features/settings/Settings";
 import { LearningSetup, ModeStatus, XPResultView } from "@/features/scoring/LearningMode";
 import { capturePracticeOwner, savePractice } from "@/features/member/savePractice";
@@ -155,8 +155,6 @@ export default function PitchIntervalPage() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   useEffect(() => { setHistory(guest ? loadHistory() : []); }, [guest]);
-  const [reference, setReference] = useState(false),
-    dialog = useRef<HTMLDialogElement>(null);
   const [root, setRoot] = useState("C"),
     [octave, setOctave] = useState(4),
     [interval, setInterval] = useState(4),
@@ -180,9 +178,6 @@ export default function PitchIntervalPage() {
     },
     []
   );
-  useEffect(() => {
-    if (reference) dialog.current?.showModal();
-  }, [reference]);
   const q = questions[index],
     record = records[index],
     practice = !!q && !result,
@@ -319,7 +314,7 @@ export default function PitchIntervalPage() {
     else setIndex(index + 1);
   }
   useAutoAdvance({
-    sessionId: memberRun.current?.id, exerciseId: q?.id, active: practice && !reference,
+    sessionId: memberRun.current?.id, exerciseId: q?.id, active: practice,
     answered: !!record, enabled: s.autoAdvance ?? true,
     onAdvance: (id, exerciseId) => {
       if (memberRun.current?.id === id && q?.id === exerciseId && record) advance();
@@ -476,10 +471,89 @@ export default function PitchIntervalPage() {
       mainClassName="chord-main"
       stage={result ? "result" : practice ? "practice" : "setup"}
       actions={
-        practice && (
-          <button className="training-secondary" onClick={setup}>
+        practice ? (
+          <button type="button" className="training-secondary" onClick={setup}>
             Về thiết lập
           </button>
+        ) : (
+          <ReferenceTable title="Bảng tra cứu quãng" onClose={silence}>
+            <div className="chord-field-grid">
+              <Field
+                label="Nốt bắt đầu"
+                value={root}
+                options={items(classes.flatMap(n => n.split("/")))}
+                onChange={v => {
+                  silence();
+                  setRoot(v);
+                }}
+              />
+              <Field
+                label="Quãng"
+                value={interval}
+                options={theory.map(([id, , , vi], i) => [i, id + " · " + vi])}
+                onChange={v => {
+                  silence();
+                  setInterval(+v);
+                }}
+              />
+              <Field
+                label="Quãng tám của nốt đầu"
+                value={octave}
+                options={[2, 3, 4, 5, 6].map(v => [v, String(v)])}
+                onChange={v => {
+                  silence();
+                  setOctave(+v);
+                }}
+              />
+              <Field
+                label="Hướng"
+                value={sign}
+                options={[
+                  [1, "Đi lên"],
+                  [-1, "Đi xuống"],
+                ]}
+                onChange={v => {
+                  silence();
+                  setSign(+v);
+                }}
+              />
+            </div>
+            <h3>
+              {theory[interval][2]} · {theory[interval][3]}
+            </h3>
+            <p>
+              {theory[interval][0]} · {theory[interval][1]} bán cung ·{" "}
+              {noteName(first)} → {noteName(second)}
+            </p>
+            {theory[interval][1] === 6 && (
+              <p>Tritone có hai cách viết: C → F♯ là A4, C → G♭ là d5.</p>
+            )}
+            {referenceValid ? (
+              <>
+                <PairView
+                  first={first}
+                  second={second}
+                  display="both"
+                  clef={first.midi < 55 ? "bass" : "treble"}
+                />
+                <div className="chord-actions">
+                  {(["melody", "harmony"] as const).map(v => (
+                    <button
+                      key={v}
+                      className="chord-secondary"
+                      disabled={busy}
+                      onClick={() => play([first, second], v)}
+                    >
+                      Nghe {v === "melody" ? "giai điệu" : "hòa thanh"}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p>Ví dụ vượt âm vực phát. Hãy đổi quãng tám hoặc hướng.</p>
+            )}
+            {error && <p role="alert">{error}</p>}
+          </ReferenceTable>
         )
       }
     >
@@ -489,14 +563,8 @@ export default function PitchIntervalPage() {
             { value: "visual", name: names.visual, hint: "Nhìn khuông nhạc hoặc phím đàn", Icon: Eye },
             { value: "ear", name: names.ear, hint: "Nghe hai nốt rồi gọi tên", Icon: Headphones },
             { value: "bonus", name: names.bonus, hint: "Nghe và đoán tên nốt", Icon: AudioLines },
-            { value: "reference", name: "Interval Reference", hint: "Tên quãng và số bán cung", Icon: BookOpen },
           ]}
           onChange={choice => {
-            if (choice === "reference") {
-              silence();
-              setReference(true);
-              return;
-            }
             setup();
             setMode(choice);
           }} />
@@ -608,103 +676,6 @@ export default function PitchIntervalPage() {
         </details>
       )}
       {error && <p role="alert">{error}</p>}
-      <dialog
-        ref={dialog}
-        className="interval-reference"
-        onClose={() => {
-          silence();
-          setReference(false);
-        }}
-        aria-label="Bảng tra cứu quãng"
-      >
-        {reference && (
-          <>
-            <button
-              className="chord-secondary"
-              onClick={() => dialog.current?.close()}
-            >
-              Đóng
-            </button>
-            <h2>Bảng tra cứu quãng</h2>
-            <div className="chord-field-grid">
-              <Field
-                label="Nốt bắt đầu"
-                value={root}
-                options={items(classes.flatMap(n => n.split("/")))}
-                onChange={v => {
-                  silence();
-                  setRoot(v);
-                }}
-              />
-              <Field
-                label="Quãng"
-                value={interval}
-                options={theory.map(([id, , , vi], i) => [i, id + " · " + vi])}
-                onChange={v => {
-                  silence();
-                  setInterval(+v);
-                }}
-              />
-              <Field
-                label="Quãng tám của nốt đầu"
-                value={octave}
-                options={[2, 3, 4, 5, 6].map(v => [v, String(v)])}
-                onChange={v => {
-                  silence();
-                  setOctave(+v);
-                }}
-              />
-              <Field
-                label="Hướng"
-                value={sign}
-                options={[
-                  [1, "Đi lên"],
-                  [-1, "Đi xuống"],
-                ]}
-                onChange={v => {
-                  silence();
-                  setSign(+v);
-                }}
-              />
-            </div>
-            <h3>
-              {theory[interval][2]} · {theory[interval][3]}
-            </h3>
-            <p>
-              {theory[interval][0]} · {theory[interval][1]} bán cung ·{" "}
-              {noteName(first)} → {noteName(second)}
-            </p>
-            {theory[interval][1] === 6 && (
-              <p>Tritone có hai cách viết: C → F♯ là A4, C → G♭ là d5.</p>
-            )}
-            {referenceValid ? (
-              <>
-                <PairView
-                  first={first}
-                  second={second}
-                  display="both"
-                  clef={first.midi < 55 ? "bass" : "treble"}
-                />
-                <div className="chord-actions">
-                  {(["melody", "harmony"] as const).map(v => (
-                    <button
-                      key={v}
-                      className="chord-secondary"
-                      disabled={busy}
-                      onClick={() => play([first, second], v)}
-                    >
-                      Nghe {v === "melody" ? "giai điệu" : "hòa thanh"}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p>Ví dụ vượt âm vực phát. Hãy đổi quãng tám hoặc hướng.</p>
-            )}
-            {error && <p role="alert">{error}</p>}
-          </>
-        )}
-      </dialog>
     </TrainingModuleFrame>
   );
 }

@@ -1,5 +1,5 @@
-import React, { type ReactNode } from "react";
-import { ArrowRight, Flag, RotateCcw, type LucideIcon } from "lucide-react";
+import React, { useRef, type ReactNode } from "react";
+import { ArrowRight, BookOpen, Flag, RotateCcw, type LucideIcon } from "lucide-react";
 import { SettingsButtonGroup } from "@/features/settings/Settings";
 import { QuestionDetails, type DetailRow } from "./ResultDetails";
 import "./practice-view.css";
@@ -41,6 +41,37 @@ export function ActivityTabs<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * A lookup table is a tool, not an exercise, so it opens from the page heading
+ * next to the guide and never sits among the exercises.
+ */
+export function ReferenceTable({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button type="button" className="training-secondary reference-open" aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}>
+        <BookOpen size={17} aria-hidden="true" />{title}
+      </button>
+      <dialog ref={dialog} className="reference-dialog" aria-label={title} onClose={onClose}>
+        <div className="reference-dialog-heading">
+          <h2>{title}</h2>
+          <button type="button" className="training-secondary" onClick={() => dialog.current?.close()}>Đóng</button>
+        </div>
+        {children}
+      </dialog>
+    </>
   );
 }
 

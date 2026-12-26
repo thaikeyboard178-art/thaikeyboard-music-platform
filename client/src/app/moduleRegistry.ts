@@ -104,7 +104,7 @@ const modules = defineModuleCatalog([
     navLabel: "Hợp âm",
     description:
       "Nhìn hoặc nghe để gọi tên hợp âm. Tra cứu các nốt tạo thành hợp âm.",
-    tags: ["Chord Visual", "Chord Ear", "Level 1–6", "Chord Reference"],
+    tags: ["Chord Visual", "Chord Ear", "Level 1–6", "Bảng tra cứu"],
     Icon: Layers3,
     status: "active",
     path: "/chord-recognition",

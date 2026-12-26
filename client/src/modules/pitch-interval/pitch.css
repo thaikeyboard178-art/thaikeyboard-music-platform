@@ -27,21 +27,6 @@
 .interval-keys .chord-key[data-hand="both"] {
   background: linear-gradient(90deg, #65a1bf 50%, #ff896b 50%);
 }
-.interval-reference {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  width: min(600px, 94vw);
-  max-height: 88dvh;
-  overflow: auto;
-  border: 1px solid #ddd;
-  border-radius: 14px;
-  padding: 20px;
-  background: #fffefa;
-}
-.interval-reference::backdrop {
-  background: #17282ea8;
-}
 .interval-app .chord-accuracy strong {
   overflow-wrap: anywhere;
 }

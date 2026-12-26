@@ -207,3 +207,34 @@
   .activity-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .training-module .activity-tabs button { padding: 10px; gap: 8px; }
 }
+
+/* Lookup tables: tools opened from the page heading, not exercises. */
+.reference-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(900px, 94vw);
+  max-height: 88dvh;
+  margin: auto;
+  padding: 0 20px 20px;
+  overflow: auto;
+  border: 1px solid #ddd;
+  border-radius: 14px;
+  background: #fffefa;
+}
+.interval-app .reference-dialog { width: min(600px, 94vw); }
+.reference-dialog::backdrop { background: #17282ea8; }
+.reference-dialog-heading {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  padding: 14px 0 10px;
+  background: #fffefa;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.reference-dialog-heading h2 { margin: 0; font-size: 1.3rem; }
+/* The answers must not be one tap away during a Scored exam. */
+.training-module:has(.learning-exam) .reference-open { display: none; }

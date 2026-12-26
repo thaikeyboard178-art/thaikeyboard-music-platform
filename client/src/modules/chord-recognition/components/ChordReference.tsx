@@ -16,8 +16,7 @@ export function ChordReference({ onPlay, onStop }: { onPlay: (pitches: readonly 
   const chord = useMemo(() => createChord(root, quality, { octave: 4, bass: bass || undefined }), [root, quality, bass]);
   const voicing = useMemo(() => suggestVoicing(chord), [chord]);
   function change(action: () => void) { onStop(); action(); }
-  return <section className="chord-panel chord-reference" aria-label="Bảng tra cứu hợp âm">
-    <span className="module-kicker">CHORD REFERENCE</span><h2>Bảng tra cứu hợp âm</h2>
+  return <section className="chord-reference" aria-label="Bảng tra cứu hợp âm">
     <div className="chord-field-grid chord-reference-selectors">
       <label>Nốt gốc<select aria-label="Nốt gốc tra cứu" value={root} onChange={e => change(() => setRoot(e.target.value))}>{ROOT_NAMES.map(n => <option key={n}>{n}</option>)}</select></label>
       <label>Loại hợp âm<select aria-label="Loại hợp âm tra cứu" value={quality} onChange={e => change(() => setQuality(e.target.value as QualityId))}>{CHORD_QUALITIES.map(q => <option value={q.id} key={q.id}>{q.name}</option>)}</select></label>

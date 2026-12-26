@@ -36,6 +36,7 @@
 .chord-visual-stage { padding: 8px 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: #faf8f2; }
 .chord-staff { width: 100%; min-width: 0; overflow: hidden; }
 .chord-staff svg { display: block; max-width: 100%; height: auto; }
+.chord-staff-labels { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .chord-piano { min-width: 0; margin: 18px 0; }
 .chord-piano-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 8px; }
 .chord-keybed { position: relative; height: 135px; border: 1px solid #c4ccc9; border-radius: 6px; background: #36434a; overflow: hidden; }
